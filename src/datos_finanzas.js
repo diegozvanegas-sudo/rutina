@@ -257,14 +257,42 @@ PLANTILLAS_RECORDATORIO.splice(PLANTILLAS_RECORDATORIO.length - 1, 0,
   { nombre: 'Refuerzo de la vacuna del tétano', icono: '💉', vehiculo: '', cadaKm: 0, cadaMeses: 120, categoria: 'salud', grupo: 'salud', nota: 'Cada 10 años, o antes si te haces una herida sucia. Pon en Editar los meses que te faltan.' },
 );
 
+// 🧽 Rutina mínima del hogar (diaria, semanal y mensual). Lo diario va en un solo recordatorio de todos los días
+// (se hace junto, en unos 15 minutos: un toque y no siete); lo semanal y lo mensual, uno por tarea
+PLANTILLAS_RECORDATORIO.splice(PLANTILLAS_RECORDATORIO.length - 1, 0,
+  { nombre: 'Rutina diaria del hogar', icono: '🏠', vehiculo: '', cadaKm: 0, cadaMeses: 0, cadaDias: 1, diario: true, categoria: 'otros', grupo: 'hogar',
+    nota: 'Hacer la cama · abrir las ventanas · lavar los platos · limpiar la estufa · guardar lo que está fuera de lugar · cambiar la bolsa de la basura si está llena · dejar la cocina organizada.' },
+  { nombre: 'Lavar la ropa', icono: '👕', vehiculo: '', cadaKm: 0, cadaMeses: 0, cadaDias: 7, categoria: 'otros', grupo: 'hogar', nota: 'Sepárala por tipo, lava antes de que se acumule y dóblala y guárdala el mismo día.' },
+  { nombre: 'Barrer o trapear el piso', icono: '🧹', vehiculo: '', cadaKm: 0, cadaMeses: 0, cadaDias: 7, categoria: 'otros', grupo: 'hogar' },
+  { nombre: 'Organizar las superficies', icono: '🗂️', vehiculo: '', cadaKm: 0, cadaMeses: 0, cadaDias: 7, categoria: 'otros', grupo: 'hogar', nota: 'Mesa, mesón, escritorio y mesa de noche despejados.' },
+  { nombre: 'Limpiar la nevera rápido', icono: '🧊', vehiculo: '', cadaKm: 0, cadaMeses: 0, cadaDias: 7, categoria: 'otros', grupo: 'hogar', nota: 'Una pasada a las bandejas y a lo que se regó; la limpieza a fondo es aparte.' },
+  { nombre: 'Revisar alimentos por vencer', icono: '📆', vehiculo: '', cadaKm: 0, cadaMeses: 0, cadaDias: 7, categoria: 'mercado', grupo: 'hogar', nota: 'Lo que vence esta semana se come primero: ponlo adelante en la nevera. Hazlo antes del mercado para no comprar lo que ya tienes.' },
+  { nombre: 'Preparar las bases de la semana', icono: '🍚', vehiculo: '', cadaKm: 0, cadaMeses: 0, cadaDias: 7, categoria: 'mercado', grupo: 'hogar', nota: 'Arroz, frijoles y pollo en cantidad, en porciones congeladas; huevos cocidos para cuando no haya energía de cocinar. Así no terminas pidiendo domicilio.' },
+  { nombre: 'Plan 1-3-5 del día', icono: '🐸', vehiculo: '', cadaKm: 0, cadaMeses: 0, cadaDias: 1, diario: true, categoria: 'otros', grupo: 'hogar', nota: '1 tarea grande, 3 medianas y 5 pequeñas. Empieza por la más difícil (cómete la rana); lo que toma menos de 2 minutos, hazlo ya; trabaja en bloques de 25 minutos con 5 de descanso.' },
+  { nombre: 'Limpiar los armarios', icono: '🚪', vehiculo: '', cadaKm: 0, cadaMeses: 1, categoria: 'otros', grupo: 'hogar' },
+  { nombre: 'Organizar los cajones', icono: '🗄️', vehiculo: '', cadaKm: 0, cadaMeses: 1, categoria: 'otros', grupo: 'hogar' },
+  { nombre: 'Limpiar la estufa y el horno a fondo', icono: '🍳', vehiculo: '', cadaKm: 0, cadaMeses: 1, categoria: 'otros', grupo: 'hogar' },
+  { nombre: 'Lavar la caneca de la basura', icono: '🗑️', vehiculo: '', cadaKm: 0, cadaMeses: 1, categoria: 'otros', grupo: 'hogar' },
+  { nombre: 'Revisar productos acumulados', icono: '🧴', vehiculo: '', cadaKm: 0, cadaMeses: 1, categoria: 'otros', grupo: 'hogar', nota: 'Aseo y despensa que compraste de más: úsalo antes de volver a comprar.' },
+  { nombre: 'Desechar lo que no uso', icono: '📦', vehiculo: '', cadaKm: 0, cadaMeses: 1, categoria: 'otros', grupo: 'hogar', nota: 'A la basura, a regalar o a vender (plata extra).' },
+  { nombre: 'Ordenar documentos y comprobantes', icono: '📁', vehiculo: '', cadaKm: 0, cadaMeses: 1, categoria: 'otros', grupo: 'hogar', nota: 'Todo en la carpeta de documentos: facturas, comprobantes de pago y papeles importantes. Lo que se pueda, foto o escaneo a 🖼️ Imágenes.' },
+  { nombre: 'Reponer lo básico de la casa', icono: '🧻', vehiculo: '', cadaKm: 0, cadaMeses: 1, categoria: 'mercado', grupo: 'hogar', nota: 'Bolsas de basura, productos de limpieza, paños, recipientes y lo esencial que conviene tener doble.' },
+);
+// El paquete completo (＋ Agregar toda la rutina): las de arriba más dos que ya estaban en 🏠 Casa
+export const RUTINA_HOGAR = ['Rutina diaria del hogar', 'Lavar la ropa', 'Cambiar sábanas', 'Limpiar el baño', 'Barrer o trapear el piso', 'Organizar las superficies', 'Limpiar la nevera rápido',
+  'Revisar alimentos por vencer', 'Limpiar los armarios', 'Organizar los cajones', 'Limpiar la estufa y el horno a fondo', 'Lavar la caneca de la basura', 'Revisar productos acumulados', 'Desechar lo que no uso',
+  'Preparar las bases de la semana', 'Plan 1-3-5 del día', 'Ordenar documentos y comprobantes', 'Reponer lo básico de la casa'];
+
 // Sugerencias (Recordatorios → 💡 Posibles para agregar): el nombre de la plantilla, por cada cuánto toca
 export const SUGERIDOS = {
-  dia: ['Anotar los gastos del día', 'Maleta del gym lista', 'Dejar lista la comida de mañana', 'Revisar la agenda de mañana'],
+  dia: ['Anotar los gastos del día', 'Maleta del gym lista', 'Dejar lista la comida de mañana', 'Revisar la agenda de mañana', 'Rutina diaria del hogar', 'Plan 1-3-5 del día'],
   semana: ['Planear el mercado de la semana', 'Cocinar en lote', 'Planear los entrenos de la semana', 'Revisión de la semana (domingo)', 'Revisar los gastos de la semana', 'Revisar las cuentas del banco',
-    'Lavar la ropa del gym y del fútbol', 'Cambiar sábanas', 'Lavar toallas', 'Limpiar el baño', 'Llamar a la familia', 'Regar las plantas', 'Presión de llantas', 'Lavar la moto', 'Limpiar el casco por dentro', 'Cambiar esponjas', 'Cortar las uñas'],
+    'Lavar la ropa del gym y del fútbol', 'Cambiar sábanas', 'Lavar toallas', 'Limpiar el baño', 'Llamar a la familia', 'Regar las plantas', 'Presión de llantas', 'Lavar la moto', 'Limpiar el casco por dentro', 'Cambiar esponjas', 'Cortar las uñas',
+    'Lavar la ropa', 'Barrer o trapear el piso', 'Organizar las superficies', 'Limpiar la nevera rápido', 'Revisar alimentos por vencer', 'Preparar las bases de la semana'],
   mes: ['Pasar a ahorro al recibir el pago', 'Pagar la tarjeta de crédito', 'Revisar el extracto del banco', 'Revisar el presupuesto del mes', 'Servicios públicos', 'Internet y TV', 'Plan del celular', 'Arriendo', 'Administración',
     'Seguridad social', 'Cuota de crédito', 'Cuota de la moto', 'Medicina prepagada', 'Mensualidad del gym', 'Cancha / liga', 'Comprar suplementos', 'Reclamar la fórmula médica', 'Medirse y pesarse', 'Fotos de progreso',
-    'Revisar metas', 'Copia de seguridad', 'Limpiar la nevera', 'Cuchillas de afeitar', 'Motilada', 'Revisar luces y pito', 'Masaje / fisioterapia', 'Pipeta de gas'],
+    'Revisar metas', 'Copia de seguridad', 'Limpiar la nevera', 'Cuchillas de afeitar', 'Motilada', 'Revisar luces y pito', 'Masaje / fisioterapia', 'Pipeta de gas',
+    'Limpiar los armarios', 'Organizar los cajones', 'Limpiar la estufa y el horno a fondo', 'Lavar la caneca de la basura', 'Revisar productos acumulados', 'Desechar lo que no uso', 'Ordenar documentos y comprobantes', 'Reponer lo básico de la casa'],
   meses: ['Control de tiroides (TSH)', 'Odontólogo', 'Revisar suscripciones', 'Filtro de agua', 'Cambiar contraseñas', 'Revisar centrales de riesgo', 'Guayos / tenis', 'Medias y canilleras', 'Revisar el botiquín',
     'Limpieza profunda', 'Cepillo de dientes', 'Limpiar la lavadora', 'Limpiar el filtro del aire acondicionado', 'Fumigar', 'Limpiar el computador', 'Actualizar el celular', 'Organizar las fotos', 'Actualizar la hoja de vida',
     'Consultar comparendos', 'Planear vacaciones', 'Vender o regalar lo que no uso', 'Afilar los cuchillos', 'Prima de servicios', 'Abono a capital de la hipoteca'],
@@ -276,7 +304,7 @@ export const SUGERIDOS = {
 };
 export const TITULOS_SUGERIDOS = { dia: 'Cada día', semana: 'Cada semana', mes: 'Cada mes', meses: 'Cada pocos meses', anio: 'Cada año o más', km: '🏍️ Por kilómetros' };
 
-export const GRUPOS_PLANTILLA = { pagos: '💳 Pagos', moto: '🏍️ Moto', papeles: '📄 Papeles', salud: '🩺 Salud', deporte: '⚽ Deporte', casa: '🏠 Casa', digital: '💻 Digital y dinero', personal: '🧍 Personal', mascota: '🐾 Mascota' };
+export const GRUPOS_PLANTILLA = { pagos: '💳 Pagos', moto: '🏍️ Moto', papeles: '📄 Papeles', salud: '🩺 Salud', deporte: '⚽ Deporte', casa: '🏠 Casa', hogar: '🧽 Rutina del hogar', digital: '💻 Digital y dinero', personal: '🧍 Personal', mascota: '🐾 Mascota' };
 
 export const RECORDATORIOS = () => ({
   vehiculos: [{ id: 'moto', nombre: 'Moto', icono: '🏍️', km: [] }],   // km: [{ fecha, km }] lecturas del odómetro

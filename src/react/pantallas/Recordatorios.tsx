@@ -8,7 +8,7 @@ import { Box, Button, ButtonBase, Card, Checkbox, Chip, Collapse, IconButton, Ou
 import { iso, fechaCorta, fechaLarga, diasEntre } from '../../fechas.js';
 import { ordenarEventos, AVISAR_DIAS } from '../../eventos.js';
 import { estadoRecordatorio, proximoRecordatorio, recordatoriosAutomaticos, ritmoKm, kmActual, pesos } from '../../finanzas.js';
-import { PLANTILLAS_RECORDATORIO, GRUPOS_PLANTILLA, SUGERIDOS, TITULOS_SUGERIDOS } from '../../datos_finanzas.js';
+import { PLANTILLAS_RECORDATORIO, GRUPOS_PLANTILLA, SUGERIDOS, TITULOS_SUGERIDOS, RUTINA_HOGAR } from '../../datos_finanzas.js';
 import { pendientesCirculo, RELACIONES, estadoContacto } from '../../vida.js';
 import { piezasRecordatorios } from '../../vistas/recordatorios.js';
 import { tokens } from '../tema';
@@ -221,6 +221,27 @@ function sugeridos(estado: Fin, sug: string | null) {
   );
 }
 
+// ---------- 🧽 Rutina mínima del hogar: una fila con ＋ que agrega las que faltan (✕ si no la quieres) ----------
+const HOGAR = 'Rutina del hogar';
+function faltanHogar(estado: Fin) {
+  const tengo = new Set((estado.recordatorios.lista as Fin[]).map((x) => R.llano(x.nombre)));
+  return (RUTINA_HOGAR as string[]).filter((n) => !tengo.has(R.llano(n))).length;
+}
+function rutinaHogar(estado: Fin) {
+  const faltan = faltanHogar(estado), total = (RUTINA_HOGAR as string[]).length;
+  if (!faltan || (estado.recordatorios.descartados || []).includes(HOGAR)) return null;
+  return (
+    <Box sx={{ mb: '10px' }}>
+      {fila({ id: 'hogar', estado: '', activa: false, abrir: false, sug: true, ic: '🧽', nombre: 'Rutina mínima del hogar' + (faltan < total ? ' · faltan ' + faltan : ''),
+        etiqueta: <Estado estado="gris">{total} tareas</Estado>, cuando: '2 de todos los días (la casa y tu plan 1-3-5), 8 cada semana y 8 cada mes',
+        lado: <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: '4px', pt: { xs: '6px', [PC]: 0 } }}>
+          <Button data-accion="rec-hogar" aria-label="Agregar la rutina del hogar" sx={OK}><span aria-hidden="true">＋</span><TextoOk>Agregar</TextoOk></Button>
+          <IconButton data-accion="rec-sug-quitar" data-n={HOGAR} aria-label="No me sirve la rutina del hogar" sx={{ minWidth: 40, minHeight: 44, fontSize: 16, color: 'text.secondary', bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider' }}>✕</IconButton>
+        </Box> })}
+    </Box>
+  );
+}
+
 // ---------- 🎟️ Eventos ----------
 const opcionesAviso = (AVISAR_DIAS as number[]).map((n) => [String(n), n === 1 ? '1 día antes' : n + ' días antes'] as [string, string]);
 function evento(x: Fin, i: number, s: Fin, abierto: Fin) {
@@ -385,6 +406,7 @@ function Plantillas({ abierto }: { abierto: boolean }) {
               return (
                 <Box key={g} hidden={!delGrupo.some(([p]) => vale(p))} sx={OCULTO}>
                   <Box component="h3" sx={{ fontSize: 19, fontWeight: 800, m: '14px 0 10px', pb: '6px', borderBottom: '2px solid', borderColor: tokens.brandSoft }}>{titulo}</Box>
+                  {g === 'hogar' ? <Button fullWidth data-accion="rec-hogar" sx={{ mb: '8px' }}>＋ Agregar toda la rutina</Button> : null}
                   <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '8px', mb: '10px' }}>
                     {delGrupo.map(([p, k]) => (
                       <ButtonBase key={k} hidden={!vale(p)} data-accion="rec-agregar" data-k={k}
@@ -450,6 +472,7 @@ export default function Recordatorios() {
         <TituloGrupo sx={{ m: 0 }}>🔧 Mis recordatorios</TituloGrupo>
         <Button data-accion="rec-abrir-agregar" data-teclado="#rec-buscar">＋ Agregar</Button>
       </Box>
+      {rutinaHogar(estado)}
       {lista.length > 1 ? <Opciones nombre="Filtrar por estado" activa={ver.filtro} opciones={filtros} datos={(k) => ({ 'data-accion': 'rec-filtro', 'data-v': k })} sx={{ mb: '10px' }} /> : null}
       {lista.length
         ? <Box sx={{ display: 'grid', gap: '6px', mb: '14px' }}>{visibles.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}</Box>

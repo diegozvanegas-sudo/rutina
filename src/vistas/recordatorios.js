@@ -6,7 +6,7 @@ import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta } from '../fechas.js';
 import { eventosCerca, cuandoFalta } from '../eventos.js';
 import { estadoRecordatorio, proximoRecordatorio, tocaYa, recordatoriosAutomaticos, kmActual, leerMonto } from '../finanzas.js';
-import { PLANTILLAS_RECORDATORIO } from '../datos_finanzas.js';
+import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
 import { registrar, toast } from '../ui.js';
 import { nuevoMovimiento } from './finanzas.js';
 import { pendientesCirculo } from '../vida.js';
@@ -225,6 +225,19 @@ registrar({
     x.cadaDias = dias ? n : 0;
     x.cadaMeses = dias ? 0 : n;
     guardar();
+  },
+  // 🧽 Toda la rutina del hogar de un toque: agrega las que aún no tienes (por nombre) y se puede deshacer
+  'rec-hogar'() {
+    const tengo = new Set(r().lista.map((x) => llano(x.nombre)));
+    const nuevos = RUTINA_HOGAR.filter((n) => !tengo.has(llano(n))).map((n) => PLANTILLAS_RECORDATORIO.find((p) => p.nombre === n)).filter(Boolean)
+      .map(({ grupo, ...p }) => ({ id: 'r' + uid(), ...p, hechos: [] }));
+    if (!nuevos.length) { toast('Ya tienes toda la rutina del hogar'); return; }
+    r().lista.push(...nuevos);
+    filtroEstado = '';
+    agregarAbierto = false;
+    abierto = { id: null, que: null };
+    guardar();
+    toast('🧽 ' + nuevos.length + ' de la rutina del hogar agregados', () => { r().lista = r().lista.filter((x) => !nuevos.includes(x)); guardar(); });
   },
   'rec-agregar'({ k }) {
     const { grupo, ...p } = PLANTILLAS_RECORDATORIO[Number(k)];

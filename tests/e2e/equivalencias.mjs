@@ -16,6 +16,9 @@ export default async (p) => {
   const hoy = await p.ev(`(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})()`);
   const paso = async (nombre) => console.log('§ ' + nombre + ' :: ' + ((await p.leer('[data-t=equivalencias]')) || '').slice(0, 400));
 
+  // Un sugerido que no sea el arroz: al guardarlo pasa a 🥚 Alimentos con otro id y la vuelta del celular ya no lo
+  // encontraría como usda:arroz-cocido (los días de fútbol el arroz sale primero para el almuerzo)
+  const SUGERIDO = '[data-sugerido]:not([data-sugerido$="arroz-cocido"])';
   for (const equipo of ['computador', 'celular']) {
     await p[equipo]();
     await p.ir('dieta/equivalencias');
@@ -78,7 +81,7 @@ export default async (p) => {
     falla(await esperar('[data-t=cambiando]'), 'no se abrió con la comida');
     await p.ev(`[...document.querySelectorAll('[aria-label="Alimento de la comida"] button')].find(b=>!b.disabled).click()`);
     falla(await esperar('[data-sugerido]'), 'no salieron sugeridos para el alimento de la comida');
-    await p.tocar('[data-sugerido]');
+    await p.tocar(SUGERIDO);
     falla(await esperar('[data-t=guardar-cambio]'), 'no salieron los botones para guardar');
     await p.ev(`[...document.querySelectorAll('[data-t=guardar-cambio] button')].find(b=>b.innerText.includes('Solo hoy')).click()`);
     falla(await esperar('[data-accion=dieta-equiv-deshacer]'), 'Hoy no dice que la comida se cambió');
@@ -96,8 +99,8 @@ export default async (p) => {
     const [pt, pi, pj] = (await p.ev(`(()=>{const b=document.querySelector('[data-accion=dieta-equiv-abrir][data-origen=planes]');return [b.dataset.tipo,b.dataset.i,b.dataset.j].join('|')})()`)).split('|');
     await p.tocar('[data-accion=dieta-equiv-abrir][data-origen=planes]');
     falla(await esperar('[data-sugerido]'), 'no salieron sugeridos desde Planes');
-    const elegido = await p.ev(`document.querySelector('[data-sugerido]').dataset.sugerido`);
-    await p.tocar('[data-sugerido]');
+    const elegido = await p.ev(`document.querySelector(${JSON.stringify(SUGERIDO)}).dataset.sugerido`);
+    await p.tocar(SUGERIDO);
     falla(await esperar('[data-t=guardar-cambio]'), 'no salió "Cambiar en el plan"');
     await p.ev(`[...document.querySelectorAll('[data-t=guardar-cambio] button')].find(b=>b.innerText.includes('en el plan')).click()`);
     est = await p.estado();

@@ -21,6 +21,7 @@ import { plan12, casa } from './GymPlan12';
 import { origenDescarga, sugerirDescarga, rutinaDe, seriesDescarga, RIR_DESCARGA } from '../../descarga.js';
 import { dia, HistorialEjercicio, ChequeoMensual } from './GymDia';
 import { VolumenPlan } from './GymExtras';
+import { RevisionSemana } from './GymRevision';
 import { DescansosSemana } from './GymDescanso';
 import { descansaEl, movidoDe } from '../../estado.js';
 
@@ -284,6 +285,7 @@ function resumen(estado: Fin, sem: number, semActual: number, ver: Fin) {
     <>
       {sem === semActual ? <ChequeoMensual /> : null}
       <Button fullWidth onClick={() => accion('gym-imagen-rutina')} sx={{ mb: '14px' }}>🖼️ Crear imagen de mi rutina semanal</Button>
+      <RevisionSemana estado={estado} sem={sem} />
       <Card component="section" sx={{ mb: '14px' }}>{semana(estado, sem, ver.editandoObjetivos)}</Card>
       <VolumenPlan estado={estado} />
       <TarjetaPlegable vista={VISTA} clave="💪 Fuerza" titulo="💪 Fuerza">{fuerza(estado, sem, semActual, ver.fuerzaEj)}</TarjetaPlegable>

@@ -1,5 +1,5 @@
 // 🚦 Antes de entrenar: cómo llegas hoy (sueño, energía, fútbol) y cuánto tiempo tienes. Sin pantalla, para poder probarlo.
-// dias[fecha].listo = { sueno: 1-3, energia: 1-3, min?: minutos disponibles }  (1 mal / poco, 2 normal, 3 bien / mucho)
+// dias[fecha].listo = { sueno: 1-3, energia: 1-3, min?: minutos disponibles, trago?: 1 poco | 2 bastante (anoche) }  (1 mal / poco, 2 normal, 3 bien / mucho)
 // La pantalla está en src/react/pantallas/GymDia.tsx (AntesDeEntrenar) y las acciones en src/vistas/gym.js
 import { PIERNAS, repsDe } from './gym.js';
 
@@ -13,22 +13,26 @@ export function esDiaPierna(dia) {
 }
 
 // Lectura del día: full (a buscar récords), normal o suave (mismo peso, sin fallo, una serie menos en lo largo)
-// futbol: { ayer, manana } partidos; pierna: si el día es de pierna
-export function lecturaHoy({ sueno = null, energia = null, futbol = {}, pierna = false } = {}) {
+// futbol: { ayer, manana } partidos; pierna: si el día es de pierna; trago: anoche 1 = poco (1-2), 2 = bastante (3 o más)
+export function lecturaHoy({ sueno = null, energia = null, futbol = {}, pierna = false, trago = 0 } = {}) {
   const consejos = [];
+  if (trago === 1) consejos.push('Un trago anoche casi no le quita fuerza al músculo: tómate 500 ml de agua antes de entrenar y entrena normal.');
+  if (trago >= 2) consejos.push('Anoche tomaste: aunque hayas dormido las horas, el sueño fue de peor calidad y estás deshidratado. Hoy sin fallo, agua con sal y no busques récords.');
   if (pierna && futbol.ayer) consejos.push('Jugaste ayer: la pierna todavía está cansada.');
   if (pierna && futbol.manana) consejos.push('Mañana juegas: pierna sin llegar al fallo (deja 2–3 reps) para llegar fresco.');
   if (!pierna && futbol.ayer) consejos.push('Jugaste ayer: el tren superior está bien, pero hidrátate y calienta más.');
-  if (sueno == null && energia == null) return consejos.length && pierna ? suave(consejos) : null;
+  if (trago >= 2) return suave(consejos);
+  if (sueno == null && energia == null) return pierna && (futbol.ayer || futbol.manana) ? suave(consejos) : trago ? normal(consejos) : null;
   const s = sueno ?? 2, en = energia ?? 2;
   if (en === 1 || (s === 1 && en <= 2) || (pierna && (futbol.ayer || futbol.manana))) {
     if (s === 1) consejos.unshift('Dormiste poco: la fuerza baja y el riesgo de lesión sube.');
     if (en === 1) consejos.unshift('Llegas sin energía.');
     return suave(consejos);
   }
-  if (s === 3 && en === 3) return { nivel: 'full', icono: '🟢', titulo: 'Hoy a full', texto: 'Dormiste bien y tienes energía: es el día para buscar la meta ⬆ y los récords.', consejos };
-  return { nivel: 'normal', icono: '🔵', titulo: 'Día normal', texto: 'Sigue la meta de cada ejercicio, con 1–2 reps en reserva.', consejos };
+  if (s === 3 && en === 3 && !trago) return { nivel: 'full', icono: '🟢', titulo: 'Hoy a full', texto: 'Dormiste bien y tienes energía: es el día para buscar la meta ⬆ y los récords.', consejos };
+  return normal(consejos);
 }
+const normal = (consejos) => ({ nivel: 'normal', icono: '🔵', titulo: 'Día normal', texto: 'Sigue la meta de cada ejercicio, con 1–2 reps en reserva.', consejos });
 const suave = (consejos) => ({ nivel: 'suave', icono: '🟡', titulo: 'Hoy suave', consejos,
   texto: 'Mismo peso de la última vez (no subas), deja 2–3 reps en reserva y, en lo que tenga 3 o más series, haz una menos. Hoy se suma sin romperse.' });
 
@@ -93,3 +97,9 @@ export function chequeoMensual(dias, hoy) {
 // ---------- 🎯 Técnica: enlace de video seguro ----------
 export const videoValido = (u) => /^https?:\/\/\S+$/i.test(String(u || '').trim());
 export const buscarVideo = (nombre) => 'https://www.youtube.com/results?search_query=' + encodeURIComponent('cómo hacer ' + nombre + ' técnica');
+
+// 🍹 ¿Anoche tomó? Lo anotado en 🍟 Antojos ayer (cerveza o trago, granizado con licor) que no se pasó: 1 (poco)
+export const TRAGOS = ['trago', 'granizado'];
+export function tragoDeAyer(antojos, ayer) {
+  return (antojos || []).some((x) => x.fecha === ayer && TRAGOS.includes(x.antojo) && x.decision !== 'paso') ? 1 : 0;
+}

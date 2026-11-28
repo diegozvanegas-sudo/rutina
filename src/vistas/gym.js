@@ -503,9 +503,9 @@ registrar({
     repintar();
     toast(sig && sig.id !== ej ? '⏭ Lo dejamos para después. Sigue con ' + sig.nombre : 'No hay otro pendiente: este sigue siendo el que va');
   },
-  // 🚦 Antes de entrenar: k = sueno | energia (1-3; tocar el mismo lo quita) o min (minutos disponibles; el mismo = sin límite)
+  // 🚦 Antes de entrenar: k = sueno | energia (1-3; tocar el mismo lo quita) | trago (anoche: 1 poco, 2 bastante; -1 = no tomé) o min (minutos disponibles; el mismo = sin límite)
   'gym-listo'({ k, v }) {
-    if (!['sueno', 'energia', 'min', 'descarga'].includes(k)) return;
+    if (!['sueno', 'energia', 'min', 'descarga', 'trago'].includes(k)) return;
     const l = (diaDe().listo ??= {}), n = Number(v);
     if (!n || l[k] === n) delete l[k]; else l[k] = n;
     if (k === 'min') enfocar = true;

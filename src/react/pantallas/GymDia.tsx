@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Chip, IconButton, NativeSelect, OutlinedInput } from '@mui/material';
 import { e, semanaActual } from '../../estado.js';
 import { reloj, fechaCorta, iso, sumarDias } from '../../fechas.js';
-import { lecturaHoy, suenoDeHoras, esDiaPierna, planCorto, seriesCortas, chequeoMensual, videoValido, buscarVideo } from '../../entreno-hoy.js';
+import { lecturaHoy, suenoDeHoras, tragoDeAyer, esDiaPierna, planCorto, seriesCortas, chequeoMensual, videoValido, buscarVideo } from '../../entreno-hoy.js';
 import { horasSueno, hayPartido } from '../../registro.js';
 import { esDescarga, esDescanso, filaDe, sinDescargas, rutinaDe } from '../../descarga.js';
 import { AvisoPesos, FutbolHoy, Esencial, Ocupadas, AproxEjercicio, HoyVsUltima, ComoTeFue } from './GymExtras';
@@ -122,7 +122,9 @@ function datosHoy(d: Fin) {
   const horas = horasSueno((est.dias[hoy] || {}).sueno) as number | null;
   const futbol = { ayer: juegaEl(est.config, ayer) || hayPartido((est.dias[ayer] || {}).partido), manana: juegaEl(est.config, manana) };
   const sueno = l.sueno ?? suenoDeHoras(horas), pierna = esDiaPierna(d);
-  return { l, horas, futbol, pierna, sueno, lectura: lecturaHoy({ sueno, energia: l.energia ?? null, futbol, pierna }) as Fin };
+  // 🍹 Anoche: lo que elegiste aquí (-1 = no tomé) o, si no, lo anotado ayer en 🍟 Antojos
+  const tragoAntojo = tragoDeAyer((est.dieta || {}).antojos, ayer) as number, trago = l.trago === -1 ? 0 : l.trago ?? tragoAntojo;
+  return { l, horas, futbol, pierna, sueno, trago, tragoAntojo, lectura: lecturaHoy({ sueno, energia: l.energia ?? null, futbol, pierna, trago }) as Fin };
 }
 // El nivel de hoy del día al que pertenece un ejercicio (solo en la semana actual)
 const nivelHoy = (ej: Fin, sem: number) => {
@@ -137,6 +139,7 @@ const menosHoy = (ej: Fin, sem: number) => {
 };
 const OPC_SUENO: [number, string][] = [[1, '😴 Poco'], [2, '😐 Normal'], [3, '😃 Bien']];
 const OPC_ENERGIA: [number, string][] = [[1, '🪫 Baja'], [2, '🔋 Normal'], [3, '⚡ Alta']];
+const OPC_TRAGO: [number, string][] = [[-1, 'No'], [1, '🍹 1-2 tragos'], [2, '🍻 3 o más']];
 const OPC_MIN: number[] = [30, 45, 60];
 function Fichas({ k, opciones, activa, nombre }: { k: string; opciones: [number, string][]; activa: number | null; nombre: string }) {
   return (
@@ -148,7 +151,7 @@ function Fichas({ k, opciones, activa, nombre }: { k: string; opciones: [number,
 }
 const COLOR_NIVEL: Record<string, string> = { full: tokens.verde, normal: tokens.azul, suave: tokens.amarillo };
 function AntesDeEntrenar({ d, sem }: { d: Fin; sem: number }) {
-  const { l, horas, sueno, lectura } = datosHoy(d), respondido = !!(l.energia && sueno), [abierto, ponerAbierto] = useState(!respondido);
+  const { l, horas, sueno, trago, tragoAntojo, lectura } = datosHoy(d), respondido = !!(l.energia && sueno), [abierto, ponerAbierto] = useState(!respondido);
   if (sem !== semanaActual()) return null;
   const corto = l.min ? G.cortoHoy(d, sem) as Fin : null, total = (planCorto(gruposDia(d.ejercicios), 999, regs(sem)) as Fin).total;
   const resumen = [lectura ? lectura.icono + ' ' + lectura.titulo : '🚦 ¿Cómo llegas hoy?', l.descarga ? '🔻 liviano' : null, l.min ? '⏱ ' + l.min + ' min' + (corto.fuera.length ? ' (' + corto.fuera.length + ' fuera)' : '') : null].filter(Boolean).join(' · ');
@@ -163,6 +166,8 @@ function AntesDeEntrenar({ d, sem }: { d: Fin; sem: number }) {
           <Fichas k="sueno" nombre="Dormí" opciones={OPC_SUENO} activa={sueno} />
           {horas != null && l.sueno == null ? <Box sx={{ ...GRIS, mt: '-4px' }}>Según Hoy dormiste <b>{String(horas).replace('.', ',')} h</b>: toca otra opción si no fue así.</Box> : null}
           <Fichas k="energia" nombre="Energía" opciones={OPC_ENERGIA} activa={l.energia ?? null} />
+          <Fichas k="trago" nombre="Anoche tomé" opciones={OPC_TRAGO} activa={l.trago ?? (trago || null)} />
+          {tragoAntojo && l.trago == null ? <Box sx={{ ...GRIS, mt: '-4px' }}>Ayer anotaste un trago en 🍟 Antojos: toca otra opción si no fue así.</Box> : null}
           <Box role="group" aria-label="Tiempo que tengo" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
             <Box component="span" sx={{ flexBasis: { xs: '100%', sm: 'auto' }, minWidth: { sm: 76 }, fontSize: 14, color: 'text.secondary' }}>Tengo</Box>
             {OPC_MIN.map((n) => { const si = l.min === n; return <Chip key={n} clickable aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={n + ' min'} onClick={() => accion('gym-listo', { k: 'min', v: n })} sx={{ minHeight: 36 }} />; })}

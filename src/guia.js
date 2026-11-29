@@ -1,0 +1,93 @@
+// 📖 Guía de la app: qué hay en cada sección, cómo se conecta todo, un día con la app, tus datos y los roles. Es para
+// cualquiera que la use (sin datos de nadie). Cada sección del menú (SECCIONES de src/orden.js) DEBE tener su entrada aquí:
+// la prueba tests/guia.test.mjs falla si falta. La pantalla está en src/react/pantallas/Guia.tsx
+
+// Cada sección: para qué sirve (una línea) y lo que puedes hacer
+export const SECCION = {
+  hoy: { para: 'Tu tablero del día: lo que toca ahora y cómo vas.', puedes: ['Ver tu puntaje del día (sobre 100) y lo que te falta', 'Tarjetas de lo que toca a esta hora: entreno, comidas, sueño, ánimo, plata, cierre de la noche…', 'Control del día: las 4 cosas que más te acercan a la meta', '🌧️ ¿Día malo?: deja solo lo mínimo y el gym en 30 minutos suave', 'Elegir qué tarjetas ves y en qué orden (✏️ Editar → Pantallas)'] },
+  calendario: { para: 'El mes con lo que toca cada día.', puedes: ['Festivos de Colombia, fases de la luna, equinoccios y solsticios', 'Qué día hay gym, fútbol o descanso', 'Tocar un día para ver su detalle'] },
+  progreso: { para: '¿Voy mejor que hace un mes? Aquí lo ves con datos.', puedes: ['Indicadores de 7, 30 y 90 días: puntaje, constancia, peso, gym, ahorro', 'Revisión y cierre de la semana', 'Qué te funciona, experimentos y retos', 'Gráficos de sueño, partidos, fuerza, cardio, metas y plata'] },
+  vida: { para: 'Tu vida completa en una pantalla, para mejorar 1 % al día.', puedes: ['Tu año en cuadritos y tu vida en semanas', 'Rueda de la vida y qué te sube el ánimo', 'Trabajo e ingresos y el diario de decisiones', 'Revisión con IA (la clave queda solo en tu equipo)'] },
+  energia: { para: 'Prácticas cortas para subir o bajar la energía según el momento.', puedes: ['Una práctica sugerida para ahora mismo', 'Pasos, por qué funciona y cuándo el video exagera', '✓ Lo hice hoy, ⭐ favoritas, ⏱ temporizador y tu racha'] },
+  voz: { para: 'De la voz al texto, sin escribir.', puedes: ['Dictar en vivo', 'Pasar un audio (nota de voz de WhatsApp, mp3) a texto en el mismo equipo', 'Guardar el texto como nota'] },
+  notas: { para: 'Un bloc de notas que se guarda solo.', puedes: ['Notas con formato, fijadas arriba y con buscador', 'Carpetas y etiquetas (en «Filtrar»)', 'Compartir por WhatsApp y papelera de 30 días'] },
+  imagenes: { para: 'Tus imágenes importantes en Google Drive y en el equipo.', puedes: ['Infografías, fotos de comida, técnica y progreso por álbum y etiqueta', 'Verlas sin señal', 'Antes y después lado a lado'] },
+  manana: { para: 'La primera hora del día, en orden.', puedes: ['Checklist de la mañana (cada toque guarda la hora)', 'Una espera con cuenta regresiva antes del desayuno (por ejemplo, después de un medicamento)', 'Tus 3 prioridades del día y hábitos con texto'] },
+  metas: { para: 'Las metas de cada día.', puedes: ['Agua, pasos, calorías, lectura y tiempo de pantalla', 'Historial de 7 y 30 días'] },
+  estudiar: { para: 'Aprender sin internet, con un plan del día.', puedes: ['Plan según los minutos que tengas: repasos y lecciones', 'Cursos por área con lecciones, práctica, mapa y proyecto', 'Repaso con tarjetas', '📚 Libros: resúmenes para consultar'] },
+  dieta: { para: 'Qué comer hoy según tu entreno, y tu peso.', puedes: ['🍽 Hoy: el plan que toca (pierna, torso, fútbol, descanso o recarga) y marcar lo que comes', '📋 Planes: editar y recalcular cada plan con tu peso', '⚖️ Peso: peso, medidas, meta y controles de composición', '🔄 Equivalencias: cambiar un alimento por otro con los mismos macros', '🔥 Corte y 🍟 Antojos: qué hacer cuando llegan las ganas'] },
+  suplementos: { para: 'Lo que tomas y que no se te olvide.', puedes: ['Marcar lo de hoy o lo de ayer', 'La constancia de cada uno', 'Avisos en el calendario y pasarlo a Compras cuando se acaba'] },
+  finanzas: { para: 'Tu plata: lo que entra, lo que sale y lo que viene.', puedes: ['➕ Registrar gastos e ingresos; 📊 Mes y 📈 Resumen', '🎯 Presupuesto por categoría, 🔁 Fijos y 🐷 Ahorro', '📅 Lo que viene: los próximos 30 días', '💳 Deudas, 🤝 Me deben, ⏳ 72 h antes de comprar', '🏦 Extracto del banco, 🤖 Analizar y 🛟 Plan B'] },
+  compras: { para: 'La lista del mercado y tus deseos.', puedes: ['Mercado por categoría, con lo que más compras a un toque', '🥗 El mercado sale solo de tu plan de Dieta, con cantidades', '✨ Deseos con prioridad y la regla de esperar 30 días'] },
+  recordatorios: { para: 'Que nada se te pase.', puedes: ['Recordatorios cada X días, meses o km (la moto)', 'Eventos, pagos de Finanzas y tu círculo cercano', 'Paquetes listos: 🧽 Rutina del hogar y muchos más para agregar de un toque'] },
+  adulto: { para: 'Lo que hace que la vida de adulto funcione sola.', puedes: ['🧽 Hogar: lo de cada día, semana y mes', '🍚 Cocinar, 🏠 Casa, 🔋 Sin agotarte y 🧠 No olvidar', '🛒 Compras sin gastar de más', '🆘 Emergencia: tus datos, solo en tu celular', '💡 Trucos para marcar «ya lo hago»'] },
+  lugares: { para: 'Los lugares que visitaste y los que quieres visitar.', puedes: ['Mapas propios sin internet: mundo, Colombia, Brasil y Antioquia', 'Anotar cada visita'] },
+  gym: { para: 'Tu entrenamiento: anotar, progresar y no estancarte.', puedes: ['Cada día con sus ejercicios: peso, reps y el descanso que corre solo', '🚦 Antes de entrenar: sueño, energía, trago y tiempo → hoy a full, normal o suave', 'La meta de cada ejercicio (cuándo subir peso) y la versión corta si tienes poco tiempo', '📊 Resumen: 🧭 revisión de la semana por músculo, fuerza y progreso', '📆 12 semanas, 🔻 semana de descarga y 🏠 en casa'] },
+  panel: { para: 'Para entrenadores: tu negocio en una pantalla.', puedes: ['A quién atender hoy', 'Pagos y valoraciones de todos tus clientes', '🎨 Tu marca: nombre, color y logo que ve tu cliente'] },
+  clientes: { para: 'Para entrenadores: cada cliente con todo lo suyo.', puedes: ['Datos, pagos, rutina, ciclo y comidas de cada cliente', 'Seguimiento y check-ins', 'Conectar su app y compartirle su plan'] },
+  entrenador: { para: 'Para clientes: lo que te manda tu entrenador.', puedes: ['Unirte con el código de tu entrenador', 'Usar el plan que te publica', 'Mandarle tu check-in y compartirle tu avance'] },
+  sesiones: { para: 'Sesiones guiadas y checklists.', puedes: ['Checklists del día', 'Sesiones por categoría con ▶ Iniciar', 'Banco de ejercicios de rehabilitación por zona'] },
+  editar: { para: 'Cambiar cómo es tu app.', puedes: ['🏋️ Rutina: tus días, fútbol y ejercicios', '☀️ Hábitos de la mañana y 🧘 Sesiones', '🧩 Pantallas: el orden del menú y qué tarjetas ves en Hoy'] },
+  guia: { para: 'Esta guía: todo lo que tiene la app y cómo se conecta.', puedes: ['El mapa de las áreas y sus secciones', 'Diagramas de cómo se conecta todo y un día con la app', 'Qué hace cada sección, tus datos y quién usa la app'] },
+  ajustes: { para: 'Tu cuenta y la app.', puedes: ['Perfil y desde cuándo cuentan tus semanas', 'Nube, copias de seguridad y volver a un día anterior', 'Avisos, sonido, tema claro u oscuro y tamaño de letra', 'Empezar de cero'] },
+};
+
+// 🔗 Cómo se conecta todo: cada flujo es una fila de pasos [icono, título, detalle]
+export const FLUJOS = [
+  { titulo: '🏋️ Del gym a la comida y al mercado', pasos: [
+    ['🏋️', 'Tu rutina y el fútbol', 'Qué día es pierna, torso, partido o descanso'],
+    ['🥗', 'El plan de comida del día', 'Dieta elige el plan que toca ese día'],
+    ['🛒', 'El mercado', 'Compras suma los planes de la semana'],
+  ] },
+  { titulo: '🚦 De cómo llegas a cómo entrenas', pasos: [
+    ['😴', 'Antes de entrenar', 'Sueño, energía, si tomaste anoche y cuánto tiempo tienes'],
+    ['🟢', 'La lectura del día', 'A full, normal o suave'],
+    ['🎯', 'La meta de cada ejercicio', 'Subir, mantener o la versión corta'],
+  ] },
+  { titulo: '📈 De lo que anotas a cómo vas', pasos: [
+    ['✍️', 'Lo que anotas', 'Mañana, metas, gym, comidas, sueño'],
+    ['🏠', 'El puntaje de Hoy', 'Sobre 100, cada día'],
+    ['📈', 'Progreso', 'Tendencias, revisión de la semana y qué te funciona'],
+  ] },
+  { titulo: '💰 De un gasto a tu plan de plata', pasos: [
+    ['➕', 'Registrar', 'Cada gasto o ingreso, en el momento'],
+    ['🎯', 'Presupuesto y mes', 'Cuánto llevas por categoría'],
+    ['📅', 'Lo que viene', 'Los próximos 30 días y tu colchón'],
+  ] },
+];
+
+// 📅 Un día con la app
+export const DIA = [
+  ['🌅', 'Al despertar', 'Primera hora: el checklist de la mañana, la espera antes del desayuno y tus 3 prioridades.', '#manana'],
+  ['🏠', 'Durante el día', 'Hoy te muestra lo que toca a esta hora. Marca agua, pasos, comidas y gastos con el botón ＋.', '#hoy'],
+  ['🏋️', 'En el gym', 'Responde «Antes de entrenar», sigue la meta de cada ejercicio y anota peso y reps: el descanso corre solo.', '#gym'],
+  ['🌙', 'En la noche', 'El cierre de la noche en Hoy: lo de mañana listo y a la cama a tu hora.', '#hoy'],
+  ['📆', 'El domingo', 'La revisión de la semana, el mercado del plan y cocinar las bases de la semana.', '#progreso'],
+];
+
+// ☁️ Tus datos
+export const DATOS = [
+  'Todo se guarda primero en tu equipo: la app funciona sin internet.',
+  'Con la nube activa, se sincroniza solo entre tu celular y tu computador.',
+  'Cada día queda una copia en el equipo (los últimos 7 días), con «Volver a esta» en Ajustes.',
+  'La nube guarda historial y no deja borrar de golpe más de la mitad de tus datos.',
+  'Cada persona ve solo lo suyo.',
+  'Algunas cosas nunca salen de tu equipo: tus datos de 🆘 Emergencia y la clave de la IA.',
+];
+
+// 👥 Roles
+export const ROLES = [
+  ['🙋', 'Usuario', 'Usa la app para su propia vida: gym, comida, plata, estudio y hábitos.'],
+  ['🧑‍💼', 'Entrenador', 'Tiene Panel y Clientes: arma la rutina y las comidas de cada cliente, con su marca.'],
+  ['🧑‍🎓', 'Cliente', 'En «Mi entrenador» se une con un código, usa el plan que le publican y manda su check-in.'],
+  ['🛡️', 'Administrador', 'Decide qué secciones ve cada persona o cada rol.'],
+];
+
+// 💡 Para moverte rápido
+export const ATAJOS = [
+  ['🔎', 'Buscar', 'Encuentra cualquier sección, nota, recordatorio, ejercicio o gasto.'],
+  ['＋', 'Anotar', 'El botón redondo de abajo: agua, peso, un gasto, una nota… sin buscar dónde.'],
+  ['☰', 'Menú por áreas', 'Las secciones están agrupadas; las que casi no usas se van a 💤 Poco usado.'],
+  ['🧩', 'Organizar', 'En ✏️ Editar → Pantallas eliges el orden del menú y qué tarjetas ves en Hoy.'],
+  ['📲', 'Instalarla', 'En el menú del navegador del celular elige «Instalar» o «Agregar a la pantalla de inicio»: queda como una app y funciona sin internet.'],
+];

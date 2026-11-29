@@ -5,7 +5,7 @@
 export const SECCIONES = {
   hoy: ['🏠', 'Hoy'], calendario: ['📅', 'Calendario'], progreso: ['📈', 'Progreso'], vida: ['🌱', 'Mi vida'], energia: ['⚡', 'Energía'], voz: ['🎙️', 'Audio a texto'], notas: ['📝', 'Notas'], imagenes: ['🖼️', 'Imágenes'], manana: ['☀️', 'Mañana'], metas: ['🎯', 'Metas'], estudiar: ['🎓', 'Estudiar'],
   dieta: ['🥗', 'Dieta'], suplementos: ['💊', 'Suplementos'], finanzas: ['💰', 'Finanzas'], compras: ['🛒', 'Compras'], recordatorios: ['🔔', 'Recordatorios'], adulto: ['🧭', 'Vida adulta'], lugares: ['🗺️', 'Lugares'], gym: ['🏋️', 'Gym'], panel: ['🧑‍💼', 'Panel'], clientes: ['👥', 'Clientes'], entrenador: ['🧑‍🏫', 'Mi entrenador'],
-  sesiones: ['🧘', 'Sesiones'], editar: ['✏️', 'Editar'], ajustes: ['⚙️', 'Ajustes'],
+  sesiones: ['🧘', 'Sesiones'], editar: ['✏️', 'Editar'], ajustes: ['⚙️', 'Ajustes'], guia: ['📖', 'Guía de la app'],
 };
 export const TARJETAS_HOY = {
   control: '✅ Control del día', revision: '🗓️ Revisión de la semana (domingo y lunes)', entrenador: '🧑‍🏫 Tu entrenador hoy', experimento: '🧪 Experimento de la semana', retos: '🔥 Reto activo', foco: '🗓️ Foco y cierre de la semana', trabajo: '💼 Trabajo e ingresos', estudio: '🎓 Estudio de hoy', manana: '☀️ Primera hora', metas: '🎯 Metas',
@@ -23,7 +23,7 @@ export const FIJAS = { menu: ['hoy', 'editar', 'ajustes'], hoy: [], metas: [] };
 // Se traducen al leer, así quien la tenía movida o escondida la sigue viendo igual
 const ANTES = { menu: { libros: 'estudiar' }, hoy: { libros: 'estudio' }, metas: {} };
 // Secciones nuevas que en un menú ya ordenado van debajo de su vecina y no al final (donde no se ven)
-const DESPUES = { menu: { compras: 'finanzas', suplementos: 'dieta', clientes: 'suplementos', entrenador: 'hoy', vida: 'progreso', energia: 'vida', voz: 'vida', notas: 'voz', imagenes: 'notas', panel: 'suplementos', adulto: 'recordatorios' }, hoy: { suplementos: 'dieta', retos: 'experimento', animo: 'suenoPeso', trabajo: 'foco', control: 'entrenador', revision: 'control' }, metas: {} };
+const DESPUES = { menu: { compras: 'finanzas', suplementos: 'dieta', clientes: 'suplementos', entrenador: 'hoy', vida: 'progreso', energia: 'vida', voz: 'vida', notas: 'voz', imagenes: 'notas', panel: 'suplementos', adulto: 'recordatorios', guia: 'ajustes' }, hoy: { suplementos: 'dieta', retos: 'experimento', animo: 'suenoPeso', trabajo: 'foco', control: 'entrenador', revision: 'control' }, metas: {} };
 const lista = (config, que, tipo) => ((config && config[que] && config[que][tipo]) || []).map((id) => ANTES[tipo][id] || id);
 
 // Todos los ids del tipo en el orden del usuario
@@ -77,7 +77,7 @@ export const GRUPO_DE = {
   gym: 'cuerpo', dieta: 'cuerpo', suplementos: 'cuerpo', energia: 'cuerpo', sesiones: 'cuerpo', progreso: 'cuerpo', entrenador: 'cuerpo', clientes: 'cuerpo', panel: 'cuerpo',
   finanzas: 'plata', compras: 'plata',
   vida: 'mente', estudiar: 'mente', voz: 'mente', notas: 'mente', imagenes: 'mente', lugares: 'mente',
-  editar: 'app', ajustes: 'app',
+  editar: 'app', ajustes: 'app', guia: 'app',
 };
 const esGrupo = (g) => GRUPOS.some(([id]) => id === g);
 export const grupoDe = (config, id) => { const g = ((config && config.grupos) || {})[id]; return esGrupo(g) ? g : GRUPO_DE[id] || 'app'; };

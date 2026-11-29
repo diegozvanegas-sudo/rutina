@@ -9,6 +9,7 @@ import {
 } from '../../compras.js';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
+import { MercadoPlan } from './MercadoPlan';
 import { Campo, CampoLista, DOS } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
 import { TituloPantalla, Nota, Detalle } from '../ui/Textos';
@@ -251,6 +252,7 @@ export default function Compras({ pestana }: { pestana?: string }) {
         <Button fullWidth sx={{ mt: '8px' }} onClick={agregarDelFormulario}>Agregar</Button>
         {mercado && rapidos()}
       </TarjetaPlegable>
+      {mercado ? <MercadoPlan vista={VISTA} estado={estado} /> : null}
       {mercado ? listaMercado() : listaDeseos()}
       {hechos()}
     </>

@@ -4,8 +4,8 @@ import { TEMAS, bloqueDe, periodo, marcasDe, hechos, marcar, avanceTema, basicos
 import { e, empezarDePrueba } from '../src/estado.js';
 empezarDePrueba(true);
 
-test('contenido: 6 temas, ids únicos y lo de cada imagen', () => {
-  assert.deepEqual(TEMAS.map((t) => t.id), ['hogar', 'cocinar', 'casa', 'energia', 'olvidar', 'compras']);
+test('contenido: 8 temas, ids únicos y lo de cada imagen', () => {
+  assert.deepEqual(TEMAS.map((t) => t.id), ['hogar', 'cocinar', 'casa', 'energia', 'olvidar', 'compras', 'emergencia', 'trucos']);
   const bloques = TEMAS.flatMap((t) => t.bloques), items = bloques.flatMap((b) => b.items);
   assert.equal(new Set(bloques.map((b) => b.id)).size, bloques.length);
   assert.equal(new Set(items.map((x) => x.id)).size, items.length);

@@ -34,6 +34,7 @@ import { porRevisar, ruedaToca, ruedaActual } from '../../mivida.js';
 import { ControlDia, RevisionSemana } from './Control';
 import { tocaRevision, controlDia, gymDelDia } from '../../control.js';
 import { repartirAhora } from '../../hoy-ahora.js';
+import { DiaMalo } from './DiaMalo';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -314,6 +315,7 @@ export default function Hoy() {
         </Tarjeta>
       ) : null}
       {pendienteHoy(e)}
+      <DiaMalo estado={e} />
       <Hechas ids={hechas} abrir={(k) => ponerAbiertas([...abiertasAhora, k])} />
       {/* Avisos, entrenador, foco y estudio: en el computador se acomodan lado a lado */}
       <Box sx={{ display: { md: 'grid' }, gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', columnGap: '14px', alignItems: 'start' }}>

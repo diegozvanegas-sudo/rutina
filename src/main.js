@@ -113,7 +113,7 @@ const SUBSECCIONES = {
   finanzas: Object.entries(PESTANAS_FINANZAS),
   dieta: [['hoy', '🍽 Hoy'], ['planes', '📋 Planes'], ['peso', '⚖️ Peso'], ['alimentos', '🥚 Alimentos'], ['equivalencias', '🔄 Equivalencias'], ['corte', '🔥 Corte'], ['antojos', '🍟 Antojos']],
   gym: [['resumen', '📊 Resumen'], ['plan12', '📆 12 semanas'], ['casa', '🏠 En casa']],
-  adulto: [['hogar', '🧽 Hogar'], ['cocinar', '🍚 Cocinar'], ['casa', '🏠 Casa'], ['energia', '🔋 Sin agotarte'], ['olvidar', '🧠 No olvidar'], ['compras', '🛒 Compras']],
+  adulto: [['hogar', '🧽 Hogar'], ['cocinar', '🍚 Cocinar'], ['casa', '🏠 Casa'], ['energia', '🔋 Sin agotarte'], ['olvidar', '🧠 No olvidar'], ['compras', '🛒 Compras'], ['emergencia', '🆘 Emergencia'], ['trucos', '💡 Trucos']],
   editar: [['rutina', '🏋️ Rutina'], ['habitos', '☀️ Hábitos'], ['sesiones', '🧘 Sesiones'], ['pantallas', '🧩 Pantallas']],
 };
 const $ = (id) => document.getElementById(id);

@@ -10,6 +10,8 @@ import { TEMAS, temaDe, marcasDe, hechos, marcar, avanceTema, basicosAlMercado }
 import { accion } from '../acciones';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
+import { MercadoPlan } from './MercadoPlan';
+import { Emergencia } from './Emergencia';
 import { TituloPantalla, Nota } from '../ui/Textos';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -18,9 +20,9 @@ const VISTA = 'adulto';
 const CADA: Record<string, string> = { dia: 'hoy', semana: 'esta semana', mes: 'este mes', siempre: 'lo tengo' };
 let temaVisto = 'hogar';
 
-function Bloque({ b, estado, extra }: { b: Fin; estado: Fin; extra?: ReactNode }) {
+function Bloque({ b, estado, extra, siempre = 'lo tengo' }: { b: Fin; estado: Fin; extra?: ReactNode; siempre?: string }) {
   const hoy = iso(), m = marcasDe(b, hoy, estado) as Record<string, boolean>, n = b.cada ? hechos(b, hoy, estado) as number : 0, total = b.items.length;
-  const lado = b.cada ? <Box component="span" sx={{ flex: 'none', fontSize: 13, fontWeight: 700, color: n === total ? 'success.main' : 'text.secondary', whiteSpace: 'nowrap' }}>{n}/{total} · {CADA[b.cada]}</Box> : null;
+  const lado = b.cada ? <Box component="span" sx={{ flex: 'none', fontSize: 13, fontWeight: 700, color: n === total ? 'success.main' : 'text.secondary', whiteSpace: 'nowrap' }}>{n}/{total} · {b.cada === 'siempre' ? siempre : CADA[b.cada]}</Box> : null;
   return (
     <TarjetaPlegable vista={VISTA} clave={b.id + ' ' + b.titulo} titulo={b.titulo} lado={lado} cerradaAlInicio={!b.cada || b.cada === 'siempre'}>
       <Box data-t="bloque" data-id={b.id} sx={{ display: 'grid' }}>
@@ -63,7 +65,9 @@ export default function Adulto({ pestana }: { pestana?: string }) {
       {t.id === 'hogar' ? <Button fullWidth color="secondary" data-t="a-recordatorios" onClick={() => accion('rec-hogar')} sx={{ mb: '14px', minHeight: 44 }}>🔔 Que me lo recuerde (agrega la rutina a Recordatorios)</Button> : null}
       {t.id === 'energia' ? <Button fullWidth color="secondary" data-t="pomodoro" onClick={() => { iniciar('adulto', 25 * 60, '🍅 Pomodoro'); toast('🍅 25 minutos de enfoque: el celular lejos'); }} sx={{ mb: '14px', minHeight: 44 }}>🍅 Empezar un pomodoro (25 min)</Button> : null}
 
-      {(t.bloques as Fin[]).map((b) => <Bloque key={b.id} b={b} estado={estado} extra={b.id === 'pb' ? alMercado : null} />)}
+      {t.id === 'compras' ? <MercadoPlan vista={VISTA} estado={estado} /> : null}
+      {t.id === 'emergencia' ? <Emergencia vista={VISTA} /> : null}
+      {(t.bloques as Fin[]).map((b) => <Bloque key={b.id} b={b} estado={estado} extra={b.id === 'pb' ? alMercado : null} siempre={t.id === 'trucos' ? 'ya lo hago' : 'lo tengo'} />)}
     </>
   );
 }

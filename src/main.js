@@ -94,7 +94,7 @@ const REACT = { calendario: () => import('./react/pantallas/Calendario.tsx'), co
   clientes: () => import('./react/pantallas/Clientes.tsx'), ajustes: () => import('./react/pantallas/Ajustes.tsx'),
   entrenador: () => import('./react/pantallas/Entrenador.tsx'), finanzas: () => import('./react/pantallas/Finanzas.tsx'),
   gym: () => import('./react/pantallas/Gym.tsx'), vida: () => import('./react/pantallas/MiVida.tsx'), panel: () => import('./react/pantallas/Panel.tsx'),
-  voz: () => import('./react/pantallas/Voz.tsx'), energia: () => import('./react/pantallas/Energia.tsx'),
+  voz: () => import('./react/pantallas/Voz.tsx'), energia: () => import('./react/pantallas/Energia.tsx'), adulto: () => import('./react/pantallas/Adulto.tsx'),
   notas: () => import('./react/pantallas/Notas.tsx'), imagenes: () => import('./react/pantallas/Imagenes.tsx') };
 // La pestaña de un enlace (#compras/deseos) hacia una pantalla de React: se le pasa al montarla
 let pestanaReact = null;
@@ -113,6 +113,7 @@ const SUBSECCIONES = {
   finanzas: Object.entries(PESTANAS_FINANZAS),
   dieta: [['hoy', '🍽 Hoy'], ['planes', '📋 Planes'], ['peso', '⚖️ Peso'], ['alimentos', '🥚 Alimentos'], ['equivalencias', '🔄 Equivalencias'], ['corte', '🔥 Corte'], ['antojos', '🍟 Antojos']],
   gym: [['resumen', '📊 Resumen'], ['plan12', '📆 12 semanas'], ['casa', '🏠 En casa']],
+  adulto: [['hogar', '🧽 Hogar'], ['cocinar', '🍚 Cocinar'], ['casa', '🏠 Casa'], ['energia', '🔋 Sin agotarte'], ['olvidar', '🧠 No olvidar'], ['compras', '🛒 Compras']],
   editar: [['rutina', '🏋️ Rutina'], ['habitos', '☀️ Hábitos'], ['sesiones', '🧘 Sesiones'], ['pantallas', '🧩 Pantallas']],
 };
 const $ = (id) => document.getElementById(id);

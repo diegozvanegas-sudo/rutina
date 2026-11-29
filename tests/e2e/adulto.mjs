@@ -23,6 +23,9 @@ export default async (p) => {
   // A Recordatorios de un toque
   await p.tocar('#vista [data-t=a-recordatorios]');
   falla((((await p.estado()).recordatorios || {}).lista || []).some((x) => x.nombre === 'Rutina diaria del hogar'), 'no agregó la rutina a Recordatorios');
+  // Deshacer: los recordatorios nuevos saldrían arriba en las pruebas que siguen (y su «✓ Listo» confunde a la de Diario)
+  await p.tocar('#toast [data-accion=toast-deshacer]');
+  falla(!(((await p.estado()).recordatorios || {}).lista || []).some((x) => x.nombre === 'Rutina diaria del hogar'), 'Deshacer no quitó la rutina de Recordatorios');
 
   // Otro tema y el enlace directo a Compras
   await p.tocar('#vista [data-t=tema][data-id=energia]');

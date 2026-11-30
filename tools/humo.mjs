@@ -1,7 +1,9 @@
 // Prueba de humo de las pantallas: abre cada sección en computador y en celular y falla si alguna queda vacía,
 // se sale de la pantalla hacia los lados o deja errores en la consola. No reemplaza probar a mano lo que se cambió.
 //   npm run humo
-const SECCIONES = ['hoy', 'calendario', 'progreso', 'energia', 'manana', 'metas', 'estudiar', 'libros', 'dieta', 'suplementos', 'finanzas', 'compras', 'recordatorios', 'adulto', 'lugares', 'gym', 'clientes', 'entrenador', 'sesiones', 'editar', 'ajustes', 'guia'];
+const SECCIONES = ['hoy', 'calendario', 'progreso', 'energia', 'manana', 'metas', 'estudiar', 'libros', 'dieta', 'suplementos', 'finanzas', 'compras', 'recordatorios', 'adulto', 'lugares', 'gym', 'clientes', 'entrenador', 'sesiones', 'editar', 'ajustes', 'guia', 'hojas'];
+// Solo las ve el admin (📄 Hojas de vida): se revisan con ese rol y después se quita
+const DE_ADMIN = ['hojas'];
 // Pestañas dentro de una sección (se abren con su botón)
 const PESTANAS = {
   finanzas: ['fin-pestana', ['registrar', 'calcular', 'mes', 'viene', 'analizar', 'resumen', 'presupuesto', 'fijos', 'ahorro', 'deudas', 'prestamos', 'esperas', 'planb']],
@@ -30,10 +32,12 @@ export default async (p) => {
     ancho = a;
     await poner();
     for (const s of SECCIONES) {
+      if (DE_ADMIN.includes(s)) await p.ev(`window.rutinaPrueba.permisos({ rol: 'admin', reglas: [] })`);
       await p.ir(s);
       const en = await p.ev('location.hash.slice(1)');
       if (en !== s) fallas.push(donde + ' · ' + s + ': no abrió (quedó en "' + en + '")');
       await revisar(donde, s);
+      if (DE_ADMIN.includes(s)) await p.ev(`window.rutinaPrueba.permisos(null)`);
       if (PESTANAS[s]) for (const t of PESTANAS[s][1]) {
         await p.ev(`document.querySelector('[data-accion=${PESTANAS[s][0]}][data-p=${t}]').click()`);
         await p.dormir(250);

@@ -4,7 +4,10 @@
 import { SECCIONES } from './orden.js';
 
 // Lo que se puede esconder, por tipo: { tipo: { id: nombre } }. Las áreas y los cursos de Estudiar se suman con registrarCatalogo
-const CATALOGO = { seccion: () => Object.fromEntries(Object.entries(SECCIONES).map(([k, [icono, nombre]]) => [k, icono + ' ' + nombre])) };
+// Secciones del menú que solo ve el admin (ni con «Ver como» ni sin nube): 📄 Hojas de vida guarda datos personales de
+// otras personas. No salen en el catálogo para esconder porque nadie más las ve
+export const SOLO_ADMIN_SECCIONES = ['hojas'];
+const CATALOGO = { seccion: () => Object.fromEntries(Object.entries(SECCIONES).filter(([k]) => !SOLO_ADMIN_SECCIONES.includes(k)).map(([k, [icono, nombre]]) => [k, icono + ' ' + nombre])) };
 export const TIPOS = { seccion: 'Secciones del menú', area: 'Áreas de Estudiar', curso: 'Cursos' };
 export function registrarCatalogo(tipo, f) { CATALOGO[tipo] = f; }
 export const catalogo = (tipo) => (CATALOGO[tipo] ? CATALOGO[tipo]() : {});
@@ -59,5 +62,5 @@ export const viendoComo = () => (verComo ? verComo.nombre : null);
 // El rol con el que se está viendo la app (el de la vista previa del admin, si hay)
 export const rolVisto = () => (verComo ? (verComo.p && verComo.p.rol) || null : miRol());
 const efectivos = () => (verComo ? verComo.p : actual);
-export const ve = (tipo, id) => puedeVer(efectivos(), tipo, id);
+export const ve = (tipo, id) => (tipo === 'seccion' && SOLO_ADMIN_SECCIONES.includes(id) ? !!efectivos() && efectivos().rol === 'admin' : puedeVer(efectivos(), tipo, id));
 export const veRuta = (ruta) => puedeVerRuta(efectivos(), ruta);

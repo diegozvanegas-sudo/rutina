@@ -51,6 +51,9 @@ export function armarIndice(est, { secciones = [], subs = {}, habitos = [] } = {
   if (puede.has('imagenes')) {
     for (const x of Object.values(est.imagenes || {})) if (x && x.id) poner({ tipo: 'Imagen', icono: '🖼️', titulo: x.nombre, sub: [x.album, (x.etiquetas || []).map((t) => '#' + t).join(' ')].filter(Boolean).join(' · ') || 'Imágenes', extra: x.nota, ir: '#imagenes/' + x.id });
   }
+  if (puede.has('hojas')) {
+    for (const x of Object.values(est.hojasVida || {})) if (x && x.id) poner({ tipo: 'Hoja de vida', icono: '📄', titulo: x.nombre, sub: [x.datos && x.datos.nombre, x.titulo].filter(Boolean).join(' · ') || 'Hojas de vida', ir: '#hojas/' + x.id });
+  }
   if (puede.has('compras') && est.compras) {
     for (const x of est.compras.lista || []) if (!x.comprado) poner({ tipo: x.tipo === 'deseo' ? 'Deseo' : 'Compra', icono: x.tipo === 'deseo' ? '✨' : '🛒', titulo: x.nombre, sub: x.tipo === 'deseo' ? 'Lista de deseos' : 'Lista del mercado', extra: x.nota, ir: x.tipo === 'deseo' ? '#compras/deseos' : '#compras' });
   }

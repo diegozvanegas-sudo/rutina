@@ -184,6 +184,37 @@ export default async (p) => {
     falla((await filas()).includes(n.id) && !(await filas()).includes(otra.id), 'buscar en el texto no sirvió');
     await a.escribir('[aria-label="Buscar notas"]', '');
 
+    // 📁 Vista «Carpetas»: carpetas de vidrio; la de adentro (Clientes) cuenta en la de arriba (Trabajo)
+    await p.tocar('[data-t=vista-notas]');
+    await a.esperar('[data-t=vista-carpetas]');
+    falla(await p.ev(`localStorage.getItem('rutina_notas_vista')`) === 'carpetas', 'no recuerda la vista Carpetas');
+    const enVidrio = '[data-carpeta-vidrio="' + trabajo.id + '"]';
+    falla(await p.cuantos(enVidrio), 'no sale la carpeta Trabajo');
+    falla(await p.cuantos(enVidrio + ' [data-hoja="' + n.id + '"]'), 'la nota de Clientes no está en la carpeta Trabajo');
+    await dormir(1200); // que termine de armarse
+    await p.foto('notas-vista-carpetas-' + equipo);
+    falla(await p.sinDesborde(), 'la vista Carpetas se desborda en ' + equipo);
+    await p.tocar(enVidrio + ' button[aria-expanded]');
+    falla(await p.ev(`document.querySelector('${enVidrio} button[aria-expanded]').getAttribute('aria-expanded')`) === 'true', 'la carpeta no se abrió');
+    await dormir(700);
+    await p.foto('notas-carpeta-abierta-' + equipo);
+    await p.tocar(enVidrio + ' [data-hoja="' + n.id + '"]');
+    falla(await hasta(async () => !!(await p.cuantos('[data-t=texto]'))), 'tocar la nota en la carpeta no la abrió');
+    await tocarTexto('← Notas');
+    await a.esperar('[data-t=vista-carpetas]');
+    // ＋ en la carpeta Rápida crea una nota adentro
+    const antesMas = (await notas()).map((x) => x.id);
+    await p.tocar('[data-carpeta-vidrio="' + rapida.id + '"] [aria-label="Agregar a Rápida' + sufijo + '"]');
+    await a.esperar('[data-t=texto]');
+    const nuevaRapida = (await notas()).find((x) => !antesMas.includes(x.id));
+    falla(nuevaRapida && nuevaRapida.carpeta === rapida.id, 'el ＋ de la carpeta no creó la nota adentro: ' + JSON.stringify(nuevaRapida));
+    await tocarTexto('← Notas');
+    // De vuelta a la lista
+    await a.esperar('[data-t=vista-carpetas]');
+    await p.tocar('[data-t=vista-notas]');
+    falla(await hasta(async () => !!(await p.cuantos('ul[aria-label=Notas]'))), 'no volvió a la lista');
+    await paso('vista carpetas ' + equipo);
+
     // Copiar (con formato de WhatsApp)
     await p.tocar('[data-nota="' + n.id + '"] button');
     await a.esperar('[data-t=texto]');

@@ -4,7 +4,7 @@
 // La lógica (HTML limpio, filtros, carpetas, etiquetas, WhatsApp) está en src/notas.js. El editor es el contentEditable
 // del navegador, sin librerías: lo que se guarda pasa siempre por limpiarHtml.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Box, Button } from '@mui/material';
+import { Box, Button, useTheme } from '@mui/material';
 import { Vacio } from '../ui/Vacio';
 import { fechaCorta } from '../../fechas.js';
 import { toast, copiarTexto } from '../../ui.js';
@@ -14,6 +14,7 @@ import { tokens } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { Desplegable } from '../ui/Desplegable';
 import { TituloPantalla, Nota } from '../ui/Textos';
+import CarpetaVidrio, { hashString, type ArtPreset } from '../ui/CarpetaVidrio';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -150,6 +151,50 @@ function Filtros({ est, f, poner }: { est: Fin; f: Filtro; poner: (f: Filtro) =>
           ) : null}
         </Box>
       ) : null}
+    </Box>
+  );
+}
+
+// ---------- Vista «Carpetas»: cada carpeta de vidrio con sus notas adentro ----------
+// Es opcional (botón 📁 / ☰ arriba) y se recuerda en este equipo. Al tocar una carpeta se abre y salen sus últimas 4
+// notas en abanico; tocar una la abre; ＋ crea una nota adentro. Con más de 4, «Ver las N» la muestra en la lista.
+const FONDOS: ArtPreset[] = ['aurora', 'ember', 'dusk', 'glacier', 'verdant'];
+const VISTA = 'rutina_notas_vista';
+const leerVista = () => { try { return localStorage.getItem(VISTA) === 'carpetas' ? 'carpetas' : 'lista'; } catch { return 'lista'; } };
+const guardarVista = (v: string) => { try { localStorage.setItem(VISTA, v); } catch { /* sin almacenamiento: no se recuerda */ } };
+function VistaCarpetas({ est, alAbrir, alNueva, alVerTodas }: { est: Fin; alAbrir: (id: string) => void; alNueva: (datos: Fin) => void; alVerTodas: (id: string) => void }) {
+  const caja = useRef<HTMLDivElement>(null), [ancho, ponerAncho] = useState(300);
+  useEffect(() => {
+    const el = caja.current;
+    if (!el) return;
+    ponerAncho(el.clientWidth);
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => ponerAncho(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const oscuro = useTheme().palette.mode === 'dark';
+  const grupos: { id: string; nombre: string; notas: Fin[] }[] = N.carpetasEnOrden(est).filter((c: Fin) => !c.nivel)
+    .map((c: Fin) => ({ id: c.id, nombre: c.nombre, notas: N.filtrar(est, { carpeta: c.id }) }));
+  const sin = N.filtrar(est, { carpeta: 'sin' });
+  if (sin.length) grupos.push({ id: 'sin', nombre: 'Sin carpeta', notas: sin });
+  // Una columna en el celular; dos o tres en la PC. El alto de la carpeta es casi su ancho
+  const cols = Math.max(1, Math.min(3, Math.floor((ancho + 16) / 316))), w = Math.max(200, Math.min(320, Math.floor((ancho - (cols - 1) * 16) / cols)));
+  return (
+    <Box ref={caja} data-t="vista-carpetas" sx={{ mt: '10px', display: 'grid', gridTemplateColumns: 'repeat(' + cols + ', minmax(0, 1fr))', gap: '16px', justifyItems: 'center' }}>
+      {grupos.map((g, i) => {
+        const h = hashString(g.nombre);
+        // Las más nuevas (y las fijadas) quedan al frente, junto al vidrio
+        const hojas = g.notas.slice(0, 4).reverse().map((n: Fin) => ({ id: n.id, name: N.tituloDe(n), meta: cuando(n.editada || n.creada) }));
+        return (
+          <Box key={g.id} data-carpeta-vidrio={g.id} sx={{ display: 'grid', justifyItems: 'center', gap: '4px', maxWidth: '100%' }}>
+            <CarpetaVidrio label={g.nombre} meta={g.notas.length + (g.notas.length === 1 ? ' nota' : ' notas')} files={hojas}
+              art={FONDOS[h % FONDOS.length]} seed={h % 50} tone={oscuro ? 'dark' : 'light'} width={w} appearDelay={Math.min(i, 3) * 120}
+              onAdd={() => { alNueva(g.id === 'sin' ? {} : { carpeta: g.id }); }} onFileSelect={(f) => { if (f.id) alAbrir(f.id); }} />
+            {g.notas.length > 4 ? <Button color="secondary" onClick={() => alVerTodas(g.id)} sx={{ minHeight: 40 }}>Ver las {g.notas.length}</Button> : null}
+          </Box>
+        );
+      })}
     </Box>
   );
 }
@@ -548,6 +593,8 @@ export default function Notas({ pestana }: { pestana?: string } = {}) {
   const [abierta, ponerAbierta] = useState<string | null>(pestana && pestana !== 'papelera' ? pestana : null);
   const [papelera, ponerPapelera] = useState(pestana === 'papelera');
   const [f, ponerF] = useState<Filtro>({ carpeta: '', etiquetas: [], buscar: '' });
+  const [vista, ponerVista] = useState(leerVista);
+  const cambiarVista = (v: string) => { ponerVista(v); guardarVista(v); };
   // Lo que lleva 30 días en la papelera, y las notas nuevas que quedaron vacías, se borran solas
   useEffect(() => { N.limpiarNotas(abierta); }, [abierta]);
   const nota = abierta && est.notas && est.notas[abierta] && !est.notas[abierta].borrada ? est.notas[abierta] : null;
@@ -564,27 +611,37 @@ export default function Notas({ pestana }: { pestana?: string } = {}) {
   const filtrando = !!(f.buscar.trim() || f.carpeta || f.etiquetas.length);
   // Con una carpeta elegida, la nota nueva se crea adentro (el botón lo dice)
   const enCarpeta = f.carpeta && f.carpeta !== 'sin' ? N.carpetaDe(est, f.carpeta) : null;
+  const enCarpetas = vista === 'carpetas' && hay > 0;
   const nueva = () => {
     const datos: Fin = {};
-    if (f.carpeta && f.carpeta !== 'sin') datos.carpeta = f.carpeta;
-    if (f.etiquetas.length) datos.etiquetas = [...f.etiquetas];
+    if (!enCarpetas && f.carpeta && f.carpeta !== 'sin') datos.carpeta = f.carpeta;
+    if (!enCarpetas && f.etiquetas.length) datos.etiquetas = [...f.etiquetas];
     ponerAbierta(N.notaNueva(datos).id);
   };
   return (
     <>
       <Box sx={{ ...FILA, justifyContent: 'space-between', mb: '10px' }}>
         <TituloPantalla sx={{ m: 0 }}>📝 Notas</TituloPantalla>
-        <Button onClick={nueva} sx={{ minHeight: 44, maxWidth: '60%' }} data-t="nota-nueva" data-teclado="">
-          <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>＋ {enCarpeta ? 'Nota en ' + enCarpeta.nombre : 'Nota nueva'}</Box>
-        </Button>
+        <Box sx={{ display: 'flex', gap: '6px', minWidth: 0, maxWidth: '75%' }}>
+          {hay ? (
+            <Button color="secondary" data-t="vista-notas" onClick={() => cambiarVista(enCarpetas ? 'lista' : 'carpetas')}
+              aria-label={enCarpetas ? 'Ver las notas en lista' : 'Ver las notas por carpetas'} title={enCarpetas ? 'Ver en lista' : 'Ver por carpetas'}
+              sx={{ minHeight: 44, minWidth: 44, px: '10px', flex: 'none' }}>{enCarpetas ? '☰' : '📁'}</Button>
+          ) : null}
+          <Button onClick={nueva} sx={{ minHeight: 44, minWidth: 0 }} data-t="nota-nueva" data-teclado="">
+            <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>＋ {enCarpeta && !enCarpetas ? 'Nota en ' + enCarpeta.nombre : 'Nota nueva'}</Box>
+          </Button>
+        </Box>
       </Box>
-      {hay ? <Filtros est={est} f={f} poner={ponerF} /> : null}
-      <Box component="ul" aria-label="Notas" sx={{ listStyle: 'none', m: '10px 0 0', p: 0, display: 'grid', gap: '6px' }}>
+      {enCarpetas ? <VistaCarpetas est={est} alAbrir={(id) => ponerAbierta(id)} alNueva={(datos) => ponerAbierta(N.notaNueva(datos).id)}
+        alVerTodas={(id) => { ponerF({ carpeta: id, etiquetas: [], buscar: '' }); cambiarVista('lista'); window.scrollTo(0, 0); }} /> : null}
+      {hay && !enCarpetas ? <Filtros est={est} f={f} poner={ponerF} /> : null}
+      {enCarpetas ? null : <Box component="ul" aria-label="Notas" sx={{ listStyle: 'none', m: '10px 0 0', p: 0, display: 'grid', gap: '6px' }}>
         {lista.map((n: Fin) => <Fila key={n.id} n={n} est={est} alAbrir={() => ponerAbierta(n.id)} conCarpeta={!f.carpeta || f.carpeta === 'sin' || N.carpetasEnOrden(est).some((c: Fin) => c.padre === f.carpeta)} />)}
-      </Box>
+      </Box>}
       {!hay ? <Vacio icono="📝" accion={<Button onClick={nueva}>＋ Escribir la primera nota</Button>}>Aquí van tus notas: ideas, listas, lo que quieras. Se guardan solas mientras escribes, también sin internet.</Vacio>
-        : !lista.length ? <Box sx={{ ...FILA, mt: '8px' }}><Nota sx={{ m: 0 }}>Ninguna nota con ese filtro.</Nota><Button color="secondary" onClick={() => ponerF({ carpeta: '', etiquetas: [], buscar: '' })}>Quitar filtros</Button></Box> : null}
-      {filtrando && lista.length ? <Nota>{lista.length} de {hay} notas</Nota> : null}
+        : enCarpetas ? null : !lista.length ? <Box sx={{ ...FILA, mt: '8px' }}><Nota sx={{ m: 0 }}>Ninguna nota con ese filtro.</Nota><Button color="secondary" onClick={() => ponerF({ carpeta: '', etiquetas: [], buscar: '' })}>Quitar filtros</Button></Box> : null}
+      {filtrando && lista.length && !enCarpetas ? <Nota>{lista.length} de {hay} notas</Nota> : null}
       {/* Lo de organizar (crear y renombrar carpetas y etiquetas, papelera) va junto y cerrado, para no estorbar */}
       {hay || enPapelera ? (
         <Box sx={{ mt: '20px' }}>

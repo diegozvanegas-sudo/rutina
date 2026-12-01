@@ -88,7 +88,7 @@ export const ROLES = [
 export const ATAJOS = [
   ['🔎', 'Buscar', 'Encuentra cualquier sección, nota, recordatorio, ejercicio o gasto.'],
   ['＋', 'Anotar', 'El botón redondo de abajo: agua, peso, un gasto, una nota… sin buscar dónde.'],
-  ['☰', 'Menú por áreas', 'Las secciones están agrupadas; las que casi no usas se van a 💤 Poco usado.'],
+  ['☰', 'Menú por áreas', 'Las secciones están agrupadas; lo que más usas sube (⭐ arriba del menú, una vez al día) y lo que casi no usas se va a 💤 Poco usado.'],
   ['🧩', 'Organizar', 'En ✏️ Editar → Pantallas eliges el orden del menú y qué tarjetas ves en Hoy.'],
   ['📲', 'Instalarla', 'En el menú del navegador del celular elige «Instalar» o «Agregar a la pantalla de inicio»: queda como una app y funciona sin internet.'],
 ];

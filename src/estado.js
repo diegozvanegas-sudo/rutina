@@ -12,6 +12,7 @@ import { progresoInicial } from './biblioteca.js';
 import { visibles } from './orden.js';
 import { iso, sumarDias, semanaDe, diaSemana, hora, ponerSemana1, lunesDeFecha, SEMANA_1_INICIAL } from './fechas.js';
 import { limpiarRepetidos } from './combinar.js';
+import { usarCuentaUso } from './uso.js';
 
 const BASE = 'rutina_v1';
 let CLAVE = BASE, escribible = true;
@@ -223,6 +224,7 @@ export function cargar() {
 // Con nube, cada usuario tiene su propio objeto en el celular. Mientras no se sabe quién entra, no se escribe nada.
 export function esperarUsuario() {
   CLAVE = BASE; escribible = false;
+  usarCuentaUso(null); // 📊 tampoco se cuenta el uso
   estado = nuevo();
   ponerSemana1(estado.config.semana1);
   repintar();
@@ -236,6 +238,7 @@ export function usarUsuario(id) {
     try { localStorage.setItem(clave, JSON.stringify(viejo)); localStorage.removeItem(BASE); } catch (err) {}
   }
   CLAVE = clave; escribible = true;
+  usarCuentaUso(':' + id); // 📊 cada cuenta cuenta lo suyo (src/uso.js)
   cargar();
   repintar();
 }

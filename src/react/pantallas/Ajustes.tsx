@@ -20,7 +20,7 @@ import { TEMAS, LETRAS, leerApariencia } from '../../apariencia.js';
 import { datosLateral } from '../armazon.js';
 import { MAX_ABAJO } from '../../barra-abajo.js';
 import { almacen } from '../../almacen.js';
-import { leerUso, masUsadas, pocoUsadas, diasContando, DIAS_CONTANDO, DIAS_SIN_ABRIR } from '../../uso.js';
+import { leerUso, masUsadas, pocoUsadas, diasContando, ordenaPorUso, DIAS_CONTANDO, DIAS_SIN_ABRIR } from '../../uso.js';
 import { SECCIONES } from '../../orden.js';
 import { e, guardar } from '../../estado.js';
 import { drive, probarDrive, sincronizar } from '../../imagenes-equipo.js';
@@ -368,7 +368,7 @@ function Uso({ c }: { c: Fin }) {
   const poco = pocoUsadas(Object.keys(SECCIONES), u) as string[], max = top.length ? top[0][1] : 1;
   return (
     <TarjetaPlegable cerradaAlInicio vista={VISTA} clave="📊 Lo que más usas" titulo="📊 Lo que más usas">
-      <Nota sx={{ mt: 0 }}>Se cuenta solo en este equipo, desde hace {dias} {dias === 1 ? 'día' : 'días'}. Con esto se sabe qué sobra.</Nota>
+      <Nota sx={{ mt: 0 }}>Se cuenta para tu cuenta en este equipo, desde hace {dias} {dias === 1 ? 'día' : 'días'}. Con esto se sabe qué sobra.</Nota>
       {top.length ? (
         <Box component="ol" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '6px' }}>
           {top.map(([k, n]) => (
@@ -380,6 +380,8 @@ function Uso({ c }: { c: Fin }) {
         </Box>
       ) : null}
       {pestanas.length ? <Nota>Pestañas más abiertas: {pestanas.map(([k, n]) => nombreSeccion(k.split('/')[0]) + ' → ' + k.split('/')[1] + ' (' + n + ')').join(' · ')}</Nota> : null}
+      <Interruptor marcado={ordenaPorUso(c)} datos={{ 'data-cambio': 'uso-orden' }}>⭐ Ordenar por lo que más uso: el menú, la barra de abajo y las pestañas</Interruptor>
+      <Nota sx={{ mt: 0 }}>Cuenta más lo que abres seguido y hace poco. Se acomoda una vez al día, para que nada se mueva mientras lo usas. Si ordenas el menú a mano, se apaga solo.</Nota>
       <Interruptor marcado={!(c.barra || {}).sinPoco} datos={{ 'data-cambio': 'uso-poco' }}>💤 Mandar al final del menú lo que no abres hace {DIAS_SIN_ABRIR} días</Interruptor>
       <Nota sx={{ m: 0 }}>{dias < DIAS_CONTANDO ? 'Empieza a funcionar cuando lleve ' + DIAS_CONTANDO + ' días contando.' : poco.length ? 'Ahora en 💤 Poco usado: ' + poco.map(nombreSeccion).join(', ') + '. Nada se borra: siguen ahí y en 🔎.' : 'Usas todo: nada va a Poco usado.'}</Nota>
       <Botones><Button color="secondary" data-accion="uso-reiniciar">↺ Volver a contar desde hoy</Button></Botones>

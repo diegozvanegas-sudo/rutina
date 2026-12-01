@@ -226,6 +226,8 @@ export default function Lateral() {
   const secciones = (
     <>
       {d.negocio.length ? <>{chica ? null : <Grupo>Tu negocio</Grupo>}<Secciones d={d} chica={chica} lista={d.negocio} nombre="Tu negocio" />{chica ? null : <Grupo>Tu app</Grupo>}</> : null}
+      {/* ⭐ Lo que más usas (src/uso.js): atajos arriba; las secciones siguen también en su grupo */}
+      {d.grupos && !chica && (d.masUsado || []).length ? <Box data-t="mas-usado" sx={{ display: 'grid', gap: '2px', mb: '4px' }}><Grupo>⭐ Lo que más usas</Grupo><Secciones d={d} chica={false} lista={d.masUsado} nombre="Lo que más usas" /></Box> : null}
       {d.grupos ? <Grupos d={d} chica={chica} /> : <Secciones d={d} chica={chica} />}
       <Mas d={d} chica={chica} />
     </>

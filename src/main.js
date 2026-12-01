@@ -8,7 +8,7 @@ polyfillCountryFlagEmojis('Twemoji Country Flags', fuenteBanderas);
 import { e, cargar, esperarUsuario, alCambiar, guardar, empezarDePrueba, habitosDe, hechosManana, fraccionManana, avanceMetas, segundosCrono } from './estado.js';
 import { reloj } from './fechas.js';
 import { ejecutar, registrar, prepararAudio, pct, toast } from './ui.js';
-import { anotarUso, pocoUsadas } from './uso.js';
+import { anotarUso, pocoUsadas, ordenaPorUso, fotoUso, ordenarPorUso, masUsadasDe, pestanasPorUso } from './uso.js';
 import { revisar, sumar, detener } from './temporizador.js';
 import { resumenSemana } from './gym.js';
 import './vistas/hoy.js';
@@ -165,9 +165,12 @@ function datosLateral() {
   // 📱 Barra de abajo: de lo que puede abrir (también 📝 Notas), las que eligió o las de siempre
   const disponibles = ids.includes('notas') || !permitida('notas') ? ids : ids.concat('notas');
   const enlaceDe = (k) => ({ k, icono: VISTAS[k][0], nombre: VISTAS[k][1], actual: k === (DENTRO[v] || v), insignia: k === 'recordatorios' ? avisos : 0 });
-  const abajo = idsAbajo(b, disponibles).map(enlaceDe), abajoOpciones = disponibles.map(enlaceDe);
+  // ⭐ Por uso (src/uso.js): con la foto del día, lo más abierto sube en cada grupo, en la barra de abajo y en las subsecciones
+  const usa = ordenaPorUso(c), foto = usa ? fotoUso() : null, pts = foto ? foto.s : undefined;
+  const abajo = idsAbajo(b, disponibles, pts).map(enlaceDe), abajoOpciones = disponibles.map(enlaceDe);
   const total = habitosDe().length, m = avanceMetas(), r = resumenSemana(e().rutina, e().semanas[semanaActual()] || {});
-  const enlaces = ids.map((k) => ({ k, icono: VISTAS[k][0], nombre: VISTAS[k][1], actual: k === (DENTRO[v] || v), insignia: k === 'recordatorios' ? avisos : 0 }));
+  const enlaces = (usa ? ordenarPorUso(ids, pts) : ids).map((k) => ({ k, icono: VISTAS[k][0], nombre: VISTAS[k][1], actual: k === (DENTRO[v] || v), insignia: k === 'recordatorios' ? avisos : 0 }));
+  const subs = usa ? Object.fromEntries(Object.entries(SUBSECCIONES).map(([k, l]) => { const ps = pestanasPorUso(k, l.map(([p]) => p), l.map(([p]) => p), foto.p); return [k, ps.map((p) => l.find(([x]) => x === p))]; })) : SUBSECCIONES;
   // 🎨 Cada lado ve su portal (src/marca.js): el cliente, lo suyo primero con la marca de su entrenador y lo demás en "Más";
   // el entrenador, su negocio arriba (Panel, Pagos, Valoraciones, Clientes) con su marca. El admin, como siempre
   const modo = modoPortal({ rol: rolVisto(), tieneEntrenador: tieneEntrenador() }), menu = repartirMenu(enlaces, modo);
@@ -178,7 +181,9 @@ function datosLateral() {
   return {
     compacta: !!b.compacta, lado: b.lado === 'izquierda' ? 'izquierda' : 'derecha', resumenAbierto: b.resumen !== false, organizando: organizandoMenu,
     // Por área de vida (el cliente de un entrenador ve su menú propio, sin grupos); cerrados: los grupos plegados
-    grupos: modo === 'cliente' ? null : agrupar(c, menu.principales.filter((x) => !enNegocio.has(x.k)), b.sinPoco ? [] : pocoUsadas(ids)), abiertos: gruposAbiertos(b), subs: SUBSECCIONES,
+    grupos: modo === 'cliente' ? null : agrupar(c, menu.principales.filter((x) => !enNegocio.has(x.k)), b.sinPoco ? [] : pocoUsadas(ids)), abiertos: gruposAbiertos(b), subs,
+    // ⭐ Lo que más usas, arriba del menú (vacío hasta que haya con qué)
+    masUsado: usa && modo !== 'cliente' ? masUsadasDe(ids.filter((k) => !enNegocio.has(k)), pts).map(enlaceDe) : [],
     mano: b.mano === 'izquierda' ? 'izquierda' : 'derecha', unaMano: !!b.unaMano, listaGrupos: GRUPOS,
     modo, marca: marcaVista, negocio, mas: menu.mas,
     enlaces: menu.principales.filter((x) => !enNegocio.has(x.k)),
@@ -494,7 +499,7 @@ registrar({
   'barra-una-mano'() { const b = ajustesBarra(); b.unaMano = !b.unaMano; guardar(); },
   // 📱 Barra de abajo: encender o apagar, y poner o quitar una sección (máximo 4)
   'barra-abajo'() { const b = ajustesBarra(); b.sinAbajo = !b.sinAbajo; guardar(); },
-  'barra-abajo-id'({ id }) { const d = datosLateral(); if (d) { alternarAbajo(ajustesBarra(), d.abajoOpciones.map((x) => x.k), id); guardar(); } },
+  'barra-abajo-id'({ id }) { const d = datosLateral(); if (d) { alternarAbajo(ajustesBarra(), d.abajoOpciones.map((x) => x.k), id, ordenaPorUso(e().config) ? fotoUso().s : undefined); guardar(); } },
   'barra-abajo-restablecer'() { delete ajustesBarra().abajo; guardar(); },
   // 🎨 Tema y letra de este equipo (src/apariencia.js)
   'apariencia-tema'({ v }) { ponerTema(v); refrescarReact(); },

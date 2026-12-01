@@ -89,6 +89,7 @@ registrar({
   'conf-espera'({ k }, el) { e().config.espera[k] = Math.max(0, Number(el.value) || 0); guardar(); },
   'conf-sonido'(ds, el) { e().config.sonido = el.checked; guardar(); },
   // 📊 Lo que más usas: mandar lo poco usado al final del menú (config.barra.sinPoco = no), y volver a contar
+  'uso-orden'(ds, el) { (e().config.barra ??= {}).porUso = !!el.checked; guardar(); },
   'uso-poco'(ds, el) { (e().config.barra ??= {}).sinPoco = !el.checked; guardar(); },
   'uso-reiniciar'() { reiniciarUso(); toast('📊 Se vuelve a contar desde hoy'); repintar(); },
   exportar() { descargar(exportar(), 'application/json', 'rutina-' + iso() + '.json'); },

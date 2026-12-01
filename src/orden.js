@@ -45,8 +45,11 @@ export function mover(config, tipo, id, n) {
   if (a < 0 || b < 0 || b >= ids.length) return false;
   [ids[a], ids[b]] = [ids[b], ids[a]];
   (config.orden ??= {})[tipo] = ids;
+  aMano(config, tipo);
   return true;
 }
+// ⭐ Quien ordena el menú a mano deja de ordenarlo por uso (src/uso.js); se vuelve a prender en Ajustes o al restablecer
+const aMano = (config, tipo) => { if (tipo === 'menu') (config.barra ??= {}).porUso = false; };
 // Pone un id justo antes de otro (sin "antesDe", al final): lo usa el arrastre del menú
 export function colocar(config, tipo, id, antesDe) {
   const ids = enOrden(config, tipo).filter((x) => x !== id);
@@ -54,6 +57,7 @@ export function colocar(config, tipo, id, antesDe) {
   const i = ids.indexOf(antesDe);
   ids.splice(i < 0 ? ids.length : i, 0, id);
   (config.orden ??= {})[tipo] = ids;
+  aMano(config, tipo);
   return true;
 }
 export function alternar(config, tipo, id) {
@@ -66,6 +70,7 @@ export function restablecer(config, tipo) {
   if (config.orden) delete config.orden[tipo];
   if (config.ocultos) delete config.ocultos[tipo];
   if (tipo === 'menu' && config.grupos) delete config.grupos;
+  if (tipo === 'menu' && config.barra) delete config.barra.porUso;
 }
 
 // ---------- Grupos del menú (por área de vida) ----------

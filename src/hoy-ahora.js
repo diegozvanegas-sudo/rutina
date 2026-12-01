@@ -11,7 +11,7 @@ export function momento(k, c) {
   const h = c.hora, semana = c.dia >= 1 && c.dia <= 5;
   switch (k) {
     // Lo que manda en el día: siempre a la vista mientras falte
-    case 'control': case 'revision': case 'entrenador': case 'experimento': case 'retos': case 'suplementos': case 'cierre': return 'ahora';
+    case 'control': case 'revision': case 'gymRevision': case 'entrenador': case 'experimento': case 'retos': case 'suplementos': case 'cierre': return 'ahora';
     case 'manana': return h < 13 ? 'ahora' : 'luego';
     case 'suenoPeso': return h < 11 ? 'ahora' : 'luego';
     case 'gym': return c.gymHoy ? 'ahora' : 'luego';

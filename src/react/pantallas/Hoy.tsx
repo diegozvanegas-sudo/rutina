@@ -32,6 +32,7 @@ import { calentamiento } from './GymDia';
 import { Experimento, RetoHoy, Entrenador, Foco, EstudioHoy, SuenoPeso, Partido, Estandares, PlataHoy, CierreHoy, SemanaGym, BotonSesion, Botones, TarjetaEnlace, Tarjeta, EnPlegada, Animo, Trabajo } from './HoyTarjetas';
 import { porRevisar, ruedaToca, ruedaActual } from '../../mivida.js';
 import { ControlDia, RevisionSemana } from './Control';
+import { RevisionGymHoy } from './GymRevision';
 import { tocaRevision, controlDia, gymDelDia } from '../../control.js';
 import { repartirAhora } from '../../hoy-ahora.js';
 import { DiaMalo } from './DiaMalo';
@@ -133,6 +134,7 @@ function tarjetas(e: Fin, compacta: boolean): Record<string, () => ReactNode> {
       );
     },
     gym: () => entrenamiento(e, compacta),
+    gymRevision: () => <RevisionGymHoy estado={e} />,
     suenoPeso: () => SuenoPeso({ e }),
     animo: () => Animo({ e }),
     trabajo: () => <Trabajo e={e} compacta={compacta} />,

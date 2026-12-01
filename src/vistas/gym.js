@@ -18,6 +18,8 @@ import { iniciar } from '../temporizador.js';
 import { compartirImagen } from '../imagen.js';
 import { compartirRutina } from '../imagen-rutina.js';
 import './plan12.js';
+import { rangoNivel, baseDe } from '../revision-gym.js';
+
 
 let semanaVista = null, diaVista = null, editandoObjetivos = false, fuerzaEj = null;
 // Ejercicio en el que vas: el último donde anotaste una serie (si le faltan) o el primero con series pendientes.
@@ -295,6 +297,12 @@ registrar({
   'gym-plegar'({ clave, abierto }) { manual[clave] = abierto !== '1'; repintar(); },
   'abrir-gym'({ p }) { diaVista = p; },
   'gym-objetivos'() { editandoObjetivos = !editandoObjetivos; repintar(); },
+  // 🛡️🌱🚀 Nivel de un músculo (o de varios, separados por coma): su rango sale del de siempre (src/revision-gym.js)
+  'gym-nivel'({ ms, n }) {
+    const obj = e().config.objetivos;
+    for (const m of String(ms || '').split(',').filter(Boolean)) obj[m] = rangoNivel(baseDe(m), n);
+    guardar();
+  },
   'gym-objetivo'({ m, k }, el) {
     const obj = e().config.objetivos, actual = [...(obj[m] || obj._ || [10, 20])];
     actual[Number(k)] = Math.min(99, Math.max(0, Math.round(Number(el.value) || 0)));

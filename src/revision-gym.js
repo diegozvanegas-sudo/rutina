@@ -5,6 +5,8 @@
 import { OBJETIVOS } from './datos_iniciales.js';
 import { registrosDeFila, repsDe } from './gym.js';
 import { lunesDe, sumarDias } from './fechas.js';
+import { horasSueno } from './registro.js';
+import { suenoDeHoras } from './entreno-hoy.js';
 
 export const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const hechasDe = (registros, f) => Math.min(registrosDeFila(registros, f).reduce((s, r) => s + repsDe(r.reps).length, 0), Number(f.series) || 0);
@@ -26,10 +28,11 @@ export function revisionSemana({ rutina = [], registros = {}, objetivos = OBJETI
     let plan = 0, hechas = 0;
     for (const ej of d.ejercicios || []) {
       if (ej.calentamiento) continue;
-      const x = (m[ej.musculo] ??= { musculo: ej.musculo, hechas: 0, plan: 0, quedan: 0, dias: [] });
+      const x = (m[ej.musculo] ??= { musculo: ej.musculo, hechas: 0, plan: 0, quedan: 0, dias: [], porDia: {} });
       for (const f of ej.filas || []) {
         const p = Number(f.series) || 0, h = hechasDe(registros, f);
         x.plan += p; x.hechas += h; plan += p; hechas += h;
+        if (p && d.id !== 'core') x.porDia[nombreDia(d)] = (x.porDia[nombreDia(d)] || 0) + p;
         if (vienen.has(d.id) && p > h) { x.quedan += p - h; if (!x.dias.includes(d)) x.dias.push(d); }
         const ult = registrosDeFila(registros, f).at(-1), reps = repsDe(ult && ult.reps);
         if (reps.length >= 2 && reps[0] >= 5 && reps.at(-1) <= reps[0] * 0.7) caidas.push({ nombre: ej.nombre, musculo: ej.musculo, de: reps[0], a: reps.at(-1), dia: d.nombre });
@@ -46,12 +49,61 @@ export function revisionSemana({ rutina = [], registros = {}, objetivos = OBJETI
     else if (llega >= min) { estado = 'va'; consejo = 'Te faltan ' + falta + ' para el mínimo y quedan ' + x.quedan + (proximo ? ' (' + proximo + ')' : '') + ': si las haces, llegas.'; }
     else if (x.quedan) { estado = 'corto'; consejo = 'Aunque hagas todo llegas a ' + llega + ' de ' + min + ': suma ' + (min - llega) + ' serie' + (min - llega > 1 ? 's' : '') + ' en ' + proximo + '.'; }
     else { estado = 'corto'; consejo = 'Esta semana se quedó en ' + x.hechas + ' de ' + min + (x.plan < min ? '. Tu rutina solo planea ' + x.plan + ': agrégale series en ✏️ Editar.' : '. No queda día para recuperarlo: la próxima, no te saltes ese día.'); }
-    return { ...x, dias: x.dias.map((d) => d.id), min, max, llega, falta, sobra, estado, consejo };
+    return { ...x, dias: x.dias.map((d) => d.id), min, max, llega, falta, sobra, estado, consejo, reparto: reparto(x.porDia) };
   });
   const ORDEN = { corto: 0, pasado: 1, va: 2, listo: 3 };
   musculos.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || a.musculo.localeCompare(b.musculo));
   const hechas = musculos.reduce((s, x) => s + x.hechas, 0), plan = musculos.reduce((s, x) => s + x.plan, 0), quedan = musculos.reduce((s, x) => s + x.quedan, 0);
   return { musculos, sesiones, caidas, hechas, plan, quedan, consejos: consejosSemana(musculos, sesiones, caidas, quedan) };
+}
+
+// ---------- Reparto: series de un músculo en cada sesión ----------
+// Más de ~10 series efectivas de un músculo en una sesión ya rinden poco: si se entrena 2 o más días, ~5-10 en cada uno.
+// porDia: { 'Lun · Torso A': 8, … } (series del plan). Devuelve el aviso o null
+export const MAX_POR_SESION = 10;
+export function reparto(porDia = {}) {
+  const l = Object.entries(porDia).filter(([, n]) => n > 0);
+  const alto = l.filter(([, n]) => n > MAX_POR_SESION);
+  // Un solo día a la semana no se marca: solo se reparte lo que ya se entrena 2 o más días
+  if (!alto.length || l.length < 2) return null;
+  const txt = l.map(([d, n]) => n + ' el ' + d).join(' y ');
+  return (alto.length === l.length ? 'Mucho por sesión: ' : 'Disparejo: ') + txt + '. Repártelo en ~5-10 por sesión: lo que pasa de ' + MAX_POR_SESION + ' en un día rinde menos.';
+}
+
+// ---------- Nivel por músculo: mantener, crecer o avanzado ----------
+// Crecer es el rango de siempre del músculo (OBJETIVOS); mantener y avanzado salen de él (10-20 → 6-8 y 15-25)
+export const NIVELES = [['mantener', '🛡️ Mantener'], ['crecer', '🌱 Crecer'], ['avanzado', '🚀 Avanzado']];
+export const baseDe = (musculo) => [...(OBJETIVOS[musculo] || OBJETIVOS._)];
+export function rangoNivel(base, nivel) {
+  const [min, max] = base;
+  if (nivel === 'mantener') return [Math.max(2, Math.round(min * 0.6)), Math.max(3, Math.round(min * 0.8))];
+  if (nivel === 'avanzado') return [Math.round(min * 1.5), Math.round(max * 1.25)];
+  return [min, max];
+}
+// El nivel de un rango (null si lo puso a mano con otros números)
+export function nivelDe(rango, base) {
+  const [a, b] = rango || base;
+  const n = NIVELES.find(([k]) => { const [x, y] = rangoNivel(base, k); return x === Number(a) && y === Number(b); });
+  return n ? n[0] : null;
+}
+
+// ---------- ¿Subir series la próxima semana? ----------
+// Solo si progresas y recuperas bien. recuperacion: { sueno: [1-3…], energia: [1-3…] } de los días de la semana (🚦 Antes de
+// entrenar y las horas de Hoy); progreso: [{ musculo, cambio }] de progresoMes (src/gym.js). No hay dato de hambre: no se usa
+export function subirOQuedarse(musculos = [], { sueno = [], energia = [] } = {}, progreso = []) {
+  const prom = (l) => (l.length ? l.reduce((s, x) => s + x, 0) / l.length : null), dias = Math.max(sueno.length, energia.length);
+  const s = prom(sueno), en = prom(energia), uno = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+  const datos = [s != null && 'sueño ' + uno(s) + '/3', en != null && 'energía ' + uno(en) + '/3'].filter(Boolean).join(', ');
+  if (dias < 2) return { estado: 'sin-datos', texto: '📝 Para decirte si subir, anota cómo llegas (sueño y energía) en 🚦 Antes de entrenar al menos 2 días de la semana.' };
+  if ((s != null && s < 2) || (en != null && en < 2)) return { estado: 'quedarse', texto: '😴 Esta semana llegaste cansado (' + datos + '): no subas series. Quédate en el mínimo del rango hasta que duermas y llegues mejor.' };
+  const cambio = {};
+  for (const p of progreso) (cambio[p.musculo] ??= []).push(p.cambio);
+  const progresa = (m) => (cambio[m] || []).length && prom(cambio[m]) > 0.01;
+  const suben = musculos.filter((x) => x.hechas >= x.min && x.hechas + 2 <= x.max && progresa(x.musculo)).map((x) => x.musculo).slice(0, 3);
+  if (suben.length) return { estado: 'subir', musculos: suben, texto: '⬆ Recuperas bien (' + datos + ') y progresas en ' + suben.join(', ') + ': la próxima semana puedes sumar 1-2 series ahí, sin pasar del máximo.' };
+  const quietos = musculos.filter((x) => x.hechas >= x.min && (cambio[x.musculo] || []).length && !progresa(x.musculo)).map((x) => x.musculo).slice(0, 3);
+  if (quietos.length) return { estado: 'quedarse', texto: '➡️ Recuperas bien, pero no estás subiendo peso ni reps en ' + quietos.join(', ') + '. Antes de sumar series, busca subir con las que tienes (técnica, descanso, comida).' };
+  return { estado: 'quedarse', texto: '✅ Recuperas bien (' + datos + '). Mantén el volumen: primero llega al rango en todo; sumar series viene después.' };
 }
 
 // Lo más importante primero, máximo 3
@@ -65,7 +117,12 @@ function consejosSemana(musculos, sesiones, caidas, quedan) {
       ? 'No metas todo en un día (' + ses.nombre + ' quedaría en ' + total + ' series): suma solo hasta ~25 y el resto déjalo. Una semana corta no te quita músculo; saltarte días seguidos sí.'
       : 'Súmalas en el próximo día que los tenga.'));
   }
+  // Cortos sin día para recuperarlo: decirlo (antes salía «Vas bien»)
+  const sinDia = musculos.filter((x) => x.estado === 'corto' && !x.quedan);
+  if (sinDia.length) out.push('🔴 ' + sinDia.map((x) => x.musculo + ' ' + x.hechas + ' de ' + x.min).join(', ') + ': se quedaron cortos y ya no queda día esta semana. La próxima, no te saltes sus días' + (sinDia.some((x) => x.plan < x.min) ? ' (y si tu rutina no les alcanza, agrégales series en ✏️ Editar)' : '') + '.');
   if (pasados.length) out.push('➖ ' + pasados.map((x) => x.musculo).join(', ') + ': ' + 'se pasa' + (pasados.length > 1 ? 'n' : '') + ' del máximo (o se pasará' + (pasados.length > 1 ? 'n' : '') + ' si haces todo). Quita ahí primero, sobre todo si estás en corte.');
+  const disparejo = musculos.filter((x) => x.reparto);
+  if (disparejo.length) out.push('⚖️ ' + disparejo.map((x) => x.musculo).join(', ') + ': ' + 'muchas series en un mismo día. ' + 'Más de ~10 series de un músculo en una sesión rinden poco: repártelas en ~5-10 por día.');
   if (caidas.length) { const c = caidas[0]; out.push('📉 ' + c.nombre + ': bajaste de ' + c.de + ' a ' + c.a + ' reps entre la primera y la última serie. Descansa más entre series o quita la última: ya sobra volumen' + (caidas.length > 1 ? ' (y en ' + (caidas.length - 1) + ' más)' : '') + '.'); }
   const mucha = sesiones.filter((s) => s.estado === 'mucha' && s.viene);
   if (mucha.length) out.push('⏱ ' + mucha.map((s) => s.nombre + ' (' + s.plan + ')').join(', ') + ': más de 25 series. Usa «Tengo 45 min» en el Antes de entrenar o quita en los músculos pasados.');
@@ -81,4 +138,18 @@ export function porVenir(rutina, sem, semActual, hoy, sesionesDeFecha) {
   const ids = rutina.filter((d) => d.id === 'core').map((d) => d.id), domingo = sumarDias(lunesDe(sem), 6);
   for (let f = hoy; f <= domingo; f = sumarDias(f, 1)) for (const d of sesionesDeFecha(f)) if (!ids.includes(d.id)) ids.push(d.id);
   return ids;
+}
+
+// Cómo llegó cada día de la semana `sem` hasta `hoy`: el sueño y la energía de 🚦 Antes de entrenar (dias[f].listo, 1-3) y,
+// si no, el sueño por las horas anotadas en Hoy
+export function recuperacionSemana(dias = {}, sem, hoy) {
+  const sueno = [], energia = [], lunes = lunesDe(sem);
+  for (let i = 0; i < 7; i++) {
+    const f = sumarDias(lunes, i);
+    if (f > hoy) break;
+    const d = dias[f] || {}, l = d.listo || {}, s = l.sueno ?? suenoDeHoras(horasSueno(d.sueno));
+    if (s != null) sueno.push(Number(s));
+    if (l.energia != null) energia.push(Number(l.energia));
+  }
+  return { sueno, energia };
 }

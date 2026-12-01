@@ -8,7 +8,7 @@ description: Publica los cambios de la app Rutina: pruebas, build, commit de los
 Subir a `main` publica la app en GitHub Pages. Solo se hace cuando el usuario lo pide.
 
 1. `git status --short`: mira qué cambió.
-2. `npm test`, `npm run humo` y `npm run build`. Si algo falla, **para**, muestra el error y no subas. `humo` abre todas las pantallas en computador y celular (tarda cerca de un minuto); sáltalo solo si el cambio no toca nada de `src/` ni `vite.config.js`, y dilo.
+2. `npm test`, `npm run humo` y `npm run build`. Si algo falla, **para**, muestra el error y no subas. `humo` abre todas las pantallas en computador y celular (tarda cerca de un minuto); sáltalo solo si el cambio no toca nada de `src/` ni `vite.config.js`, y dilo. Del e2e, solo el de las secciones que se tocaron (`node .claude/skills/probar-rutina/scripts/probar.mjs tests/e2e/<x>.mjs <carpeta>`): el completo lo corre GitHub antes de publicar. Completo en el equipo solo si GitHub falló o el usuario lo pide.
 3. `git add` con **los nombres de los archivos de la tarea**. Nunca `git add .` ni `-A`.
 4. Commit con un mensaje en español, al estilo del repo ("Sección: qué cambió"), con la atribución que indique la sesión. Revisa primero `git log -5 --format=%s`.
 5. `git push origin main`.

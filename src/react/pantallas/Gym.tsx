@@ -2,7 +2,7 @@
 // (GymPlan12.tsx). React pinta; anotar,
 // elegir y cambiar son las acciones de siempre (src/vistas/gym.js y plan12.js).
 import { useState, type ReactNode } from 'react';
-import { Box, Button, ButtonBase, Card, NativeSelect, OutlinedInput, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Card, Chip, NativeSelect, OutlinedInput, Typography } from '@mui/material';
 import { semanaQuitable } from '../../estado.js';
 import { iso, semanaDe, lunesDe, sumarDias, fechaCorta, diaSemana } from '../../fechas.js';
 import { resumenSemana, progresoMes, records, historial, lineasFuerza, registrosRaros, seriesRaras, ultimoRegistro, varianteDe, nombreConVariante, metaSesion,
@@ -22,6 +22,7 @@ import { origenDescarga, sugerirDescarga, rutinaDe, seriesDescarga, RIR_DESCARGA
 import { dia, HistorialEjercicio, ChequeoMensual } from './GymDia';
 import { VolumenPlan } from './GymExtras';
 import { RevisionSemana } from './GymRevision';
+import { NIVELES, rangoNivel, baseDe, nivelDe } from '../../revision-gym.js';
 import { DescansosSemana } from './GymDescanso';
 import { descansaEl, movidoDe } from '../../estado.js';
 
@@ -85,7 +86,13 @@ function semana(estado: Fin, sem: number, editando: boolean) {
         <Typography component="h2" variant="h2" sx={{ m: 0 }}>Series por músculo</Typography>
         <Button color="secondary" onClick={() => accion('gym-objetivos')}>{editando ? '✓ Listo' : '✏️ Editar objetivos'}</Button>
       </Box>
-      {editando && <Nota>Series por semana que buscas para cada músculo: menos del mínimo es "Bajo", más del máximo es "Alto".</Nota>}
+      {editando && <Nota>Series por semana que buscas para cada músculo: menos del mínimo es "Bajo", más del máximo es "Alto". Elige un nivel o pon los números a mano.</Nota>}
+      {editando && (
+        <Box data-t="niveles-todos" sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', mb: '8px' }}>
+          <Box component="span" sx={{ fontSize: 14, color: 'text.secondary' }}>Todos a:</Box>
+          {(NIVELES as [string, string][]).map(([n, t]) => <Chip key={n} clickable variant="outlined" label={t} data-accion="gym-nivel" data-ms={Object.keys(r.musculos).join(',')} data-n={n} sx={{ minHeight: 40 }} />)}
+        </Box>
+      )}
       <Box sx={{ display: 'grid', gap: '6px' }}>
         {Object.entries(r.musculos as Record<string, Fin>).map(([m, x]) => (
           <div key={m}>
@@ -94,12 +101,20 @@ function semana(estado: Fin, sem: number, editando: boolean) {
               <span>
                 <b>{x.hechas}</b> / {editando
                   ? <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <CampoSolo noVaciar type="number" inputMode="numeric" min={0} data-cambio="gym-objetivo" data-m={m} data-k={0} defaultValue={x.min} aria-label={'Mínimo de ' + m} sx={{ width: 64, '& input': { textAlign: 'center', p: '6px 8px' } }} /> – <CampoSolo noVaciar type="number" inputMode="numeric" min={1} data-cambio="gym-objetivo" data-m={m} data-k={1} defaultValue={x.max} aria-label={'Máximo de ' + m} sx={{ width: 64, '& input': { textAlign: 'center', p: '6px 8px' } }} />
+                      <CampoSolo noVaciar type="number" inputMode="numeric" min={0} data-cambio="gym-objetivo" key={'a' + x.min} data-m={m} data-k={0} defaultValue={x.min} aria-label={'Mínimo de ' + m} sx={{ width: 64, '& input': { textAlign: 'center', p: '6px 8px' } }} /> – <CampoSolo noVaciar type="number" inputMode="numeric" min={1} data-cambio="gym-objetivo" key={'b' + x.max} data-m={m} data-k={1} defaultValue={x.max} aria-label={'Máximo de ' + m} sx={{ width: 64, '& input': { textAlign: 'center', p: '6px 8px' } }} />
                     </Box>
                   : x.min + '–' + x.max} <Estado estado={x.estado} />
               </span>
             </Box>
             <Avance parte={x.hechas / x.max} />
+            {editando && (
+              <Box role="group" aria-label={'Nivel de ' + m} sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px', mt: '6px' }}>
+                {(NIVELES as [string, string][]).map(([n, t]) => {
+                  const [a, b] = rangoNivel(baseDe(m), n) as number[], activo = nivelDe([x.min, x.max], baseDe(m)) === n;
+                  return <Chip key={n} clickable size="small" color={activo ? 'primary' : 'default'} variant={activo ? 'filled' : 'outlined'} aria-pressed={activo} label={t + ' ' + a + '-' + b} data-accion="gym-nivel" data-ms={m} data-n={n} sx={{ minHeight: 40 }} />;
+                })}
+              </Box>
+            )}
           </div>
         ))}
       </Box>
@@ -283,9 +298,10 @@ function progreso(estado: Fin, sem: number) {
 function resumen(estado: Fin, sem: number, semActual: number, ver: Fin) {
   return (
     <>
+      {/* 🧭 La revisión de la semana va primero: es lo que dice qué hacer */}
+      <RevisionSemana estado={estado} sem={sem} />
       {sem === semActual ? <ChequeoMensual /> : null}
       <Button fullWidth onClick={() => accion('gym-imagen-rutina')} sx={{ mb: '14px' }}>🖼️ Crear imagen de mi rutina semanal</Button>
-      <RevisionSemana estado={estado} sem={sem} />
       <Card component="section" sx={{ mb: '14px' }}>{semana(estado, sem, ver.editandoObjetivos)}</Card>
       <VolumenPlan estado={estado} />
       <TarjetaPlegable vista={VISTA} clave="💪 Fuerza" titulo="💪 Fuerza">{fuerza(estado, sem, semActual, ver.fuerzaEj)}</TarjetaPlegable>

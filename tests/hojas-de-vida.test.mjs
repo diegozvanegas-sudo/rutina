@@ -2,8 +2,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   esc, rango, duracion, colores, contraste, COMBINACIONES, TEXTO_COLUMNA, normalizar, nuevaHoja, duplicar, referenciasEnOrden,
-  nombreArchivo, plantilla, documento, habilidadesPortales, porLlenar, revisarAlto, paraExportar, leerImportado, FRASES, frasesPara, faltaLlenar, hojasEnOrden,
+  nombreArchivo, plantilla, documento, habilidadesPortales, porLlenar, leerRuta, ponerRuta, revisarAlto, paraExportar, leerImportado, FRASES, frasesPara, faltaLlenar, hojasEnOrden,
 } from '../src/hojas-de-vida.js';
+
+// Sin las etiquetas que separan cada texto (no cambian lo que se ve): para comparar el HTML
+const sp = (s) => s.replace(/<\/?span[^>]*>/g, '');
 
 // Una hoja de prueba (inventada) con un ascenso en la misma empresa
 const prueba = () => normalizar({
@@ -48,11 +51,11 @@ test('hojas de vida: fechas cortas, largas y duración', () => {
 });
 
 test('hojas de vida: diseño con ascenso en la misma empresa, viñetas por formato y la actual marcada', () => {
-  const { cuerpo } = plantilla(prueba(), 'diseno', '2026-11');
-  assert.ok(cuerpo.includes('<div class="exp actual"><div class="t"><h4>Auxiliar</h4><span class="fecha">May 2025 – Actual</span>'));
+  const cuerpo = sp(plantilla(prueba(), 'diseno', '2026-11').cuerpo);
+  assert.ok(cuerpo.includes('<div class="exp actual"><div class="t"><h4>Auxiliar</h4>May 2025 – Actual'));
   assert.ok(cuerpo.includes('<div class="emp">Oficina Uno · Cali</div>'));
   // La empresa arriba con todo su tiempo y cada cargo con sus fechas (y la duración si se pidió)
-  assert.ok(cuerpo.includes('<h4>Centro de llamadas</h4><span class="fecha">Ago 2023 – May 2025</span>'));
+  assert.ok(cuerpo.includes('<h4>Centro de llamadas</h4>Ago 2023 – May 2025'));
   assert.ok(cuerpo.includes('<div class="emp">Cali · Ascenso a supervisora</div>'));
   assert.ok(cuerpo.includes('<div class="rol">Supervisora<small>Oct 2024 – May 2025 · 8 meses</small></div>'));
   assert.ok(cuerpo.includes('<div class="rol">Agente<small>Ago 2023 – Sep 2024</small></div>'));
@@ -60,19 +63,19 @@ test('hojas de vida: diseño con ascenso en la misma empresa, viñetas por forma
   assert.ok(cuerpo.indexOf('Supervisora') < cuerpo.indexOf('Agente'));
   // Título y perfil del diseño (no los de portales)
   assert.ok(cuerpo.includes('Perfil en primera persona.') && !cuerpo.includes('tercera persona'));
-  assert.ok(cuerpo.includes('<h1 data-s="Nombre">Ana Pérez<br><span>Gómez</span></h1>'));
+  assert.ok(cuerpo.includes('<h1 data-s="Nombre">Ana Pérez<br>Gómez</h1>'));
 });
 
 test('hojas de vida: portales a una columna, sin foto, cada cargo aparte y con lo propio de portales', () => {
   const h = prueba();
   h.foto = 'data:image/jpeg;base64,AAAA';
-  const { cuerpo, css } = plantilla(h, 'portales');
+  const { cuerpo: html, css } = plantilla(h, 'portales'), cuerpo = sp(html);
   assert.ok(!cuerpo.includes('<img') && !cuerpo.includes('<table') && !cuerpo.includes('<svg'));
   assert.ok(/font-family:Arial,Arimo/.test(css));
   assert.ok(cuerpo.includes('<h1 data-s="Nombre">ANA PÉREZ GÓMEZ</h1>'));
   assert.ok(cuerpo.includes('Auxiliar Administrativa | Archivo') && cuerpo.includes('Perfil en tercera persona.'));
-  assert.ok(cuerpo.includes('<div class="t"><span>Supervisora</span><span>Octubre 2024 – Mayo 2025</span></div><div class="emp">Centro de llamadas – Cali</div>'));
-  assert.ok(cuerpo.includes('<div class="t"><span>Agente</span><span>Agosto 2023 – Septiembre 2024</span></div><div class="emp">Centro de llamadas – Cali</div>'));
+  assert.ok(cuerpo.includes('<div class="t">SupervisoraOctubre 2024 – Mayo 2025</div><div class="emp">Centro de llamadas – Cali</div>'));
+  assert.ok(cuerpo.includes('<div class="t">AgenteAgosto 2023 – Septiembre 2024</div><div class="emp">Centro de llamadas – Cali</div>'));
   assert.ok(cuerpo.includes('Solo en portales, más larga.') && !cuerpo.includes('Solo en diseño'));
   assert.ok(cuerpo.includes('<div class="datos" data-s="Datos">Cali · 300 000 0000 · ana@correo.co</div>'));
   // Sin texto propio, el título y el perfil de portales son los del diseño
@@ -83,15 +86,15 @@ test('hojas de vida: portales a una columna, sin foto, cada cargo aparte y con l
 test('hojas de vida: referencias, las laborales primero (en las dos plantillas)', () => {
   const h = prueba();
   assert.deepEqual(referenciasEnOrden(h.referencias).map((r) => r.nombre), ['L1', 'P1', 'P2']);
-  const d = plantilla(h, 'diseno').cuerpo;
+  const d = sp(plantilla(h, 'diseno').cuerpo);
   assert.ok(d.indexOf('L1') < d.indexOf('P1') && d.indexOf('P1') < d.indexOf('P2'));
   // Corto: el teléfono en la misma línea (como en la hoja hecha a mano); largo: debajo
-  assert.ok(d.includes('<i>Laboral</i><b>L1</b>Jefe · Empresa · <span>2</span>'));
+  assert.ok(d.includes('<i>Laboral</i><b>L1</b>Jefe · Empresa · 2</div>'));
   const largo = prueba(); largo.referencias[1].detalle = 'Jefe de Operaciones · Una empresa grande';
-  assert.ok(plantilla(largo, 'diseno').cuerpo.includes('Jefe de Operaciones · Una empresa grande<br><span>2</span>'));
+  assert.ok(sp(plantilla(largo, 'diseno').cuerpo).includes('Jefe de Operaciones · Una empresa grande<br>2</div>'));
   assert.ok(d.includes('<i>Personales</i><b>P1</b>'));
   assert.ok(!/<i>Personales<\/i><b>P2/.test(d), 'la etiqueta va solo en la primera de cada tipo');
-  const p = plantilla(h, 'portales').cuerpo;
+  const p = sp(plantilla(h, 'portales').cuerpo);
   assert.ok(p.includes('<li><b>Laboral:</b> L1 – Jefe, Empresa – 2</li>'));
   assert.ok(p.indexOf('L1') < p.indexOf('P1'));
 });
@@ -228,4 +231,43 @@ test('hojas de vida: la plantilla no corta lo escrito aunque sea mucho', () => {
   const h = prueba();
   h.experiencia[0].cargos[0].vinetas = Array.from({ length: 60 }, (_, i) => ({ t: 'Viñeta ' + i }));
   for (const f of ['diseno', 'portales']) assert.ok(plantilla(h, f).cuerpo.includes('Viñeta 59'), f);
+});
+
+test('hojas de vida: campos por ruta (formulario y escribir sobre la hoja)', () => {
+  const h = prueba(), x = h.experiencia[1], c = x.cargos[0], v = c.vinetas[0];
+  assert.equal(leerRuta(h, 'datos.nombre'), 'Ana Pérez');
+  assert.equal(leerRuta(h, 'experiencia.' + x.id + '.cargos.' + c.id + '.vinetas.' + v.id + '.t'), 'Equipo de __ asesores.');
+  assert.equal(leerRuta(h, 'fortalezas.0'), 'Archivo');
+  assert.equal(leerRuta(h, 'nada.de.esto'), undefined);
+  assert.equal(leerRuta(h, 'experiencia.no-existe.empresa'), undefined);
+  assert.ok(ponerRuta(h, 'experiencia.' + x.id + '.cargos.' + c.id + '.vinetas.' + v.id + '.t', '  Equipo de 14 asesores. '));
+  assert.equal(v.t, 'Equipo de 14 asesores.');
+  assert.equal(ponerRuta(h, 'datos.nombre', 'Ana Pérez'), false, 'igual: no cambia');
+  assert.ok(ponerRuta(h, 'portales.herramientas', 'Excel, Word.'));
+  assert.equal(h.portales.herramientas, 'Excel, Word.');
+  // En las listas de textos, vacío quita
+  assert.ok(ponerRuta(h, 'fortalezas.0', ''));
+  assert.deepEqual(h.fortalezas, []);
+  // No crea campos ni toca lo que no es texto
+  assert.equal(ponerRuta(h, 'datos.raro', 'x'), false);
+  assert.equal(ponerRuta(h, 'herramientas.' + h.herramientas[0].id + '.nivel', '5'), false);
+  assert.equal(ponerRuta(h, 'id', 'x'), false);
+});
+
+test('hojas de vida: en la vista cada texto lleva su campo y el PDF sale sin marcas (y se ve igual)', () => {
+  const h = prueba();
+  for (const f of ['diseno', 'portales']) {
+    const ed = plantilla(h, f, '2026-11', { editable: true }).cuerpo, pdf = plantilla(h, f, '2026-11').cuerpo;
+    assert.ok(!/data-(ruta|abrir)/.test(pdf), f + ': el PDF lleva marcas');
+    assert.equal(ed.replace(/ data-(ruta|abrir)="[^"]*"/g, ''), pdf, f + ': lo editable cambia lo que se ve');
+    // Cada ruta marcada existe en la hoja
+    for (const [, ruta] of ed.matchAll(/data-ruta="([^"]*)"/g)) assert.notEqual(leerRuta(h, ruta.replace(/&amp;/g, '&')), undefined, f + ': ' + ruta);
+    assert.ok(ed.includes('data-abrir="experiencia"'), f);
+  }
+  const d = plantilla(h, 'diseno', '2026-11', { editable: true }).cuerpo;
+  assert.ok(d.includes('data-ruta="perfil"') && d.includes('data-ruta="datos.nombre"') && d.includes('data-ruta="fortalezas.0"'));
+  // Portales: se edita lo que se ve (el título propio de portales si lo hay)
+  assert.ok(plantilla(h, 'portales', '', { editable: true }).cuerpo.includes('data-ruta="tituloPortales"'));
+  const sin = prueba(); sin.tituloPortales = '';
+  assert.ok(plantilla(sin, 'portales', '', { editable: true }).cuerpo.includes('<div class="cargo" data-s="Cargo" data-ruta="titulo">'));
 });

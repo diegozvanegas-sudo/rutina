@@ -76,6 +76,62 @@ export default async (p) => {
   falla(/Supervisora\s*Ene 2023 – Ene 2024 · 1 año/.test(d), 'no muestra el ascenso con su duración');
   await a.esperar('#vista [data-t=hv-cabe]');
 
+  // ✍️ Escribir encima de la hoja: clic real en el perfil, se reemplaza el texto y Enter guarda
+  const clicEnHoja = async (sel, marco = 'hv-vista') => {
+    const c = await p.ev(`(()=>{const f=document.querySelector('[data-t=${marco}]'),el=f&&f.contentDocument.querySelector(${JSON.stringify(sel)});if(!el)return null;el.scrollIntoView({block:'center'});const rf=f.getBoundingClientRect(),r=el.getBoundingClientRect(),k=rf.width/f.offsetWidth;return [rf.left+(r.left+r.width/2)*k,rf.top+(r.top+Math.min(r.height/2,6))*k]})()`);
+    falla(c, 'no está en la hoja: ' + sel);
+    for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await p.cdp('Input.dispatchMouseEvent', { type, x: c[0], y: c[1], button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
+    await a.dormir(300);
+  };
+  await clicEnHoja('[data-ruta=perfil]');
+  falla(await p.ev(`document.querySelector('[data-t=hv-vista]').contentDocument.activeElement.dataset.ruta === 'perfil'`), 'tocar el perfil no lo dejó para escribir');
+  await p.ev(`(()=>{const d=document.querySelector('[data-t=hv-vista]').contentDocument,el=d.activeElement,s=d.getSelection(),r=d.createRange();r.selectNodeContents(el);s.removeAllRanges();s.addRange(r)})()`);
+  await p.cdp('Input.insertText', { text: 'Perfil escrito encima de la hoja & sin < problemas.' });
+  await a.tecla('Enter', 13);
+  await esperarQue(async () => (await hojas()).some((h) => h.perfil === 'Perfil escrito encima de la hoja & sin < problemas.'), 'no guardó lo escrito encima de la hoja');
+  await esperarQue(async () => (await vista()).includes('Perfil escrito encima de la hoja & sin < problemas.'), 'la hoja no muestra lo escrito encima');
+  // Esc deshace
+  await clicEnHoja('[data-ruta=perfil]');
+  await p.cdp('Input.insertText', { text: ' de más' });
+  await a.tecla('Escape', 27);
+  falla((await hojas()).some((h) => h.perfil === 'Perfil escrito encima de la hoja & sin < problemas.'), 'Esc no deshizo');
+  // Una fecha abre su parte del formulario
+  await clicEnHoja('.fecha[data-abrir=experiencia]');
+  await esperarQue(async () => (await p.ev(`document.querySelector('#vista [data-t=hv-panel] [data-plegable*="Experiencia"]').dataset.estado`)) === 'abierta', 'tocar la fecha no abrió Experiencia');
+  // El panel se desplaza suave hasta la tarjeta: se espera a que termine antes de tocar otra cosa
+  await a.dormir(900);
+  // Mientras se escribe en el formulario, la hoja ya lo muestra (antes de salir del campo)
+  await p.tocar('#vista [data-plegable*="Título del cargo"] [data-t=plegar]');
+  await a.escribir('#hv-titulo', 'Título en vivo');
+  await esperarQue(async () => /título en vivo/i.test(await vista()), 'la hoja no se actualiza mientras se escribe');
+  await a.salir();
+  falla((await hojas()).some((h) => h.titulo === 'Título en vivo'), 'no guardó el título al salir');
+  await paso('escribir-encima');
+  await p.foto('hojas-pc');
+
+  // Esconder el panel: la hoja se ve más grande
+  const anchoHoja = () => p.ev(`document.querySelector('[data-t=hv-vista]').getBoundingClientRect().width`);
+  const conPanel = await anchoHoja();
+  await p.tocar('#vista [data-t=hv-panel-boton]');
+  await a.dormir(400);
+  falla(!(await p.cuantos('#vista [data-t=hv-panel]')) && await anchoHoja() > conPanel * 1.3, 'esconder el panel no agrandó la hoja');
+  await p.foto('hojas-sin-panel-pc');
+  await p.tocar('#vista [data-t=hv-panel-boton]');
+  await a.esperar('#vista [data-t=hv-panel]');
+
+  // 👁️ Ver en grande, al ancho y a tamaño real
+  await p.tocar('#vista [data-t=hv-grande]');
+  await a.esperar('[data-t=hv-grande-dialogo] [data-t=hv-vista-grande]');
+  await esperarQue(() => p.ev(`(document.querySelector('[data-t=hv-vista-grande]').contentDocument.body||{}).innerText?.includes('Laura Ríos')`), 'la vista grande no muestra la hoja');
+  await a.dormir(500);
+  await p.foto('hojas-grande-pc');
+  await p.tocar('[data-t=hv-zoom][data-z=real]');
+  await a.dormir(300);
+  falla(Math.abs(await p.ev(`document.querySelector('[data-t=hv-vista-grande]').getBoundingClientRect().width`) - 793.7) < 2, 'tamaño real no es 1:1');
+  await p.tocar('[data-t=hv-zoom][data-z=ancho]');
+  await p.tocar('[data-t=hv-grande-cerrar]');
+  await a.dormir(400);
+
   // 📄 Portales: una columna, sin foto, cada cargo aparte
   await p.tocar('#vista [data-t=hv-formato][data-f=portales]');
   await esperarQue(async () => /PERFIL PROFESIONAL|Perfil profesional/.test(await vista()), 'no cambió a portales');

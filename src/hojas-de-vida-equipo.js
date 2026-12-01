@@ -49,17 +49,67 @@ function medidasDe(doc, formato) {
   return { formato, columnas: [columna(hv.querySelector('aside'), 'izquierda'), columna(hv.querySelector('main'), 'derecha')] };
 }
 
-/** Pinta la hoja en el iframe (la vista previa) y devuelve cómo quedó: { cabe, avisos } */
-export async function pintarYMedir(iframe, h, formato) {
-  const html = documento(h, formato, { fuentes: cssFuentes() });
-  if (iframe.dataset.html !== html) {
+// Lo que se ve al pasar o tocar un texto de la vista para escribir encima (solo en la vista, nunca en el PDF)
+const CSS_EDITAR = '[data-ruta]{cursor:text;border-radius:1px}[data-ruta]:hover{outline:1px dashed rgba(58,166,160,.95);outline-offset:1px}'
+  + '[data-abrir]{cursor:pointer}[data-abrir]:hover{outline:1px dashed rgba(230,150,0,.95);outline-offset:1px}'
+  + '[contenteditable="true"],[contenteditable="plaintext-only"]{outline:2px solid #3aa6a0!important;outline-offset:1px;background:rgba(58,166,160,.14)}';
+
+// Escribir sobre la vista: tocar un texto lo vuelve editable (el cursor queda donde se tocó); Enter o salir guarda,
+// Esc deshace. Lo que no es texto suelto abre su parte del formulario. iframe.__hv tiene las funciones de la pantalla
+function activarEdicion(iframe, doc) {
+  if (doc.__hvListo) return;
+  doc.__hvListo = true;
+  const estilo = doc.createElement('style');
+  estilo.textContent = CSS_EDITAR;
+  doc.head.appendChild(estilo);
+  doc.addEventListener('click', (ev) => {
+    const el = ev.target && ev.target.closest ? ev.target.closest('[data-ruta],[data-abrir]') : null, f = iframe.__hv || {};
+    if (!el || el.isContentEditable) return;
+    ev.preventDefault();
+    if (!el.dataset.ruta) { if (f.alAbrir) f.alAbrir(el.dataset.abrir); return; }
+    const antes = el.textContent;
+    el.contentEditable = 'plaintext-only';
+    if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true';
+    el.focus();
+    // El cursor donde se tocó (si el navegador lo sabe); si no, al final
+    const sel = doc.getSelection(), punto = doc.caretRangeFromPoint ? doc.caretRangeFromPoint(ev.clientX, ev.clientY) : null;
+    if (sel) { sel.removeAllRanges(); if (punto && el.contains(punto.startContainer)) sel.addRange(punto); else { const r = doc.createRange(); r.selectNodeContents(el); r.collapse(false); sel.addRange(r); } }
+    if (f.alEmpezar) f.alEmpezar(el.dataset.ruta);
+    let cancelado = false;
+    const tecla = (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); el.blur(); }
+      else if (e.key === 'Escape') { e.preventDefault(); cancelado = true; el.textContent = antes; el.blur(); }
+    };
+    // Pegar: solo el texto (sin colores ni letras de otra página)
+    const pegar = (e) => { e.preventDefault(); const t = (e.clipboardData && e.clipboardData.getData('text/plain')) || ''; doc.execCommand('insertText', false, t.replace(/\s+/g, ' ')); };
+    const salir = () => {
+      el.removeEventListener('keydown', tecla); el.removeEventListener('paste', pegar); el.removeEventListener('blur', salir);
+      el.removeAttribute('contenteditable');
+      const t = el.textContent.replace(/\s+/g, ' ').trim(), g = iframe.__hv || {};
+      if (!cancelado && t !== antes.replace(/\s+/g, ' ').trim() && g.alEditar) g.alEditar(el.dataset.ruta, t);
+      else if (g.alTerminar) g.alTerminar();
+    };
+    el.addEventListener('keydown', tecla); el.addEventListener('paste', pegar); el.addEventListener('blur', salir);
+  });
+}
+
+/** Pinta la hoja en el iframe (la vista previa) y devuelve cómo quedó: { cabe, avisos, alto } (alto: hasta dónde
+ *  llega lo escrito, en mm). editar: { alEditar(ruta, texto), alAbrir(parte), alEmpezar, alTerminar } para escribir encima */
+export async function pintarYMedir(iframe, h, formato, editar = null) {
+  const html = documento(h, formato, { fuentes: cssFuentes(), editable: !!editar });
+  iframe.__hv = editar;
+  // Mientras se escribe sobre la vista no se vuelve a pintar (se perdería lo que se está escribiendo)
+  const escribiendo = iframe.contentDocument && iframe.contentDocument.activeElement && iframe.contentDocument.activeElement.isContentEditable;
+  if (iframe.dataset.html !== html && !escribiendo) {
     iframe.dataset.html = html;
     await new Promise((ok) => { iframe.onload = () => ok(); iframe.srcdoc = html; });
   }
   const doc = iframe.contentDocument;
-  if (!doc) return { cabe: true, avisos: [] };
+  if (!doc) return { cabe: true, avisos: [], alto: 297 };
+  if (editar) activarEdicion(iframe, doc);
   await fuentesListas(doc); await imagenesListas(doc);
-  return revisarAlto(medidasDe(doc, formato));
+  const m = medidasDe(doc, formato);
+  return { ...revisarAlto(m), alto: Math.max(0, ...m.columnas.map((c) => c.alto)) };
 }
 
 /** Mide sin mostrar (antes de descargar, por si la vista no está abierta) */

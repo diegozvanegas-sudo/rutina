@@ -175,10 +175,10 @@ aside li::before{content:"";position:absolute;left:0;top:1.9mm;width:1.4mm;heigh
 .barra i{display:block;height:100%;background:var(--acento);border-radius:1mm}
 .ref{font-size:8.8pt;margin-bottom:3mm}
 .ref b{color:#fff;display:block;font-weight:600}
-.ref span{white-space:nowrap}
+.ref .tel{white-space:nowrap}
 main{padding:9mm 11mm 6mm 10mm}
 h1{font-family:Poppins,sans-serif;font-weight:700;font-size:24pt;line-height:1.05;color:var(--azul)}
-h1 span{color:var(--azul2);font-weight:500}
+h1 .ap{color:var(--azul2);font-weight:500}
 .cargo{font-family:Poppins,sans-serif;font-size:11pt;font-weight:500;color:var(--acento);letter-spacing:.04em;margin:1.5mm 0 3mm;text-transform:uppercase}
 .perfil{background:var(--claro);border-left:3px solid var(--acento);padding:2.6mm 3.5mm;border-radius:0 2mm 2mm 0;text-align:justify}
 main h2{font-family:Poppins,sans-serif;font-size:12pt;font-weight:600;color:var(--azul);text-transform:uppercase;letter-spacing:.1em;margin:3.4mm 0 2mm;display:flex;align-items:center;gap:3mm}
@@ -204,52 +204,72 @@ main h2::after{content:"";flex:1;height:1.5px;background:linear-gradient(90deg,v
 .chips span{background:var(--claro);color:var(--azul);border:1px solid var(--linea);border-radius:3mm;padding:.6mm 2.6mm;font-size:8.8pt;font-weight:600}`;
 }
 const ic = (k) => `<span class="ic"><svg viewBox="0 0 24 24"><path d="${ICONOS[k]}"/></svg></span>`;
-const barra = (pct) => `<div class="barra"><i style="width:${numero(pct, 0, 100, 0)}%"></i></div>`;
-const ul = (items) => (items.length ? '<ul>' + items.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '');
+const barra = (pct, ab = '') => `<div class="barra"${ab}><i style="width:${numero(pct, 0, 100, 0)}%"></i></div>`;
 
-function cuerpoDiseno(h, hoy) {
-  const d = h.datos, izq = [], der = [];
-  if (h.foto) izq.push(`<div class="foto" data-s="Foto"><img src="${esc(h.foto)}" alt="Foto"></div>`);
+// Al editar sobre la vista, cada texto lleva el campo al que pertenece (data-ruta) y lo que no es texto suelto (fechas,
+// barras, títulos de sección) dice qué parte del formulario abrir (data-abrir). Sin «editable» (PDF) no llevan nada
+function marcas(editable) {
+  return {
+    r: (ruta) => (editable ? ' data-ruta="' + esc(ruta) + '"' : ''),
+    ab: (parte) => (editable ? ' data-abrir="' + esc(parte) + '"' : ''),
+  };
+}
+// Lista con cada renglón ligado a su campo: items = [[texto, ruta]]
+const ulR = (items, r) => (items.length ? '<ul>' + items.map(([t, ruta]) => '<li' + r(ruta) + '>' + esc(t) + '</li>').join('') + '</ul>' : '');
+// Varias piezas en un renglón («Empresa · Ciudad · Nota»), cada una con su campo
+const piezas = (l, r, sep) => l.filter(([t]) => t).map(([t, ruta]) => '<span' + r(ruta) + '>' + esc(t) + '</span>').join(sep);
+const rutaCargo = (x, c) => 'experiencia.' + x.id + '.cargos.' + c.id;
+
+function cuerpoDiseno(h, hoy, editable) {
+  const { r, ab } = marcas(editable), d = h.datos, izq = [], der = [];
+  if (h.foto) izq.push(`<div class="foto" data-s="Foto"${ab('datos')}><img src="${esc(h.foto)}" alt="Foto"></div>`);
   const contacto = [['telefono', d.telefono], ['correo', d.correo], ['ciudad', d.ciudad], ['enlace', d.enlace]].filter(([, v]) => v);
-  if (contacto.length) izq.push('<h3 data-s="Contacto">Contacto</h3><div class="contacto">' + contacto.map(([k, v]) => '<div>' + ic(k) + esc(v) + '</div>').join('') + '</div>');
+  if (contacto.length) izq.push('<h3 data-s="Contacto"' + ab('datos') + '>Contacto</h3><div class="contacto">' + contacto.map(([k, v]) => '<div>' + ic(k) + '<span' + r('datos.' + k) + '>' + esc(v) + '</span></div>').join('') + '</div>');
   const herr = conTexto(h.herramientas, 'nombre');
-  if (herr.length) izq.push('<h3 data-s="Herramientas">Herramientas</h3>' + herr.map((x) => '<div class="nivel">' + esc(x.nombre) + barra(x.nivel) + '</div>').join(''));
-  if (h.competencias.length) izq.push('<h3 data-s="Competencias">Competencias</h3>' + ul(h.competencias));
+  if (herr.length) izq.push('<h3 data-s="Herramientas"' + ab('herramientas') + '>Herramientas</h3>' + herr.map((x) => '<div class="nivel"><span' + r('herramientas.' + x.id + '.nombre') + '>' + esc(x.nombre) + '</span>' + barra(x.nivel, ab('herramientas')) + '</div>').join(''));
+  if (h.competencias.length) izq.push('<h3 data-s="Competencias"' + ab('competencias') + '>Competencias</h3>' + ulR(h.competencias.map((t, i) => [t, 'competencias.' + i]), r));
   const idi = conTexto(h.idiomas, 'nombre');
-  if (idi.length) izq.push('<h3 data-s="Idiomas">Idiomas</h3>' + idi.map((x) => '<div class="nivel">' + esc([x.nombre, x.nivel].filter(Boolean).join(' · ')) + barra(x.pct) + '</div>').join(''));
+  if (idi.length) izq.push('<h3 data-s="Idiomas"' + ab('idiomas') + '>Idiomas</h3>' + idi.map((x) => '<div class="nivel">' + piezas([[x.nombre, 'idiomas.' + x.id + '.nombre'], [x.nivel, 'idiomas.' + x.id + '.nivel']], r, ' · ') + barra(x.pct, ab('idiomas')) + '</div>').join(''));
   const refs = referenciasEnOrden(conTexto(h.referencias, 'nombre'));
   if (refs.length) {
-    const cuantas = (t) => refs.filter((r) => r.tipo === t).length;
+    const cuantas = (t) => refs.filter((x) => x.tipo === t).length;
+    const etiqueta = (x) => (x.tipo === 'personal' ? (cuantas('personal') > 1 ? 'Personales' : 'Personal') : (cuantas('laboral') > 1 ? 'Laborales' : 'Laboral'));
     // El teléfono en la misma línea si cabe con el cargo («Operario · 320…»); si no, debajo
-    const etiqueta = (r) => (r.tipo === 'personal' ? (cuantas('personal') > 1 ? 'Personales' : 'Personal') : (cuantas('laboral') > 1 ? 'Laborales' : 'Laboral'));
-    izq.push('<h3 data-s="Referencias">Referencias</h3>' + refs.map((r, i) => '<div class="ref">' + (i === 0 || refs[i - 1].tipo !== r.tipo ? '<i>' + etiqueta(r) + '</i>' : '')
-      + '<b>' + esc(r.nombre) + '</b>' + esc(r.detalle) + (r.telefono ? (!r.detalle ? '' : (r.detalle + ' · ' + r.telefono).length <= 28 ? ' · ' : '<br>') + '<span>' + esc(r.telefono) + '</span>' : '') + '</div>').join(''));
+    izq.push('<h3 data-s="Referencias"' + ab('referencias') + '>Referencias</h3>' + refs.map((x, i) => {
+      const k = 'referencias.' + x.id + '.';
+      return '<div class="ref">' + (i === 0 || refs[i - 1].tipo !== x.tipo ? '<i' + ab('referencias') + '>' + etiqueta(x) + '</i>' : '')
+        + '<b' + r(k + 'nombre') + '>' + esc(x.nombre) + '</b>' + (x.detalle ? '<span class="d"' + r(k + 'detalle') + '>' + esc(x.detalle) + '</span>' : '')
+        + (x.telefono ? (!x.detalle ? '' : (x.detalle + ' · ' + x.telefono).length <= 28 ? ' · ' : '<br>') + '<span class="tel"' + r(k + 'telefono') + '>' + esc(x.telefono) + '</span>' : '') + '</div>';
+    }).join(''));
   }
 
-  der.push(`<h1 data-s="Nombre">${esc(d.nombre)}${d.apellidos ? (d.nombre ? '<br>' : '') + '<span>' + esc(d.apellidos) + '</span>' : ''}</h1>`);
-  if (h.titulo) der.push('<div class="cargo" data-s="Cargo">' + esc(h.titulo) + '</div>');
-  if (h.perfil) der.push('<p class="perfil" data-s="Perfil">' + esc(h.perfil) + '</p>');
+  der.push('<h1 data-s="Nombre">' + (d.nombre ? '<span class="n"' + r('datos.nombre') + '>' + esc(d.nombre) + '</span>' : '')
+    + (d.apellidos ? (d.nombre ? '<br>' : '') + '<span class="ap"' + r('datos.apellidos') + '>' + esc(d.apellidos) + '</span>' : '') + '</h1>');
+  if (h.titulo) der.push('<div class="cargo" data-s="Cargo"' + r('titulo') + '>' + esc(h.titulo) + '</div>');
+  if (h.perfil) der.push('<p class="perfil" data-s="Perfil"' + r('perfil') + '>' + esc(h.perfil) + '</p>');
   const exp = h.experiencia.map((x) => ({ ...x, cargos: x.cargos.filter((c) => c.cargo || vinetasDe(c, 'diseno').length) })).filter((x) => x.empresa || x.cargos.length);
+  const vinetas = (x, c) => ulR(vinetasDe(c, 'diseno').map((v) => [v.t, rutaCargo(x, c) + '.vinetas.' + v.id + '.t']), r);
   if (exp.length) {
-    der.push('<h2 data-s="Experiencia laboral">Experiencia laboral</h2>' + exp.map((x) => {
-      const actual = x.cargos.some((c) => !c.hasta && c.desde);
+    der.push('<h2 data-s="Experiencia laboral"' + ab('experiencia') + '>Experiencia laboral</h2>' + exp.map((x) => {
+      const actual = x.cargos.some((c) => !c.hasta && c.desde), e = 'experiencia.' + x.id;
       if (x.cargos.length <= 1) {
         const c = x.cargos[0] || cargoLimpio({}), f = rango(c.desde, c.hasta);
-        return `<div class="exp${actual ? ' actual' : ''}"><div class="t"><h4>${esc(c.cargo || x.empresa)}</h4>${f ? '<span class="fecha">' + esc(f) + '</span>' : ''}</div>`
-          + '<div class="emp">' + esc([c.cargo ? x.empresa : '', x.ciudad, x.nota].filter(Boolean).join(' · ')) + '</div>' + ul(vinetasDe(c, 'diseno').map((v) => v.t)) + '</div>';
+        return `<div class="exp${actual ? ' actual' : ''}"><div class="t"><h4${c.cargo ? r(rutaCargo(x, c) + '.cargo') : r(e + '.empresa')}>${esc(c.cargo || x.empresa)}</h4>${f ? '<span class="fecha"' + ab('experiencia') + '>' + esc(f) + '</span>' : ''}</div>`
+          + '<div class="emp">' + piezas([[c.cargo ? x.empresa : '', e + '.empresa'], [x.ciudad, e + '.ciudad'], [x.nota, e + '.nota']], r, ' · ') + '</div>' + vinetas(x, c) + '</div>';
       }
       // Varios cargos en la misma empresa (ascensos): la empresa arriba con todo el tiempo y cada cargo con sus fechas
       const desdes = x.cargos.map((c) => c.desde).filter(Boolean).sort(), sigue = x.cargos.some((c) => !c.hasta);
       const hastas = x.cargos.map((c) => c.hasta).filter(Boolean).sort(), f = desdes.length ? rango(desdes[0], sigue ? '' : hastas[hastas.length - 1]) : '';
-      return `<div class="exp${actual ? ' actual' : ''}"><div class="t"><h4>${esc(x.empresa)}</h4>${f ? '<span class="fecha">' + esc(f) + '</span>' : ''}</div>`
-        + '<div class="emp">' + esc([x.ciudad, x.nota].filter(Boolean).join(' · ')) + '</div>'
-        + x.cargos.map((c) => { const r = [rango(c.desde, c.hasta), c.duracion ? duracion(c.desde, c.hasta, hoy) : ''].filter(Boolean).join(' · ');
-          return '<div class="rol">' + esc(c.cargo) + (r ? '<small>' + esc(r) + '</small>' : '') + '</div>' + ul(vinetasDe(c, 'diseno').map((v) => v.t)); }).join('') + '</div>';
+      return `<div class="exp${actual ? ' actual' : ''}"><div class="t"><h4${r(e + '.empresa')}>${esc(x.empresa)}</h4>${f ? '<span class="fecha"' + ab('experiencia') + '>' + esc(f) + '</span>' : ''}</div>`
+        + '<div class="emp">' + piezas([[x.ciudad, e + '.ciudad'], [x.nota, e + '.nota']], r, ' · ') + '</div>'
+        + x.cargos.map((c) => { const rg = [rango(c.desde, c.hasta), c.duracion ? duracion(c.desde, c.hasta, hoy) : ''].filter(Boolean).join(' · ');
+          return '<div class="rol"><span' + r(rutaCargo(x, c) + '.cargo') + '>' + esc(c.cargo) + '</span>' + (rg ? '<small' + ab('experiencia') + '>' + esc(rg) + '</small>' : '') + '</div>' + vinetas(x, c); }).join('') + '</div>';
     }).join(''));
   }
   const edu = conTexto(h.formacion, 'titulo');
-  if (edu.length) der.push('<h2 data-s="Formación">Formación</h2>' + edu.map((x) => '<div class="edu"><b>' + esc(x.titulo) + '</b><em>' + esc(x.fecha) + '</em><span>' + esc(x.lugar) + '</span></div>').join(''));
-  if (h.fortalezas.length) der.push('<h2 data-s="Fortalezas para el cargo">Fortalezas para el cargo</h2><div class="chips">' + h.fortalezas.map((t) => '<span>' + esc(t) + '</span>').join('') + '</div>');
+  if (edu.length) der.push('<h2 data-s="Formación"' + ab('formacion') + '>Formación</h2>' + edu.map((x) => { const k = 'formacion.' + x.id + '.';
+    return '<div class="edu"><b' + r(k + 'titulo') + '>' + esc(x.titulo) + '</b><em' + r(k + 'fecha') + '>' + esc(x.fecha) + '</em><span' + r(k + 'lugar') + '>' + esc(x.lugar) + '</span></div>'; }).join(''));
+  if (h.fortalezas.length) der.push('<h2 data-s="Fortalezas para el cargo"' + ab('fortalezas') + '>Fortalezas para el cargo</h2><div class="chips">' + h.fortalezas.map((t, i) => '<span' + r('fortalezas.' + i) + '>' + esc(t) + '</span>').join('') + '</div>');
   return '<div class="hoja"><aside data-col="izquierda">' + izq.join('') + '</aside><main data-col="derecha">' + der.join('') + '</main></div>';
 }
 
@@ -263,33 +283,43 @@ h1{font-size:20pt;letter-spacing:.02em}
 h2{font-size:11pt;text-transform:uppercase;letter-spacing:.06em;color:#1f3a63;border-bottom:1px solid #1f3a63;padding-bottom:1mm;margin:3mm 0 1.5mm;break-after:avoid}
 p{text-align:justify}
 .t{display:flex;justify-content:space-between;gap:3mm;font-weight:bold;margin-top:1.6mm;break-after:avoid}
-.t span:last-child{white-space:nowrap}
+.t>span:last-child{white-space:nowrap}
 .t i{font-weight:normal}
 .emp{font-style:italic;color:#333;margin-bottom:1mm}
 ul{padding-left:5mm}
 li{margin-bottom:.2mm}`;
 
-function cuerpoPortales(h) {
-  const d = h.datos, s = [];
-  s.push('<h1 data-s="Nombre">' + esc(nombreCompleto(d).toLocaleUpperCase('es')) + '</h1>');
+function cuerpoPortales(h, editable) {
+  const { r, ab } = marcas(editable), d = h.datos, s = [];
+  s.push('<h1 data-s="Nombre"' + ab('datos') + '>' + esc(nombreCompleto(d).toLocaleUpperCase('es')) + '</h1>');
+  // Lo que se ve es lo que se edita: el texto propio de portales si lo hay, o el del diseño
   const titulo = h.tituloPortales || h.titulo;
-  if (titulo) s.push('<div class="cargo" data-s="Cargo">' + esc(titulo) + '</div>');
+  if (titulo) s.push('<div class="cargo" data-s="Cargo"' + r(h.tituloPortales ? 'tituloPortales' : 'titulo') + '>' + esc(titulo) + '</div>');
   const datos = [d.ciudad, d.telefono, d.correo, d.enlace].filter(Boolean);
-  if (datos.length) s.push('<div class="datos" data-s="Datos">' + esc(datos.join(' · ')) + '</div>');
+  if (datos.length) s.push('<div class="datos" data-s="Datos">' + piezas([[d.ciudad, 'datos.ciudad'], [d.telefono, 'datos.telefono'], [d.correo, 'datos.correo'], [d.enlace, 'datos.enlace']], r, ' · ') + '</div>');
   const perfil = h.perfilPortales || h.perfil;
-  if (perfil) s.push('<h2 data-s="Perfil profesional">Perfil profesional</h2><p>' + esc(perfil) + '</p>');
+  if (perfil) s.push('<h2 data-s="Perfil profesional"' + ab('perfil') + '>Perfil profesional</h2><p' + r(h.perfilPortales ? 'perfilPortales' : 'perfil') + '>' + esc(perfil) + '</p>');
   const cargos = h.experiencia.flatMap((x) => x.cargos.filter((c) => c.cargo || vinetasDe(c, 'portales').length).map((c) => ({ x, c })));
-  if (cargos.length) s.push('<h2 data-s="Experiencia laboral">Experiencia laboral</h2>' + cargos.map(({ x, c }) => '<div class="t"><span>' + esc(c.cargo || x.empresa) + '</span><span>' + esc(rango(c.desde, c.hasta, true)) + '</span></div>'
-    + '<div class="emp">' + esc([c.cargo ? x.empresa : '', x.ciudad].filter(Boolean).join(' – ')) + '</div>' + ul(vinetasDe(c, 'portales').map((v) => v.t))).join(''));
+  if (cargos.length) s.push('<h2 data-s="Experiencia laboral"' + ab('experiencia') + '>Experiencia laboral</h2>' + cargos.map(({ x, c }) => {
+    const e = 'experiencia.' + x.id;
+    return '<div class="t"><span><span' + (c.cargo ? r(rutaCargo(x, c) + '.cargo') : r(e + '.empresa')) + '>' + esc(c.cargo || x.empresa) + '</span></span><span' + ab('experiencia') + '>' + esc(rango(c.desde, c.hasta, true)) + '</span></div>'
+      + '<div class="emp">' + piezas([[c.cargo ? x.empresa : '', e + '.empresa'], [x.ciudad, e + '.ciudad']], r, ' – ') + '</div>'
+      + ulR(vinetasDe(c, 'portales').map((v) => [v.t, rutaCargo(x, c) + '.vinetas.' + v.id + '.t']), r);
+  }).join(''));
   const edu = conTexto(h.formacion, 'titulo');
-  if (edu.length) s.push('<h2 data-s="Formación académica">Formación académica</h2>' + edu.map((x) => '<div class="t"><span>' + esc(x.titulo) + (x.lugar ? ' – <i>' + esc(x.lugar) + '</i>' : '') + '</span><span>' + esc(x.fecha) + '</span></div>').join(''));
+  if (edu.length) s.push('<h2 data-s="Formación académica"' + ab('formacion') + '>Formación académica</h2>' + edu.map((x) => { const k = 'formacion.' + x.id + '.';
+    return '<div class="t"><span><span' + r(k + 'titulo') + '>' + esc(x.titulo) + '</span>' + (x.lugar ? ' – <i' + r(k + 'lugar') + '>' + esc(x.lugar) + '</i>' : '') + '</span><span' + r(k + 'fecha') + '>' + esc(x.fecha) + '</span></div>'; }).join(''));
   const hab = habilidadesPortales(h);
-  if (hab.length) s.push('<h2 data-s="Habilidades">Habilidades</h2><ul>' + hab.map(([k, v]) => '<li><b>' + k + ':</b> ' + esc(v) + '</li>').join('') + '</ul>');
+  // Editar un renglón de habilidades aquí lo deja escrito para portales (ya no sale solo de las listas)
+  if (hab.length) s.push('<h2 data-s="Habilidades"' + ab('portales') + '>Habilidades</h2><ul>' + hab.map(([k, v]) => '<li><b' + ab('portales') + '>' + k + ':</b> <span' + r('portales.' + k.toLowerCase()) + '>' + esc(v) + '</span></li>').join('') + '</ul>');
   const refs = referenciasEnOrden(conTexto(h.referencias, 'nombre'));
-  if (refs.length) s.push('<h2 data-s="Referencias">Referencias</h2><ul>' + refs.map((r) => '<li><b>' + (r.tipo === 'personal' ? 'Personal' : 'Laboral') + ':</b> '
-    + esc([r.nombre, r.detalle.replace(/\s+·\s+/g, ', '), r.telefono].filter(Boolean).join(' – ')) + '</li>').join('') + '</ul>');
+  // En portales el «Cargo · Empresa» se muestra con coma: ese pedazo abre el formulario en vez de editarse encima
+  if (refs.length) s.push('<h2 data-s="Referencias"' + ab('referencias') + '>Referencias</h2><ul>' + refs.map((x) => { const k = 'referencias.' + x.id + '.';
+    return '<li><b' + ab('referencias') + '>' + (x.tipo === 'personal' ? 'Personal' : 'Laboral') + ':</b> '
+      + piezas([[x.nombre, k + 'nombre'], [x.detalle.replace(/\s+·\s+/g, ', '), x.detalle.includes('·') ? '' : k + 'detalle'], [x.telefono, k + 'telefono']], (ruta) => (ruta ? r(ruta) : ab('referencias')), ' – ') + '</li>'; }).join('') + '</ul>');
   return s.join('');
 }
+
 /** Los renglones de «Habilidades» en portales: lo escrito para portales o, si no, sale de las listas */
 export function habilidadesPortales(h) {
   const p = h.portales, punto = (t) => (t && !/[.;:!?]$/.test(t) ? t + '.' : t);
@@ -304,15 +334,16 @@ export function habilidadesPortales(h) {
 
 // ---------- El documento completo ----------
 /** { css, cuerpo }: el estilo y el HTML de la hoja (dentro de <div class="hv">), para la vista, medir e imprimir */
-export function plantilla(h, formato, hoy) {
+//   editable: cada texto lleva su campo (data-ruta) para escribir encima en la vista; el PDF sale sin eso
+export function plantilla(h, formato, hoy, { editable = false } = {}) {
   h = normalizar(h);
-  if (formato === 'portales') return { css: cssPortales(), cuerpo: '<div class="hv" data-formato="portales">' + cuerpoPortales(h) + '</div>' };
+  if (formato === 'portales') return { css: cssPortales(), cuerpo: '<div class="hv" data-formato="portales">' + cuerpoPortales(h, editable) + '</div>' };
   const col = colores(h.colores);
-  return { css: cssDiseno(col), cuerpo: '<div class="hv" data-formato="diseno">' + cuerpoDiseno(h, hoy) + '</div>', avisos: col.avisos };
+  return { css: cssDiseno(col), cuerpo: '<div class="hv" data-formato="diseno">' + cuerpoDiseno(h, hoy, editable) + '</div>', avisos: col.avisos };
 }
 /** La página entera (para la vista previa en un iframe). fuentes: las reglas @font-face de la app */
-export function documento(h, formato, { fuentes = '', titulo = '', hoy } = {}) {
-  const { css, cuerpo } = plantilla(h, formato, hoy);
+export function documento(h, formato, { fuentes = '', titulo = '', hoy, editable = false } = {}) {
+  const { css, cuerpo } = plantilla(h, formato, hoy, { editable });
   return '<!doctype html><html lang="es"><head><meta charset="utf-8"><title>' + esc(titulo || nombreArchivo(normalizar(h), formato)) + '</title><style>@page{size:A4;margin:0}html,body{margin:0;padding:0;background:#fff}'
     + fuentes + css + '</style></head><body>' + cuerpo + '</body></html>';
 }
@@ -403,4 +434,39 @@ export function porLlenar(h) {
   mirar('Fortalezas', ...(h.fortalezas || []));
   mirar('Competencias', ...(h.competencias || []));
   return partes;
+}
+
+// ---------- Campos por ruta (lo mismo en el formulario y al escribir sobre la vista) ----------
+// «datos.nombre», «experiencia.<id>.cargos.<id>.vinetas.<id>.t», «fortalezas.3», «portales.herramientas»: en las listas
+// de cosas se busca por id; en las de textos (competencias, fortalezas), por posición
+const RAIZ = ['datos', 'titulo', 'tituloPortales', 'perfil', 'perfilPortales', 'experiencia', 'formacion', 'herramientas', 'competencias', 'idiomas', 'fortalezas', 'referencias', 'portales'];
+const MAXIMO = { perfil: 1500, perfilPortales: 1500, t: 400, herramientas: 400, administrativas: 400, personales: 400, idiomas: 200 };
+function paso(o, seg) {
+  if (Array.isArray(o)) return o.find((x) => x && typeof x === 'object' && x.id === seg) ?? (/^\d+$/.test(seg) ? o[Number(seg)] : undefined);
+  return o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, seg) ? o[seg] : undefined;
+}
+/** El texto de un campo (o undefined si la ruta no existe) */
+export function leerRuta(h, ruta) {
+  const s = String(ruta || '').split('.');
+  if (!RAIZ.includes(s[0])) return undefined;
+  let o = h;
+  for (const seg of s) { o = paso(o, seg); if (o === undefined) return undefined; }
+  return typeof o === 'string' ? o : undefined;
+}
+/** Cambia el texto de un campo. En competencias y fortalezas, dejarlo vacío lo quita. Devuelve si cambió */
+export function ponerRuta(h, ruta, valor) {
+  const s = String(ruta || '').split('.'), ultimo = s.pop();
+  if (!RAIZ.includes(s.length ? s[0] : ultimo)) return false;
+  let o = h;
+  for (const seg of s) { o = paso(o, seg); if (!o || typeof o !== 'object') return false; }
+  const v = txt(valor, MAXIMO[ultimo] || 150);
+  if (Array.isArray(o)) {
+    const i = Number(ultimo);
+    if (!/^\d+$/.test(ultimo) || typeof o[i] !== 'string') return false;
+    if (!v) { o.splice(i, 1); return true; }
+    if (o[i] === v) return false;
+    o[i] = v; return true;
+  }
+  if (typeof o[ultimo] !== 'string' || o[ultimo] === v) return false;
+  o[ultimo] = v; return true;
 }

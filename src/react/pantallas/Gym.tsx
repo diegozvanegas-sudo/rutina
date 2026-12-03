@@ -25,6 +25,7 @@ import { RevisionSemana } from './GymRevision';
 import { NIVELES, rangoNivel, baseDe, nivelDe } from '../../revision-gym.js';
 import { DescansosSemana } from './GymDescanso';
 import { descansaEl, movidoDe } from '../../estado.js';
+import { rutinaDeSemana, cambiosDesde } from '../../rutina-versiones.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -365,6 +366,21 @@ function Descarga({ estado, sem, actual }: { estado: Fin; sem: number; actual: n
   );
   return null;
 }
+// 🗂️ En una semana pasada con otra rutina: qué cambió desde entonces (lo de esa semana se ve como lo hiciste)
+function RutinaDeEsaSemana({ estado, sem }: { estado: Fin; sem: number }) {
+  const c = cambiosDesde(estado, sem) as Fin;
+  if (!c) return null;
+  const partes = [
+    ...c.renombrados.map((x: Fin) => '«' + x.antes + '» ahora es «' + x.ahora + '»'),
+    c.quitados.length ? 'quitaste ' + c.quitados.join(', ') : '', c.agregados.length ? 'agregaste ' + c.agregados.join(', ') : '',
+  ].filter(Boolean);
+  return (
+    <Box data-t="rutina-de-esa-semana" sx={{ m: '0 0 12px', p: '10px 12px', borderRadius: '10px', bgcolor: tokens.surface2, fontSize: 14, display: 'grid', gap: '2px' }}>
+      <b>🗂️ Así era tu rutina esta semana</b>
+      <Box component="span" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>Después cambiaste: {partes.join(' · ')}.</Box>
+    </Box>
+  );
+}
 // Sin descarga ni sugerencia: un botón al lado de "＋ Nueva semana" (solo en la semana actual)
 const conBotonDescarga = (estado: Fin, sem: number, actual: number) => sem === actual && !origenDescarga(sem, estado) && !sugerirDescarga(sem, estado);
 
@@ -373,8 +389,10 @@ export default function Gym() {
   const semanas = Array.from({ length: actual }, (_, k) => actual - k);
   // 🛌 En la fila de días: el que descansas y el que pasaste a otro día (en la semana que se ve)
   const marca = (x: Fin) => { if (!x.diaSemana) return ''; const f = sumarDias(lunes, x.diaSemana - 1), a = movidoDe(f) as string | null; return a ? ' → ' + DIAS[diaSemana(a) as number] : descansaEl(f) ? ' 🛌' : ''; };
-  const dias: [string, string][] = (diasEnOrden() as Fin[]).map((x) => [x.id, (x.diaSemana ? DIAS[x.diaSemana] + ' · ' : '') + x.nombre + marca(x)]);
-  const hoyDia = (estado.rutina as Fin[]).find((x) => x.id === ver.dia);
+  // 🗂️ Una semana pasada se ve con la rutina de ese momento (nombres, orden y ejercicios como los hiciste)
+  const rut = rutinaDeSemana(estado, sem) as Fin[], estSem = rut === estado.rutina ? estado : { ...estado, rutina: rut };
+  const dias: [string, string][] = (diasEnOrden(rut) as Fin[]).map((x) => [x.id, (x.diaSemana ? DIAS[x.diaSemana] + ' · ' : '') + x.nombre + marca(x)]);
+  const hoyDia = rut.find((x) => x.id === ver.dia);
   // Los días de entreno en una fila (el de hoy con borde verde) y las vistas en otra: en el computador ya no se cortan
   const vistas: [string, string][] = [['resumen', '📊 Resumen'], ['plan12', '📆 12 semanas'], ['casa', '🏠 En casa']];
   const deHoy = sem === actual ? (diaDeHoy() as Fin) : null, ir = (id: string) => ({ 'data-accion': 'ir-dia', 'data-dia': id });
@@ -405,11 +423,12 @@ export default function Gym() {
           <Button href="#editar/rutina" sx={{ justifySelf: 'start' }}>Armar mi rutina →</Button>
         </Card>
       )}
+      <RutinaDeEsaSemana estado={estado} sem={sem} />
       <Descarga estado={estado} sem={sem} actual={actual} />
       <DescansosSemana sem={sem} />
       <Opciones nombre="Día" activa={ver.dia} opciones={dias} datos={ir} marcada={deHoy ? { id: deHoy.id, titulo: 'Hoy' } : null} sx={{ pb: '8px' }} />
       <Opciones nombre="Vista" activa={ver.dia} opciones={vistas} datos={ir} chica />
-      {ver.dia === 'plan12' ? plan12(estado) : ver.dia === 'casa' ? casa(estado) : hoyDia ? dia(hoyDia, sem) : resumen(estado, sem, actual, ver)}
+      {ver.dia === 'plan12' ? plan12(estado) : ver.dia === 'casa' ? casa(estado) : hoyDia ? dia(hoyDia, sem) : resumen(estSem, sem, actual, ver)}
     </>
   );
 }

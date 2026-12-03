@@ -1,6 +1,7 @@
 // Editar hábitos, rutina, sesiones y pantallas: agregar, cambiar, duplicar, reordenar, mover y borrar.
 // Cada campo lleva data-ruta ("rutina.0.ejercicios.3.nombre") y se guarda al salir de él.
-import { e, guardar, repintar } from '../estado.js';
+import { e, guardar, repintar, semanaActual } from '../estado.js';
+import { congelarAntesDe, esDeRutina } from '../rutina-versiones.js';
 import { filasDeEsquema, DESCANSOS, HABITOS, IDEAS_HABITOS } from '../datos_iniciales.js';
 import { registrar, toast } from '../ui.js';
 import { OPCIONES_FIGURA, videoValido } from '../figuras.js';
@@ -119,6 +120,9 @@ function nuevo(listaRuta) {
   return null;
 }
 
+// 🗂️ Cambiar la rutina vale desde esta semana: antes se guarda cómo era para las semanas anteriores (src/rutina-versiones.js)
+const antesDeCambiar = (ruta) => { if (esDeRutina(ruta)) congelarAntesDe(e(), semanaActual()); };
+
 // Variantes: los ejercicios con el mismo nombre (pierna A y B) las comparten
 const mismosEj = (nombre) => e().rutina.flatMap((d) => d.ejercicios).filter((x) => x.nombre === nombre);
 const registrosDe = (ejs) => Object.values(e().semanas || {}).flatMap((regs) => ejs.flatMap((x) => x.filas.flatMap((f) => registrosDeFila(regs, f).map((r) => ({ r, x })))));
@@ -129,6 +133,7 @@ registrar({
     const ej = obtener(ruta), i = Number(k), viejo = ej.variantes[i], nuevo = el.value.trim();
     if (!nuevo || nuevo === viejo) { repintar(); return; }
     if (ej.variantes.some((v, n) => n !== i && v.toLowerCase() === nuevo.toLowerCase())) { toast('Ya hay una variante "' + nuevo + '"'); repintar(); return; }
+    antesDeCambiar(ruta);
     const ejs = mismosEj(ej.nombre);
     for (const { r } of registrosDe(ejs)) if (r.variante === viejo) r.variante = nuevo;
     for (const x of ejs) { x.variantes = x.variantes.map((v) => (v === viejo ? nuevo : v)); if (x.variante === viejo) x.variante = nuevo; }
@@ -165,6 +170,7 @@ registrar({
     const arr = obtener(ruta), idx = String(orden).split(',').map(Number);
     if (!Array.isArray(arr) || idx.length !== arr.length || new Set(idx).size !== arr.length || idx.some((n) => !(n >= 0 && n < arr.length))) { repintar(); return; }
     const nuevo = idx.map((n) => arr[n]);
+    antesDeCambiar(ruta);
     // El que estaba abierto sigue abierto en su posición nueva
     const abierto = itemAbierto && itemAbierto.startsWith(ruta + '.') ? Number(itemAbierto.slice(ruta.length + 1)) : null;
     if (abierto != null && idx.includes(abierto)) itemAbierto = ruta + '.' + idx.indexOf(abierto);
@@ -183,6 +189,7 @@ registrar({
     if (el.value === '') return;
     const rutina = obtener(lista), de = rutina[Number(dia)], a = rutina[Number(el.value)];
     if (!de || !a) return;
+    antesDeCambiar(lista);
     const [ej] = de.ejercicios.splice(Number(j), 1);
     a.ejercicios.push(ej);
     if (lista === 'rutina') diaEd = a.id;
@@ -190,6 +197,7 @@ registrar({
     guardar();
   },
   'ed-duplicar'({ lista: ruta, i }) {
+    antesDeCambiar(ruta);
     const arr = obtener(ruta), copia = duplicado(ruta, arr[Number(i)]);
     if (!copia) return;
     arr.splice(Number(i) + 1, 0, copia);
@@ -227,6 +235,8 @@ registrar({
     if (tipo === 'num') v = v === '' ? null : Math.max(0, Number(String(v).replace(',', '.')) || 0) * (Number(factor) || 1);
     else if (typeof v === 'string') v = v.trim();
     if (/\.nombre$/.test(ruta) && !v) { toast('El nombre no puede quedar vacío'); repintar(); return; }
+    if (esDeRutina(ruta) && obtener(ruta) === v) return;
+    antesDeCambiar(ruta);
     poner(ruta, v);
     // Al cambiar el tipo de un hábito, valores por defecto para que funcione de una vez
     const h = /^habitos\.\d+\.tipo$/.test(ruta) && obtener(ruta.replace(/\.tipo$/, ''));
@@ -241,6 +251,7 @@ registrar({
     const ej = obtener(ruta);
     let nuevas;
     try { nuevas = filasDeEsquema(el.value, ej.musculo === 'Core' ? DESCANSOS.Core : DESCANSOS.Series); } catch (err) { toast('No entendí "' + el.value + '". Ej.: Top 1×4-7 · Back-off 2×8-12'); repintar(); return; }
+    antesDeCambiar(ruta);
     // Las filas conservan su id por posición (así los registros de semanas pasadas siguen en su sitio)
     ej.filas = nuevas.map((f, k) => {
       const vieja = ej.filas[k];
@@ -249,6 +260,7 @@ registrar({
     guardar();
   },
   'ed-modo'({ ruta }, el) {
+    antesDeCambiar(ruta);
     const p = obtener(ruta);
     if (el.value === 'reps') { delete p.seg; p.reps ??= '10'; p.series ??= 3; p.descanso ??= 45; } else { delete p.reps; p.seg ??= 30; }
     guardar();
@@ -269,6 +281,7 @@ registrar({
   'ed-mover'({ lista: ruta, i, n }) {
     const arr = obtener(ruta), a = Number(i), b = a + Number(n);
     if (b < 0 || b >= arr.length) return;
+    antesDeCambiar(ruta);
     [arr[a], arr[b]] = [arr[b], arr[a]];
     guardar();
   },
@@ -285,7 +298,8 @@ registrar({
       toast('Esa meta tiene aportes: saca la plata primero'); return;
     }
     const movsDeuda = ruta === 'finanzas.deudas' ? e().finanzas.movimientos.filter((m) => m.deuda === item.id || m.cargo === item.id).length : 0;
-    if (!confirm('¿Borrar "' + nombre + '"?' + (movsDeuda ? '\nSus ' + movsDeuda + ' movimientos (compras y pagos) quedan en tu historial de Finanzas.' : '') + (ruta === 'rutina' || /\.ejercicios$/.test(ruta) ? '\nLos registros de semanas pasadas quedan guardados pero no se verán.' : ''))) return;
+    if (!confirm('¿Borrar "' + nombre + '"?' + (movsDeuda ? '\nSus ' + movsDeuda + ' movimientos (compras y pagos) quedan en tu historial de Finanzas.' : '') + (ruta === 'rutina' || /\.ejercicios$/.test(ruta) ? '\nLas semanas anteriores lo siguen mostrando como lo hiciste.' : ''))) return;
+    antesDeCambiar(ruta);
     arr.splice(Number(i), 1);
     guardar();
   },
@@ -294,6 +308,7 @@ registrar({
     const val = (id) => (document.getElementById(id) || { value: '' }).value.trim();
     const nombre = val('ed-nuevo-nombre'), musculo = val('ed-nuevo-musculo'), esquema = val('ed-nuevo-esquema') || '3×8-12';
     if (!nombre) { toast('Escribe el nombre del ejercicio'); document.getElementById('ed-nuevo-nombre')?.focus(); return; }
+    antesDeCambiar(ruta);
     const dia = obtener(ruta.replace(/\.ejercicios$/, '')), id = dia.id + '-' + uid();
     let filas;
     try { filas = filasDeEsquema(esquema, musculo === 'Core' ? DESCANSOS.Core : DESCANSOS.Series); } catch (err) { toast('No entendí "' + esquema + '". Ej.: 3×8-12 o Top 1×4-7 · Back-off 2×8-12'); document.getElementById('ed-nuevo-esquema')?.focus(); return; }
@@ -306,6 +321,7 @@ registrar({
   'ed-agregar'({ lista: ruta }) {
     const item = nuevo(ruta);
     if (!item) return;
+    antesDeCambiar(ruta);
     obtener(ruta).push(item);
     itemAbierto = ruta + '.' + (obtener(ruta).length - 1);
     guardar();

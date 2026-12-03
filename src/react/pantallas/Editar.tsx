@@ -160,7 +160,7 @@ const MAS = { ...ICONO, borderRadius: '10px' };
 export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: { e: Fin; lista: string; i: number; propia?: boolean }) {
   const rutina = P.obtener(lista) as Fin[], d = rutina[i], base = lista + '.' + i, abierto = P.ver().itemAbierto;
   const musculos = [...new Set([...e.rutina, ...rutina].flatMap((x: Fin) => x.ejercicios.map((ej: Fin) => ej.musculo)).filter(Boolean))] as string[];
-  const nota = 'Cambia el nombre, el músculo o las series ahí mismo: se guarda al salir del campo' + (propia ? ' y lo ya anotado en el Gym se conserva' : '') + '. ⋯ abre lo demás (orden, nota, descansos, mover de día, duplicar, borrar). ' +
+  const nota = 'Cambia el nombre, el músculo o las series ahí mismo: se guarda al salir del campo' + (propia ? ' y lo ya anotado en el Gym se conserva. Vale desde esta semana: las semanas anteriores se ven como las hiciste' : '') + '. ⋯ abre lo demás (orden, nota, descansos, mover de día, duplicar, borrar). ' +
     'Series × reps: "3×8-12", "4×10 + fallo", "1×1 min" o con top set y back-off separados por "·" (también vale "3x8-12").';
   return (
     <>

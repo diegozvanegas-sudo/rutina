@@ -20,6 +20,7 @@ import { compartirImagen } from '../imagen.js';
 import { compartirRutina } from '../imagen-rutina.js';
 import './plan12.js';
 import { rangoNivel, baseDe } from '../revision-gym.js';
+import { rutinaDeSemana, congelarAntesDe } from '../rutina-versiones.js';
 
 
 let semanaVista = null, diaVista = null, editandoObjetivos = false, fuerzaEj = null;
@@ -58,10 +59,13 @@ function metaCuidada(f, ult, sem) {
 }
 const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 // Días de entrenamiento en orden de la semana (los que no tienen día asignado al final)
-export const diasEnOrden = () => e().rutina.filter((d) => d.id !== 'core').sort((a, b) => (a.diaSemana || 99) - (b.diaSemana || 99));
+// rutina: la de la semana que se ve (src/rutina-versiones.js); sin ella, la de ahora
+export const diasEnOrden = (rutina = e().rutina) => rutina.filter((d) => d.id !== 'core').sort((a, b) => (a.diaSemana || 99) - (b.diaSemana || 99));
 // La clave del core lleva el día ("core-1-1@d3"): se busca la fila sin esa parte
+// Primero en la rutina de la semana que se ve (una semana pasada puede tener un ejercicio que ya quitaste)
 function buscarFila(clave) {
   const id = clave.split('@')[0];
+  for (const d of rutinaDeSemana(e(), semanaVista ?? semanaActual())) for (const ej of d.ejercicios) for (const f of ej.filas) if (f.id === id) return { d, ej, f };
   for (const d of e().rutina) for (const ej of d.ejercicios) for (const f of ej.filas) if (f.id === id) return { d, ej, f };
   return null;
 }
@@ -459,6 +463,7 @@ registrar({
     const d = e().rutina.find((x) => x.ejercicios.some((y) => y.id === id)), j = d.ejercicios.findIndex((y) => y.id === id), ej = d.ejercicios[j];
     const nombres = nombresBiserie(ej.nombre);
     if (!nombres || !confirm('¿Separar "' + ej.nombre + '" en una biserie?\n\nA1: ' + nombres[0] + '\nA2: ' + nombres[1] + '\n\nLo anotado hasta hoy queda en ' + nombres[0] + '. Los nombres se cambian en Editar.')) return;
+    congelarAntesDe(e(), semanaActual());
     const nuevoId = d.id + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const filas = filasDeEsquema(ej.filas.map((f) => (f.tipo === 'Series' ? '' : f.tipo + ' ') + f.esquema).join(' · ')).map((f, k) => ({ ...f, id: nuevoId + '-' + (k + 1), descanso: ej.filas[k] ? ej.filas[k].descanso : f.descanso }));
     d.ejercicios.splice(j + 1, 0, { id: nuevoId, nombre: nombres[1], musculo: ej.musculo, nota: '', filas });

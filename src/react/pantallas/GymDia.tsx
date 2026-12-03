@@ -26,6 +26,8 @@ import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
 import { Avance, Cifras } from '../ui/Varios';
 import { Linea, TablaDatos } from '../ui/Graficos';
+import { rutinaDeSemana, diaDelEjercicio } from '../../rutina-versiones.js';
+import { EditorEjercicios } from './Editar';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -47,6 +49,8 @@ const Contador = ({ color, children, sx }: { color?: string; children: ReactNode
 );
 const TIPO: Record<string, { bgcolor: string; color: string }> = { top: { bgcolor: tokens.topFondo, color: tokens.topInk }, 'back-off': { bgcolor: tokens.azulFondo, color: tokens.backoffInk } };
 
+// 🗂️ El día de un ejercicio: en la rutina de ahora o, en una semana pasada, en la de ese momento (src/rutina-versiones.js)
+const diaDe = (ej: Fin) => ((diaDelEjercicio(e(), ej) as Fin) || {}).d as Fin;
 const regs = (sem: number) => (e() as Fin).semanas[sem] || {};
 // ⏱ Cuánto tomó cada ejercicio ese día (gym.js tiemposEjercicios: con la hora de cada serie anotada en vivo)
 const tiemposDe = (d: Fin, sem: number) => { const f = (tiemposDia(d, sem, e()) as Fin).fuerza; return tiemposEjercicios(d.ejercicios, regs(sem), f ? f.inicio : null) as Record<string, Fin>; };
@@ -130,12 +134,12 @@ function datosHoy(d: Fin) {
 // El nivel de hoy del día al que pertenece un ejercicio (solo en la semana actual)
 const nivelHoy = (ej: Fin, sem: number) => {
   if (sem !== semanaActual()) return null;
-  const d = (e() as Fin).rutina.find((x: Fin) => x.ejercicios.includes(ej));
+  const d = diaDe(ej);
   return d && d.id !== 'core' ? (datosHoy(d).lectura || {}).nivel || null : null;
 };
 // ⏱ Series de menos hoy por la versión corta, en el día de ese ejercicio
 const menosHoy = (ej: Fin, sem: number) => {
-  const d = (e() as Fin).rutina.find((x: Fin) => x.ejercicios.includes(ej)), c = d && G.cortoHoy(d, sem);
+  const d = diaDe(ej), c = d && G.cortoHoy(d, sem);
   return c ? c.menos || 0 : 0;
 };
 const OPC_SUENO: [number, string][] = [[1, '😴 Poco'], [2, '😐 Normal'], [3, '😃 Bien']];
@@ -264,7 +268,7 @@ export function calentamiento(d: Fin, sem: number) {
 // ---------- Una fila de series (Top, Back-off, Series) ----------
 const cuando = (s: number, sem: number) => (s === 0 ? 'antes de la app' : s === sem ? 'esta semana' : 'semana ' + s + ' (hace ' + (sem - s) + ' sem)');
 function lineaFuerza(ej: Fin, i: number, sem: number, v: Fin, conMeta: boolean) {
-  const est0 = e() as Fin, hist = historial(sinDescargas(est0.semanas, est0), est0.rutina, ej, i, sem, v) as Fin[];
+  const est0 = e() as Fin, hist = historial(sinDescargas(est0.semanas, est0), rutinaDeSemana(est0, sem), ej, i, sem, v) as Fin[];
   if (!hist.length) return null;
   const u = hist[0].unidad, rec = (records(hist) as Fin[]).find((p) => p.semana === sem && sem > 0);
   const sub = ultimaSubida(hist) as Fin, est = estancamiento(hist.filter((p) => p.semana < sem)) as Fin, gris = { fontSize: 14, color: 'text.secondary', mt: '2px', '& b': { color: 'text.primary' } };
@@ -302,7 +306,7 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
   const todo = e() as Fin, descarga = esDescarga(sem, todo), fd = filaDe(f, sem, todo) as Fin;
   const reg = regs(sem)[clave] || {}, est = estadoFila(fd, reg) as Fin, filtro = ej && G.filtroEn(ej, sem, G.sufijoDe(clave));
-  const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, todo.rutina), sug0 = sugerencia(f, ult) as Fin, meta = G.metaDe(f, ult, sem) as Fin;
+  const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaDeSemana(todo, sem)), sug0 = sugerencia(f, ult) as Fin, meta = G.metaDe(f, ult, sem) as Fin;
   const sug = meta && (meta.liviano || (meta.cuidado && meta.cuidado.accion !== 'normal')) ? { sube: false, peso: meta.peso, texto: formatoPeso(meta.peso) + ' ' + meta.unidad }
     : descarga && sug0 && sug0.sube ? { sube: false, peso: numero(ult.peso), texto: formatoPeso(numero(ult.peso) as number) + ' ' + sug0.unidad } : sug0;
   const unidad = reg.unidad || (ult && ult.unidad) || 'kg', calent = !!(ej && ej.calentamiento), corporal = calent ? G.pesoDelDia(clave, sem) : null;
@@ -381,7 +385,7 @@ export function HistorialEjercicio({ ej, sem, v }: { ej: Fin; sem: number; v: Fi
 }
 function historialPlegado(ej: Fin, sem: number, v: Fin) {
   const est = e() as Fin;
-  if ((historial(est.semanas, est.rutina, ej, 0, sem, v) as Fin[]).length < 2) return null;
+  if ((historial(est.semanas, rutinaDeSemana(est, sem), ej, 0, sem, v) as Fin[]).length < 2) return null;
   return <Desplegable perezoso titulo={'📈 Historial' + (v ? ' · ' + v : '')} sx={{ mb: '6px' }}><HistorialEjercicio ej={ej} sem={sem} v={v} /></Desplegable>;
 }
 const notas = (ej: Fin) => (
@@ -411,7 +415,10 @@ const tecnicaEditar = (ej: Fin) => (
   </Desplegable>
 );
 function moverEj(ej: Fin) {
-  const est = e() as Fin, d = est.rutina.find((x: Fin) => x.ejercicios.includes(ej)), i = d.ejercicios.indexOf(ej), n = d.ejercicios.length;
+  const est = e() as Fin, d = est.rutina.find((x: Fin) => x.ejercicios.includes(ej));
+  // Solo en la rutina de ahora (una semana pasada se ve como la hiciste)
+  if (!d) return null;
+  const i = d.ejercicios.indexOf(ej), n = d.ejercicios.length;
   if (n < 2) return null;
   const lista = 'rutina.' + est.rutina.indexOf(d) + '.ejercicios', sx = { minWidth: 36, minHeight: 36, fontSize: 16, bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', '&.Mui-disabled': { opacity: 0.35, color: 'text.primary' } };
   return (
@@ -488,7 +495,7 @@ function molestia(ej: Fin, empezado: boolean) {
 }
 
 function ejercicio(ej: Fin, sem: number, sufijo = '') {
-  const est = e() as Fin, { ultimoEj, actualId } = G.verDia(), d = est.rutina.find((x: Fin) => x.ejercicios.includes(ej)), nombres = nombresBiserie(ej.nombre) as string[] | null, es = !sufijo && ej.id === actualId;
+  const est = e() as Fin, { ultimoEj, actualId } = G.verDia(), d = diaDe(ej), nombres = nombresBiserie(ej.nombre) as string[] | null, es = !sufijo && ej.id === actualId;
   const proxima = (ej.filas as Fin[]).findIndex((f) => { const x = estadoFila(filaDe(f, sem, est), regs(sem)[f.id + sufijo] || {}) as Fin; return x.hechas < x.plan; });
   const clave = ej.id + sufijo, v = varianteEn(ej, regs(sem), sufijo), fuera = !sufijo && d && (G.fueraHoy(d, sem) as Set<string>).has(ej.id);
   if (!G.estaAbierto(clave, !fuera && (es || (!sufijo && ej.id === ultimoEj && sem === semanaActual())))) { const t = d && !sufijo ? tiemposDe(d, sem)[ej.id] : null; return plegado(clave, nombreConVariante(ej, v), ej.musculo, G.resumenEj(ej, sem, sufijo), fuera, conTiempo(t) ? minutosTexto(t.ms) : ''); }
@@ -516,7 +523,7 @@ function biserie(a: Fin, b: Fin, sem: number) {
   const { ultimoEj, actualId } = G.verDia(), ea = G.avanceEj(a, sem), eb = G.avanceEj(b, sem), fa = ea.fila, fb = eb.fila;
   const plan = Math.max(ea.plan, eb.plan), ronda = Math.min(ea.hechas, eb.hechas) + 1;
   const descanso = Math.max(...[fa, fb, a.filas[0], b.filas[0]].filter(Boolean).map((f: Fin) => f.descanso));
-  const es = actualId === a.id || actualId === b.id, clave = 'bis-' + a.id, d = (e() as Fin).rutina.find((x: Fin) => x.ejercicios.includes(a)), fuera = !!d && (G.fueraHoy(d, sem) as Set<string>).has(a.id);
+  const es = actualId === a.id || actualId === b.id, clave = 'bis-' + a.id, d = diaDe(a), fuera = !!d && (G.fueraHoy(d, sem) as Set<string>).has(a.id);
   if (!G.estaAbierto(clave, !fuera && (es || ((ultimoEj === a.id || ultimoEj === b.id) && sem === semanaActual())))) {
     const ra = G.resumenEj(a, sem), rb = G.resumenEj(b, sem);
     return plegado(clave, '🔁 ' + a.nombre + ' + ' + b.nombre, 'biserie', { hechas: ra.hechas + rb.hechas, plan: ra.plan + rb.plan, sube: ra.sube || rb.sube, texto: ra.hechas + rb.hechas ? ra.texto + ' | ' + rb.texto : ra.texto }, fuera);
@@ -738,6 +745,20 @@ function ordenCorto(d: Fin, sem: number) {
   return [...grupos.filter((g) => !fuera.has(g[0].id)), ...grupos.filter((g) => fuera.has(g[0].id))];
 }
 
+// ✏️ Editar los ejercicios del día sin salir del Gym (solo en la semana actual: las pasadas se ven como las hiciste)
+function EditarDia({ d, sem }: { d: Fin; sem: number }) {
+  const est = e() as Fin, i = est.rutina.indexOf(d);
+  if (sem !== semanaActual() || i < 0 || d.id === 'core') return null;
+  return (
+    <TarjetaPlegable vista={VISTA} clave="✏️ Editar este día" titulo="✏️ Editar este día" cerradaAlInicio sx={{ mb: '14px' }}>
+      <Box data-t="editar-dia" sx={{ display: 'grid', gap: '6px' }}>
+        <Box sx={{ fontSize: 14, color: 'text.secondary' }}>Cambia nombres, series, orden; agrega o quita ejercicios. <b>Vale desde esta semana</b>: las anteriores quedan como las hiciste y los pesos siguen con el ejercicio aunque le cambies el nombre.</Box>
+        <EditorEjercicios e={est} lista="rutina" i={i} key={d.id} />
+      </Box>
+    </TarjetaPlegable>
+  );
+}
+
 export function dia(d: Fin, sem: number) {
   const r = resumenSemana(rutinaDe([d], sem, e()), regs(sem)) as Fin, ir = G.prepararDia(d, sem) as boolean;
   return (
@@ -766,6 +787,7 @@ export function dia(d: Fin, sem: number) {
       {ordenCorto(d, sem).map((g) => (g.length === 2 ? biserie(g[0], g[1], sem) : ejercicio(g[0], sem)))}
       {core(d, sem)}
       {cardio(d, sem)}
+      <EditarDia d={d} sem={sem} />
       {r.hechas ? <>
         <Box sx={{ display: 'grid', gap: '4px', m: '0 0 12px', '& > button': { justifySelf: 'start' } }}>
           <Button color="secondary" onClick={() => accion('gym-copiar', { dia: d.id })}>📋 Copiar resumen del día</Button>

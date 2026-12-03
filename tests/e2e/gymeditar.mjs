@@ -48,8 +48,8 @@ export default async (p) => {
   const t = await a.texto();
   falla(await p.cuantos('#vista [data-t=rutina-de-esa-semana]') === 1, 'no avisó que la rutina cambió después');
   falla(t.includes('«' + antes[0] + '» ahora es «Press nuevo»'), 'el aviso no dice el nombre nuevo');
-  falla(!t.includes('Fondos en paralelas') || t.includes('agregaste Fondos en paralelas'), 'la semana pasada muestra el ejercicio nuevo');
   const titulos = await p.ev(`JSON.stringify([...document.querySelectorAll('#vista article b, #vista article h3')].map((x) => x.textContent))`);
+  falla(!titulos.includes('Fondos en paralelas'), 'la semana pasada muestra el ejercicio nuevo: ' + titulos);
   const primero = JSON.parse(titulos).findIndex((x) => x.includes(antes[0])), segundo = JSON.parse(titulos).findIndex((x) => x.includes(antes[1]));
   falla(primero >= 0 && (segundo < 0 || primero < segundo), 'la semana pasada no tiene el nombre y el orden de antes: ' + titulos);
   falla(await p.cuantos('#vista [data-t=editar-dia]') === 0, 'en una semana pasada deja editar');

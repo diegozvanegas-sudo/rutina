@@ -24,7 +24,7 @@ import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargoSolo, CampoSolo } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
-import { Avance, Cifras } from '../ui/Varios';
+import { Avance, Cifras, Opciones } from '../ui/Varios';
 import { Linea, TablaDatos } from '../ui/Graficos';
 import { rutinaDeSemana, diaDelEjercicio } from '../../rutina-versiones.js';
 import { EditorEjercicios } from './Editar';
@@ -390,13 +390,28 @@ function chipsVariante(ej: Fin, sem: number, sufijo = '') {
   );
 }
 // El 1RM estimado de un ejercicio semana a semana, con su tabla (también en la tarjeta de Fuerza de Gym y Progreso)
+// Filtros: 4, 8 o 12 semanas, 6 meses, 1 año o todo (se recuerda mientras la app está abierta)
+const RANGOS_HIST: [string, string][] = [['4', '4 sem'], ['8', '8 sem'], ['12', '12 sem'], ['26', '6 meses'], ['52', '1 año'], ['0', 'Todo']];
+let rangoHist = '12';
+type Hist = { puntos: Fin[]; semanas: number[]; filas: Fin[][] };
+// Solo los puntos de las últimas n semanas (n = 0: todos). Las filas de la tabla van de la más nueva a la más vieja
+function recortar(h: Hist | null, n: number, sem: number): Hist | null {
+  if (!h || !n) return h;
+  const si = h.semanas.map((s) => s > 0 && s > sem - n), puntos = h.puntos.filter((_, i) => si[i]), filas = h.filas.filter((_, i) => si[h.semanas.length - 1 - i]);
+  return { puntos, semanas: h.semanas.filter((_, i) => si[i]), filas };
+}
 export function HistorialEjercicio({ ej, sem, v }: { ej: Fin; sem: number; v: Fin }) {
-  const h = G.datosHistorial(ej, sem, v) as { puntos: Fin[]; filas: Fin[][] } | null;
-  if (!h) return null;
+  const [rango, ponerRango] = useState(rangoHist), n = Number(rango);
+  const todo = G.datosHistorial(ej, sem, v) as Hist | null;
+  if (!todo) return null;
+  const h = recortar(todo, n, sem) as Hist, back = (ej.filas || []).length > 1 ? recortar(G.datosHistorial(ej, sem, v, 1) as Hist | null, n, sem) : null;
+  const subida = h.puntos.length >= 2 ? h.puntos[h.puntos.length - 1].v - h.puntos[0].v : null;
   return (
-    <Box>
-      <p className="nota-corta">1RM estimado de la mejor serie, semana a semana: así 60 × 10 y 65 × 7 se pueden comparar.</p>
-      <Linea puntos={h.puntos} formato={G.rm} margenEje={1} />
+    <Box data-t="historial-ej">
+      <Opciones chica envolver nombre="Rango del historial" activa={rango} opciones={RANGOS_HIST} alElegir={(r) => { rangoHist = r; ponerRango(r); }} sx={{ mb: '6px' }} />
+      <p className="nota-corta">1RM estimado de la mejor serie, semana a semana: así 60 × 10 y 65 × 7 se pueden comparar.{subida != null ? <> En este rango: <b>{(subida >= 0 ? '+' : '') + G.rm(subida)}</b>.</> : null}</p>
+      {h.puntos.length ? <><Box component="h4" sx={{ m: '4px 0 0', fontSize: 14 }}>{(ej.filas[0] && ej.filas[0].tipo) || 'Top set'}</Box><Linea puntos={h.puntos} formato={G.rm} margenEje={1} /></> : <Nota>Sin series en este rango.</Nota>}
+      {back && back.puntos.length >= 2 ? <><Box component="h4" data-t="historial-backoff" sx={{ m: '8px 0 0', fontSize: 14 }}>{ej.filas[1].tipo || 'Segunda fila'}</Box><Linea puntos={back.puntos} formato={G.rm} margenEje={1} /></> : null}
       <TablaDatos columnas={['Semana', 'Peso', 'Reps', '1RM est.', '']} filas={h.filas} />
     </Box>
   );
@@ -650,6 +665,31 @@ function cardio(d: Fin, sem: number) {
   );
 }
 
+// ✅ Informe de la sesión (cuando el día queda completo): las cifras de un vistazo y lo que toca la próxima vez
+function InformeSesion({ d, sem, hechas, plan }: { d: Fin; sem: number; hechas: number; plan: number }) {
+  const lista = resumenEjercicios(d, sem) as Fin[], cuenta = (k: string) => lista.filter((x) => x.estado === k).length;
+  const proxima = lista.filter((x) => x.meta && x.estado !== 'sin-dato').slice(0, 3);
+  const veredicto = cuenta('record') ? '🏆 Sesión de récords' : cuenta('baja') >= 3 ? '🟡 Sesión floja: revisa sueño y comida' : cuenta('sube') ? '⬆️ Buena sesión: subiste' : '✅ Sesión completa';
+  return (
+    <Card component="section" data-t="informe-sesion" sx={{ mb: '12px', display: 'grid', gap: '8px', borderLeft: '5px solid', borderLeftColor: cuenta('baja') >= 3 ? tokens.amarillo : tokens.verde }}>
+      <Box component="h3" sx={{ m: 0, fontSize: 17 }}>{veredicto}</Box>
+      <Cifras datos={[
+        { titulo: 'Series', valor: hechas + '/' + plan },
+        { titulo: '🏆 Récords', valor: cuenta('record') },
+        { titulo: '⬆️ Subieron', valor: cuenta('sube') },
+        { titulo: '⬇️ Bajaron', valor: cuenta('baja') },
+      ]} />
+      {proxima.length ? (
+        <Box sx={{ fontSize: 14, display: 'grid', gap: '2px' }}>
+          <b>La próxima vez</b>
+          {proxima.map((x) => <Box component="span" key={x.nombre} sx={{ color: 'text.secondary' }}>• {x.nombre}: <Box component="b" sx={{ color: 'text.primary' }}>{x.meta}</Box></Box>)}
+        </Box>
+      ) : null}
+      <Button color="secondary" onClick={() => accion('gym-analisis', { dia: d.id })} sx={{ justifySelf: 'start', minHeight: 44 }}>📋 Copiar para Claude</Button>
+    </Card>
+  );
+}
+
 // Al terminar: cómo fue cada ejercicio y el prompt completo para que Claude lo analice como entrenador
 function analisis(d: Fin, sem: number) {
   const lista = resumenEjercicios(d, sem) as Fin[], cuenta = (k: string) => lista.filter((x) => x.estado === k).length;
@@ -814,6 +854,7 @@ export function dia(d: Fin, sem: number) {
             <Box component="pre" sx={{ whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px', m: '4px 0 0', userSelect: 'all', overflowWrap: 'anywhere' }}>{textoDia(d, sem)}</Box>
           </Desplegable>
         </Box>
+        {r.plan > 0 && r.hechas >= r.plan ? <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} /> : null}
         {analisis(d, sem)}
         <HoyVsUltima d={d} sem={sem} />
         <ComoTeFue d={d} sem={sem} />

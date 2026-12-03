@@ -33,6 +33,11 @@ import { fuerza } from './Gym';
 import { RevisionSemana } from './Control';
 import { MotorTarjeta } from './ProgresoMotor';
 import { PerfilDeportista } from './ProgresoPerfil';
+import { TableroDeportista } from './ProgresoTablero';
+import { MapaMuscular } from '../ui/MapaMuscular';
+import { revisionSemana as revisionGym } from '../../revision-gym.js';
+import { rutinaDeSemana } from '../../rutina-versiones.js';
+import { calendarioDeporte } from '../../calendario-deporte.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -308,6 +313,26 @@ function constancia() {
     </Grafica>
   );
 }
+// 🗺️ Mapa muscular de la semana (src/mapa-musculos.js) y 📅 el año deportivo (src/calendario-deporte.js)
+function musculos(e: Fin, sem: number) {
+  const r = revisionGym({ rutina: rutinaDeSemana(e, sem), registros: e.semanas[sem] || {}, objetivos: e.config.objetivos }) as Fin;
+  return (
+    <Grafica titulo="🗺️ Tus músculos esta semana" ir="#gym/resumen" nota={'Semana ' + sem + ': cómo van las series de cada músculo contra su rango.'}>
+      <MapaMuscular musculos={r.musculos} />
+    </Grafica>
+  );
+}
+function anoDeportivo(e: Fin) {
+  const c = calendarioDeporte(e, iso()) as Fin;
+  return (
+    <Grafica titulo="📅 Tu año deportivo" ir="#gym" nota={'Cada cuadro es un día: entre más claro, más carga (series del gym y fútbol). En el año: ' + c.resumen.gym + ' días de gym y ' + c.resumen.futbol + ' de fútbol.'}>
+      <Box data-t="ano-deportivo"><G><Calendario semanas={c.semanas} titulos={c.titulos} /></G></Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 12, color: 'text.secondary', mt: '6px', '& i': { width: 14, height: 14, borderRadius: '3px', display: 'inline-block' } }}>
+        <span>Descanso</span>{[tokens.surface2, tokens.rampa1, tokens.rampa2, tokens.rampa3, tokens.rampa4].map((x) => <Box component="i" key={x} sx={{ bgcolor: x }} />)}<span>Día fuerte</span>
+      </Box>
+    </Grafica>
+  );
+}
 function puntajes(dias: number) {
   const ps = (rango(dias) as string[]).map((f) => ({ f, p: puntajeDia(f) as Fin }));
   const datos = ps.map(({ f, p }) => ({ etiqueta: corta(f), v: p ? p.total : null, tip: LETRA[diaSemana(f) as number] + ' ' + fechaCorta(f) + ': ' + (p ? p.total + '/100 · ' + (p.partes.manana != null ? 'mañana ' + Math.round(p.partes.manana * 100) + ' %, ' : '') + (p.partes.metas != null ? 'metas ' + Math.round(p.partes.metas * 100) + ' %' : '') +
@@ -416,8 +441,10 @@ export default function Progreso() {
         <Opciones nombre="Rango" activa={String(dias)} opciones={['7', '30', '90'].map((n) => [n, n + ' días'] as [string, string])} alElegir={(n) => { rangoElegido = Number(n); ponerDias(rangoElegido); }} datos={(n) => ({ 'data-n': n })} chica />
       </Box>
       <MotorTarjeta e={e} />
+      <TableroDeportista e={e} />
       <PerfilDeportista e={e} />
-      {indicadores(e)}
+      {/* Los indicadores de siempre (puntaje, racha, ahorro…): plegados debajo del tablero */}
+      <Desplegable titulo="📊 Más indicadores (puntaje, racha, ahorro)" sx={{ mb: '14px' }}>{indicadores(e)}</Desplegable>
       <RevisionSemana />
       {mejora()}
       {prediccionesCard()}
@@ -428,6 +455,8 @@ export default function Progreso() {
       {retos()}
       <Box sx={{ display: 'grid', gap: '14px', gridTemplateColumns: { md: '1fr 1fr' }, alignItems: 'start', '& > *': { mb: { md: '0 !important' } } }}>
         {constancia()}
+        {musculos(e, actual)}
+        {anoDeportivo(e)}
         {puntajes(dias)}
         {peso(e, dias)}
         {sueno(e, dias)}

@@ -147,14 +147,15 @@ function rirReciente(ej, i, sem, v = varianteActual(ej)) {
 }
 
 // Historial de un ejercicio para el gráfico y su tabla (HistorialEjercicio en react/pantallas/GymDia.tsx); null con menos de 2 semanas
-function datosHistorial(ej, sem, v = varianteActual(ej)) {
-  const hist = historial(e().semanas, e().rutina, ej, 0, sem, v);
+// i: la fila (0 = top set, 1 = back-off). semanas: la semana de cada punto (0 = antes de la app), para filtrar
+function datosHistorial(ej, sem, v = varianteActual(ej), i = 0) {
+  const hist = historial(e().semanas, e().rutina, ej, i, sem, v);
   if (hist.length < 2) return null;
   const u = hist[0].unidad, recs = new Set(records(hist).map((p) => p.semana));
   const etiqueta = (p) => (p.semana ? 'S' + p.semana : 'Antes');
   const puntos = hist.map((p) => ({ etiqueta: etiqueta(p), v: Math.round(p.rm * 10) / 10,
     tip: (p.semana ? 'Semana ' + p.semana : 'Antes de la app') + ': ' + formatoPeso(p.peso) + ' ' + u + ' × ' + p.reps + ' → 1RM est. ' + rm(p.rm) + (recs.has(p.semana) ? ' 🏆 récord' : '') }));
-  return { puntos, filas: hist.slice().reverse().map((p) => [etiqueta(p), formatoPeso(p.peso) + ' ' + u, p.reps, rm(p.rm), recs.has(p.semana) ? '🏆' : '']) };
+  return { puntos, semanas: hist.map((p) => p.semana), filas: hist.slice().reverse().map((p) => [etiqueta(p), formatoPeso(p.peso) + ' ' + u, p.reps, rm(p.rm), recs.has(p.semana) ? '🏆' : '']) };
 }
 
 // Lo anotado de un ejercicio en una línea ("41 kg × 5 · 40 kg × 12 11"); sin nada anotado, el esquema y la meta de hoy

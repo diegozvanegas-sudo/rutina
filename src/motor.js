@@ -10,6 +10,7 @@ import { sinDescargas, sugerirDescarga } from './descarga.js';
 import { FASES, PROTEINA_MIN, cargaArticulaciones, cuidadoSemana, CUIDADO_SEMANA } from './progresion.js';
 import { molestiasRecientes, ARTICULACIONES, BANCO_DE } from './articulaciones.js';
 import { rutinaDeSemana } from './rutina-versiones.js';
+import { base } from './recomendaciones.js';
 
 export const VERSION_MOTOR = 1;
 const f1 = (n) => (Math.round(n * 10) / 10).toLocaleString('es-CO');
@@ -48,7 +49,9 @@ export function perfilDe(est, hoy, { sem = semanaDe(hoy), completo = false, fase
 
 // Las decisiones de la semana: [{ id, impacto 1-3, titulo, porque, ir }], las más importantes primero (máximo 6)
 // fase: la de analisis.js faseDe (fase, peso, meta, ritmo kg/semana, gkg, tope)
-export function decisionesDe(est, hoy, perfil, { sem = semanaDe(hoy), fase = null } = {}) {
+// pesos: tasa de acierto por tipo (src/recomendaciones.js aciertos): desempata las de igual impacto
+/** @param {any} est @param {string} hoy @param {any} perfil @param {{ sem?: number, fase?: any, pesos?: Record<string, number> }} [o] */
+export function decisionesDe(est, hoy, perfil, { sem = semanaDe(hoy), fase = null, pesos = {} } = {}) {
   const out = [], poner = (id, impacto, titulo, porque, ir) => out.push({ id, impacto, titulo, porque, ir });
   // 🦴 Carga por articulación que subió de golpe con molestia
   const carga = cargaArticulaciones(est, sem, (s) => rutinaDeSemana(est, s), molestiasRecientes(est, hoy));
@@ -75,15 +78,17 @@ export function decisionesDe(est, hoy, perfil, { sem = semanaDe(hoy), fase = nul
   // 🔁 Estancados
   if (perfil.estancados.length) poner('estancados', perfil.estancados.length >= 3 ? 2 : 1, '🔁 ' + (perfil.estancados.length === 1 ? perfil.estancados[0] + ' no avanza' : perfil.estancados.length + ' ejercicios no avanzan'), perfil.estancados.slice(0, 3).join(', ') + ': cambia el rango de reps o la variante 3 semanas (insistir igual no sirve).', '#gym/resumen');
   // 🎚️ La fase (informativo)
-  if (fase && FASES[fase.fase]) poner('fase', 1, FASES[fase.fase].nombre + ': suben máximo ' + fase.tope + ' por sesión', FASES[fase.fase].texto + (perfil.ritmoFuerza != null ? ' Tu fuerza va en ' + pct(perfil.ritmoFuerza) + ' por semana.' : ''), '#gym');
-  return out.sort((a, b) => b.impacto - a.impacto).slice(0, 6);
+  if (fase && FASES[fase.fase]) poner('fase', 1, FASES[fase.fase].nombre + ': suben máximo ' + fase.tope + ' por sesión', FASES[fase.fase].texto + (perfil.ritmoFuerza == null ? '' : Math.abs(perfil.ritmoFuerza) < 0.0005 ? ' Tu fuerza está estable.' : ' Tu fuerza va en ' + pct(perfil.ritmoFuerza) + ' por semana.'), '#gym');
+  const peso = (d) => pesos[base(d.id)] ?? 0.5;
+  return out.sort((a, b) => b.impacto - a.impacto || peso(b) - peso(a)).slice(0, 6);
 }
 
 // Todo junto. equipo: '💻 PC' o '📱 Celular'; hora: Date.now() (no entra a la comparación de si cambió algo)
-export function correrMotor(est, hoy, { completo = false, equipo = '', hora = 0, fase = null } = {}) {
+/** @param {any} est @param {string} hoy @param {{ completo?: boolean, equipo?: string, hora?: number, fase?: any, pesos?: Record<string, number> }} [o] */
+export function correrMotor(est, hoy, { completo = false, equipo = '', hora = 0, fase = null, pesos = {} } = {}) {
   const sem = Math.max(1, semanaDe(hoy), est.semanaAbierta || 0);
   const perfil = perfilDe(est, hoy, { sem, completo, fase });
-  return { version: VERSION_MOTOR, fecha: hoy, hora, equipo, nivel: completo ? 'completo' : 'ligero', perfil, decisiones: decisionesDe(est, hoy, perfil, { sem, fase }) };
+  return { version: VERSION_MOTOR, fecha: hoy, hora, equipo, nivel: completo ? 'completo' : 'ligero', perfil, decisiones: decisionesDe(est, hoy, perfil, { sem, fase, pesos }) };
 }
 // ¿Cambió algo que valga guardar (y mandar a la nube)? Sin contar la hora ni el equipo
 export const huella = (r) => (r ? JSON.stringify([r.version, r.fecha, r.nivel, r.perfil, r.decisiones]) : '');

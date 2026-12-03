@@ -38,6 +38,43 @@ export default async (p) => {
   await p.foto('motor-pc');
   await paso('recalcular');
 
+  // 🧪 Recomendaciones: ✓ Lo hago (dormir), ⏰ En 7 días (codo) y, a los 14 días, si funcionó
+  const recos = async () => (await p.estado()).recomendaciones || [];
+  const rec = async (tipo) => (await recos()).find((r) => r.tipo === tipo);
+  falla((await rec('sueno'))?.estado === 'nueva' && (await rec('cuidar-codo'))?.estado === 'nueva', 'no creó las recomendaciones: ' + JSON.stringify(await recos()));
+  falla(!(await rec('fase')), 'la fase no es una recomendación');
+  const idS = (await rec('sueno')).id, idC = (await rec('cuidar-codo')).id;
+  await p.ev(`document.querySelector('#vista [data-t=reco][data-id="${idS}"]').scrollIntoView({block:'center'})`);
+  await p.tocar(`#vista [data-t=reco][data-id="${idS}"] [role=button]:nth-of-type(1)`);
+  await a.dormir(500);
+  const s1 = await rec('sueno');
+  falla(s1.estado === 'aplicada' && s1.antes === 5.5 && s1.revisarEl > hoy, 'no quedó aplicada con la cifra de hoy: ' + JSON.stringify(s1));
+  falla(await p.cuantos('#vista [data-t=reco-aplicada]') === 1, 'no dice que lo estás haciendo');
+  await p.tocar(`#vista [data-t=reco][data-id="${idC}"] [role=button]:nth-of-type(2)`);
+  await a.dormir(500);
+  falla((await rec('cuidar-codo')).estado === 'pospuesta', 'no se pospuso');
+  falla(!(await p.ev(`document.querySelector('#vista [data-t=motor-decisiones]').textContent`)).includes('Cuida el codo'), 'la pospuesta sigue a la vista');
+  // Pasan 14 días: la fecha de revisar queda en el pasado y la de antes era 4 h (hoy 5,5) → funcionó
+  await p.ev(`(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('rutina_v1')), s=JSON.parse(localStorage[k]); const r=s.recomendaciones.find(x=>x.tipo==='sueno'); r.revisarEl=${JSON.stringify(sumarDias(hoy, -1))}; r.antes=4; localStorage[k]=JSON.stringify(s)})()`);
+  await p.recargar();
+  await p.ir('progreso');
+  await a.esperar('#vista [data-t=motor]');
+  await tocarTexto('⚙️ Motor de este equipo');
+  await a.dormir(300);
+  await p.tocar('#vista [data-t=motor-calcular]');
+  await a.dormir(800);
+  const s2 = await rec('sueno');
+  falla(s2.estado === 'evaluada' && s2.resultado === 'funciono', 'no evaluó: ' + JSON.stringify(s2));
+  await tocarTexto('🧪 Lo que probaste (1) · ✅ 1 de 1');
+  await a.dormir(400);
+  falla((await p.ev(`document.querySelector('#vista [data-t=probadas]').textContent`)).includes('Funcionó'), 'no muestra que funcionó');
+  falla((await p.estado()).motor.decisiones.length > 0, 'sin decisiones');
+  await p.foto('motor-recos-pc');
+  await paso('recomendaciones');
+  // Recalcular otra vez para dejar el motor como antes del interruptor
+  await p.tocar('#vista [data-t=motor-calcular]');
+  await a.dormir(500);
+
   // Interruptor: prendido → cálculo completo y queda en este equipo
   await p.tocar('#vista [data-cambio=motor-prender]');
   await a.dormir(800);

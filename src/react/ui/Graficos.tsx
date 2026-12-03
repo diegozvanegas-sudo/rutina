@@ -158,3 +158,31 @@ export function TablaDatos({ columnas, filas }: { columnas: string[]; filas: unk
     </details>
   );
 }
+
+// ---------- Mini gráficos para las fichas del 📊 tablero (sin ejes: la cifra grande dice el valor) ----------
+// El color lo pone quien los usa (currentColor = el estado de la ficha). texto: lo que lee un lector de pantalla
+export function Sparkline({ puntos, alto = 28, texto }: { puntos: (number | null)[]; alto?: number; texto: string }) {
+  const vals = puntos.filter((v) => v != null) as number[];
+  if (vals.length < 2) return null;
+  const w = 100, min = Math.min(...vals), max = Math.max(...vals), paso = w / Math.max(1, puntos.length - 1);
+  const y = (v: number) => 3 + (1 - (v - min) / (max - min || 1)) * (alto - 6);
+  const tramo = puntos.map((v, i) => (v == null ? null : [i * paso, y(v)])).filter(Boolean) as number[][], u = tramo[tramo.length - 1];
+  return (
+    <svg viewBox={'-3 0 ' + (w + 6) + ' ' + alto} width="100%" height={alto} preserveAspectRatio="none" role="img" aria-label={texto} style={{ display: 'block', overflow: 'visible' }}>
+      <title>{texto}</title>
+      <polyline points={tramo.map((p) => p[0] + ',' + p[1]).join(' ')} fill="none" stroke="currentColor" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={u[0]} cy={u[1]} r={3} fill="currentColor" vectorEffect="non-scaling-stroke" />
+    </svg>
+  );
+}
+// Anillo de avance (0 a 1): pista recesiva y el arco del avance
+export function Anillo({ valor, tamano = 40, texto }: { valor: number; tamano?: number; texto: string }) {
+  const r = 15, c = 2 * Math.PI * r, v = Math.max(0, Math.min(1, valor));
+  return (
+    <svg viewBox="0 0 36 36" width={tamano} height={tamano} role="img" aria-label={texto} style={{ display: 'block', flex: 'none' }}>
+      <title>{texto}</title>
+      <circle cx={18} cy={18} r={r} fill="none" stroke="currentColor" strokeOpacity={0.18} strokeWidth={4} />
+      <circle cx={18} cy={18} r={r} fill="none" stroke="currentColor" strokeWidth={4} strokeLinecap="round" strokeDasharray={c * v + ' ' + c} transform="rotate(-90 18 18)" />
+    </svg>
+  );
+}

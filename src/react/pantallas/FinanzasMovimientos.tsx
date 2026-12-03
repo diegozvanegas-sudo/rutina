@@ -16,6 +16,7 @@ import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoSolo, DOS } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
 import { Opciones, Cifras, Avance } from '../ui/Varios';
+import { atajosDe, claveAtajo } from '../../orden-manual.js';
 
 const VISTA = 'finanzas';
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -174,18 +175,62 @@ function resumenCategorias(r: Fin) {
     </>
   );
 }
+// ↕ Ordenar las categorías (o las metas en ahorro) y 📌 los atajos de «Lo que más anotas» (src/orden-manual.js)
+const RUTA_CATS: Record<string, string> = { gasto: 'finanzas.categorias.gasto', ingreso: 'finanzas.categorias.ingreso', ahorro: 'finanzas.metas' };
+const FLECHA = { minWidth: 40, minHeight: 40, borderRadius: '10px', border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface2, fontSize: 16, '&.Mui-disabled': { opacity: 0.3 } };
+function OrdenarCategorias({ f, tipo, cats, nombreDe, sugeridos }: { f: Fin; tipo: string; cats: Par[]; nombreDe: (x: Fin) => Par; sugeridos: Fin[] }) {
+  const ruta = RUTA_CATS[tipo], fijos: string[] = ((f.atajos || {})[tipo]) || [], conAtajos = tipo === 'gasto' || tipo === 'ingreso';
+  const deClave = (k: string) => { const [categoria, sub] = k.split('|'); return { categoria, sub: sub || null }; };
+  const fila = { display: 'grid', gridTemplateColumns: '32px minmax(0, 1fr) auto auto auto', alignItems: 'center', gap: '6px', minHeight: 44 };
+  return (
+    <Box data-t="ordenar-categorias" sx={{ display: 'grid', gap: '10px', mb: '10px' }}>
+      {conAtajos ? (
+        <Box sx={{ display: 'grid', gap: '4px' }}>
+          <Titulo>📌 Tus atajos</Titulo>
+          {fijos.length ? fijos.map((k, i) => { const x = nombreDe(deClave(k)) || { icono: '·', nombre: k }; return (
+            <Box key={k} sx={fila}>
+              <Box component="span" sx={{ fontSize: 20, textAlign: 'center' }}>{x.icono}</Box><b>{x.nombre}</b>
+              <ButtonBase aria-label={'Subir atajo ' + x.nombre} disabled={i === 0} onClick={() => accion('fin-atajo-mover', { tipo, k, n: -1 })} sx={FLECHA}>↑</ButtonBase>
+              <ButtonBase aria-label={'Bajar atajo ' + x.nombre} disabled={i === fijos.length - 1} onClick={() => accion('fin-atajo-mover', { tipo, k, n: 1 })} sx={FLECHA}>↓</ButtonBase>
+              <ButtonBase aria-label={'Quitar atajo ' + x.nombre} onClick={() => accion('fin-atajo-fijar', { tipo, k })} sx={FLECHA}>✕</ButtonBase>
+            </Box>
+          ); }) : <Nota>Toca 📌 en una categoría (abajo) o en lo que más anotas para fijarla arriba, en el orden que quieras.</Nota>}
+          {sugeridos.filter((x) => !fijos.includes(claveAtajo(x))).length ? (
+            <Box sx={CHIPS}>{sugeridos.filter((x) => !fijos.includes(claveAtajo(x))).map((x) => <Chip key={claveAtajo(x)} variant="outlined" clickable label={'📌 ' + nombreDe(x).icono + ' ' + nombreDe(x).nombre} onClick={() => accion('fin-atajo-fijar', { tipo, k: claveAtajo(x) })} />)}</Box>
+          ) : null}
+        </Box>
+      ) : null}
+      <Box sx={{ display: 'grid', gap: '4px' }}>
+        <Titulo>{tipo === 'ahorro' ? 'Orden de tus metas' : 'Orden de las categorías'}</Titulo>
+        {cats.map((c, i) => { const k = c.id + '|', fija = fijos.includes(k); return (
+          <Box key={c.id} sx={fila}>
+            <Box component="span" sx={{ fontSize: 20, textAlign: 'center' }}>{c.icono}</Box>
+            <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.nombre}</Box>
+            {conAtajos ? <ButtonBase aria-pressed={fija} aria-label={(fija ? 'Quitar atajo ' : 'Fijar atajo ') + c.nombre} onClick={() => accion('fin-atajo-fijar', { tipo, k })} sx={{ ...FLECHA, opacity: fija ? 1 : 0.45 }}>📌</ButtonBase> : <span />}
+            <ButtonBase aria-label={'Subir ' + c.nombre} disabled={i === 0} onClick={() => accion('ed-mover', { lista: ruta, i, n: -1 })} sx={FLECHA}>↑</ButtonBase>
+            <ButtonBase aria-label={'Bajar ' + c.nombre} disabled={i === cats.length - 1} onClick={() => accion('ed-mover', { lista: ruta, i, n: 1 })} sx={FLECHA}>↓</ButtonBase>
+          </Box>
+        ); })}
+      </Box>
+    </Box>
+  );
+}
+
 const BOTON_CAT = { display: 'grid', justifyItems: 'center', gap: '4px', p: '10px 6px', minHeight: 72, borderRadius: '12px', border: '1px solid', font: 'inherit', fontSize: 13, fontWeight: 600, textAlign: 'center' };
 
 export function Registrar({ f }: { f: Fin }) {
   // El buscador de categorías muestra resultados mientras se escribe
-  const [busca, ponerBusca] = useState('');
+  const [busca, ponerBusca] = useState(''), [ordenando, ponerOrdenando] = useState(false);
   useEffect(() => { if (form.categoria || !conSubs()) ponerBusca(''); });
 
   const cats: Par[] = form.tipo === 'ahorro' ? f.metas.map((m: Fin) => ({ id: m.id, nombre: m.nombre, icono: m.icono || '🐷' })) : f.categorias[form.tipo === 'ingreso' ? 'ingreso' : 'gasto'];
   if (!cats.some((c) => c.id === form.categoria)) form.categoria = null;
   const subs: Par[] = conSubs() && form.categoria ? subsDe(f, form.categoria) : [];
   if (!subs.some((x) => x.id === form.sub)) form.sub = null;
-  const frec: { categoria: string; sub?: string }[] = conSubs() && !form.categoria && !form.editando ? frecuentes(f, form.tipo) : [];
+  // 📌 Los atajos fijados primero (en su orden) y después lo que más anotas
+  const sugeridos: { categoria: string; sub?: string }[] = conSubs() ? frecuentes(f, form.tipo) : [];
+  const existe = (c: string, s: string | null) => cats.some((x) => x.id === c) && (!s || !!subDe(f, c, s));
+  const frec: { categoria: string; sub?: string; fijo?: boolean }[] = conSubs() && !form.categoria && !form.editando ? atajosDe(f, form.tipo, sugeridos, existe) : [];
   const transf = form.tipo === 'transferencia';
   // Lo que entra o pasa a ahorro sale de una cuenta, no de la tarjeta de crédito
   const metodos: Fin[] = form.tipo === 'gasto' ? f.metodos : cuentas();
@@ -218,7 +263,7 @@ export function Registrar({ f }: { f: Fin }) {
         {transf ? camposTransferencia() : (
           <>
             {frec.length > 0 && (
-              <><Titulo>Lo que más anotas</Titulo><Box sx={CHIPS}>{frec.map((x) => <Chip key={x.categoria + '/' + (x.sub || '')} variant="outlined" clickable label={nombreDe(x).icono + ' ' + nombreDe(x).nombre} onClick={() => accion('fin-elegir', { cat: x.categoria, sub: x.sub || '' })} />)}</Box></>
+              <><Titulo>Lo que más anotas</Titulo><Box sx={CHIPS}>{frec.map((x) => <Chip key={x.categoria + '/' + (x.sub || '')} variant="outlined" clickable label={(x.fijo ? '📌 ' : '') + nombreDe(x).icono + ' ' + nombreDe(x).nombre} onClick={() => accion('fin-elegir', { cat: x.categoria, sub: x.sub || '' })} />)}</Box></>
             )}
             {!elegida && (
               <>
@@ -237,6 +282,7 @@ export function Registrar({ f }: { f: Fin }) {
                     )}
                   </>
                 )}
+                {ordenando ? <OrdenarCategorias f={f} tipo={form.tipo} cats={cats} nombreDe={nombreDe} sugeridos={sugeridos} /> : (
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '8px', mb: '10px' }}>
                   {cats.map((c) => {
                     const activo = c.id === form.categoria;
@@ -248,6 +294,8 @@ export function Registrar({ f }: { f: Fin }) {
                     );
                   })}
                 </Box>
+                )}
+                <Button size="small" color="secondary" data-t="cats-ordenar" aria-expanded={ordenando} onClick={() => ponerOrdenando(!ordenando)} sx={{ minHeight: 40, mb: '10px' }}>{ordenando ? '✓ Listo' : '↕ Ordenar' + (conSubs() ? ' y 📌 atajos' : '')}</Button>
               </>
             )}
             {/* Elegida la categoría, la cuadrícula se recoge: queda la elegida y sus subcategorías a la vista */}

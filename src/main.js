@@ -47,6 +47,7 @@ import { marcaDeMiEntrenador } from './coach.js';
 import { iniciarNube, nube, textoNube, configurada, sincronizar, nubeDePrueba } from './nube.js';
 import { iniciarHoja } from './hoja.js';
 import { iniciarAvisos } from './avisos.js';
+import { iniciarMotor } from './motor-equipo.js';
 import { SECCIONES, FIJAS, visibles, enOrden, oculto, alternar, colocar, restablecer, agrupar, grupoDe, moverAGrupo, GRUPOS, gruposAbiertos, alternarGrupo } from './orden.js';
 import { ve, veRuta, esAdmin, viendoComo, ponerPermisos, rolVisto } from './permisos.js';
 import { ponerDatosAdmin } from './vistas/administrar.js';
@@ -81,6 +82,8 @@ setTimeout(() => espacio().then(({ aviso }) => {
 iniciarNube();
 iniciarHoja();
 iniciarAvisos();
+// 🧠 El motor propio: decisiones sin Claude (src/motor.js), ligero al abrir y completo si está prendido en este equipo
+iniciarMotor();
 
 // Todas las pantallas son de React: se descargan al abrirlas y se montan dentro de #vista (ver react/montar.js)
 const REACT = { calendario: () => import('./react/pantallas/Calendario.tsx'), compras: () => import('./react/pantallas/Compras.tsx'),

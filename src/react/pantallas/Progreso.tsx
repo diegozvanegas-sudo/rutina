@@ -31,6 +31,7 @@ import { Sub, Puntos } from '../ui/Lectura';
 import { BloqueReto, Aviso } from './HoyTarjetas';
 import { fuerza } from './Gym';
 import { RevisionSemana } from './Control';
+import { MotorTarjeta } from './ProgresoMotor';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -413,6 +414,7 @@ export default function Progreso() {
         <TituloPantalla>Progreso</TituloPantalla>
         <Opciones nombre="Rango" activa={String(dias)} opciones={['7', '30', '90'].map((n) => [n, n + ' días'] as [string, string])} alElegir={(n) => { rangoElegido = Number(n); ponerDias(rangoElegido); }} datos={(n) => ({ 'data-n': n })} chica />
       </Box>
+      <MotorTarjeta e={e} />
       {indicadores(e)}
       <RevisionSemana />
       {mejora()}

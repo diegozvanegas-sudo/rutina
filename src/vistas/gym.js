@@ -11,7 +11,7 @@ import { claveCardio, hayCardio, textoCardio, estadoFila, repsDe, registrosDeFil
 import { filasDeEsquema } from '../datos_iniciales.js';
 import { partidos } from '../registro.js';
 import { pesos as pesosCorporales } from '../dieta.js';
-import { promptEntreno, cuidadoDe } from '../analisis.js';
+import { promptEntreno, cuidadoDe, faseDe } from '../analisis.js';
 import { semaforo, cuidarMeta, articulacionesDe } from '../articulaciones.js';
 import { CARDIO } from '../datos_iniciales.js';
 import { tip, registrar, toast, copiarTexto } from '../ui.js';
@@ -21,6 +21,8 @@ import { compartirRutina } from '../imagen-rutina.js';
 import './plan12.js';
 import { rangoNivel, baseDe } from '../revision-gym.js';
 import { rutinaDeSemana, congelarAntesDe } from '../rutina-versiones.js';
+import { elegirSubidas, metaSinSubir, pesoConTope, FASES, alternarCuidado } from '../progresion.js';
+import { ultimaSubida } from '../gym.js';
 
 
 let semanaVista = null, diaVista = null, editandoObjetivos = false, fuerzaEj = null;
@@ -51,11 +53,43 @@ export const livianoHoy = (sem) => sem === semanaActual() && !!listoHoy().descar
 // 🛡️ En la semana actual la meta normal pasa por el semáforo (src/articulaciones.js): con molestia, mal sueño o poca
 // proteína no sube el peso (o lo baja); todo en verde, es la de siempre
 export const metaDe = (f, ult, sem) => (esDescarga(sem, e()) ? metaDescarga(f, ult) : livianoHoy(sem) ? metaLiviana(f, ult) : metaCuidada(f, ult, sem));
-function metaCuidada(f, ult, sem) {
+function metaSemaforo(f, ult, sem) {
   const m = metaSesion(f, ult);
   if (!m || sem !== semanaActual()) return m;
   const info = buscarFila(f.id);
   return info && !info.ej.calentamiento ? cuidarMeta(m, f, ult, semaforo(info.ej, cuidadoDe(iso()))) : m;
+}
+// 🎚️ Encima del semáforo, el tope del día (src/progresion.js): hoy suben solo los primeros según la fase de la comida;
+// los demás repiten el peso y suman 1 rep. Y ninguna subida pasa de +5 % (o del salto mínimo de disco)
+function metaCuidada(f, ult, sem) {
+  const m = metaSemaforo(f, ult, sem);
+  if (!m || !m.sube || sem !== semanaActual()) return m;
+  const info = buscarFila(f.id);
+  if (!info || info.ej.calentamiento) return m;
+  const s = subidasDelDia(info.d, sem);
+  if (!s.permitidos.has(info.ej.id)) return metaSinSubir(m, f, ult, '🎚️ Hoy suben ' + s.tope + ' (' + FASES[s.fase].nombre + '): este espera a la próxima. Repite el peso y suma 1 rep.');
+  const peso = numero(ult && ult.peso), nuevo = pesoConTope(peso, m.peso, m.unidad);
+  return nuevo < m.peso ? { ...m, peso: nuevo, texto: formatoPeso(nuevo) + ' ' + m.unidad + ' × ' + m.reps, motivo: m.motivo + ' Máximo +5 % por vez.' } : m;
+}
+// Fase de la comida, proteína por kg y cuántos suben hoy
+export const topeHoy = (hoy = iso()) => faseDe(hoy);
+// Quiénes suben hoy en ese día (se recuerda mientras no cambie lo anotado)
+const memoSubidas = new Map();
+function subidasDelDia(d, sem) {
+  const clave = d.id + '|' + sem + '|' + iso() + '|' + JSON.stringify(registros(sem)).length + '|' + JSON.stringify(((e().dias || {})[iso()]) || {}).length;
+  if (memoSubidas.has(clave)) return memoSubidas.get(clave);
+  const t = topeHoy(), cands = [], semanas = sinDescargas(e().semanas, e());
+  d.ejercicios.forEach((ej, pos) => {
+    if (ej.calentamiento) return;
+    const sube = ej.filas.some((f) => { const m = metaSemaforo(f, ultimoRegistro(semanas, f, sem, filtroEn(ej, sem), e().rutina), sem); return m && m.sube; });
+    if (!sube) return;
+    const h = historial(semanas, e().rutina, ej, 0, sem - 1), u = ultimaSubida(h);
+    cands.push({ id: ej.id, ej, pos, semanasSinSubir: u ? sem - u.semana : h.length });
+  });
+  const r = { ...t, permitidos: elegirSubidas(cands, t.tope), candidatos: cands.length };
+  if (memoSubidas.size > 30) memoSubidas.clear();
+  memoSubidas.set(clave, r);
+  return r;
 }
 const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 // Días de entrenamiento en orden de la semana (los que no tienen día asignado al final)
@@ -236,7 +270,7 @@ export const piezasGym = {
   DIAS_CORTOS, rirReciente, consejo, rm, porcentaje, datosHistorial,
   // El día: en qué ejercicio vas y qué está abierto (prepararDia dice si hay que bajar al ejercicio en el que vas)
   prepararDia, irAlActual, estaAbierto, verDia: () => ({ ultimoEj, actualId }), filtroEn, sufijoDe, pesoDelDia, kgCorporal,
-  resumenEj, avanceEj, ultimoCardio, planCardio, pesoPlaneado, fueraHoy, cortoHoy, listoHoy, metaDe, livianoHoy,
+  resumenEj, avanceEj, ultimoCardio, planCardio, pesoPlaneado, fueraHoy, cortoHoy, listoHoy, metaDe, livianoHoy, subidasDelDia, topeHoy,
 };
 
 // ---------- ⏱ Contador del entreno de hoy: { dia, inicio, fin? } en el día de hoy (dias[fecha].entreno) ----------
@@ -551,6 +585,12 @@ registrar({
     toast(d.foto ? '📸 Anotada: te aviso en 4 semanas' : 'Foto quitada');
   },
   // 🎯 Técnica de un ejercicio (k: tecnica | video), igual en el mismo ejercicio de todos los días
+  // 🛡️ Plan de articulaciones: ✓ hiciste hoy el ejercicio de esa zona del banco (dias[hoy].cuidado, src/progresion.js)
+  'gym-cuidado'({ zona }) {
+    const si = alternarCuidado(diaDe(iso()), zona);
+    guardar();
+    toast(si ? '✓ Anotado: así se fortalecen los tendones' : 'Quitado');
+  },
   'gym-tecnica'({ ej: id, k }, el) {
     const ej = e().rutina.flatMap((d) => d.ejercicios).find((x) => x.id === id), v = el.value.trim();
     if (!ej || !['tecnica', 'video'].includes(k)) return;

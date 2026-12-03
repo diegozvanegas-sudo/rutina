@@ -12,6 +12,9 @@ import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Nota } from '../ui/Textos';
 import { Avance } from '../ui/Varios';
 import { Tarjeta } from './HoyTarjetas';
+import { cargaArticulaciones } from '../../progresion.js';
+import { molestiasRecientes, ARTICULACIONES } from '../../articulaciones.js';
+import { rutinaDeSemana } from '../../rutina-versiones.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -83,9 +86,35 @@ export function RevisionSemana({ estado, sem }: { estado: Fin; sem: number }) {
           ))}
         </Box>
 
+        <CargaArticulaciones estado={estado} sem={sem} />
+
         <Nota sx={{ m: 0 }}>Cuenta la serie que haces cerca del fallo (te quedan 0-3 reps). Por semana y músculo: ~6-8 series mantienen, 10-20 hacen crecer y más de 20 solo si recuperas bien. Por sesión, 10-20 en total y ~5-10 de cada músculo; si en las últimas series el peso o las reps se caen mucho, ya sobra. Empieza por abajo del rango y sube solo si progresas, duermes bien y tienes ganas de entrenar. El nivel de cada músculo (🛡️ mantener, 🌱 crecer, 🚀 avanzado) se elige en ✏️ Editar objetivos.</Nota>
       </Box>
     </TarjetaPlegable>
+  );
+}
+
+// 🦴 Carga por articulación (src/progresion.js): series de la semana que cargan cada una, el fútbol como series estimadas
+// (1 cada 15 minutos) y el promedio de las 4 semanas anteriores. ⚠️ si subió más de 30 % y te molestó en 14 días
+function CargaArticulaciones({ estado, sem }: { estado: Fin; sem: number }) {
+  const hoy = iso(), c = cargaArticulaciones(estado, sem, (s: number) => rutinaDeSemana(estado, s), molestiasRecientes(estado, hoy)) as Fin;
+  if (!c.zonas.length) return null;
+  const A = ARTICULACIONES as Record<string, string>;
+  return (
+    <Box data-t="revision-carga">
+      <b>Carga por articulación</b> <Box component="span" sx={{ color: 'text.secondary' }}>(series · ⚽ estimado · promedio de 4 semanas)</Box>
+      {(c.zonas as Fin[]).map((x) => (
+        <Box key={x.zona} sx={FILA}>
+          <Box component="span" sx={{ minWidth: 0 }}>{x.alerta ? '⚠️' : x.molestia ? '🤕' : '·'} {A[x.zona]}
+            {x.alerta ? <Box component="small" sx={{ display: 'block', color: 'warning.main' }}>Subió {Math.round(x.sube * 100)} % y te molestó: baja 2-4 series que la carguen esta semana.</Box> : null}
+          </Box>
+          <Box component="span" sx={{ whiteSpace: 'nowrap', textAlign: 'right' }}><b>{x.series}</b>{x.futbol ? ' +⚽ ' + x.futbol : ''}
+            <Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{x.prom != null ? 'prom. ' + Math.round(x.prom) + (x.sube != null ? ' · ' + (x.sube >= 0 ? '+' : '') + Math.round(x.sube * 100) + ' %' : '') : 'sin historial'}</Box>
+          </Box>
+        </Box>
+      ))}
+      {c.partidos ? <Box component="small" sx={{ display: 'block', color: 'text.secondary', mt: '4px' }}>⚽ {c.partidos} {c.partidos === 1 ? 'partido' : 'partidos'} ({c.minutos} min) cuentan para rodilla, tobillo y cadera.</Box> : null}
+    </Box>
   );
 }
 

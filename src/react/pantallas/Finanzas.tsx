@@ -299,7 +299,7 @@ export default function Finanzas() {
       <TituloPantalla>Finanzas</TituloPantalla>
       {/* Tocar una pestaña es la acción de siempre: si esa pestaña aún no es de React, main.js pinta la pantalla de antes */}
       {/* A la vista: anotar, el mes y lo que viene (o las 3 que más abres, ⭐ src/uso.js); las otras, en ⋯ Más */}
-      <PestanasConMas nombre="Secciones de Finanzas" activa={pestana} datos={(p) => ({ 'data-accion': 'fin-pestana', 'data-p': p })} opciones={PESTANAS} principales={principalesDe(estado.config, 'finanzas', PESTANAS.map(([k]) => k), ['registrar', 'mes', 'viene']) as string[]} />
+      <PestanasConMas nombre="Secciones de Finanzas" activa={pestana} datos={(p) => ({ 'data-accion': 'fin-pestana', 'data-p': p })} opciones={PESTANAS} principales={principalesDe(estado.config, 'finanzas', PESTANAS.map(([k]) => k), ['registrar', 'mes', 'viene']) as string[]} orden={{ seccion: 'finanzas', config: estado.config }} />
       {/* Registrar es un componente (recuerda lo que se escribe en el buscador); las demás pestañas solo pintan */}
       {pestana === 'registrar' ? <Registrar f={f} /> : pestana === 'calcular' ? <Calcular /> : pestana === 'planb' ? planb(estado, moduloPlanB()) : PESTANA[pestana] ? PESTANA[pestana](f) : null}
     </>

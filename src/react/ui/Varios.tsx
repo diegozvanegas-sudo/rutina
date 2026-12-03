@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, ButtonBase, Chip, Collapse } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { tokens } from '../tema';
+import { accion } from '../acciones';
+import { pestanasDe } from '../../orden-manual.js';
 
 /** Fila de pestañas o de opciones: una sola activa (en verde). envolver: pasan al renglón de abajo en vez de deslizarse.
  *  Al tocar una: alElegir(id), o los data-* de datos(id) cuando la acción es de las de siempre (data-accion, las despacha main.js) */
@@ -32,11 +34,15 @@ export function Opciones<T extends string>({ opciones, activa, alElegir, datos, 
 }
 
 /** Pestañas con "⋯ Más": se ven las principales (y la activa, si es de las otras); el resto se abre debajo, en renglones.
- *  Las de "Más" siguen en la página (plegadas), con los mismos data-* de siempre */
-export function PestanasConMas({ opciones, principales, activa, datos, nombre, sx }: {
+ *  Las de "Más" siguen en la página (plegadas), con los mismos data-* de siempre.
+ *  orden: { seccion, config } deja ordenarlas a mano (↕ Ordenar, dentro de «⋯ Más»; src/orden-manual.js): manda sobre el uso */
+export function PestanasConMas({ opciones: todas, principales: porUso, activa, datos, nombre, sx, orden: om }: {
   opciones: [string, ReactNode][]; principales: string[]; activa: string; datos: (id: string) => Record<`data-${string}`, string>; nombre: string; sx?: SxProps<Theme>;
+  orden?: { seccion: string; config: Record<string, unknown> };
 }) {
-  const [abierto, poner] = useState(false);
+  const [abierto, poner] = useState(false), [ordenando, ponerOrdenando] = useState(false);
+  const ids = todas.map(([id]) => id), p = om ? pestanasDe(om.config, om.seccion, ids, porUso) as { orden: string[]; principales: string[]; manual: boolean } : { orden: ids, principales: porUso, manual: false };
+  const opciones = p.orden.map((id) => todas.find(([k]) => k === id) as [string, ReactNode]), principales = p.principales;
   const arriba = opciones.filter(([id]) => principales.includes(id) || id === activa), resto = opciones.filter(([id]) => !principales.includes(id) && id !== activa);
   const chip = ([id, t]: [string, ReactNode]) => (
     <Chip key={id} clickable aria-pressed={activa === id} color={activa === id ? 'primary' : 'default'} variant={activa === id ? 'filled' : 'outlined'}
@@ -46,11 +52,38 @@ export function PestanasConMas({ opciones, principales, activa, datos, nombre, s
     <Box sx={[{ p: '2px 0 12px' }, ...(Array.isArray(sx) ? sx : [sx])]}>
       <Box role="group" aria-label={nombre} sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
         {arriba.map(chip)}
-        {resto.length ? <Chip clickable data-t="pestanas-mas" aria-expanded={abierto} variant="outlined" label={abierto ? '▴ Menos' : '⋯ Más (' + resto.length + ')'} onClick={() => poner(!abierto)} sx={{ flex: 'none', minHeight: 40, fontWeight: 700 }} /> : null}
+        {resto.length || om ? <Chip clickable data-t="pestanas-mas" aria-expanded={abierto} variant="outlined" label={abierto ? '▴ Menos' : '⋯ Más (' + resto.length + ')'} onClick={() => poner(!abierto)} sx={{ flex: 'none', minHeight: 40, fontWeight: 700 }} /> : null}
       </Box>
       <Collapse in={abierto} timeout={150}>
-        <Box role="group" aria-label={nombre + ': más'} sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', pt: '10px', mt: '10px', borderTop: '1px solid', borderColor: 'divider' }}>{resto.map(chip)}</Box>
+        <Box role="group" aria-label={nombre + ': más'} sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', pt: '10px', mt: '10px', borderTop: '1px solid', borderColor: 'divider' }}>
+          {resto.map(chip)}
+          {om ? <Chip clickable data-t="pestanas-ordenar" aria-expanded={ordenando} variant="outlined" label={ordenando ? '✓ Listo' : '↕ Ordenar'} onClick={() => ponerOrdenando(!ordenando)} sx={{ flex: 'none', minHeight: 40 }} /> : null}
+        </Box>
+        {om && ordenando ? <OrdenarPestanas opciones={opciones} principales={principales} porUso={porUso} seccion={om.seccion} manual={p.manual} /> : null}
       </Collapse>
+    </Box>
+  );
+}
+
+// ↕ Ordenar pestañas: ↑ ↓ y 📌 «siempre a la vista» (las demás van en «⋯ Más»)
+const FLECHA = { minWidth: 40, minHeight: 40, borderRadius: '10px', border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface2, fontSize: 16, '&.Mui-disabled': { opacity: 0.3 } };
+function OrdenarPestanas({ opciones, principales, porUso, seccion, manual }: { opciones: [string, ReactNode][]; principales: string[]; porUso: string[]; seccion: string; manual: boolean }) {
+  const datos = { seccion, ids: opciones.map(([id]) => id).join(','), uso: porUso.join(',') };
+  return (
+    <Box data-t="ordenar-pestanas" sx={{ display: 'grid', gap: '6px', mt: '10px' }}>
+      <Box sx={{ fontSize: 13, color: 'text.secondary' }}>📌 = siempre a la vista; las demás quedan en «⋯ Más». Ordenarlas a mano apaga el orden por uso en esta pantalla.</Box>
+      {opciones.map(([id, t], i) => {
+        const fija = principales.includes(id);
+        return (
+          <Box key={id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto auto', gap: '6px', alignItems: 'center' }}>
+            <Box component="span" sx={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t}</Box>
+            <ButtonBase aria-pressed={fija} aria-label={(fija ? 'Pasar a Más: ' : 'Siempre a la vista: ') + id} onClick={() => accion('pestana-fijar', { ...datos, id })} sx={{ ...FLECHA, opacity: fija ? 1 : 0.45 }}>📌</ButtonBase>
+            <ButtonBase aria-label={'Subir ' + id} disabled={i === 0} onClick={() => accion('pestana-mover', { ...datos, id, n: -1 })} sx={FLECHA}>↑</ButtonBase>
+            <ButtonBase aria-label={'Bajar ' + id} disabled={i === opciones.length - 1} onClick={() => accion('pestana-mover', { ...datos, id, n: 1 })} sx={FLECHA}>↓</ButtonBase>
+          </Box>
+        );
+      })}
+      {manual ? <Chip clickable variant="outlined" label="↺ Volver al orden por uso" onClick={() => accion('pestana-restablecer', { seccion })} sx={{ justifySelf: 'start', minHeight: 40 }} /> : null}
     </Box>
   );
 }

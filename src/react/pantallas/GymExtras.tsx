@@ -11,6 +11,10 @@ import { esDiaPierna } from '../../entreno-hoy.js';
 import { piezasGym, estaSaltado } from '../../vistas/gym.js';
 import { pesosCopiados, pesoRevisado, consejoFutbol, loEsencial, esCompuesto, volumenPlan, hoyVsUltima, sensacionDe, anotarSensacion, queTeHaceRendir, alternativas } from '../../gym-extra.js';
 import { cuidadoDelDia, dosisBanco } from '../../articulaciones.js';
+import { cuidadoSemana, subirNivelCuidado, CUIDADO_SEMANA } from '../../progresion.js';
+import { ZONAS } from '../../banco.js';
+import { lunesDeFecha } from '../../fechas.js';
+import { accion } from '../acciones';
 import { cuidadoDe } from '../../analisis.js';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { tokens } from '../tema';
@@ -176,14 +180,18 @@ export function VolumenPlan({ estado }: { estado: Fin }) {
 export function CuidaArticulaciones({ d, sem }: { d: Fin; sem: number }) {
   usarEstado();
   if (sem !== semanaActual() || !d || d.id === 'core') return null;
-  const fecha = fechaDe(d, sem), lista = cuidadoDelDia(d, (cuidadoDe(fecha) as Fin).molestias, fecha) as Fin[];
+  const fecha = fechaDe(d, sem), molestias = (cuidadoDe(fecha) as Fin).molestias, lista = cuidadoDelDia(d, molestias, fecha) as Fin[];
   if (!lista.length) return null;
+  // ✓ Lo hecho hoy y en la semana: la meta es 3 veces por semana por zona; con 6 en 3 semanas sin molestias, la versión difícil
+  const hoy = iso(), est = e() as Fin, hoyHechos: string[] = ((est.dias || {})[hoy] || {}).cuidado || [], semana = cuidadoSemana(est, lunesDeFecha(hoy)) as Record<string, number>, Z = ZONAS as Record<string, string>;
   return (
     <TarjetaPlegable vista="gym" clave="🛡️ Cuida tus articulaciones" titulo="🛡️ Cuida tus articulaciones" sx={{ display: 'grid', gap: '6px' }}>
       <Box sx={GRIS}>5 minutos antes o al final, con banda o liviano. Así se fortalecen los tendones al ritmo de los músculos.</Box>
+      <Box data-t="cuidado-semana" sx={{ ...GRIS, display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>Esta semana: {lista.map((x) => { const n = semana[x.zona] || 0; return <Box component="span" key={x.zona} sx={{ color: n >= CUIDADO_SEMANA ? 'success.main' : 'text.secondary', fontWeight: 700 }}>{Z[x.zona] || x.zona} {n}/{CUIDADO_SEMANA}{n >= CUIDADO_SEMANA ? ' ✓' : ''}</Box>; })}</Box>
       <Box component="ul" data-t="cuida-articulaciones" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '6px' }}>
         {lista.map((x) => (
-          <Box component="li" key={x.zona} sx={{ fontSize: 14 }}>
+          <Box component="li" key={x.zona} sx={{ fontSize: 14, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '6px', alignItems: 'start' }}>
+            <Box sx={{ minWidth: 0 }}>
             <Desplegable titulo={<span><b>{x.ej.n}</b> · {dosisBanco(x.ej)} <Box component="span" sx={{ color: 'text.secondary' }}>· {x.titulo}, {x.porque}</Box></span>}>
               <Box sx={{ display: 'grid', gap: '4px', fontSize: 14, mt: '4px' }}>
                 <span>{x.ej.para}</span>
@@ -192,6 +200,9 @@ export function CuidaArticulaciones({ d, sem }: { d: Fin; sem: number }) {
                 {x.ej.facil ? <Box component="span" sx={GRIS}>Más fácil: {x.ej.facil}{x.ej.dificil ? ' · Más difícil: ' + x.ej.dificil : ''}</Box> : null}
               </Box>
             </Desplegable>
+            {x.ej.dificil && subirNivelCuidado(est, x.zona, hoy, molestias) ? <Box data-t="cuidado-nivel" sx={{ fontSize: 13, color: 'info.main' }}>⬆ Llevas 6 o más en 3 semanas sin molestias: pasa a la versión difícil. {x.ej.dificil}</Box> : null}
+            </Box>
+            <Chip clickable size="small" data-t="cuidado-hecho" aria-pressed={hoyHechos.includes(x.zona)} color={hoyHechos.includes(x.zona) ? 'success' : 'default'} variant={hoyHechos.includes(x.zona) ? 'filled' : 'outlined'} label={hoyHechos.includes(x.zona) ? '✓ Hecho' : 'Hecho'} onClick={() => accion('gym-cuidado', { zona: x.zona })} sx={{ minHeight: 36 }} />
           </Box>
         ))}
       </Box>

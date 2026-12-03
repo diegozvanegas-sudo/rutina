@@ -8,6 +8,8 @@ import { pesos, tendencia } from './dieta.js';
 import { promedioSueno, partidos } from './registro.js';
 import { pausaEn } from './futbol.js';
 import { ritmoReal } from './meta-peso.js';
+import { faseNutricional, topeSubidas, FASES, cargaArticulaciones, textoCarga as textoCargaArt, PROTEINA_MIN } from './progresion.js';
+import { rutinaDeSemana } from './rutina-versiones.js';
 import { contextoCuidado, semaforo, cuidarMeta, cambioEstancado, avisoReps, resumenArticulaciones, textoArticulacion, ICONO_SEMAFORO } from './articulaciones.js';
 
 const f1 = (n) => (Math.round(n * 10) / 10).toLocaleString('es-CO');
@@ -127,7 +129,28 @@ export function promptEntreno(d, sem, textoDia, est = e()) {
     '## Articulaciones: molestias de los últimos 14 días',
     ...(() => { const r = resumenArticulaciones(cuidadoDe(fecha, est).molestias); return r.length ? r.map((x) => '- ' + textoArticulacion(x)) : ['- Ninguna anotada (en el gym se marcan con 🤕 en cada ejercicio)']; })(),
     '',
+    '## Carga por articulación esta semana (series hechas; fútbol estimado en 1 serie cada 15 min; promedio de las 4 semanas anteriores)',
+    ...(() => { const c = cargaArticulaciones(est, sem, (s) => rutinaDeSemana(est, s), cuidadoDe(fecha, est).molestias); return c.zonas.length ? c.zonas.map((x) => '- ' + textoCargaArt(x)) : ['- Sin series anotadas esta semana']; })(),
+    '',
+    '## Fase de la comida y tope de subidas que usa la app',
+    '- ' + lineaFase(fecha, est),
+    '',
     '## Recuperación y contexto',
     ...contexto(fecha, est).map((x) => '- ' + x),
   ].join('\n');
+}
+
+// 🎚️ La fase (corte, mantener, volumen), la proteína por kg y cuántos ejercicios suben por sesión (src/progresion.js)
+// { fase, peso, meta, ritmo, gkg, tope, proteinaBaja }: la proteína por kg es el promedio de los días con comida anotada (4 o más de 7)
+export function faseDe(fecha, est = e()) {
+  const lista = pesos(est.dias).filter((x) => x.fecha <= fecha), peso = tendencia(lista), meta = (((est.dieta || {}).config) || {}).meta, ritmo = ritmoReal(lista, fecha);
+  const fase = faseNutricional({ peso, meta, ritmo });
+  let gkg = null;
+  try { const p = est === e() ? proteinaSemana(fecha) : null, con = p ? p.dias.filter((d) => d && d.comido > 0) : []; if (peso && con.length >= 4) gkg = con.reduce((s, d) => s + d.comido, 0) / con.length / peso; } catch { gkg = null; }
+  return { fase, peso, meta, ritmo, gkg, ...topeSubidas(fase, gkg) };
+}
+export function lineaFase(fecha, est = e()) {
+  const { fase, peso, meta, gkg, ...t } = faseDe(fecha, est);
+  return FASES[fase].nombre + (meta ? ' (meta ' + f1(meta) + ' kg' + (peso ? ', vas en ' + f1(peso) + ' kg' : '') + ')' : '') + ': suben máximo ' + t.tope + ' ejercicios por sesión y +5 % por vez' +
+    (gkg != null ? '; proteína ' + f1(gkg) + ' g/kg (meta ' + f1(PROTEINA_MIN) + ')' : '; proteína sin datos suficientes') + '.';
 }

@@ -28,6 +28,7 @@ import { Avance, Cifras } from '../ui/Varios';
 import { Linea, TablaDatos } from '../ui/Graficos';
 import { rutinaDeSemana, diaDelEjercicio } from '../../rutina-versiones.js';
 import { EditorEjercicios } from './Editar';
+import { FASES } from '../../progresion.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -207,11 +208,12 @@ function TocaSubir({ d, sem }: { d: Fin; sem: number }) {
   if (sem !== semanaActual()) return null;
   const fuera = G.fueraHoy(d, sem) as Set<string>, lista = (d.ejercicios as Fin[]).filter((ej) => !fuera.has(ej.id) && ((r) => r.sube && !r.hechas)(G.resumenEj(ej, sem)));
   if (!lista.length) return null;
-  const suave = nivelHoy(d.ejercicios[0], sem) === 'suave';
+  const suave = nivelHoy(d.ejercicios[0], sem) === 'suave', t = G.subidasDelDia(d, sem) as Fin, fase = (FASES as Fin)[t.fase];
   return (
     <Box data-t="toca-subir" sx={{ m: '0 0 12px', p: '8px 10px', borderRadius: '10px', bgcolor: tokens.subeFondo, borderLeft: '4px solid', borderLeftColor: tokens.azul, fontSize: 14 }}>
       <Box component="b" sx={{ color: 'info.main' }}>⬆ Hoy toca subir en {lista.length}:</Box> {lista.map((ej) => ej.nombre).join(', ')}
       {suave ? <Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>Pero hoy vas suave: déjalo para la próxima y repite el peso.</Box> : null}
+      <Box component="small" data-t="tope-subidas" sx={{ display: 'block', color: 'text.secondary' }}>🎚️ {fase.nombre}: hoy suben máximo {t.tope}{t.candidatos > t.tope ? ' de ' + t.candidatos + ' (lo principal primero; los demás suman 1 rep)' : ''}. {fase.texto}{t.proteinaBaja ? ' Tu proteína va en ' + String(Math.round(t.gkg * 10) / 10).replace('.', ',') + ' g/kg (meta 1,6): por eso sube uno menos.' : ''}</Box>
     </Box>
   );
 }

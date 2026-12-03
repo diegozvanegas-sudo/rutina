@@ -2,6 +2,7 @@
 // Cada campo lleva data-ruta ("rutina.0.ejercicios.3.nombre") y se guarda al salir de él.
 import { e, guardar, repintar, semanaActual } from '../estado.js';
 import { congelarAntesDe, esDeRutina } from '../rutina-versiones.js';
+import { moverPestana, fijarPestana, restablecerPestanas, fijarAtajo, moverAtajo } from '../orden-manual.js';
 import { filasDeEsquema, DESCANSOS, HABITOS, IDEAS_HABITOS } from '../datos_iniciales.js';
 import { registrar, toast } from '../ui.js';
 import { OPCIONES_FIGURA, videoValido } from '../figuras.js';
@@ -163,6 +164,16 @@ registrar({
   'orden-mover'({ tipo, id, n }) { if (moverOrden(e().config, tipo, id, Number(n))) guardar(); },
   'orden-ver'({ tipo, id }) { if (alternar(e().config, tipo, id)) guardar(); },
   'orden-restablecer'({ tipo }) { restablecer(e().config, tipo); guardar(); },
+  // ↕ Pestañas a mano (src/orden-manual.js): ids = todas en el orden que se ven; uso = las que se veían arriba
+  'pestana-mover'({ seccion, ids, uso, id, n }) { if (moverPestana(e().config, seccion, String(ids).split(','), String(uso || '').split(',').filter(Boolean), id, n)) guardar(); },
+  'pestana-fijar'({ seccion, ids, uso, id }) {
+    if (fijarPestana(e().config, seccion, String(ids).split(','), String(uso || '').split(',').filter(Boolean), id)) guardar();
+    else toast('Deja al menos una pestaña a la vista');
+  },
+  'pestana-restablecer'({ seccion }) { if (restablecerPestanas(e().config, seccion)) { guardar(); toast('Pestañas otra vez por uso'); } },
+  // 📌 Atajos de «Lo que más anotas» en Finanzas (k = "categoria|sub")
+  'fin-atajo-fijar'({ tipo, k }) { const [categoria, sub] = String(k).split('|'); toast(fijarAtajo(e().finanzas, tipo, { categoria, sub: sub || null }) ? '📌 Fijado en tus atajos' : 'Quitado de tus atajos'); guardar(); },
+  'fin-atajo-mover'({ tipo, k, n }) { if (moverAtajo(e().finanzas, tipo, k, n)) guardar(); },
   // Soltar en Pantallas: queda antes del que quedó debajo (vacío = al final)
   'orden-colocar'({ tipo, id, antes }) { if (colocar(e().config, tipo, id, antes || undefined)) guardar(); },
   // Soltar en una lista de Editar: orden = las posiciones viejas en el orden nuevo ("2,0,1"). Solo si es la misma lista, reordenada

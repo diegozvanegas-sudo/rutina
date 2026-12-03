@@ -425,12 +425,69 @@ export default async (p) => {
   await paso('resumen al final');
   await p.foto('finanzas-resumen-pc');
 
+  // ---------- ↕ Ordenar categorías, 📌 atajos y pestañas ----------
+  await abrir('registrar', 'Guardar gasto');
+  const cats0 = (await fin()).categorias.gasto.map((c) => c.nombre);
+  await p.tocar('#vista [data-t=cats-ordenar]');
+  await a.dormir(300);
+  falla(await p.cuantos('#vista [data-t=ordenar-categorias]') === 1, 'no abrió el modo ordenar');
+  await p.ev(`document.querySelector('#vista [aria-label="Bajar ${cats0[0]}"]').click()`);
+  await a.dormir(300);
+  falla((await fin()).categorias.gasto[1].nombre === cats0[0], 'no bajó la categoría: ' + (await fin()).categorias.gasto.map((c) => c.nombre).slice(0, 3));
+  await p.ev(`document.querySelector('#vista [aria-label="Fijar atajo ${cats0[2]}"]').click()`);
+  await a.dormir(300);
+  const idFijo = (await fin()).categorias.gasto.find((c) => c.nombre === cats0[2]).id;
+  falla(((await fin()).atajos || {}).gasto?.[0] === idFijo + '|', 'no fijó el atajo: ' + JSON.stringify((await fin()).atajos));
+  await p.foto('finanzas-ordenar-pc');
+  await p.tocar('#vista [data-t=cats-ordenar]');
+  await a.dormir(300);
+  falla((await a.texto()).includes('📌 '), 'el atajo fijado no sale en Lo que más anotas');
+  await paso('ordenar categorías y atajos');
+  // Pestañas: 📌 Deudas siempre a la vista, subirla y volver al orden por uso
+  await p.tocar('#vista [data-t=pestanas-mas]');
+  await a.dormir(300);
+  await p.ev(`document.querySelector('#vista [data-t=pestanas-ordenar]').click()`);
+  await a.dormir(300);
+  await p.ev(`document.querySelector('#vista [aria-label="Siempre a la vista: deudas"]').click()`);
+  await a.dormir(300);
+  const cfg = async () => ((await p.estado()).config.pestanas || {}).finanzas;
+  falla((await cfg())?.arriba?.includes('deudas'), 'no fijó Deudas arriba: ' + JSON.stringify(await cfg()));
+  const iDeudas = (await cfg()).orden.indexOf('deudas');
+  await p.ev(`document.querySelector('#vista [aria-label="Subir deudas"]').click()`);
+  await a.dormir(300);
+  const orden = (await cfg()).orden;
+  falla(orden.indexOf('deudas') === iDeudas - 1, 'no subió Deudas: ' + orden);
+  await tocarTexto('↺ Volver al orden por uso');
+  falla(!(await cfg()), 'no volvió al orden por uso');
+  await paso('ordenar pestañas');
+
   await p.celular();
   for (const [pestana, titulo] of [['registrar', 'Guardar gasto'], ['mes', 'Por categoría'], ['resumen', 'Patrimonio neto'], ['presupuesto', 'Cómo repartir'], ['fijos', 'Ingresos de cada mes'], ['ahorro', 'Aportar'], ['deudas', 'Lo que debes'], ['prestamos', 'Te deben'], ['calcular', 'Calculadora'], ['esperas', 'Regla de las 72 horas'], ['planb', 'Plan B: si te quedas sin empleo']]) {
     await abrir(pestana, titulo);
     falla(await p.sinDesborde(), pestana + ' se desborda en el celular');
     await p.foto('finanzas-' + pestana + '-cel');
   }
+  // ↕ Ordenar en el celular
+  await abrir('registrar', 'Guardar gasto');
+  await p.tocar('#vista [data-t=cats-ordenar]');
+  await a.dormir(300);
+  falla(await p.sinDesborde(), 'ordenar categorías se desborda en el celular');
+  await p.foto('finanzas-ordenar-cel');
+  await p.tocar('#vista [data-t=cats-ordenar]');
+  await a.dormir(300);
+  await p.ev('window.scrollTo(0, 0)');
+  await a.dormir(200);
+  await p.ev("(b => b.getAttribute('aria-expanded') === 'true' || b.click())(document.querySelector('#vista [data-t=pestanas-mas]'))");
+  await a.dormir(300);
+  await p.ev(`(b => b.getAttribute('aria-expanded') === 'true' || b.click())(document.querySelector('#vista [data-t=pestanas-ordenar]'))`);
+  await a.dormir(300);
+  falla(await p.cuantos('#vista [data-t=ordenar-pestanas]') === 1, 'en el celular no abrió ordenar pestañas');
+  falla(await p.sinDesborde(), 'ordenar pestañas se desborda en el celular');
+  await p.foto('finanzas-ordenar-pestanas-cel');
+  await p.ev(`document.querySelector('#vista [data-t=pestanas-ordenar]').click()`);
+  await p.tocar('#vista [data-t=pestanas-mas]');
+  await a.dormir(300);
+  await abrir('planb', 'Plan B: si te quedas sin empleo');
   // Pasar a otro módulo de Plan B (el recorrido de los módulos 3, 4 y 5 está en planb.mjs) y a otra pestaña
   await tocarTexto('🛟 Plan B');
   await tocarTexto('💡 Módulo 3 · Despertar creativo');

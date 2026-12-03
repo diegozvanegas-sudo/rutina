@@ -10,11 +10,12 @@ export default async (p) => {
   const a = ayudas(p, 'Progresión'), { paso, falla, tocarTexto } = a;
   const abrirGym = async (dia) => { await p.ir('gym'); await a.esperar('#vista h1'); await a.dormir(400); if (dia) { await tocarTexto(dia); await a.dormir(700); } };
   const sem = await sembrar(p, a, abrirGym), DIA = 'Lun · Empuje + Bíceps';
-  // La semana pasada: todos los ejercicios de Empuje + Bíceps en el tope de su rango (todos tocarían subir)
+  // La semana actual sin series de este día (otro recorrido pudo hacerlo antes) y la semana pasada: todos los ejercicios de Empuje + Bíceps en el tope de su rango (todos tocarían subir)
   const meta = async (m) => {
     await p.ev(`(()=>{
       const k=Object.keys(localStorage).find(k=>k.startsWith('rutina_v1')), s=JSON.parse(localStorage[k]), S=${sem};
       const d=s.rutina.find(x=>x.id==='d3'), w=(s.semanas[S-1] ??= {});
+      for (const ej of d.ejercicios) for (const f of ej.filas) if (s.semanas[S]) delete s.semanas[S][f.id];
       for (const ej of d.ejercicios) for (const f of ej.filas) if (f.unidad!=='s') w[f.id]={peso:'40',unidad:'kg',reps:Array(f.series||1).fill(f.max||12).join(' ')};
       s.dieta.config.meta=${m}; localStorage[k]=JSON.stringify(s)})()`);
     await p.recargar();

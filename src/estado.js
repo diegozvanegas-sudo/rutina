@@ -13,6 +13,7 @@ import { visibles } from './orden.js';
 import { iso, sumarDias, semanaDe, diaSemana, hora, ponerSemana1, lunesDeFecha, SEMANA_1_INICIAL } from './fechas.js';
 import { limpiarRepetidos } from './combinar.js';
 import { usarCuentaUso } from './uso.js';
+import { quitarFichasVacias } from './deudas.js';
 
 const BASE = 'rutina_v1';
 let CLAVE = BASE, escribible = true;
@@ -193,6 +194,8 @@ export function cargar() {
   if (!estado.finanzas) estado.finanzas = FINANZAS();
   estado.finanzas.prestamos ??= [];
   estado.finanzas.subs ??= [];
+  // Las fichas «Tarjeta o crédito» en cero que creaba el botón de antes de 💳 Deudas (sin nada anotado con ellas)
+  quitarFichasVacias(estado.finanzas);
   // Una sola vez: las categorías nuevas (familia, mascotas, viajes, ventas…) se agregan al final sin tocar las tuyas
   if (!estado.finCatV2) {
     const cats = estado.finanzas.categorias, base = { gasto: CATEGORIAS_GASTO, ingreso: CATEGORIAS_INGRESO };

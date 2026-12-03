@@ -8,11 +8,14 @@ import { registrar, toast, miles } from '../ui.js';
 import './vida.js'; // las acciones de ⏳ 72 h
 import './extracto.js'; // las acciones de 🏦 Extracto
 import { valorCalculadora } from './calculadora.js';
+import { crearDeuda, eaAMensual } from '../deudas.js';
 import { moduloPlanB } from './desempleo.js';
 
 let pestana = 'registrar', mesVista = null, filtroCat = null;
 const form = { tipo: 'gasto', categoria: null, sub: null, metodo: null, destino: null, monto: '', nota: '', fecha: null, editando: null, deuda: null };
 const simula = {}; // deuda id → abono extra al mes que se está probando
+// 💳 Deudas: el formulario de agregar (abierto y su tipo) y cuál deuda se ve abierta
+const deudaVista = { form: false, tipo: 'tarjeta', metodo: '', abierta: null };
 const f = () => e().finanzas;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const NOMBRE_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -60,7 +63,7 @@ export const PESTANAS_FINANZAS = { registrar: '➕ Registrar', calcular: '🧮 C
 export const piezasFinanzas = {
   cat, metodo, cuentas, pct, corto, nombreMes, millones, ESTADOS, ESTADOS_INGRESO, ESTADOS_COBRO, TIPOS, BOTON, editable, plazo, simula,
   // Lo que la pantalla recuerda mientras está abierta: el formulario de Registrar, el mes que se ve y el filtro de la lista
-  form, mesVista: () => mesVista, filtro: () => filtroCat, quitarFiltro: () => { filtroCat = null; },
+  form, deudaVista, mesVista: () => mesVista, filtro: () => filtroCat, quitarFiltro: () => { filtroCat = null; },
 };
 
 // Pagos que también se usan desde Recordatorios
@@ -234,6 +237,35 @@ registrar({
     listo();
   },
   'fin-pagar-fijo'({ id }) { pagarFijo(id); },
+  // ---------- 💳 Deudas: agregar con formulario, abrir una y cambiar su interés ----------
+  'deuda-form'({ tipo, metodo: m }) {
+    deudaVista.form = true;
+    if (tipo) deudaVista.tipo = tipo;
+    if (m != null) deudaVista.metodo = m;
+    repintar();
+    setTimeout(() => document.querySelector('[data-t=nueva-deuda]')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  },
+  'deuda-cerrar'() { deudaVista.form = false; deudaVista.metodo = ''; repintar(); },
+  'deuda-crear'() {
+    const datos = { tipo: deudaVista.tipo };
+    for (const el of document.querySelectorAll('[data-nd]')) {
+      const k = el.dataset.nd, v = el.value.trim();
+      datos[k] = ['saldo', 'cupo', 'manejo', 'monto', 'cuota'].includes(k) ? leerMonto(v) : ['ea', 'tasa'].includes(k) ? Number(v.replace(',', '.')) || 0 : v;
+    }
+    const r = crearDeuda(f(), datos);
+    if (r.error) { toast(r.error); return; }
+    Object.assign(deudaVista, { form: false, metodo: '', abierta: r.deuda.id });
+    listo();
+    toast('✓ ' + r.deuda.nombre + ' agregada');
+  },
+  'deuda-abrir'({ id }) { deudaVista.abierta = deudaVista.abierta === id ? null : id; repintar(); },
+  // El interés se escribe como E.A. (la del extracto) o como % mensual; la app guarda la mensual para sus cuentas
+  'deuda-tasa'({ id, k }, el) {
+    const d = f().deudas.find((x) => x.id === id), v = Math.max(0, Number(String(el.value).replace(',', '.')) || 0);
+    if (!d) return;
+    if (k === 'ea') { if (v) { d.ea = v; d.tasa = eaAMensual(v); } else { delete d.ea; d.tasa = 0; } } else { d.tasa = v; delete d.ea; }
+    listo();
+  },
   'fin-pagar-deuda'({ id }) {
     const campo = document.querySelector('[data-pago="' + id + '"]');
     pagarDeuda(id, campo ? leerMonto(campo.value) : 0);

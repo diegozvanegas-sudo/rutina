@@ -284,7 +284,8 @@ registrar({
     if (ruta === 'finanzas.metas' && e().finanzas.movimientos.some((m) => m.meta === item.id)) {
       toast('Esa meta tiene aportes: saca la plata primero'); return;
     }
-    if (!confirm('¿Borrar "' + nombre + '"?' + (ruta === 'rutina' || /\.ejercicios$/.test(ruta) ? '\nLos registros de semanas pasadas quedan guardados pero no se verán.' : ''))) return;
+    const movsDeuda = ruta === 'finanzas.deudas' ? e().finanzas.movimientos.filter((m) => m.deuda === item.id || m.cargo === item.id).length : 0;
+    if (!confirm('¿Borrar "' + nombre + '"?' + (movsDeuda ? '\nSus ' + movsDeuda + ' movimientos (compras y pagos) quedan en tu historial de Finanzas.' : '') + (ruta === 'rutina' || /\.ejercicios$/.test(ruta) ? '\nLos registros de semanas pasadas quedan guardados pero no se verán.' : ''))) return;
     arr.splice(Number(i), 1);
     guardar();
   },

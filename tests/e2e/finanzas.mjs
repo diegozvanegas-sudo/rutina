@@ -1,6 +1,6 @@
 // Recorrido de 💰 Finanzas con clics y teclado reales. Por ahora cubre las pestañas ya migradas a React:
 // ➕ Registrar (gasto, ingreso, transferencia, corregir, borrar, buscar categoría, filtrar), 📊 Mes (cambiar de mes),
-// 💳 Deudas (agregar, editar, simular pagar más, pagar), 🤝 Me deben (agregar, cobrar, prestar más, saldar, reabrir),
+// 💳 Deudas (agregar tarjeta y deuda con persona con formulario, E.A., simular pagar más, pagar, borrar), 🤝 Me deben (agregar, cobrar, prestar más, saldar, reabrir),
 // 🧮 Calcular (teclado, porcentajes, dividir la cuenta, crédito, llevar el valor a Registrar), ⏳ 72 h (esperar, descartar),
 // 🛟 Plan B módulo 1 (emociones, plata, contadores, horario, red, textos) y módulo 2 (autoevaluación, plan de acción),
 // 📈 Resumen (ajustar una cuenta), 🎯 Presupuesto (monto, grupo, agregar y mover categorías), 🔁 Fijos (agregar un ingreso,
@@ -167,34 +167,64 @@ export default async (p) => {
   await abrir('deudas', 'Lo que debes');
   await paso('deudas');
   const nDeudas = (await fin()).deudas.length;
-  await tocarTexto('＋ Deuda o tarjeta');
-  falla((await fin()).deudas.length === nDeudas + 1, 'no agregó la deuda');
-  // La nueva queda de última: se edita la última sección "Editar"
-  const ultimoEditar = async () => p.ev(`(()=>{document.querySelectorAll('[data-e2e]').forEach(x=>x.removeAttribute('data-e2e'));const s=[...document.querySelectorAll('#vista summary, #vista button, #vista [role=button]')].filter(x=>x.textContent.replace(/[▾▸▼▶]/g,'').trim()==='Editar'&&x.checkVisibility({visibilityProperty:true}));const el=s.at(-1);el.setAttribute('data-e2e','1');el.scrollIntoView({block:'center'})})()`);
-  const campoUltimo = async (etiqueta, valor) => {
-    const marcar = () => p.ev(`(()=>{document.querySelectorAll('[data-e2e-campo]').forEach(x=>x.removeAttribute('data-e2e-campo'));const cs=[];for(const l of document.querySelectorAll('#vista label')){const propio=[...l.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join('').trim()||l.textContent.trim();if(!propio.startsWith(${JSON.stringify(etiqueta)}))continue;const c=l.querySelector('input,textarea,select')||(l.htmlFor&&document.getElementById(l.htmlFor));if(c&&c.checkVisibility({visibilityProperty:true}))cs.push(c)}const c=cs.at(-1);if(!c)return false;c.setAttribute('data-e2e-campo','1');return true})()`);
-    if (!(await marcar())) { await ultimoEditar(); await p.tocar('[data-e2e]'); if (!(await marcar())) throw new Error('Finanzas: no encontré el campo ' + etiqueta); }
-    await a.escribir('[data-e2e-campo]', valor); await a.salir();
-  };
-  await campoUltimo('Nombre', 'Tarjeta Visa');
-  await campoUltimo('Saldo', '1000000');
-  await campoUltimo('Cuota', '200000');
-  await campoUltimo('Interés % mensual', '2');
+  // Agregar abre un formulario: sin nombre no crea nada (ya no salen fichas vacías)
+  await p.tocar('[data-t=agregar-deuda]');
+  await a.esperar('[data-t=nueva-deuda]');
+  await p.tocar('[data-t=guardar-deuda]');
+  falla((await a.aviso()).includes('Escribe el nombre'), 'no avisó del nombre vacío');
+  falla((await fin()).deudas.length === nDeudas, 'agregó una deuda vacía');
+  await escribirCampo('Nombre de la tarjeta', 'Tarjeta Visa');
+  await escribirCampo('Lo que debes hoy', '1000000');
+  await escribirCampo('Cupo total', '3000000');
+  await escribirCampo('Día de corte', '15');
+  await escribirCampo('Últimos 4 dígitos', '1234');
+  await escribirCampo('Cuota que pagas al mes', '200000');
+  await escribirCampo('O interés % mensual', '2');
+  await paso('formulario de tarjeta');
+  await p.tocar('[data-t=guardar-deuda]');
   f = await fin();
   let d = f.deudas.at(-1);
-  falla(d.nombre === 'Tarjeta Visa' && d.saldo === 1000000 && d.cuota === 200000 && d.tasa === 2, 'no guardó la deuda: ' + JSON.stringify(d));
-  await paso('deuda agregada');
+  falla(f.deudas.length === nDeudas + 1 && d.tipo === 'tarjeta' && d.nombre === 'Tarjeta Visa' && d.saldo === 1000000 && d.cupo === 3000000 && d.corte === 15 && d.ultimos4 === '1234' && d.cuota === 200000 && d.tasa === 2,
+    'no guardó la tarjeta: ' + JSON.stringify(d));
+  falla(await p.cuantos('[data-t=nueva-deuda]') === 0, 'el formulario no se cerró al guardar');
+  falla((await a.texto()).includes('Cupo libre') && (await a.texto()).includes('•••• 1234'), 'la tarjeta nueva no quedó abierta con su cupo');
+  await paso('tarjeta agregada');
+  // Editar: la E.A. calcula la mensual; la mensual borra la E.A.
+  await tocarTexto('✏️ Editar datos');
+  await escribirCampo('Interés E.A. %', '28');
+  d = (await fin()).deudas.at(-1);
+  falla(d.ea === 28 && d.tasa === 2.078, 'la E.A. no calculó la mensual: ' + JSON.stringify(d));
+  await escribirCampo('Interés % mensual', '2');
+  d = (await fin()).deudas.at(-1);
+  falla(d.tasa === 2 && d.ea == null, 'la mensual no reemplazó la E.A.: ' + JSON.stringify(d));
+  await paso('tarjeta editada');
   await escribirCampo('¿Y si pagas más cada mes?', '100000');
   falla((await a.texto()).includes('más (') && (await a.texto()).includes('terminas en'), 'el simulador no mostró el resultado');
   await paso('simulando');
   const movsAntes = (await fin()).movimientos.length;
-  await p.ev(`[...document.querySelectorAll('[data-pago]')].at(-1).setAttribute('data-e2e-pago','1')`);
-  await a.escribir('[data-e2e-pago]', '200000');
-  await p.ev(`(()=>{document.querySelectorAll('[data-e2e]').forEach(x=>x.removeAttribute('data-e2e'));const b=[...document.querySelectorAll('#vista button')].filter(x=>x.textContent.trim()==='Pagar').at(-1);b.setAttribute('data-e2e','1');b.scrollIntoView({block:'center'})})()`);
+  await a.escribir('[data-pago="' + d.id + '"]', '200000');
+  await p.ev(`(()=>{document.querySelectorAll('[data-e2e]').forEach(x=>x.removeAttribute('data-e2e'));const b=[...document.querySelectorAll('#vista [data-t=deuda] button')].filter(x=>x.textContent.trim()==='Pagar').at(-1);b.setAttribute('data-e2e','1');b.scrollIntoView({block:'center'})})()`);
   await p.tocar('[data-e2e]');
   f = await fin(); d = f.deudas.at(-1);
   falla(f.movimientos.length === movsAntes + 1 && d.saldo === 820000, 'el pago no bajó el saldo como debía (interés 20.000, abono 180.000): ' + d.saldo);
+  falla((await a.texto()).includes('Movimientos (1)'), 'no salió el movimiento del pago en la tarjeta');
   await paso('deuda pagada');
+  // Una deuda con una persona: sin banco ni interés
+  await p.tocar('[data-t=agregar-deuda]');
+  await tocarTexto('🤝 A una persona');
+  falla(!(await p.ev(`document.querySelector('[data-t=nueva-deuda]').textContent`)).includes('Cupo total'), 'el formulario de persona pide datos de tarjeta');
+  await escribirCampo('¿A quién le debes?', 'Mi tío');
+  await escribirCampo('Cuánto debes hoy', '400000');
+  await p.tocar('[data-t=guardar-deuda]');
+  f = await fin(); d = f.deudas.at(-1);
+  falla(f.deudas.length === nDeudas + 2 && d.tipo === 'persona' && d.nombre === 'Mi tío' && d.saldo === 400000 && !d.tasa, 'no guardó la deuda con la persona: ' + JSON.stringify(d));
+  falla((await a.texto()).includes('A personas (1)'), 'no salió el grupo A personas');
+  await paso('deuda con persona');
+  // Borrar está a la vista en la deuda abierta
+  await p.tocar('#vista [data-t=deuda] [aria-label="Borrar"]');
+  f = await fin();
+  falla(f.deudas.length === nDeudas + 1 && !f.deudas.some((x) => x.nombre === 'Mi tío'), 'no borró la deuda');
+  await paso('deuda borrada');
 
   // ---------- Me deben ----------
   await abrir('prestamos', 'Te deben');

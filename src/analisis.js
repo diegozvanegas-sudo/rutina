@@ -1,17 +1,36 @@
 // Análisis al terminar el entreno: un resumen ejercicio por ejercicio para ver en la app y un prompt completo
 // (sesión, historial, recuperación, fútbol, dieta) para pegar en Claude como si fuera un entrenador experto.
-import { e } from './estado.js';
+import { e, alCambiar } from './estado.js';
 import { iso, sumarDias, lunesDe, fechaCorta } from './fechas.js';
 import { historial, estancamiento, metaSesion, registrosDeFila, repsDe, resumenSemana, formatoPeso, progresoMes, varianteEn, nombreConVariante } from './gym.js';
 import { disposicion, cargaFutbol, textoCarga, proteinaSemana, queTeHaceRendir } from './entrenador.js';
 import { pesos, tendencia } from './dieta.js';
 import { promedioSueno, partidos } from './registro.js';
 import { pausaEn } from './futbol.js';
+import { ritmoReal } from './meta-peso.js';
+import { contextoCuidado, semaforo, cuidarMeta, cambioEstancado, avisoReps, resumenArticulaciones, textoArticulacion, ICONO_SEMAFORO } from './articulaciones.js';
 
 const f1 = (n) => (Math.round(n * 10) / 10).toLocaleString('es-CO');
 const serie = (p) => formatoPeso(p.peso) + ' ' + p.unidad + ' × ' + p.reps;
 // Fecha del día de la rutina en esa semana (sin día asignado, el lunes)
 export const fechaDelDia = (d, sem) => sumarDias(lunesDe(sem), (Number(d.diaSemana) || 1) - 1);
+
+// 🛡️ Lo que el semáforo de cada ejercicio necesita ese día (src/articulaciones.js): molestias de 14 días, sueño de 7,
+// proteína de 7 y si estás bajando de peso. Se guarda por fecha hasta el próximo cambio de datos
+const cacheCuidado = new Map();
+let cacheDe = null;
+alCambiar(() => cacheCuidado.clear());
+export function cuidadoDe(fecha, est = e()) {
+  if (cacheDe !== est) { cacheCuidado.clear(); cacheDe = est; }
+  if (est === e() && cacheCuidado.has(fecha)) return cacheCuidado.get(fecha);
+  const ultimos = Array.from({ length: 7 }, (_, i) => sumarDias(fecha, i - 6)), s = promedioSueno(est.dias || {}, ultimos);
+  let proteina = null;
+  try { const p = est === e() ? proteinaSemana(fecha) : null; if (p) { const con = p.dias.filter((d) => d && d.comido > 0); proteina = { conDato: con.length, cumplidos: con.filter((d) => d.parte >= 0.9).length }; } } catch { proteina = null; }
+  const lista = pesos(est.dias).filter((x) => x.fecha <= fecha), prom = tendencia(lista), meta = (((est.dieta || {}).config) || {}).meta;
+  const ctx = contextoCuidado(est, fecha, { sueno: s && s.noches >= 3 ? s.horas : null, proteina, ritmo: ritmoReal(lista, fecha), quiereBajar: !!(meta && prom && prom > meta + 0.5) });
+  if (est === e()) cacheCuidado.set(fecha, ctx);
+  return ctx;
+}
 
 // Cada ejercicio del día: récord, subió, igual, bajó o estancado, y la meta para la próxima vez
 export function resumenEjercicios(d, sem, est = e()) {
@@ -26,11 +45,15 @@ export function resumenEjercicios(d, sem, est = e()) {
     if (hoy && mejorAntes == null) estado = 'primera';
     else if (hoy && hoy.rm > mejorAntes + 0.05) estado = 'record';
     else if (hoy && previo) estado = hoy.rm > previo.rm + 0.05 ? 'sube' : hoy.rm < previo.rm - 0.05 ? 'baja' : parado && parado.estancado ? 'estancado' : 'igual';
-    const meta = fila && reg ? metaSesion(fila, reg) : null;
-    return { nombre: nombreConVariante(ej, v), musculo: ej.musculo, estado, hoy, previo, hechas, plan, rir: reg ? reg.rir : null, semanasParado: parado ? parado.semanas : 0,
-      meta: meta ? meta.texto : '', cambio: hoy && previo ? (hoy.rm - previo.rm) / previo.rm : null, hist: hist.slice(-6) };
+    // La meta de la próxima vez con el semáforo (molestias de hoy incluidas) y, si lleva 4 semanas o más sin récord, qué cambiar
+    const ctx = cuidadoDe(fechaDelDia(d, sem), est), sem0 = ej.calentamiento ? null : semaforo(ej, ctx);
+    const meta = fila && reg ? cuidarMeta(metaSesion(fila, reg), fila, reg, sem0) : null, semanasParado = parado ? parado.semanas : 0;
+    return { nombre: nombreConVariante(ej, v), musculo: ej.musculo, estado, hoy, previo, hechas, plan, rir: reg ? reg.rir : null, semanasParado,
+      meta: meta ? meta.texto : '', cambio: hoy && previo ? (hoy.rm - previo.rm) / previo.rm : null, hist: hist.slice(-6),
+      semaforo: sem0, cambiar: cambioEstancado(ej, semanasParado), avisoReps: avisoReps(ej, fila) };
   });
 }
+export { ICONO_SEMAFORO };
 export const ICONO_ESTADO = { record: '🏆', primera: '🆕', sube: '⬆️', igual: '➖', baja: '⬇️', estancado: '⚠️', 'sin-dato': '⏳' };
 export const TEXTO_ESTADO = { record: 'Récord', primera: 'Primera vez', sube: 'Subió', igual: 'Igual', baja: 'Bajó', estancado: 'Estancado', 'sin-dato': 'Sin anotar' };
 
@@ -44,6 +67,8 @@ export function contexto(fecha, est = e()) {
   const lista = pesos(est.dias).filter((x) => x.fecha <= fecha), prom = tendencia(lista), hace = tendencia(lista.filter((x) => x.fecha <= sumarDias(fecha, -28)));
   const c = (est.dieta || {}).config || {};
   if (prom) lineas.push('Peso corporal: ' + f1(prom) + ' kg (promedio de 7 registros)' + (hace ? ', ' + (prom - hace > 0 ? '+' : '') + f1(prom - hace) + ' kg en 4 semanas' : '') + (c.meta ? ' · meta ' + f1(c.meta) + ' kg' : '') + (c.estatura ? ' · estatura ' + c.estatura + ' cm' : ''));
+  const ritmo = ritmoReal(lista, fecha);
+  if (ritmo != null) lineas.push('Ritmo del peso: ' + (ritmo > 0 ? '+' : '') + f1(ritmo) + ' kg por semana (' + (ritmo <= -0.15 ? 'en déficit, bajando' : ritmo >= 0.15 ? 'en superávit, subiendo' : 'estable, mantenimiento') + ')');
   const prot = proteinaSemana(fecha);
   if (prot && prot.gramos) lineas.push('Proteína, últimos 7 días: ' + Math.round(prot.gramos) + ' g/día de promedio, ' + prot.cumplidos + ' de 7 días llegó a la meta');
   const carga = cargaFutbol(fecha);
@@ -67,9 +92,12 @@ export function promptEntreno(d, sem, textoDia, est = e()) {
   const lineaEj = (x) => '- ' + x.nombre + ' (' + x.musculo + '): ' + TEXTO_ESTADO[x.estado] + (x.hoy ? ', mejor serie ' + serie(x.hoy) + ' (1RM estimado ' + f1(x.hoy.rm) + ')' : '') +
     (x.previo ? ', la vez anterior ' + serie(x.previo) : '') + ', series ' + x.hechas + '/' + x.plan + (x.rir != null ? ', reps en reserva al final: ' + (x.rir >= 4 ? '4 o más' : x.rir) : '') +
     (x.semanasParado >= 2 ? ', ' + x.semanasParado + ' semanas sin récord' : '') + (x.meta ? '. Meta que propone la app: ' + x.meta : '') +
+    (x.semaforo && x.semaforo.razones.length ? '. Semáforo ' + x.semaforo.nivel + ': ' + x.semaforo.razones.join(', ') : '') +
+    (x.cambiar ? '. La app sugiere cambiar algo: ' + x.cambiar : '') + (x.avisoReps ? '. Ojo: ' + x.avisoReps : '') +
     (x.hist.length > 1 ? '\n  Historial (semana: mejor serie): ' + x.hist.map((p) => (p.semana ? 'S' + p.semana : 'antes') + ' ' + serie(p)).join(' → ') : '');
   return [
-    'Eres mi entrenador personal: experto en fuerza e hipertrofia, recomposición corporal y preparación física para fútbol amateur.',
+    'Eres mi entrenador personal: experto en fuerza e hipertrofia, recomposición corporal, prevención de lesiones y preparación física para fútbol amateur.',
+    'Mi prioridad es progresar poco a poco y sin lesionarme: cuidar codos, hombros, rodillas y tobillos vale más que un récord. Ten en cuenta lo que como.',
     'Analiza mi entrenamiento de hoy con todos mis datos y dame un análisis completo, honesto y práctico. Respóndeme en español, claro y directo.',
     '',
     '## Lo que necesito',
@@ -79,7 +107,9 @@ export function promptEntreno(d, sem, textoDia, est = e()) {
     '4. Volumen: ¿qué músculos van cortos o pasados de series esta semana y qué moverías?',
     '5. Recuperación: sueño, proteína, peso corporal y fútbol. ¿Qué me está frenando?',
     '6. Predicción: dónde voy a estar en 4 y 8 semanas en los ejercicios principales y en el peso corporal si sigo así.',
-    '7. Las 3 acciones más importantes para la próxima semana, concretas.',
+    '7. Articulaciones: según mis molestias y lo que entreno, ¿qué ejercicio o rango de reps cambiarías para cuidar codos, hombros, rodillas y tobillos? Dame 2-3 ejercicios de fortalecimiento (dosis exacta) para meter en la semana.',
+    '8. Progresión prudente: confirma o corrige la meta de cada ejercicio con esta regla: no subir peso con molestia, con mal sueño o comiendo poca proteína; en déficit, mantener la fuerza ya es ganar; nunca más de 2,5-5 % por semana.',
+    '9. Las 3 acciones más importantes para la próxima semana, concretas.',
     'Si te falta un dato para concluir algo, dilo y no lo inventes. Si ves una señal de lesión o sobreentrenamiento, ponla de primera.',
     '',
     '## Sesión de hoy (' + fecha + ')',
@@ -93,6 +123,9 @@ export function promptEntreno(d, sem, textoDia, est = e()) {
     '',
     '## Progreso del último mes (1RM estimado)',
     ...(mes.length ? mes.map((x) => '- ' + x.nombre + ': ' + (x.cambio > 0 ? '+' : '') + f1(x.cambio * 100) + ' %' + (x.est && x.est.estancado ? ' (estancado ' + x.est.semanas + ' semanas)' : '')) : ['- Aún hay pocas semanas para comparar']),
+    '',
+    '## Articulaciones: molestias de los últimos 14 días',
+    ...(() => { const r = resumenArticulaciones(cuidadoDe(fecha, est).molestias); return r.length ? r.map((x) => '- ' + textoArticulacion(x)) : ['- Ninguna anotada (en el gym se marcan con 🤕 en cada ejercicio)']; })(),
     '',
     '## Recuperación y contexto',
     ...contexto(fecha, est).map((x) => '- ' + x),

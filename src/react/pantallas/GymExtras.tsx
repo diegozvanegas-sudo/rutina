@@ -10,6 +10,9 @@ import { sinDescargas, filaDe } from '../../descarga.js';
 import { esDiaPierna } from '../../entreno-hoy.js';
 import { piezasGym, estaSaltado } from '../../vistas/gym.js';
 import { pesosCopiados, pesoRevisado, consejoFutbol, loEsencial, esCompuesto, volumenPlan, hoyVsUltima, sensacionDe, anotarSensacion, queTeHaceRendir, alternativas } from '../../gym-extra.js';
+import { cuidadoDelDia, dosisBanco } from '../../articulaciones.js';
+import { cuidadoDe } from '../../analisis.js';
+import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { tokens } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { Desplegable } from '../ui/Desplegable';
@@ -166,5 +169,33 @@ export function VolumenPlan({ estado }: { estado: Fin }) {
         <Nota>Es lo que dice tu rutina si haces todo, no lo que hiciste (eso está arriba, en la semana). Mientras bajas grasa, más series que el rango solo suman cansancio: quita en los músculos "mucho" antes que en los demás. El rango se cambia en ✏️ Editar.</Nota>
       </Box>
     </Desplegable>
+  );
+}
+
+// ---------- 🛡️ Cuida tus articulaciones (src/articulaciones.js): 1-2 del banco para lo que cargas hoy ----------
+export function CuidaArticulaciones({ d, sem }: { d: Fin; sem: number }) {
+  usarEstado();
+  if (sem !== semanaActual() || !d || d.id === 'core') return null;
+  const fecha = fechaDe(d, sem), lista = cuidadoDelDia(d, (cuidadoDe(fecha) as Fin).molestias, fecha) as Fin[];
+  if (!lista.length) return null;
+  return (
+    <TarjetaPlegable vista="gym" clave="🛡️ Cuida tus articulaciones" titulo="🛡️ Cuida tus articulaciones" sx={{ display: 'grid', gap: '6px' }}>
+      <Box sx={GRIS}>5 minutos antes o al final, con banda o liviano. Así se fortalecen los tendones al ritmo de los músculos.</Box>
+      <Box component="ul" data-t="cuida-articulaciones" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '6px' }}>
+        {lista.map((x) => (
+          <Box component="li" key={x.zona} sx={{ fontSize: 14 }}>
+            <Desplegable titulo={<span><b>{x.ej.n}</b> · {dosisBanco(x.ej)} <Box component="span" sx={{ color: 'text.secondary' }}>· {x.titulo}, {x.porque}</Box></span>}>
+              <Box sx={{ display: 'grid', gap: '4px', fontSize: 14, mt: '4px' }}>
+                <span>{x.ej.para}</span>
+                <span><b>Cómo:</b> {x.ej.como}</span>
+                <Box component="span" sx={{ color: 'warning.main' }}><b>Ojo:</b> {x.ej.ojo}</Box>
+                {x.ej.facil ? <Box component="span" sx={GRIS}>Más fácil: {x.ej.facil}{x.ej.dificil ? ' · Más difícil: ' + x.ej.dificil : ''}</Box> : null}
+              </Box>
+            </Desplegable>
+          </Box>
+        ))}
+      </Box>
+      <Box sx={GRIS}>Hay más en 🧘 Sesiones (banco de ejercicios por zona).</Box>
+    </TarjetaPlegable>
   );
 }

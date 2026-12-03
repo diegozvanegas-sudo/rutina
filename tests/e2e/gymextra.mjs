@@ -47,10 +47,26 @@ export default async (p) => {
   falla(((await dia()).molestias || {})[segundo] === 2, 'no guardó la molestia: ' + JSON.stringify(await dia()));
   falla(await p.cuantos('#vista [data-t=molestia-fuerte]') === 1, 'no aconsejó parar');
   await paso('molestia fuerte');
+  // 🛡️ Dónde dolió y el semáforo: con molestia fuerte hoy, la meta de ese ejercicio baja (no sube)
+  const zonaG = '#vista [data-t=molestia-zona]';
+  falla(await p.cuantos(zonaG) === 1, 'no preguntó dónde dolió');
+  await p.ev(`document.querySelector('${zonaG} [role=button]').click()`);
+  await a.dormir(300);
+  falla(((await dia()).molestiaZona || {})[segundo], 'no guardó dónde dolió: ' + JSON.stringify(await dia()));
+  // El press plano (también carga el hombro) tenía «toca subir»: con la molestia fuerte en el hombro ya no sube
+  falla(!(await a.texto()).includes('Hoy toca subir en 1: Press plano'), 'con molestia fuerte en el hombro siguió diciendo que subiera');
+  await p.ev(`[...document.querySelectorAll('#vista article [aria-expanded=false]')].find((b) => b.textContent.includes('Press plano'))?.click()`);
+  await a.dormir(500);
+  falla(await p.cuantos('#vista [data-t=semaforo]') >= 1, 'no salió el semáforo en la meta del press plano');
+  falla(await p.cuantos('#vista [data-t=cuida-articulaciones] li') >= 1, 'no salió «Cuida tus articulaciones»');
+  await paso('semáforo y articulaciones');
+  await p.ev("document.querySelector('#vista [data-t=semaforo]').scrollIntoView({block:'center'})");
+  await p.foto('gymextra-semaforo');
   await p.ev("document.querySelector('#vista [data-t=bajon]').scrollIntoView({block:'start'})");
   await p.foto('gymextra-ayudas');
   await tocarTexto('Fuerte', grupo + ' [role=button], ' + grupo + ' button');
   falla(!((await dia()).molestias || {})[segundo], 'no quitó la molestia');
+  falla(!((await dia()).molestiaZona || {})[segundo], 'quitó la molestia pero dejó dónde dolió');
 
   // ⏱ Contador olvidado: 2 h sin series → se cierra solo 5 min después de la última
   falla((await dia()).entreno && !(await dia()).entreno.fin, 'el contador no estaba corriendo');

@@ -20,5 +20,8 @@ test('análisis del entreno: récord, igual y prompt con historial y contexto', 
   assert.match(texto, new RegExp(a.nombre + '.*Récord.*52,5 kg × 10'));
   assert.match(texto, /semana de descarga/);
   assert.match(texto, /## Recuperación y contexto/);
+  assert.match(texto, /## Articulaciones: molestias de los últimos 14 días/);
+  assert.match(texto, /sin lesionarme/);
+  assert.ok('semaforo' in x && 'cambiar' in x && 'avisoReps' in x);
   assert.equal(fechaDelDia({ diaSemana: 3 }, 2).length, 10);
 });

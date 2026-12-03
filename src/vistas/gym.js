@@ -11,7 +11,8 @@ import { claveCardio, hayCardio, textoCardio, estadoFila, repsDe, registrosDeFil
 import { filasDeEsquema } from '../datos_iniciales.js';
 import { partidos } from '../registro.js';
 import { pesos as pesosCorporales } from '../dieta.js';
-import { promptEntreno } from '../analisis.js';
+import { promptEntreno, cuidadoDe } from '../analisis.js';
+import { semaforo, cuidarMeta, articulacionesDe } from '../articulaciones.js';
 import { CARDIO } from '../datos_iniciales.js';
 import { tip, registrar, toast, copiarTexto } from '../ui.js';
 import { iniciar } from '../temporizador.js';
@@ -46,7 +47,15 @@ const sinSubir = (sug, ult, sem) => {
 // 🔻 Descargar hoy (🚦): solo en la semana actual; si toda la semana es de descarga, manda la semana
 export const livianoHoy = (sem) => sem === semanaActual() && !!listoHoy().descarga;
 // La meta de la fila esa semana: la de siempre o, en descarga, el mismo peso con la mitad de las series
-export const metaDe = (f, ult, sem) => (esDescarga(sem, e()) ? metaDescarga(f, ult) : livianoHoy(sem) ? metaLiviana(f, ult) : metaSesion(f, ult));
+// 🛡️ En la semana actual la meta normal pasa por el semáforo (src/articulaciones.js): con molestia, mal sueño o poca
+// proteína no sube el peso (o lo baja); todo en verde, es la de siempre
+export const metaDe = (f, ult, sem) => (esDescarga(sem, e()) ? metaDescarga(f, ult) : livianoHoy(sem) ? metaLiviana(f, ult) : metaCuidada(f, ult, sem));
+function metaCuidada(f, ult, sem) {
+  const m = metaSesion(f, ult);
+  if (!m || sem !== semanaActual()) return m;
+  const info = buscarFila(f.id);
+  return info && !info.ej.calentamiento ? cuidarMeta(m, f, ult, semaforo(info.ej, cuidadoDe(iso()))) : m;
+}
 const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 // Días de entrenamiento en orden de la semana (los que no tienen día asignado al final)
 export const diasEnOrden = () => e().rutina.filter((d) => d.id !== 'core').sort((a, b) => (a.diaSemana || 99) - (b.diaSemana || 99));
@@ -235,6 +244,8 @@ const fuerzaHoy = (x) => { const d = e().rutina.find((r) => r.id === x.dia), t =
 export const ENTRENO_QUIETO = 90 * 60000;
 export const entrenoQuieto = (x, ahora = Date.now()) => !!(x && !x.fin && ahora - (x.ultimo || x.inicio) > ENTRENO_QUIETO);
 // 🤕 Molestias: dias[fecha].molestias = { nombre del ejercicio: 1 (leve) | 2 (fuerte) }
+export const zonaMolestiaHoy = (nombre) => (((e().dias[iso()] || {}).molestiaZona) || {})[nombre] || '';
+export { articulacionesDe };
 export const molestiaHoy = (nombre) => (((e().dias[iso()] || {}).molestias) || {})[nombre] || 0;
 // La más reciente de los últimos 14 días (sin contar hoy): { dias, nivel }
 export function molestiaReciente(nombre, hoy = iso()) {
@@ -543,8 +554,15 @@ registrar({
     guardar();
   },
   'gym-molestia'({ n, v }) {
-    const m = (diaDe().molestias ??= {}), nivel = Number(v);
-    if (!nivel || m[n] === nivel) delete m[n]; else m[n] = nivel;
+    const d = diaDe(), m = (d.molestias ??= {}), nivel = Number(v);
+    if (!nivel || m[n] === nivel) { delete m[n]; if (d.molestiaZona) { delete d.molestiaZona[n]; if (!Object.keys(d.molestiaZona).length) delete d.molestiaZona; } } else m[n] = nivel;
+    guardar();
+  },
+  // 🛡️ Dónde dolió (codo, hombro…): con eso el semáforo frena también los otros ejercicios que cargan esa articulación
+  'gym-molestia-zona'({ n, z }) {
+    const d = diaDe(), mz = (d.molestiaZona ??= {});
+    if (mz[n] === z) delete mz[n]; else mz[n] = z;
+    if (!Object.keys(mz).length) delete d.molestiaZona;
     guardar();
   },
   // Seguir cuenta como actividad: sin esto, si la última serie fue hace más de 90 min, el cierre automático

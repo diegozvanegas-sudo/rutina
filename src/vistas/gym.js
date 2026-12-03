@@ -562,8 +562,26 @@ registrar({
     toast(sig && sig.id !== ej ? '⏭ Lo dejamos para después. Sigue con ' + sig.nombre : 'No hay otro pendiente: este sigue siendo el que va');
   },
   // 🚦 Antes de entrenar: k = sueno | energia (1-3; tocar el mismo lo quita) | trago (anoche: 1 poco, 2 bastante; -1 = no tomé) o min (minutos disponibles; el mismo = sin límite)
+  // 🏅 Perfil del deportista (📈 Progreso → ProgresoPerfil.tsx): config.deportista; la estatura va en dieta.config
+  'dep-poner'({ k, v }, el) {
+    const est = e(), d = ((est.config ??= {}).deportista ??= {}), chip = v !== undefined, t = String(chip ? v : (el && el.value) || '').trim();
+    if (k === 'estatura') {
+      const c = ((est.dieta ??= {}).config ??= {}), n = Number(t.replace(',', '.'));
+      if (!t) delete c.estatura; else if (!(n >= 100 && n <= 230)) { toast('Escribe tu estatura en cm (ej.: 175)'); repintar(); return; } else c.estatura = Math.round(n);
+    } else if (k === 'experiencia') {
+      const n = Number(t.replace(',', '.'));
+      if (!t) delete d.experiencia; else if (!(n >= 0 && n <= 60)) { toast('Escribe los años (ej.: 2 o 0,5)'); repintar(); return; } else d.experiencia = Math.round(n * 10) / 10;
+    } else if (k === 'nacimiento') {
+      if (!t) delete d.nacimiento; else if (!/^\d{4}-\d{2}-\d{2}$/.test(t) || t > iso() || t < '1920-01-01') { toast('Revisa la fecha'); repintar(); return; } else d.nacimiento = t;
+    } else if (k === 'lesiones') {
+      if (!t) delete d.lesiones; else d.lesiones = t.toLowerCase() === 'ninguna' ? '' : t.slice(0, 200);
+    } else if (['objetivo', 'lugar', 'sexo'].includes(k)) {
+      if (d[k] === t) delete d[k]; else d[k] = t;
+    } else return;
+    guardar();
+  },
   'gym-listo'({ k, v }) {
-    if (!['sueno', 'energia', 'min', 'descarga', 'trago'].includes(k)) return;
+    if (!['sueno', 'energia', 'min', 'descarga', 'trago', 'estres', 'dolor', 'motivacion'].includes(k)) return;
     const l = (diaDe().listo ??= {}), n = Number(v);
     if (!n || l[k] === n) delete l[k]; else l[k] = n;
     if (k === 'min') enfocar = true;

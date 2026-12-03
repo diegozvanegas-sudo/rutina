@@ -10,6 +10,7 @@ import { pausaEn } from './futbol.js';
 import { ritmoReal } from './meta-peso.js';
 import { faseNutricional, topeSubidas, FASES, cargaArticulaciones, textoCarga as textoCargaArt, PROTEINA_MIN } from './progresion.js';
 import { rutinaDeSemana } from './rutina-versiones.js';
+import { contextoUsuario, textoContexto } from './contexto.js';
 import { contextoCuidado, semaforo, cuidarMeta, cambioEstancado, avisoReps, resumenArticulaciones, textoArticulacion, ICONO_SEMAFORO } from './articulaciones.js';
 
 const f1 = (n) => (Math.round(n * 10) / 10).toLocaleString('es-CO');
@@ -137,6 +138,8 @@ export function promptEntreno(d, sem, textoDia, est = e()) {
     '',
     '## Recuperación y contexto',
     ...contexto(fecha, est).map((x) => '- ' + x),
+    '',
+    ...textoContexto(contextoUsuario(est, fecha, { tipo: 'sesion', fase: faseDe(fecha, est) })),
   ].join('\n');
 }
 

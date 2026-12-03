@@ -130,7 +130,7 @@ function datosHoy(d: Fin) {
   const sueno = l.sueno ?? suenoDeHoras(horas), pierna = esDiaPierna(d);
   // 🍹 Anoche: lo que elegiste aquí (-1 = no tomé) o, si no, lo anotado ayer en 🍟 Antojos
   const tragoAntojo = tragoDeAyer((est.dieta || {}).antojos, ayer) as number, trago = l.trago === -1 ? 0 : l.trago ?? tragoAntojo;
-  return { l, horas, futbol, pierna, sueno, trago, tragoAntojo, lectura: lecturaHoy({ sueno, energia: l.energia ?? null, futbol, pierna, trago }) as Fin };
+  return { l, horas, futbol, pierna, sueno, trago, tragoAntojo, lectura: lecturaHoy({ sueno, energia: l.energia ?? null, futbol, pierna, trago, estres: l.estres ?? null, dolor: l.dolor ?? null, motivacion: l.motivacion ?? null }) as Fin };
 }
 // El nivel de hoy del día al que pertenece un ejercicio (solo en la semana actual)
 const nivelHoy = (ej: Fin, sem: number) => {
@@ -146,12 +146,27 @@ const menosHoy = (ej: Fin, sem: number) => {
 const OPC_SUENO: [number, string][] = [[1, '😴 Poco'], [2, '😐 Normal'], [3, '😃 Bien']];
 const OPC_ENERGIA: [number, string][] = [[1, '🪫 Baja'], [2, '🔋 Normal'], [3, '⚡ Alta']];
 const OPC_TRAGO: [number, string][] = [[-1, 'No'], [1, '🍹 1-2 tragos'], [2, '🍻 3 o más']];
+const OPC_ESTRES: [number, string][] = [[1, '😌 Bajo'], [2, '😐 Normal'], [3, '😫 Alto']];
+const OPC_DOLOR: [number, string][] = [[1, 'Nada'], [2, '🙂 Algo'], [3, '🥵 Mucho']];
+const OPC_GANAS: [number, string][] = [[1, '🙁 Pocas'], [2, '🙂 Normales'], [3, '🔥 Muchas']];
 const OPC_MIN: number[] = [30, 45, 60];
 function Fichas({ k, opciones, activa, nombre }: { k: string; opciones: [number, string][]; activa: number | null; nombre: string }) {
   return (
     <Box role="group" aria-label={nombre} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
       <Box component="span" sx={{ flexBasis: { xs: '100%', sm: 'auto' }, minWidth: { sm: 76 }, fontSize: 14, color: 'text.secondary' }}>{nombre}</Box>
       {opciones.map(([n, t]) => { const si = activa === n; return <Chip key={n} clickable aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={t} onClick={() => accion('gym-listo', { k, v: n })} sx={{ minHeight: 36 }} />; })}
+    </Box>
+  );
+}
+// Estrés, dolor muscular y ganas: opcionales, plegados en una fila (abiertos si ya respondiste alguno)
+function MasDeHoy({ l }: { l: Fin }) {
+  const algo = l.estres != null || l.dolor != null || l.motivacion != null, [ver, poner] = useState(algo);
+  if (!ver) return <Chip clickable variant="outlined" data-t="antes-mas" label="＋ Estrés, dolor muscular y ganas" onClick={() => poner(true)} sx={{ justifySelf: 'start', minHeight: 36 }} />;
+  return (
+    <Box data-t="antes-mas-campos" sx={{ display: 'grid', gap: '8px' }}>
+      <Fichas k="estres" nombre="Estrés" opciones={OPC_ESTRES} activa={l.estres ?? null} />
+      <Fichas k="dolor" nombre="Dolor muscular" opciones={OPC_DOLOR} activa={l.dolor ?? null} />
+      <Fichas k="motivacion" nombre="Ganas" opciones={OPC_GANAS} activa={l.motivacion ?? null} />
     </Box>
   );
 }
@@ -174,6 +189,7 @@ function AntesDeEntrenar({ d, sem }: { d: Fin; sem: number }) {
           <Fichas k="energia" nombre="Energía" opciones={OPC_ENERGIA} activa={l.energia ?? null} />
           <Fichas k="trago" nombre="Anoche tomé" opciones={OPC_TRAGO} activa={l.trago ?? (trago || null)} />
           {tragoAntojo && l.trago == null ? <Box sx={{ ...GRIS, mt: '-4px' }}>Ayer anotaste un trago en 🍟 Antojos: toca otra opción si no fue así.</Box> : null}
+          <MasDeHoy l={l} />
           <Box role="group" aria-label="Tiempo que tengo" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
             <Box component="span" sx={{ flexBasis: { xs: '100%', sm: 'auto' }, minWidth: { sm: 76 }, fontSize: 14, color: 'text.secondary' }}>Tengo</Box>
             {OPC_MIN.map((n) => { const si = l.min === n; return <Chip key={n} clickable aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={n + ' min'} onClick={() => accion('gym-listo', { k: 'min', v: n })} sx={{ minHeight: 36 }} />; })}

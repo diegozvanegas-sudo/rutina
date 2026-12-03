@@ -14,14 +14,19 @@ export function esDiaPierna(dia) {
 
 // Lectura del día: full (a buscar récords), normal o suave (mismo peso, sin fallo, una serie menos en lo largo)
 // futbol: { ayer, manana } partidos; pierna: si el día es de pierna; trago: anoche 1 = poco (1-2), 2 = bastante (3 o más)
-export function lecturaHoy({ sueno = null, energia = null, futbol = {}, pierna = false, trago = 0 } = {}) {
+// estres 1-3 (bajo, normal, alto), dolor muscular 1-3 (nada, algo, mucho), motivacion 1-3 (pocas, normales, muchas ganas)
+export function lecturaHoy({ sueno = null, energia = null, futbol = {}, pierna = false, trago = 0, estres = null, dolor = null, motivacion = null } = {}) {
   const consejos = [];
+  if (dolor === 3) consejos.push('Mucho dolor muscular: el músculo no se ha recuperado. Hoy mismo peso, sin fallo, y calienta más.');
+  if (estres === 3) consejos.push('Estrés alto: el cuerpo se recupera peor. Entrena, pero sin buscar récords; te va a bajar el estrés.');
+  if (motivacion === 1) consejos.push('Pocas ganas: empieza por lo principal. Si a los 10 minutos sigues igual, elige la versión corta: algo vale más que nada.');
+  const frena = dolor === 3 || (estres === 3 && (energia ?? 2) <= 2);
   if (trago === 1) consejos.push('Un trago anoche casi no le quita fuerza al músculo: tómate 500 ml de agua antes de entrenar y entrena normal.');
   if (trago >= 2) consejos.push('Anoche tomaste: aunque hayas dormido las horas, el sueño fue de peor calidad y estás deshidratado. Hoy sin fallo, agua con sal y no busques récords.');
   if (pierna && futbol.ayer) consejos.push('Jugaste ayer: la pierna todavía está cansada.');
   if (pierna && futbol.manana) consejos.push('Mañana juegas: pierna sin llegar al fallo (deja 2–3 reps) para llegar fresco.');
   if (!pierna && futbol.ayer) consejos.push('Jugaste ayer: el tren superior está bien, pero hidrátate y calienta más.');
-  if (trago >= 2) return suave(consejos);
+  if (trago >= 2 || frena) return suave(consejos);
   if (sueno == null && energia == null) return pierna && (futbol.ayer || futbol.manana) ? suave(consejos) : trago ? normal(consejos) : null;
   const s = sueno ?? 2, en = energia ?? 2;
   if (en === 1 || (s === 1 && en <= 2) || (pierna && (futbol.ayer || futbol.manana))) {
@@ -29,7 +34,7 @@ export function lecturaHoy({ sueno = null, energia = null, futbol = {}, pierna =
     if (en === 1) consejos.unshift('Llegas sin energía.');
     return suave(consejos);
   }
-  if (s === 3 && en === 3 && !trago) return { nivel: 'full', icono: '🟢', titulo: 'Hoy a full', texto: 'Dormiste bien y tienes energía: es el día para buscar la meta ⬆ y los récords.', consejos };
+  if (s === 3 && en === 3 && !trago && estres !== 3 && dolor !== 3) return { nivel: 'full', icono: '🟢', titulo: 'Hoy a full', texto: 'Dormiste bien y tienes energía: es el día para buscar la meta ⬆ y los récords.', consejos };
   return normal(consejos);
 }
 const normal = (consejos) => ({ nivel: 'normal', icono: '🔵', titulo: 'Día normal', texto: 'Sigue la meta de cada ejercicio, con 1–2 reps en reserva.', consejos });

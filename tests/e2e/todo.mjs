@@ -23,6 +23,7 @@ import sesiones from './sesiones.mjs';
 import hoy from './hoy.mjs';
 import progreso from './progreso.mjs';
 import motor from './motor.mjs';
+import contexto from './contexto.mjs';
 import editar from './editar.mjs';
 import clientes from './clientes.mjs';
 import ajustes from './ajustes.mjs';
@@ -46,5 +47,5 @@ import guardado from './guardado.mjs';
 import nube from './nube.mjs';
 
 export default async (p) => {
-  for (const recorrido of [calendario, compras, ventas, finanzas, planb, gym, gymdia, gymextra, gymeditar, progresion, recordatorios, dieta, equivalencias, administrar, libros, lugares, metas, suplementos, manana, estudiar, sesiones, hoy, progreso, motor, editar, clientes, ajustes, entrenador, menu, flotante, reproductor, entrar, nuevo, prediccion, mivida, voz, adulto, guia, hojas, notas, diario, guardado, nube]) await recorrido(p);
+  for (const recorrido of [calendario, compras, ventas, finanzas, planb, gym, gymdia, gymextra, gymeditar, progresion, recordatorios, dieta, equivalencias, administrar, libros, lugares, metas, suplementos, manana, estudiar, sesiones, hoy, progreso, motor, contexto, editar, clientes, ajustes, entrenador, menu, flotante, reproductor, entrar, nuevo, prediccion, mivida, voz, adulto, guia, hojas, notas, diario, guardado, nube]) await recorrido(p);
 };

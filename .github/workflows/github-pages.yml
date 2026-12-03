@@ -34,7 +34,10 @@ jobs:
       - run: npm ci
       - run: npm test
       - name: Recorridos de punta a punta (e2e)
-        run: npm run e2e -- capturas || npm run e2e -- capturas
+        # Si falla las 2 veces, las líneas ❌ quedan como avisos de la ejecución (se leen sin iniciar sesión)
+        run: |
+          set -o pipefail
+          npm run e2e -- capturas 2>&1 | tee e2e.log || npm run e2e -- capturas 2>&1 | tee e2e.log || { grep -E '❌|Error' e2e.log | head -20 | sed 's/^/::error::/'; exit 1; }
       - if: failure()
         uses: actions/upload-artifact@v4
         with:

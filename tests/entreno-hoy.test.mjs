@@ -22,6 +22,13 @@ test('lectura: full, normal y suave', () => {
   assert.equal(lecturaHoy({ sueno: 3, energia: 1 }).nivel, 'suave');
   assert.equal(lecturaHoy({ sueno: 1, energia: 2 }).nivel, 'suave');
   assert.equal(lecturaHoy({ sueno: 1, energia: 3 }).nivel, 'normal');
+  // Estrés, dolor muscular y ganas
+  assert.equal(lecturaHoy({ sueno: 3, energia: 3, dolor: 3 }).nivel, 'suave');
+  assert.equal(lecturaHoy({ dolor: 3 }).nivel, 'suave');
+  assert.equal(lecturaHoy({ sueno: 3, energia: 3, estres: 3 }).nivel, 'normal');
+  assert.equal(lecturaHoy({ sueno: 2, energia: 2, estres: 3 }).nivel, 'suave');
+  assert.match(lecturaHoy({ sueno: 3, energia: 3, motivacion: 1 }).consejos.join(' '), /Pocas ganas/);
+  assert.equal(lecturaHoy({ sueno: 3, energia: 3, motivacion: 1 }).nivel, 'full');
 });
 
 test('fútbol: pierna después o antes de un partido va suave; el tren superior no', () => {

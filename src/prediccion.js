@@ -11,7 +11,8 @@ import { iso, sumarDias, diasEntre, lunesDe, semanaDe, fechaCorta } from './fech
 import { historial, lineasFuerza, resumenSemana, formatoPeso, progresoMes, estancamiento } from './gym.js';
 import { totalPlan, pesos, tendencia } from './dieta.js';
 import { partidos } from './registro.js';
-import { contexto, volumenSemana } from './analisis.js';
+import { contexto, volumenSemana, faseDe } from './analisis.js';
+import { contextoUsuario, textoContexto } from './contexto.js';
 import { focoDe } from './registro.js';
 import { lineasVida } from './mivida.js';
 
@@ -248,5 +249,7 @@ export function promptSemanal(hoy = iso(), est = e()) {
     '## Recuperación y contexto',
     ...contexto(hoy, est).map((x) => '- ' + x),
     ...lineasVida(hoy, est),
+    '',
+    ...textoContexto(contextoUsuario(est, hoy, { tipo: 'semana', fase: faseDe(hoy, est) })),
   ].join('\n');
 }

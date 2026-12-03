@@ -2,6 +2,9 @@
 // (src/motor.js), cuándo y dónde se calcularon, y el interruptor de este equipo (src/motor-equipo.js).
 import { Box, Button, Card } from '@mui/material';
 import { prendido } from '../../motor-equipo.js';
+import { contextoUsuario } from '../../contexto.js';
+import { faseDe } from '../../analisis.js';
+import { iso } from '../../fechas.js';
 import { accion } from '../acciones';
 import { tokens } from '../tema';
 import { Desplegable } from '../ui/Desplegable';
@@ -22,6 +25,7 @@ function Decision({ d }: { d: Fin }) {
 }
 
 export function MotorTarjeta({ e }: { e: Fin }) {
+  const hoy = iso(), q = (contextoUsuario(e, hoy, { fase: faseDe(hoy, e) }) as Fin).calidad, pedir = [...q.viejos.filter((x: Fin) => !x.estimado), ...q.faltan].slice(0, 2);
   const m = e.motor as Fin, encendido = prendido(), lista: Fin[] = (m && m.decisiones) || [], arriba = lista.slice(0, 3), resto = lista.slice(3);
   return (
     <Card component="section" data-t="motor" sx={{ mb: '14px', display: 'grid', gap: '6px', borderColor: arriba.some((d) => d.impacto >= 3) ? 'warning.main' : undefined }}>
@@ -31,6 +35,10 @@ export function MotorTarjeta({ e }: { e: Fin }) {
       </Box>
       {m && !lista.length ? <Box sx={{ color: 'text.secondary', fontSize: 14 }}>Nada urgente: sigue el plan. Mientras más anotes (sueño, comidas, series y molestias), mejor decide.</Box> : null}
       <Box component="ul" data-t="motor-decisiones" sx={{ listStyle: 'none', m: 0, p: 0 }}>{arriba.map((d) => <Decision key={d.id} d={d} />)}</Box>
+      <Box data-t="motor-calidad" sx={{ fontSize: 14, display: 'grid', gap: '2px' }}>
+        <span><b style={{ color: q.puntaje >= 70 ? undefined : 'var(--mui-palette-warning-main)' }}>📋 Tus datos: {q.puntaje}/100</b>{pedir.length ? ' · lo que más ayuda a decidir mejor:' : ' · completos'}</span>
+        {pedir.map((x: Fin) => <Box component="a" key={x.ruta} href={x.ir} sx={{ color: 'primary.main', textDecoration: 'none', fontWeight: 600, minHeight: 36, display: 'flex', alignItems: 'center' }}>{x.texto} →</Box>)}
+      </Box>
       {resto.length ? <Desplegable titulo={'Otras ' + resto.length}><Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>{resto.map((d) => <Decision key={d.id} d={d} />)}</Box></Desplegable> : null}
       <Desplegable titulo="⚙️ Motor de este equipo">
         <Box sx={{ display: 'grid', gap: '8px', fontSize: 14, mt: '4px' }}>

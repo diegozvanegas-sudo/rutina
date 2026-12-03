@@ -2,20 +2,20 @@
 // pagos e ingresos fijos, metas de ahorro (fondo de emergencia), deudas (las tarjetas vinculadas suben con cada compra) y plata prestada
 import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta } from '../fechas.js';
-import { mesDe, sumarMeses, pesos, leerMonto, resumenMes, aportado, agregarMovimiento, quitarMovimiento, cambiarMovimiento, pagoDeuda, esCredito, patrimonio, anotarPatrimonio, interesPrestamo, cobroPrestamo, prestarMas, subsDe, subDe, posibleDuplicado, valorMeta, convertirEnPagoDeuda } from '../finanzas.js';
+import { mesDe, sumarMeses, pesos, leerMonto, resumenMes, aportado, agregarMovimiento, quitarMovimiento, cambiarMovimiento, pagoDeuda, esCredito, tarjetaDe, patrimonio, anotarPatrimonio, interesPrestamo, cobroPrestamo, prestarMas, subsDe, subDe, posibleDuplicado, valorMeta, convertirEnPagoDeuda } from '../finanzas.js';
 import { PLANTILLAS_META, slug } from '../datos_finanzas.js';
 import { registrar, toast, miles } from '../ui.js';
 import './vida.js'; // las acciones de ⏳ 72 h
 import './extracto.js'; // las acciones de 🏦 Extracto
 import { valorCalculadora } from './calculadora.js';
-import { crearDeuda, eaAMensual } from '../deudas.js';
+import { crearDeuda, eaAMensual, ajustarConExtracto } from '../deudas.js';
 import { moduloPlanB } from './desempleo.js';
 
 let pestana = 'registrar', mesVista = null, filtroCat = null;
-const form = { tipo: 'gasto', categoria: null, sub: null, metodo: null, destino: null, monto: '', nota: '', fecha: null, editando: null, deuda: null };
+const form = { tipo: 'gasto', categoria: null, sub: null, metodo: null, destino: null, monto: '', nota: '', fecha: null, editando: null, deuda: null, cuotas: 1 };
 const simula = {}; // deuda id → abono extra al mes que se está probando
 // 💳 Deudas: el formulario de agregar (abierto y su tipo) y cuál deuda se ve abierta
-const deudaVista = { form: false, tipo: 'tarjeta', metodo: '', abierta: null };
+const deudaVista = { form: false, tipo: 'tarjeta', metodo: '', abierta: null, estrategia: 'avalancha' };
 const f = () => e().finanzas;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const NOMBRE_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -118,7 +118,7 @@ const enfocarMonto = () => { if (matchMedia('(min-width: 900px)').matches) setTi
 const datoPrestamo = (k, id) => (document.querySelector('[data-cobro-' + k + '="' + id + '"]') || { value: '' }).value.trim();
 // Tras elegir o cambiar la categoría, que quede a la vista lo que sigue (en el celular la cuadrícula es larga)
 const verElegida = () => setTimeout(() => document.querySelector('.subcats, .fin-buscar, [data-t=elegida], [aria-label="Buscar categoría"]')?.scrollIntoView({ block: 'nearest' }), 30);
-const limpiar = () => Object.assign(form, { monto: '', nota: '', fecha: null, categoria: null, sub: null, editando: null, deuda: null });
+const limpiar = () => Object.assign(form, { monto: '', nota: '', fecha: null, categoria: null, sub: null, editando: null, deuda: null, cuotas: 1 });
 
 registrar({
   'abrir-finanzas'({ p }) { if (PESTANAS_FINANZAS[p]) pestana = p; },
@@ -161,6 +161,8 @@ registrar({
     toast('✓ ' + m.nombre + ' vale ' + pesos(monto));
   },
   'fin-metodo'({ id }) { form.metodo = id; repintar(); },
+  // Compra con tarjeta: ¿a cuántas cuotas la difieres?
+  'fin-cuotas'({ id }) { form.cuotas = Number(id) || 1; repintar(); },
   'fin-deuda'({ id }) { form.deuda = id; repintar(); },
   'fin-nota'({ nota, sub, monto }) {
     form.nota = nota;
@@ -194,6 +196,7 @@ registrar({
     const base = { tipo: form.tipo, monto, metodo: form.metodo, nota: form.nota.trim(), fecha: form.fecha || iso() };
     const datos = transf ? { ...base, destino: form.destino, categoria: undefined, sub: undefined, meta: undefined }
       : form.tipo === 'ahorro' ? { ...base, meta: form.categoria, categoria: undefined, sub: undefined } : { ...base, categoria: form.categoria, sub: form.sub || undefined, meta: undefined };
+    if (!transf) datos.cuotasTarjeta = form.tipo === 'gasto' && tarjetaDe(f(), form.metodo) && form.cuotas > 1 ? form.cuotas : undefined;
     const nombre = transf ? 'De ' + metodo(form.metodo).nombre + ' a ' + metodo(form.destino).nombre
       : form.tipo === 'ahorro' ? (f().metas.find((m) => m.id === form.categoria) || {}).nombre : (subDe(f(), form.categoria, form.sub) || cat(form.tipo, form.categoria)).nombre;
     const editando = form.editando;
@@ -218,7 +221,7 @@ registrar({
   'fin-editar-mov'({ id }) {
     const m = f().movimientos.find((x) => x.id === id);
     if (!m) return;
-    Object.assign(form, { tipo: m.tipo, categoria: m.tipo === 'ahorro' ? m.meta : m.categoria, sub: m.sub || null, metodo: m.metodo, destino: m.destino || null, monto: miles(m.monto), nota: m.nota || '', fecha: m.fecha, editando: id });
+    Object.assign(form, { tipo: m.tipo, categoria: m.tipo === 'ahorro' ? m.meta : m.categoria, sub: m.sub || null, metodo: m.metodo, destino: m.destino || null, monto: miles(m.monto), nota: m.nota || '', fecha: m.fecha, editando: id, cuotas: m.cuotasTarjeta || 1 });
     pestana = 'registrar';
     repintar();
     window.scrollTo(0, 0);
@@ -257,6 +260,30 @@ registrar({
     Object.assign(deudaVista, { form: false, metodo: '', abierta: r.deuda.id });
     listo();
     toast('✓ ' + r.deuda.nombre + ' agregada');
+  },
+  // El saldo cambia con un movimiento que explica la diferencia (no a mano): lo que dice hoy el extracto o el acreedor
+  'deuda-ajustar'({ id }) {
+    const d = f().deudas.find((x) => x.id === id), campo = document.querySelector('[data-ajuste="' + id + '"]'), texto = (campo && campo.value.trim()) || '';
+    if (!d) return;
+    if (!texto) { toast('Escribe cuánto dice el extracto hoy'); if (campo) campo.focus(); return; }
+    const nuevo = leerMonto(texto), dif = nuevo - (d.saldo || 0);
+    if (!dif) { toast('✓ Cuadra: el saldo ya es ' + pesos(nuevo)); return; }
+    if (!confirm('El extracto dice ' + pesos(nuevo) + ' y la app ' + pesos(d.saldo) + '.\n' + (dif > 0 ? 'Se anotan ' + pesos(dif) + ' de intereses o cobros que no anotaste (cuentan como gasto).' : 'Se anota un pago de ' + pesos(-dif) + ' que no anotaste.'))) return;
+    ajustarConExtracto(f(), d, nuevo);
+    listo();
+    toast('✓ ' + d.nombre + ': saldo ' + pesos(d.saldo));
+  },
+  'deuda-estrategia'({ e: est }) { deudaVista.estrategia = est === 'bola' ? 'bola' : 'avalancha'; repintar(); },
+  // Foto del comprobante de un pago o del acuerdo: va a 🖼️ Imágenes (álbum «Comprobantes de deudas») con la etiqueta de la deuda
+  'deuda-comprobante'({ id }) {
+    const entrada = document.createElement('input');
+    entrada.type = 'file'; entrada.accept = 'image/*'; entrada.multiple = true;
+    entrada.onchange = async () => {
+      const { agregar } = await import('../imagenes-equipo.js');
+      const nuevas = await agregar([...entrada.files], { album: 'Comprobantes de deudas', etiquetas: ['deuda-' + id] });
+      toast(nuevas.length ? '📎 ' + (nuevas.length === 1 ? 'Comprobante guardado' : nuevas.length + ' comprobantes guardados') + ' en 🖼️ Imágenes' : 'Elige una imagen');
+    };
+    entrada.click();
   },
   'deuda-abrir'({ id }) { deudaVista.abierta = deudaVista.abierta === id ? null : id; repintar(); },
   // El interés se escribe como E.A. (la del extracto) o como % mensual; la app guarda la mensual para sus cuentas

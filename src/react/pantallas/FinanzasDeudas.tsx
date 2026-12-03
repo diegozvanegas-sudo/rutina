@@ -3,8 +3,10 @@
 // La lógica de los tipos, la E.A. y el resumen está en src/deudas.js.
 import { Box, Button, ButtonBase, Card } from '@mui/material';
 import { iso, fechaCorta } from '../../fechas.js';
-import { pesos, estadoDeuda, planPago, esCredito, tarjetaDe, interesPrestamo, estadoCobro, interesesCobrados } from '../../finanzas.js';
-import { TIPOS_DEUDA, tipoDeuda, eaDe, resumenDeudas, movimientosDeuda, proximaFecha, avanceDeuda, deudaPagada } from '../../deudas.js';
+import { todas } from '../../imagenes.js';
+import { e } from '../../estado.js';
+import { mesDe, sumarMeses, pesos, estadoDeuda, planPago, esCredito, tarjetaDe, interesPrestamo, estadoCobro, interesesCobrados } from '../../finanzas.js';
+import { TIPOS_DEUDA, tipoDeuda, eaDe, resumenDeudas, movimientosDeuda, proximaFecha, avanceDeuda, deudaPagada, cargaDeudas, nivelCupo, planSalida, comprasACuotas, cumplePlazo } from '../../deudas.js';
 import { miles } from '../../ui.js';
 import { piezasFinanzas } from '../../vistas/finanzas.js';
 import { NombreMetodo } from '../ui/IconoMetodo';
@@ -24,13 +26,18 @@ const VISTA = 'finanzas';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 type Tipo = 'tarjeta' | 'prestamo' | 'persona';
-const { metodo, cuentas, ESTADOS, ESTADOS_COBRO, plazo, simula, deudaVista } = piezasFinanzas as {
+const { cat, metodo, cuentas, nombreMes, ESTADOS, ESTADOS_COBRO, plazo, simula, deudaVista } = piezasFinanzas as {
+  cat: (tipo: string, id: string) => { nombre: string; icono: string }; nombreMes: (mes: string) => string;
   metodo: (id: string) => { nombre: string; icono: string }; cuentas: () => Fin[]; ESTADOS: Record<string, string>; ESTADOS_COBRO: Record<string, string>;
-  plazo: (meses: number) => string; simula: Record<string, number>; deudaVista: { form: boolean; tipo: Tipo; metodo: string; abierta: string | null };
+  plazo: (meses: number) => string; simula: Record<string, number>; deudaVista: { form: boolean; tipo: Tipo; metodo: string; abierta: string | null; estrategia: 'avalancha' | 'bola' };
 };
 type Plan = { meses: number; intereses: number };
 const TIPOS = TIPOS_DEUDA as Record<Tipo, { icono: string; nombre: string; grupo: string }>;
 const pct = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',') + ' %';
+const pct0 = (x: number) => Math.round(x * 100) + ' %';
+// El mes en que terminas, contado desde hoy: «marzo 2027»
+const mesEn = (meses: number) => nombreMes(mesDe(sumarMeses(iso(), meses)));
+const COLOR_NIVEL: Record<string, string> = { alto: 'error.main', medio: 'warning.main', bien: 'success.main' };
 const enDias = (n: number) => (n < 0 ? 'atrasado ' + -n + (n === -1 ? ' día' : ' días') : n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días');
 
 // ---------- 💳 Deudas ----------
@@ -49,7 +56,7 @@ function simulador(d: Fin, actual: Plan) {
 
 // Arriba: cuánto debes, cuotas e intereses del mes, cupo libre, el próximo pago y lo que te deben a ti
 function resumen(f: Fin) {
-  const r: Fin = resumenDeudas(f), lista: Fin[] = f.deudas;
+  const r: Fin = resumenDeudas(f), lista: Fin[] = f.deudas, carga: Fin = cargaDeudas(f), usoCupo = r.cupo ? r.usado / r.cupo : 0;
   const orden = lista.filter((d) => d.saldo > 0 && d.tasa > 0).sort((a, b) => (b.tasa || 0) - (a.tasa || 0));
   // Compras con crédito sin tarjeta vinculada: el saldo no sube solo y la cuota se contaría como gasto otra vez
   const sinVincular: Fin[] = f.metodos.filter((m: Fin) => esCredito(f, m.id) && !tarjetaDe(f, m.id) && f.movimientos.some((x: Fin) => x.metodo === m.id));
@@ -60,9 +67,14 @@ function resumen(f: Fin) {
         <Cifras datos={[
           { titulo: 'Cuotas del mes', valor: pesos(r.cuotas) },
           { titulo: 'Intereses del mes', valor: pesos(r.intereses + r.manejo), color: r.intereses + r.manejo ? 'error.main' : undefined, nota: r.manejo ? 'con ' + pesos(r.manejo) + ' de manejo' : undefined },
-          ...(r.cupo ? [{ titulo: 'Cupo libre', valor: pesos(r.libre), nota: 'de ' + pesos(r.cupo) }] : []),
+          ...(r.cupo ? [{ titulo: 'Cupo libre', valor: pesos(r.libre), nota: 'usas ' + pct0(usoCupo) + ' de ' + pesos(r.cupo), color: usoCupo > 0.3 ? COLOR_NIVEL[nivelCupo(usoCupo)] : undefined }] : []),
+          ...(carga.parte != null && r.cuotas ? [{ titulo: 'Cuotas / ingreso', valor: pct0(carga.parte), color: COLOR_NIVEL[carga.nivel], nota: 'de ' + pesos(carga.ingreso) + ' al mes' }] : []),
         ]} />
       )}
+      {carga.nivel === 'alto' && r.cuotas > 0 && <Aviso>Tus cuotas se llevan {pct0(carga.parte)} de lo que te entra: más de 40 % es zona de peligro. No tomes más crédito y mira el 🗓️ plan de abajo.</Aviso>}
+      {carga.nivel === 'medio' && r.cuotas > 0 && <Nota>Tus cuotas son {pct0(carga.parte)} de lo que te entra: lo sano es menos de 30 %.</Nota>}
+      {carga.parte == null && r.cuotas > 0 && <Nota>Anota tus ingresos (o tu salario en 🔁 Fijos) para saber qué parte se llevan las cuotas.</Nota>}
+      {usoCupo > 0.3 && <Nota>Usas {pct0(usoCupo)} del cupo de tus tarjetas: por debajo de 30 % cuidas tu puntaje en las centrales de riesgo.</Nota>}
       {r.proximo && <Nota>Próximo pago: <b>{r.proximo.nombre}</b>{r.proximo.monto ? ' · ' + pesos(r.proximo.monto) : ''} el {fechaCorta(r.proximo.fecha)} ({enDias(r.proximo.faltan)}).</Nota>}
       {r.atrasadas > 0 && <Aviso>{r.atrasadas === 1 ? 'Tienes una cuota atrasada' : 'Tienes ' + r.atrasadas + ' cuotas atrasadas'}: págala cuanto antes, la mora sube el interés y daña tu historial.</Aviso>}
       {orden.length > 1 && <Nota>Estrategia avalancha: paga el mínimo en todas y lo que sobre a la de mayor interés: <b>{orden[0].nombre}</b> ({pct(eaDe(orden[0]))} E.A.).</Nota>}
@@ -94,7 +106,7 @@ function formulario(f: Fin) {
         {t === 'tarjeta' && <>{plata('cupo', 'Cupo total')}{numero('corte', 'Día de corte', '1 a 31')}{numero('dia', 'Día de pago', '1 a 31')}{plata('manejo', 'Cuota de manejo al mes')}
           <Campo key="ultimos4" etiqueta="Últimos 4 dígitos" inputMode="numeric" maxLength={4} data-nd="ultimos4" placeholder="1234" />{plata('cuota', 'Cuota que pagas al mes')}</>}
         {t === 'prestamo' && <>{plata('monto', 'Cuánto te prestaron')}{numero('cuotas', 'Número de cuotas', 'Ej.: 36')}{plata('cuota', 'Cuota al mes')}{numero('dia', 'Día de pago', '1 a 31')}</>}
-        {t === 'persona' && <>{plata('cuota', 'Cuota (si pagas por partes)')}<Campo key="limite" etiqueta="Quedaste de pagar el" type="date" data-nd="limite" min={iso()} />{numero('dia', 'Día de pago (si es cada mes)', '1 a 31')}</>}
+        {t === 'persona' && <>{plata('monto', 'Deuda inicial (si ya abonaste algo)')}{plata('cuota', 'Cuota (si pagas por partes)')}<Campo key="limite" etiqueta="Quedaste de pagar el" type="date" data-nd="limite" min={iso()} />{numero('dia', 'Día de pago (si es cada mes)', '1 a 31')}</>}
         {t !== 'persona' && numero('ea', 'Interés E.A. %', 'Ej.: 28')}
         {numero('tasa', t === 'persona' ? 'Interés % mensual (si te cobra)' : 'O interés % mensual', 'Ej.: 2')}
       </Box>
@@ -114,13 +126,13 @@ function formulario(f: Fin) {
 
 // Los datos de una deuda, para corregirlos (cada campo guarda al salir)
 function editar(f: Fin, d: Fin, i: number, t: Tipo) {
-  const r = 'finanzas.deudas.' + i;
+  const r = 'finanzas.deudas.' + i, av = avanceDeuda(f, d) as { inicial: number; pagado: number; intereses: number; parte: number | null; cuota: number | null };
   return (
     <Desplegable titulo="✏️ Editar datos">
       <Box sx={{ ...DOS, mb: '8px' }}>
         <CampoTexto titulo="Nombre" ruta={r + '.nombre'} valor={d.nombre} />
         <Selector titulo="Tipo" ruta={r + '.tipo'} valor={t} opciones={(Object.keys(TIPOS) as Tipo[]).map((k) => ({ id: k, nombre: TIPOS[k].nombre, icono: TIPOS[k].icono }))} />
-        <CampoPesos titulo="Saldo (lo que debes hoy)" ruta={r + '.saldo'} valor={d.saldo} />
+        <CampoPesos titulo={t === 'prestamo' ? 'Deuda inicial (lo que te prestaron)' : 'Deuda inicial'} ruta={r + '.monto'} valor={av.inicial} />
         <CampoPesos titulo="Cuota al mes" ruta={r + '.cuota'} valor={d.cuota} />
         <Campo etiqueta="Interés E.A. %" inputMode="decimal" data-cambio="deuda-tasa" data-id={d.id} data-k="ea" defaultValue={d.tasa ? String(eaDe(d)) : ''} />
         <Campo etiqueta="Interés % mensual" inputMode="decimal" data-cambio="deuda-tasa" data-id={d.id} data-k="mensual" defaultValue={d.tasa ? String(d.tasa) : ''} />
@@ -133,12 +145,12 @@ function editar(f: Fin, d: Fin, i: number, t: Tipo) {
           <Selector titulo="Compras con" ruta={r + '.metodo'} valor={d.metodo} opciones={[{ id: '', nombre: 'Ninguna' }, ...f.metodos.filter((m: Fin) => !tarjetaDe(f, m.id) || m.id === d.metodo)]} />
         </>}
         {t === 'prestamo' && <>
-          <CampoPesos titulo="Cuánto te prestaron" ruta={r + '.monto'} valor={d.monto} />
           <CampoNumero titulo="Número de cuotas" ruta={r + '.cuotas'} valor={d.cuotas} />
         </>}
         {t === 'persona' && <CampoFecha titulo="Quedaste de pagar el" ruta={r + '.limite'} valor={d.limite} />}
       </Box>
       <CampoTexto titulo="Nota" ruta={r + '.nota'} valor={d.nota} />
+      <Nota>El saldo se cambia con 🧾 {t === 'persona' ? 'Ajustar saldo' : 'Ajustar con el extracto'} o con Pagar, para que quede en el historial.</Nota>
     </Desplegable>
   );
 }
@@ -146,21 +158,35 @@ function editar(f: Fin, d: Fin, i: number, t: Tipo) {
 // Lo que se ve al tocar la fila: cifras, fechas, pagar, simulador, movimientos, editar y borrar
 function detalle(f: Fin, d: Fin, i: number, t: Tipo) {
   const saldo: number = d.saldo || 0, actual = planPago(saldo, d.tasa, d.cuota) as Plan, interes = Math.round(Math.max(0, saldo) * ((d.tasa || 0) / 100));
-  const av = avanceDeuda(f, d) as { parte: number | null; pagado: number | null; cuota: number | null }, movs = movimientosDeuda(f, d.id) as Fin[];
+  const av = avanceDeuda(f, d) as { inicial: number; pagado: number; intereses: number; parte: number | null; cuota: number | null }, movs = movimientosDeuda(f, d.id) as Fin[];
   const corte = t === 'tarjeta' && d.corte ? proximaFecha(d.corte) as { fecha: string; faltan: number } : null, pago = d.dia && saldo > 0 ? proximaFecha(d.dia) as { fecha: string; faltan: number } : null;
+  const plazoOk = cumplePlazo(d) as Fin, uso = t === 'tarjeta' && d.cupo ? Math.max(0, saldo) / d.cupo : 0;
+  const diferidas = t === 'tarjeta' ? comprasACuotas(f, d) as { lista: Fin[]; alMes: number; unaCuota: number } : null;
+  const comprobantes = (todas(e()) as Fin[]).filter((x) => (x.etiquetas || []).includes('deuda-' + d.id)).length;
   const fechas = [corte && '✂️ Corte el ' + d.corte + ' (' + enDias(corte.faltan) + ')', pago && '💵 Pagas el ' + d.dia + ' (' + enDias(pago.faltan) + ')'].filter(Boolean).join(' · ');
   return (
     <Box sx={{ display: 'grid', gap: '8px', pt: '10px' }}>
       <Cifras datos={[
+        ...(av.inicial || t !== 'tarjeta' ? [
+          { titulo: 'Deuda inicial', valor: pesos(av.inicial), nota: d.creada ? 'anotada el ' + fechaCorta(d.creada) : d.monto ? undefined : 'saldo + lo que abonaste' },
+          { titulo: 'Llevas pagado', valor: pesos(av.pagado), color: av.pagado ? 'success.main' : undefined,
+            nota: [av.parte != null ? Math.round(av.parte * 100) + ' %' : '', av.cuota != null ? 'cuota ' + av.cuota + ' de ' + d.cuotas : '', av.intereses ? '+ ' + pesos(av.intereses) + ' de intereses' : ''].filter(Boolean).join(' · ') || undefined },
+        ] : []),
         ...(t === 'tarjeta' && d.cupo ? [{ titulo: 'Cupo libre', valor: pesos(Math.max(0, d.cupo - Math.max(0, saldo))), nota: 'de ' + pesos(d.cupo) }] : []),
         { titulo: 'Cuota', valor: pesos(d.cuota) },
         { titulo: 'Interés del mes', valor: pesos(interes + (t === 'tarjeta' ? d.manejo || 0 : 0)), nota: d.tasa ? pct(d.tasa) + ' mes · ' + pct(eaDe(d)) + ' E.A.' + (t === 'tarjeta' && d.manejo ? ' + manejo' : '') : 'sin interés' },
         ...(saldo > 0 ? [{ titulo: 'Terminas en', valor: d.cuota ? plazo(actual.meses) : '—', nota: actual.intereses && actual.intereses !== Infinity ? 'pagando ' + pesos(actual.intereses) + ' de intereses' : !d.cuota ? 'escribe la cuota' : undefined }] : []),
-        ...(av.pagado != null && d.monto ? [{ titulo: 'Llevas pagado', valor: pesos(av.pagado), nota: av.cuota != null ? 'cuota ' + av.cuota + ' de ' + d.cuotas : Math.round((av.parte || 0) * 100) + ' % de ' + pesos(d.monto) }] : []),
       ]} />
       {fechas && <Nota sx={{ my: 0 }}>{fechas}</Nota>}
       {d.metodo && <Nota sx={{ my: 0 }}>Suben su saldo las compras con <NombreMetodo m={metodo(d.metodo)} />.</Nota>}
-      {t === 'persona' && d.limite && (d.limite < iso() && saldo > 0 ? <Aviso>Quedaste de pagar el {fechaCorta(d.limite)} y ya pasó: habla con {d.nombre}.</Aviso> : <Nota sx={{ my: 0 }}>Quedaste de pagar el {fechaCorta(d.limite)}.</Nota>)}
+      {plazoOk && (plazoOk.ok
+        ? <Nota sx={{ my: 0 }}>Quedaste de pagar el {fechaCorta(d.limite)}: a este ritmo terminas en {nombreMes(mesDe(plazoOk.termina))} ✓</Nota>
+        : <Aviso>
+            {plazoOk.vencido ? <>Quedaste de pagar el {fechaCorta(d.limite)} y ya pasó.</> : <>A este ritmo terminas {plazoOk.termina ? 'en ' + nombreMes(mesDe(plazoOk.termina)) : 'nunca'}, pero quedaste de pagar el {fechaCorta(d.limite)}.</>}
+            {' '}{plazoOk.vencido ? '' : plazoOk.meses >= 1 ? 'Para cumplir necesitas ' + pesos(plazoOk.necesitas) + ' al mes. ' : 'Para cumplir tendrías que pagar ' + pesos(saldo) + ' ya. '}Si no alcanzas, habla con {d.nombre} antes y acuerden una fecha nueva (cámbiala en ✏️ Editar datos).
+          </Aviso>)}
+      {!plazoOk && t === 'persona' && saldo > 0 && <Nota sx={{ my: 0 }}>¿Quedaste de pagar en una fecha? Anótala en ✏️ Editar datos y la app te dice si alcanzas.</Nota>}
+      {uso > 0.3 && <Nota sx={{ my: 0, color: COLOR_NIVEL[nivelCupo(uso)] }}>Usas {pct0(uso)} del cupo: por encima de 30 % baja tu puntaje en las centrales de riesgo.</Nota>}
       {d.nota && <Nota sx={{ my: 0 }}>📝 {d.nota}</Nota>}
       {saldo <= 0 && <Nota sx={{ my: 0 }}>{saldo < 0 ? 'Tienes ' + pesos(-saldo) + ' a favor.' : t === 'tarjeta' ? 'Sin deuda en esta tarjeta 🎉' : '¡Pagada! 🎉'}</Nota>}
       {actual.meses === Infinity && saldo > 0 && d.cuota ? <Aviso>La cuota no alcanza ni para el interés: sube la cuota o refinancia.</Aviso> : null}
@@ -174,7 +200,29 @@ function detalle(f: Fin, d: Fin, i: number, t: Tipo) {
           {d.cuota && actual.meses !== Infinity ? simulador(d, actual) : null}
         </>
       )}
+      {diferidas && diferidas.unaCuota > 0 && <Nota sx={{ my: 0 }}>Compras a 1 cuota este mes: <b>{pesos(diferidas.unaCuota)}</b>. Págalas completas antes del día de pago y no te cobran intereses.</Nota>}
+      {diferidas && diferidas.lista.length > 0 && (
+        <Desplegable titulo={'🧾 Compras a cuotas (' + diferidas.lista.length + ') · ' + pesos(diferidas.alMes) + ' al mes'}>
+          <ListaPares pares={diferidas.lista.map((c) => ({
+            id: c.id, nombre: <>{c.nota || cat('gasto', c.categoria).nombre} <Chico>· cuota {c.van} de {c.cuotas} · termina {nombreMes(mesDe(c.termina))}</Chico></>,
+            valor: <>{pesos(c.cuota)}<Chico> /mes</Chico></>,
+          }))} />
+          <Nota>Es lo que pagas de capital por cada compra; el banco suma los intereses en el extracto.</Nota>
+        </Desplegable>
+      )}
       {movs.length > 0 && <Desplegable titulo={'Movimientos (' + movs.length + ')'} perezoso>{listaMovimientos(f, movs)}</Desplegable>}
+      <Desplegable titulo={t === 'persona' ? '🧾 Ajustar saldo' : '🧾 Ajustar con el extracto'}>
+        <Nota sx={{ mt: 0 }}>{t === 'persona' ? 'Escribe cuánto le debes hoy a ' + d.nombre + '.' : 'Escribe el saldo que dice el extracto o la app del banco.'} La diferencia queda anotada como un movimiento (intereses o cobros que no anotaste, o un pago que faltó), así cada peso tiene explicación.</Nota>
+        <Aportar columnas="1fr auto">
+          <CampoSolo inputMode="numeric" data-pesos="" placeholder={miles(Math.max(0, saldo)) || '$ 0'} aria-label={'Saldo de hoy de ' + d.nombre} data-ajuste={d.id} />
+          <Button color="secondary" onClick={() => accion('deuda-ajustar', { id: d.id })}>Ajustar</Button>
+        </Aportar>
+      </Desplegable>
+      <Box sx={{ ...FILA, flexWrap: 'wrap' }}>
+        <Button color="secondary" size="small" onClick={() => accion('deuda-comprobante', { id: d.id })}>📎 {t === 'persona' ? 'Comprobante o acuerdo' : 'Comprobante'}</Button>
+        {comprobantes > 0 ? <Button href="#imagenes" size="small" color="secondary">🖼️ Ver {comprobantes === 1 ? '1 comprobante' : comprobantes + ' comprobantes'}</Button>
+          : t === 'persona' && saldo > 0 ? <Chico>Deja el acuerdo por escrito (monto, cuota, fechas) y guarda cada pago.</Chico> : null}
+      </Box>
       {editar(f, d, i, t)}
       <Box sx={FILA}><Chico>Mover o borrar</Chico><Controles lista="finanzas.deudas" i={i} nombre={d.nombre} total={f.deudas.length} /></Box>
     </Box>
@@ -184,10 +232,10 @@ function detalle(f: Fin, d: Fin, i: number, t: Tipo) {
 // Una fila por deuda: ícono, nombre, cuándo pagas, saldo y estado; con cupo, la barra de lo usado
 function fila(f: Fin, d: Fin, i: number) {
   const t = tipoDeuda(d) as Tipo, saldo: number = d.saldo || 0, abierta = deudaVista.abierta === d.id;
-  const s = d.dia && saldo > 0 ? estadoDeuda(f, d) as { estado: string } : null, av = avanceDeuda(f, d) as { parte: number | null };
+  const s = d.dia && saldo > 0 ? estadoDeuda(f, d) as { estado: string } : null, av = avanceDeuda(f, d) as { inicial: number; pagado: number; intereses: number; parte: number | null; cuota: number | null };
   const sub = [t === 'tarjeta' && d.ultimos4 ? '•••• ' + d.ultimos4 : '', t === 'tarjeta' && d.cupo ? Math.round((Math.max(0, saldo) / d.cupo) * 100) + ' % del cupo' : '',
-    d.dia && saldo > 0 ? 'paga el ' + d.dia : '', t === 'persona' && d.limite ? 'hasta el ' + fechaCorta(d.limite) : ''].filter(Boolean).join(' · ');
-  const barra = t === 'tarjeta' && d.cupo ? Math.max(0, saldo) / d.cupo : t === 'prestamo' && av.parte != null ? av.parte : null;
+    t !== 'tarjeta' && av.inicial ? Math.round((av.parte || 0) * 100) + ' % pagado de ' + pesos(av.inicial) : '', d.dia && saldo > 0 ? 'paga el ' + d.dia : '', t === 'persona' && d.limite ? 'hasta el ' + fechaCorta(d.limite) : ''].filter(Boolean).join(' · ');
+  const barra = t === 'tarjeta' && d.cupo ? Math.max(0, saldo) / d.cupo : t !== 'tarjeta' && av.parte != null ? av.parte : null;
   return (
     <Card key={d.id} component="section" data-t="deuda" sx={{ mb: '10px', p: 0, overflow: 'hidden', borderColor: abierta ? 'primary.main' : undefined }}>
       <ButtonBase aria-expanded={abierta} onClick={() => accion('deuda-abrir', { id: d.id })}
@@ -204,9 +252,43 @@ function fila(f: Fin, d: Fin, i: number) {
           {s ? <Estado estado={s.estado}>{ESTADOS[s.estado]}</Estado> : null}
         </Box>
       </ButtonBase>
-      {barra != null && <Box sx={{ px: '14px', mt: '-6px' }}><Avance parte={barra} rojo={t === 'tarjeta' && barra > 0.8} color={t === 'prestamo' ? 'success.main' : undefined} /></Box>}
+      {barra != null && <Box sx={{ px: '14px', mt: '-6px' }}><Avance parte={barra} color={t !== 'tarjeta' ? 'success.main' : COLOR_NIVEL[nivelCupo(barra)] === 'success.main' ? undefined : COLOR_NIVEL[nivelCupo(barra)]} /></Box>}
       {abierta && <Box sx={{ px: '14px', pb: '14px', borderTop: '1px solid', borderColor: 'divider' }}>{detalle(f, d, i, t)}</Box>}
     </Card>
+  );
+}
+
+// 🗓️ Todas juntas: con lo que puedes pagar al mes, en qué mes quedas libre según la estrategia y en qué orden terminas cada una
+type Salida = { meses: number; intereses: number; orden: { id: string; nombre: string; mes: number }[]; minimo: number; alcanza: boolean };
+function planDeudas(f: Fin) {
+  const conSaldo = (f.deudas as Fin[]).filter((d) => d.saldo > 0);
+  if (!conSaldo.length) return null;
+  const minimo = conSaldo.reduce((t, d) => t + (d.cuota || 0), 0), presupuesto: number = f.planDeudas || minimo;
+  const av = planSalida(f.deudas, presupuesto, 'avalancha') as Salida, bo = planSalida(f.deudas, presupuesto, 'bola') as Salida;
+  const est = deudaVista.estrategia || 'avalancha', plan = est === 'bola' ? bo : av;
+  const libre = (x: Salida) => (x.meses === Infinity ? '⚠ nunca' : mesEn(x.meses - 1)); // el mes 1 es el pago de este mes
+  const ahorro = av.intereses !== Infinity && bo.intereses !== Infinity ? bo.intereses - av.intereses : 0;
+  return (
+    <TarjetaPlegable vista={VISTA} clave="Plan para salir de deudas" titulo="🗓️ Plan para salir de deudas" lado={<b>{libre(plan)}</b>}>
+      <Box sx={{ display: 'grid', gap: '8px' }}>
+        <CampoPesos titulo="¿Cuánto puedes pagar al mes en deudas?" ruta="finanzas.planDeudas" valor={presupuesto} />
+        {!av.alcanza && <Aviso>Con eso no cubres las cuotas de todas ({pesos(minimo)}): el plan usa ese mínimo.</Aviso>}
+        {conSaldo.some((d) => !d.cuota) && <Nota sx={{ my: 0 }}>Las deudas sin cuota solo reciben lo que sobra: escribe su cuota para un plan más real.</Nota>}
+        <Opciones nombre="Estrategia" opciones={[['avalancha', '🏔️ Avalancha'], ['bola', '⛄ Bola de nieve']]} activa={est} alElegir={(k) => accion('deuda-estrategia', { e: k })} sx={{ pb: 0 }} />
+        <Cifras datos={[
+          { titulo: '🏔️ Avalancha', valor: libre(av), nota: av.intereses !== Infinity ? pesos(av.intereses) + ' de intereses' : 'no alcanza', color: est === 'avalancha' ? 'primary.main' : undefined },
+          { titulo: '⛄ Bola de nieve', valor: libre(bo), nota: bo.intereses !== Infinity ? pesos(bo.intereses) + ' de intereses' : 'no alcanza', color: est === 'bola' ? 'primary.main' : undefined },
+        ]} />
+        <Nota sx={{ my: 0 }}>{est === 'bola' ? 'Paga la cuota de todas y lo que sobre a la más pequeña: terminas una pronto y eso motiva.' : 'Paga la cuota de todas y lo que sobre a la de más interés: es la que menos te cuesta.'}
+          {ahorro > 0 ? ' Avalancha te ahorra ' + pesos(ahorro) + ' frente a bola de nieve.' : ''} Cuando terminas una, su cuota pasa a la siguiente.</Nota>
+        {plan.meses !== Infinity && (
+          <Box component="ol" sx={{ m: 0, pl: '22px', display: 'grid', gap: '4px' }}>
+            {plan.orden.map((o) => <li key={o.id}><b>{o.nombre}</b> <Chico>· libre en {mesEn(o.mes - 1)}</Chico></li>)}
+          </Box>
+        )}
+        {plan.meses === Infinity && <Aviso>Con {pesos(presupuesto)} al mes las deudas no bajan: los intereses crecen más rápido. Sube lo que pagas al mes.</Aviso>}
+      </Box>
+    </TarjetaPlegable>
   );
 }
 
@@ -228,6 +310,7 @@ export function deudas(f: Fin) {
           {g.filas.map(({ d, i }) => fila(f, d, i))}
         </Box>
       ))}
+      {planDeudas(f)}
       {pagadas.length > 0 && (
         <Card component="section" sx={{ mb: '14px', py: '4px' }}>
           <Desplegable titulo={'✓ Ya pagadas (' + pagadas.length + ')'}>

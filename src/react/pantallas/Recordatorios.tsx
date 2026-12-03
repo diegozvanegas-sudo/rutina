@@ -321,10 +321,10 @@ function pagos(auto: Fin[]) {
     <>
       <TituloGrupo>💸 Pagos de Finanzas</TituloGrupo>
       <Box sx={{ display: 'grid', gap: '6px', mb: '14px' }}>
-        {auto.map((a) => fila({ id: 'pago-' + a.id, estado: a.estado, activa: false, abrir: false, ic: a.tipo === 'cobro' ? '💰' : '💸', nombre: a.nombre,
+        {auto.map((a) => fila({ id: 'pago-' + (a.tipo === 'corte' ? 'corte-' : '') + a.id, estado: a.estado, activa: false, abrir: false, ic: a.tipo === 'cobro' ? '💰' : a.tipo === 'corte' ? '✂️' : '💸', nombre: a.nombre,
           etiqueta: <Estado estado={a.estado === 'pronto' || a.estado === 'vencido' ? a.estado : 'gris'}>{R.ESTADOS[a.estado]}</Estado>,
           cuando: <><b>{pesos(a.monto)}</b> · {fechaCorta(a.fecha)}{a.faltan > 0 ? ' · en ' + a.faltan + ' días' : a.faltan === 0 ? ' · hoy' : ''}</>,
-          lado: <Button color={a.estado === 'vencido' ? 'primary' : 'secondary'} data-accion={({ fijo: 'fin-pagar-fijo', cobro: 'fin-cobrar' } as Record<string, string>)[a.tipo] || 'fin-pagar-deuda'} data-id={a.id}
+          lado: a.tipo === 'corte' ? <Button color="secondary" href="#finanzas/deudas" aria-label={'Ver ' + a.nombre} sx={OK}>Ver</Button> : <Button color={a.estado === 'vencido' ? 'primary' : 'secondary'} data-accion={({ fijo: 'fin-pagar-fijo', cobro: 'fin-cobrar' } as Record<string, string>)[a.tipo] || 'fin-pagar-deuda'} data-id={a.id}
             aria-label={(a.tipo === 'cobro' ? 'Registrar cobro' : 'Registrar pago') + ' de ' + a.nombre} sx={OK}>{a.tipo === 'cobro' ? 'Cobrar' : 'Pagar'}</Button> }))}
       </Box>
     </>

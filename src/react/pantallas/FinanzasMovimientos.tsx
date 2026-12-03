@@ -21,7 +21,7 @@ const VISTA = 'finanzas';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 type Par = { id: string; nombre: string; icono: string };
-type Form = { tipo: string; categoria: string | null; sub: string | null; metodo: string | null; destino: string | null; monto: string; nota: string; fecha: string | null; editando: string | null; deuda: string | null };
+type Form = { tipo: string; categoria: string | null; sub: string | null; metodo: string | null; destino: string | null; monto: string; nota: string; fecha: string | null; editando: string | null; deuda: string | null; cuotas?: number };
 const { cat, metodo, cuentas, pct, nombreMes, TIPOS, BOTON, editable, form, mesVista, filtro, quitarFiltro } = piezasFinanzas as {
   cat: (tipo: string, id: string | null) => Par & { presupuesto?: number }; metodo: (id: string) => Par; cuentas: () => Fin[]; pct: (x: number | null) => string; nombreMes: (mes: string) => string;
   TIPOS: Record<string, string>; BOTON: Record<string, string>; editable: (m: Fin) => boolean; form: Form; mesVista: () => string | null; filtro: () => string | null; quitarFiltro: () => void;
@@ -43,7 +43,7 @@ function filaMovimiento(f: Fin, m: Fin) {
     : m.tipo === 'transferencia' ? { icono: '🔄', nombre: 'Transferencia' } : subDe(f, m.categoria, m.sub) || cat(m.tipo, m.categoria);
   const signo = m.tipo === 'transferencia' ? '' : ['ingreso', 'retiro', 'cobro'].includes(m.tipo) ? '+ ' : '− ';
   const detalle = [m.sub && cat(m.tipo, m.categoria).nombre, m.nota, m.tipo === 'transferencia' ? 'De ' + metodo(m.metodo).nombre + ' a ' + metodo(m.destino).nombre : metodo(m.metodo).nombre,
-    (m.tipo === 'pago-tarjeta' || m.tipo === 'cobro' || m.deuda) && m.interes ? 'intereses ' + pesos(m.interes) : '', m.tipo === 'gasto' && m.deuda && m.abono ? 'abono ' + pesos(m.abono) : ''].filter(Boolean).join(' · ');
+    (m.tipo === 'pago-tarjeta' || m.tipo === 'cobro' || m.deuda) && m.interes ? 'intereses ' + pesos(m.interes) : '', m.tipo === 'gasto' && m.deuda && m.abono > 0 ? 'abono ' + pesos(m.abono) : '', m.cuotasTarjeta > 1 ? 'a ' + m.cuotasTarjeta + ' cuotas' : ''].filter(Boolean).join(' · ');
   // Se pueden corregir gastos, ingresos y aportes tocándolos; las cuotas de deudas y los retiros se borran y se registran de nuevo
   const corregible = editable(m);
   return (
@@ -71,6 +71,8 @@ export function listaMovimientos(f: Fin, movs: Fin[]) {
 }
 
 // ---------- ➕ Registrar ----------
+// Las cuotas más comunes al diferir una compra con tarjeta
+const CUOTAS = [1, 2, 3, 6, 12, 24, 36];
 const conSubs = () => form.tipo === 'gasto' || form.tipo === 'ingreso';
 // Chips de una sola elección que llaman a una acción con el id (métodos de pago, deudas, subcategorías)
 const elegir = (nombre: string, lista: [string, ReactNode][], activa: string | null, accionDe: string, envolver = false) => (
@@ -270,6 +272,12 @@ export function Registrar({ f }: { f: Fin }) {
           </>
         )}
         {tarjeta && <Nota>💳 Suma al saldo de <b>{tarjeta.nombre}</b> ({pesos(Math.max(0, tarjeta.saldo))} hoy).</Nota>}
+        {tarjeta && !transf && (
+          <>
+            {elegir('¿A cuántas cuotas?', CUOTAS.map((n) => [String(n), n === 1 ? '1 cuota' : n + ' cuotas'] as [string, ReactNode]), String(form.cuotas || 1), 'fin-cuotas', true)}
+            <Nota sx={{ mt: 0 }}>{(form.cuotas || 1) > 1 ? 'Cada mes pagas una parte más los intereses: lo ves en 💳 Deudas.' : 'A 1 cuota no pagas intereses si pagas el total antes del día de pago.'}</Nota>
+          </>
+        )}
         <Box sx={DOS}>
           <Campo etiqueta="Nota" data-cambio="fin-form" data-k="nota" defaultValue={form.nota} placeholder="Opcional" />
           <Campo etiqueta="Fecha" type="date" data-cambio="fin-form" data-k="fecha" defaultValue={form.fecha || iso()} max={iso()} />

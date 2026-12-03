@@ -387,6 +387,12 @@ export function recordatoriosAutomaticos(fin, hoy = iso()) {
     const s = estadoDeuda(fin, d, hoy);
     if (s.estado !== 'pagado') lista.push({ tipo: 'deuda', id: d.id, nombre: 'Cuota ' + d.nombre, monto: d.cuota, ...s });
   }
+  // Corte de las tarjetas, 3 días antes: lo que compres hasta ese día entra en el próximo pago
+  for (const d of fin.deudas) {
+    if (!d.corte || !(d.tipo === 'tarjeta' || (!d.tipo && d.metodo))) continue;
+    const fecha = fechaPago(d.corte, mesDe(hoy)), faltan = diasEntre(hoy, fecha);
+    if (faltan >= 0 && faltan <= 3) lista.push({ tipo: 'corte', id: d.id, nombre: 'Corte de ' + d.nombre, monto: Math.max(0, d.saldo || 0), estado: 'pronto', fecha, faltan });
+  }
   for (const p of fin.prestamos || []) {
     if (p.saldado || !(p.monto > 0) || !p.tasa || !p.dia) continue;
     const s = estadoCobro(fin, p, hoy);

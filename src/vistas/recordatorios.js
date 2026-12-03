@@ -24,7 +24,7 @@ export function alertas(hoy = iso()) {
   const propios = r().lista.map((x) => ({ x, s: estadoRecordatorio(x, vehiculo(x.vehiculo), hoy) })).filter(({ s }) => ['vencido', 'pronto', 'pendiente'].includes(s.estado))
     .map(({ x, s }) => ({ nombre: x.nombre, icono: x.icono, estado: s.estado }));
   const auto = recordatoriosAutomaticos(e().finanzas, hoy).filter((a) => a.estado === 'vencido' || a.estado === 'pronto')
-    .map((a) => ({ nombre: a.nombre, icono: '💸', estado: a.estado, monto: a.monto }));
+    .map((a) => ({ nombre: a.nombre, icono: a.tipo === 'corte' ? '✂️' : '💸', estado: a.estado, monto: a.monto }));
   const personas = pendientesCirculo(e().circulo, hoy).map(({ p, s }) => ({ nombre: 'Hablar con ' + p.nombre, icono: '👥', estado: s.estado }));
   const eventos = eventosCerca(r().eventos, hoy).map(({ x, s }) => ({ nombre: x.nombre + ' · ' + cuandoFalta(s.faltan), icono: x.icono || '🎟️', estado: 'pronto' }));
   return [...eventos, ...propios, ...auto, ...personas];

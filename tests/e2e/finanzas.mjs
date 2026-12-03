@@ -209,6 +209,31 @@ export default async (p) => {
   falla(f.movimientos.length === movsAntes + 1 && d.saldo === 820000, 'el pago no bajó el saldo como debía (interés 20.000, abono 180.000): ' + d.saldo);
   falla((await a.texto()).includes('Movimientos (1)'), 'no salió el movimiento del pago en la tarjeta');
   await paso('deuda pagada');
+  // Ajustar con el extracto: el saldo no se escribe a mano, la diferencia queda como movimiento
+  await tocarTexto('🧾 Ajustar con el extracto');
+  await a.escribir('[data-ajuste="' + d.id + '"]', '850000');
+  await tocarTexto('Ajustar');
+  f = await fin(); d = f.deudas.at(-1);
+  const ajuste = f.movimientos.at(-1);
+  falla(d.saldo === 850000 && ajuste.ajuste && ajuste.interes === 30000 && ajuste.deuda === d.id, 'no ajustó con el extracto: ' + d.saldo + ' ' + JSON.stringify(ajuste));
+  falla((await a.texto()).includes('Plan para salir de deudas'), 'no salió el plan para salir de deudas');
+  await paso('saldo ajustado');
+  // La tarjeta recibe las compras con «Tarjeta de crédito»; una compra a 12 cuotas sale en la tarjeta
+  await p.poner(await a.campo('Compras con'), 'credito');
+  falla((await fin()).deudas.at(-1).metodo === 'credito', 'no vinculó la tarjeta al método');
+  await abrir('registrar', 'Guardar gasto');
+  const cCompra = (await fin()).categorias.gasto[0];
+  await a.escribir('#fin-monto', '1200000');
+  await tocarTexto(cCompra.icono + cCompra.nombre);
+  await tocarTexto('Tarjeta de crédito');
+  await tocarTexto('12 cuotas');
+  await tocarTexto('Guardar gasto');
+  f = await fin(); d = f.deudas.at(-1);
+  const compra = f.movimientos.at(-1);
+  falla(compra.cuotasTarjeta === 12 && compra.cargo === d.id && d.saldo === 2050000, 'no guardó la compra a 12 cuotas: ' + JSON.stringify(compra) + ' saldo ' + d.saldo);
+  await abrir('deudas', 'Lo que debes');
+  falla((await a.texto()).includes('Compras a cuotas (1)'), 'la tarjeta no muestra la compra a cuotas');
+  await paso('compra a cuotas');
   // Una deuda con una persona: sin banco ni interés
   await p.tocar('[data-t=agregar-deuda]');
   await tocarTexto('🤝 A una persona');
@@ -219,6 +244,7 @@ export default async (p) => {
   f = await fin(); d = f.deudas.at(-1);
   falla(f.deudas.length === nDeudas + 2 && d.tipo === 'persona' && d.nombre === 'Mi tío' && d.saldo === 400000 && !d.tasa, 'no guardó la deuda con la persona: ' + JSON.stringify(d));
   falla((await a.texto()).includes('A personas (1)'), 'no salió el grupo A personas');
+  falla(d.monto === 400000 && (await a.texto()).includes('Deuda inicial') && (await a.texto()).includes('0 % pagado de $ 400.000'), 'no muestra la deuda inicial');
   await paso('deuda con persona');
   // Borrar está a la vista en la deuda abierta
   await p.tocar('#vista [data-t=deuda] [aria-label="Borrar"]');

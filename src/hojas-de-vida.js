@@ -101,6 +101,10 @@ function cargoLimpio(c) {
   };
 }
 /** Una hoja con todos sus campos y solo valores válidos (para una nueva, al abrirla y al importarla) */
+// 🔠 Tamaño de la letra de cada hoja y formato: 1 = el de la plantilla. Solo crece la letra, no los espacios
+export const TAMANOS_LETRA = [[1, 'Normal'], [1.05, '+5 %'], [1.1, '+10 %'], [1.15, '+15 %']];
+const tamanoLetra = (v) => (TAMANOS_LETRA.some(([k]) => k === Number(v)) ? Number(v) : 1);
+export const conLetra = (css, k) => (k === 1 ? css : css.replace(/font-size:([\d.]+)pt/g, (_, n) => 'font-size:' + Math.round(Number(n) * k * 100) / 100 + 'pt'));
 export function normalizar(h) {
   h = h && typeof h === 'object' ? h : {};
   const d = h.datos && typeof h.datos === 'object' ? h.datos : {}, p = h.portales && typeof h.portales === 'object' ? h.portales : {};
@@ -123,6 +127,7 @@ export function normalizar(h) {
     fortalezas: lista(h.fortalezas, 40).map((x) => txt(x, 60)).filter(Boolean),
     referencias: lista(h.referencias, 15).map((x) => x || {}).map((x) => ({ id: txt(x.id, 30) || nuevoId(), tipo: x.tipo === 'personal' ? 'personal' : 'laboral', nombre: txt(x.nombre, 100), detalle: txt(x.detalle, 150), telefono: txt(x.telefono, 40) })),
     portales: { herramientas: txt(p.herramientas, 400), administrativas: txt(p.administrativas, 400), personales: txt(p.personales, 400), idiomas: txt(p.idiomas, 200) },
+    letra: { diseno: tamanoLetra(h.letra && h.letra.diseno), portales: tamanoLetra(h.letra && h.letra.portales) },
     colores: { principal: COLOR.test(c.principal || '') ? c.principal.toLowerCase() : COMBINACIONES[0].principal, acento: COLOR.test(c.acento || '') ? c.acento.toLowerCase() : COMBINACIONES[0].acento },
   };
 }
@@ -337,9 +342,9 @@ export function habilidadesPortales(h) {
 //   editable: cada texto lleva su campo (data-ruta) para escribir encima en la vista; el PDF sale sin eso
 export function plantilla(h, formato, hoy, { editable = false } = {}) {
   h = normalizar(h);
-  if (formato === 'portales') return { css: cssPortales(), cuerpo: '<div class="hv" data-formato="portales">' + cuerpoPortales(h, editable) + '</div>' };
+  if (formato === 'portales') return { css: conLetra(cssPortales(), h.letra.portales), cuerpo: '<div class="hv" data-formato="portales">' + cuerpoPortales(h, editable) + '</div>' };
   const col = colores(h.colores);
-  return { css: cssDiseno(col), cuerpo: '<div class="hv" data-formato="diseno">' + cuerpoDiseno(h, hoy, editable) + '</div>', avisos: col.avisos };
+  return { css: conLetra(cssDiseno(col), h.letra.diseno), cuerpo: '<div class="hv" data-formato="diseno">' + cuerpoDiseno(h, hoy, editable) + '</div>', avisos: col.avisos };
 }
 /** La página entera (para la vista previa en un iframe). fuentes: las reglas @font-face de la app */
 export function documento(h, formato, { fuentes = '', titulo = '', hoy, editable = false } = {}) {

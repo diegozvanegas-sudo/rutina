@@ -106,6 +106,8 @@ export async function pintarYMedir(iframe, h, formato, editar = null) {
   }
   const doc = iframe.contentDocument;
   if (!doc) return { cabe: true, avisos: [], alto: 297 };
+  // En la vista, sin barras de desplazamiento dentro de la hoja (lo que no cabe ya lo dicen los avisos)
+  if (iframe.dataset.t === 'hv-vista') doc.documentElement.style.overflow = 'hidden';
   if (editar) activarEdicion(iframe, doc);
   await fuentesListas(doc); await imagenesListas(doc);
   const m = medidasDe(doc, formato);

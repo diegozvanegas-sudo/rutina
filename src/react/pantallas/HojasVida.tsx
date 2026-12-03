@@ -10,7 +10,7 @@ import { e, guardar } from '../../estado.js';
 import { toast } from '../../ui.js';
 import { fechaCorta } from '../../fechas.js';
 import {
-  nuevaHoja, duplicar, normalizar, hojasEnOrden, paraExportar, leerImportado, frasesPara, faltaLlenar, porLlenar, colores,
+  nuevaHoja, duplicar, normalizar, hojasEnOrden, paraExportar, leerImportado, frasesPara, faltaLlenar, porLlenar, colores, TAMANOS_LETRA,
   COMBINACIONES, MESES_CORTOS, plantilla, habilidadesPortales, nuevoId, leerRuta, ponerRuta,
 } from '../../hojas-de-vida.js';
 import { pintarYMedir, medir, imprimir, leerArchivo, cargarImagen, fotoCuadrada, fotoNormal, bajarArchivo } from '../../hojas-de-vida-equipo.js';
@@ -34,7 +34,7 @@ const DONDE: [string, string][] = [['ambas', 'Las dos'], ['diseno', 'Solo diseñ
 const PARTES: Record<string, string> = {
   datos: '👤 Datos y foto', titulo: '🎯 Título del cargo', perfil: '📝 Perfil', experiencia: '💼 Experiencia', formacion: '🎓 Formación',
   herramientas: '🛠️ Herramientas', competencias: '🤝 Competencias', idiomas: '🌍 Idiomas', fortalezas: '⭐ Fortalezas', referencias: '📞 Referencias',
-  portales: '📄 Habilidades en portales', colores: '🎨 Colores del diseño',
+  portales: '📄 Habilidades en portales', colores: '🎨 Colores del diseño', letra: '🔠 Tamaño de letra',
 };
 // Lo que se eligió se recuerda mientras la app está abierta
 const recuerdo = { abierta: null as string | null, formato: 'diseno' as Formato, modo: 'ver' as 'editar' | 'ver', panel: true, zoom: 'ancho' as 'ancho' | 'real' };
@@ -501,6 +501,19 @@ function Editor({ h }: { h: Fin }) {
         </Box>
       </TarjetaPlegable>
 
+      <TarjetaPlegable vista={VISTA} clave={PARTES.letra} titulo={PARTES.letra} cerradaAlInicio>
+        <Box sx={{ display: 'grid', gap: '6px' }}>
+          {FORMATOS.map(([f, t]) => (
+            <Box key={f}>
+              <Box component="b" sx={{ fontSize: 14 }}>{t}</Box>
+              <Opciones nombre={'Tamaño de letra: ' + t} chica envolver opciones={(TAMANOS_LETRA as [number, string][]).map(([k, n]) => [String(k), n] as [string, string])}
+                activa={String((h.letra && h.letra[f]) || 1)} alElegir={(k) => c((x) => { x.letra = { diseno: 1, portales: 1, ...(x.letra || {}), [f]: Number(k) }; })} datos={(k) => ({ 'data-t': 'hv-letra', 'data-f': f, 'data-k': k })} sx={{ pb: 0 }} />
+            </Box>
+          ))}
+          <Nota sx={{ m: 0 }}>Solo crece la letra. Si después no cabe, la hoja te avisa: acorta algún texto.</Nota>
+        </Box>
+      </TarjetaPlegable>
+
       <Frases abierto={!!frases} cerrar={() => ponerFrases(null)} cargo={frases ? frases.cargo : ''} que={frases ? frases.que : 'vinetas'} alElegir={(t) => frases && frases.poner(t)} />
       <Recorte src={recorte} cerrar={() => ponerRecorte(null)} alGuardar={(f) => c((x) => { x.foto = f; })} />
     </Box>
@@ -592,7 +605,7 @@ function Hoja({ h, volver }: { h: Fin; volver: () => void }) {
         </Menu>
       </Box>
       {pc ? (
-        <Box sx={{ display: 'grid', gridTemplateColumns: panel ? 'minmax(300px, 360px) minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: '18px', alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: panel ? 'minmax(280px, 320px) minmax(0, 1fr)' : 'minmax(0, 1fr)', gap: '14px', alignItems: 'start' }}>
           {panel ? (
             <Box data-t="hv-panel" sx={{ position: 'sticky', top: 8, maxHeight: 'calc(100vh - 16px)', overflowY: 'auto', overscrollBehavior: 'contain', pr: '4px' }}>
               <Editor key={h.id} h={h} />

@@ -6,7 +6,7 @@ const SECCIONES = ['hoy', 'calendario', 'progreso', 'energia', 'manana', 'metas'
 const DE_ADMIN = ['hojas'];
 // Pestañas dentro de una sección (se abren con su botón)
 const PESTANAS = {
-  finanzas: ['fin-pestana', ['registrar', 'calcular', 'mes', 'viene', 'analizar', 'resumen', 'presupuesto', 'fijos', 'ahorro', 'deudas', 'prestamos', 'esperas', 'planb']],
+  finanzas: ['fin-pestana', ['registrar', 'calcular', 'mes', 'viene', 'analizar', 'asesor', 'resumen', 'presupuesto', 'fijos', 'ahorro', 'deudas', 'prestamos', 'esperas', 'planb']],
   dieta: ['dieta-pestana', ['planes', 'peso', 'alimentos', 'equivalencias', 'corte', 'antojos', 'hoy']],
   editar: ['ed-pestana', ['rutina', 'habitos', 'sesiones', 'pantallas']],
 };

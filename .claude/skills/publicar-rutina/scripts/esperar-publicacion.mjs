@@ -8,11 +8,17 @@ const repo = sh('git remote get-url origin').replace(/^.*github\.com[/:]/, '').r
 const [dueno, nombre] = repo.split('/');
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Si el commit solo cambió textos (.md o docs/), GitHub no prueba ni publica (paths-ignore de github-pages.yml)
+const archivos = sh('git diff-tree --no-commit-id --name-only -r HEAD').split('\n').filter(Boolean);
+const soloTextos = archivos.length > 0 && archivos.every((a) => a.endsWith('.md') || a.startsWith('docs/'));
+
 let run = null;
-for (let i = 0; i < 40; i++) {
+// Hasta 20 minutos (las pruebas en GitHub tardan unos 8)
+for (let i = 0; i < 120; i++) {
   const r = await fetch('https://api.github.com/repos/' + repo + '/actions/runs?head_sha=' + sha);
   if (r.ok) run = (await r.json()).workflow_runs?.[0] || null;
   if (run && run.status === 'completed') break;
+  if (!run && soloTextos && i >= 6) { console.log('Commit', sha.slice(0, 7), '· solo textos (.md o docs/): GitHub no publica nada, la app sigue igual'); process.exit(0); }
   await dormir(10000);
 }
 console.log('Commit', sha.slice(0, 7));

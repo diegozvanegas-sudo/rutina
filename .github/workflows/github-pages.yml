@@ -5,6 +5,8 @@ name: Publicar en GitHub Pages
 on:
   push:
     branches: [main]
+    # Si solo cambian textos (CLAUDE.md, guías, skills, docs/) no se prueba ni se publica: la app es la misma
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch: # botón "Run workflow" para publicar a mano
 
 permissions:
@@ -17,11 +19,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Antes de publicar: todos los recorridos de punta a punta (tests/e2e/todo.mjs) en Chrome sin ventana, con clics reales.
-  # Si uno falla, no se publica. Se intenta 2 veces, por si una falla fue de tiempos de la máquina de GitHub y no de la app
+  # Antes de publicar: todos los recorridos de punta a punta (tests/e2e/lista.mjs) en Chrome sin ventana, con clics reales.
+  # Repartidos en 4 máquinas al mismo tiempo (tools/e2e-grupos.mjs); cada recorrido en su Chrome con datos limpios.
+  # Si uno falla se repite solo ese; si falla otra vez, no se publica
   probar:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: true
+      matrix:
+        grupo: [1, 2, 3, 4]
     env:
       TZ: America/Bogota
       CI: 'true'
@@ -33,15 +40,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - name: Recorridos de punta a punta (e2e)
-        # Si falla las 2 veces, las líneas ❌ quedan como avisos de la ejecución (se leen sin iniciar sesión)
-        run: |
-          set -o pipefail
-          npm run e2e -- capturas 2>&1 | tee e2e.log || npm run e2e -- capturas 2>&1 | tee e2e.log || { grep -E '❌|Error' e2e.log | head -20 | sed 's/^/::error::/'; exit 1; }
+      - name: Recorridos de punta a punta (e2e), grupo ${{ matrix.grupo }} de 4
+        # Las líneas ❌ de lo que falló quedan como avisos de la ejecución (se leen sin iniciar sesión)
+        run: node tools/e2e-grupos.mjs --grupo ${{ matrix.grupo }}/4 --a-la-vez 2 --capturas capturas
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: capturas-e2e
+          name: capturas-e2e-${{ matrix.grupo }}
           path: capturas
           retention-days: 7
 

@@ -468,15 +468,20 @@ export default function Recordatorios() {
           <Corta>{(auto.length ? auto.length + (auto.length === 1 ? ' pago' : ' pagos') + ' de Finanzas cerca · ' : '') + porLlamar + (porLlamar === 1 ? ' persona' : ' personas') + ' por llamar'}</Corta>
         </TarjetaPlegable>
       </Box>
-      <Box sx={{ ...FILA, mb: '8px' }}>
-        <TituloGrupo sx={{ m: 0 }}>🔧 Mis recordatorios</TituloGrupo>
-        <Button data-accion="rec-abrir-agregar" data-teclado="#rec-buscar">＋ Agregar</Button>
-      </Box>
-      {rutinaHogar(estado)}
-      {lista.length > 1 ? <Opciones nombre="Filtrar por estado" activa={ver.filtro} opciones={filtros} datos={(k) => ({ 'data-accion': 'rec-filtro', 'data-v': k })} sx={{ mb: '10px' }} /> : null}
-      {lista.length
-        ? <Box sx={{ display: 'grid', gap: '6px', mb: '14px' }}>{visibles.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}</Box>
-        : <Card component="section" sx={{ mb: '14px' }}><Corta>Aún no tienes recordatorios. Toca ＋ Agregar y escoge uno.</Corta></Card>}
+      {/* 🔧 Plegable: el título abre y cierra la lista (se recuerda); cerrada muestra lo que urge. Sin fondo de tarjeta: cada fila ya es una */}
+      <TarjetaPlegable vista={VISTA} clave="🔧 Mis recordatorios" sx={{ bgcolor: 'transparent', border: 0, boxShadow: 'none', p: 0, overflow: 'visible' }}
+        titulo={<Box component="span" sx={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', color: 'text.secondary', fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>
+          <Box component="span" sx={{ whiteSpace: 'nowrap' }}>🔧 Mis recordatorios{lista.length ? ' (' + lista.length + ')' : ''}</Box>
+          {/* Lo que urge se ve aunque la lista esté cerrada */}
+          {cuenta('pendiente') + cuenta('vencido') ? <Estado estado="vencido" sx={{ textTransform: 'none', letterSpacing: 0 }}>{cuenta('pendiente') + cuenta('vencido')} ya</Estado> : null}
+          {cuenta('pronto') ? <Estado estado="pronto" sx={{ textTransform: 'none', letterSpacing: 0 }}>{cuenta('pronto')} pronto</Estado> : null}</Box>}
+        lado={<Button data-accion="rec-abrir-agregar" data-teclado="#rec-buscar" sx={{ flexShrink: 0 }}>＋ Agregar</Button>}>
+        {rutinaHogar(estado)}
+        {lista.length > 1 ? <Opciones nombre="Filtrar por estado" activa={ver.filtro} opciones={filtros} datos={(k) => ({ 'data-accion': 'rec-filtro', 'data-v': k })} sx={{ mb: '10px' }} /> : null}
+        {lista.length
+          ? <Box sx={{ display: 'grid', gap: '6px' }}>{visibles.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}</Box>
+          : <Card component="section"><Corta>Aún no tienes recordatorios. Toca ＋ Agregar y escoge uno.</Corta></Card>}
+      </TarjetaPlegable>
       {sugeridos(estado, ver.sug)}
       {eventos(estado, ver.abierto)}
       {pagos(auto)}

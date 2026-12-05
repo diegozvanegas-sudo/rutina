@@ -77,6 +77,50 @@ export const SUBCATEGORIAS = Object.fromEntries(Object.entries(SUBS).map(([cat, 
   return { id: slug(x.slice(i + 1)), icono: x.slice(0, i), nombre: x.slice(i + 1) };
 })]));
 
+// 🔎 Palabras con que la gente busca algo que no es el nombre ("frenos" → Mantenimiento de moto). Clave "categoría/subcategoría"
+// (o solo la categoría); las palabras van sin tildes y en singular o plural, da igual (el buscador quita la s del final).
+export const PALABRAS_BUSCAR = {
+  'transporte/mantenimiento-de-moto': 'freno frenos pastilla pastillas banda bandas disco mecanico mecanica taller revision guaya guayas clutch embrague cadena kit arrastre pinon bujia filtro bateria luces bombillo direccional suspension amortiguador tensionar lubricar sincronizacion moto',
+  'transporte/cambio-de-aceite': 'aceite lubricante motul',
+  'transporte/llantas': 'llanta neumatico rin despinche despinchar pinchazo neumaticos',
+  'transporte/repuestos': 'repuesto pieza espejo manigueta palanca pedal',
+  'transporte/lavado': 'lavadero lavar brillado',
+  'transporte/parqueadero': 'parqueo parking estacionamiento',
+  'transporte/peajes': 'peaje',
+  'transporte/tecnomecanica': 'tecno revision tecnicomecanica rtm',
+  'transporte/accesorios-de-moto': 'casco guantes impermeable chaleco maletero baul soporte',
+  'transporte/multas': 'comparendo fotomulta transito',
+  'transporte/uber-y-plataformas': 'didi indrive cabify picap',
+  'transporte/mantenimiento-de-carro': 'carro alineacion balanceo',
+  'gasolina/corriente': 'tanqueo tanquear combustible gasolinera bomba',
+  'vivienda/reparaciones': 'plomero fontanero electricista arreglo',
+  'vivienda/arriendo': 'renta alquiler',
+  'servicios/energia': 'luz epm electricidad',
+  'servicios/gas': 'pipeta',
+  'mercado/mercado-general': 'supermercado exito d1 ara olimpica carulla jumbo tienda',
+  'mercado/aseo-y-limpieza': 'jabon detergente cloro limpido',
+  'salud/medicamentos': 'drogueria farmacia pastas remedio',
+  'salud/consulta-medica': 'medico doctor cita',
+  'celular/plan-del-celular': 'claro tigo movistar wom minutos datos',
+  'deudas/tarjeta-de-credito': 'tc visa mastercard',
+  'comida/domicilio': 'rappi ifood didifood',
+  'comida/cafeteria': 'cafe tinto juan valdez',
+  'comida/comida-rapida': 'hamburguesa perro salchipapa',
+  'gym/mensualidad': 'smartfit bodytech gimnasio',
+  'gym/proteina': 'whey',
+  'ocio/bares': 'cerveza trago guaro ron',
+  'ropa/lavanderia': 'tintoreria',
+  'suscripciones/herramientas-de-ia': 'claude chatgpt openai anthropic gemini',
+  'suscripciones/software-y-licencias': 'office microsoft adobe',
+  'cuidado/barberia': 'corte cabello pelo motilada',
+  'tecnologia/reparacion': 'pantalla cargador',
+  'mascotas/comida': 'concentrado purina',
+  'mascotas/veterinario': 'veterinaria',
+  'otros/envios': 'servientrega interrapidisimo coordinadora mensajeria',
+  'impuestos/impuesto-vehicular': 'impuesto moto',
+  'viajes/vuelos': 'avion tiquete avianca latam',
+};
+
 // Metas de ahorro e inversión para agregar con un toque. inversion: la plata cambia de valor, así que se anota cuánto vale hoy
 export const PLANTILLAS_META = [
   { nombre: 'Vivienda', icono: '🏡' }, { nombre: 'Moto o carro', icono: '🏍️' }, { nombre: 'Viaje', icono: '✈️' }, { nombre: 'Estudios', icono: '🎓' },

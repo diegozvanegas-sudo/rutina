@@ -106,3 +106,24 @@ test('lo que más anotas en una categoría: por nota, con su subcategoría y el 
     { nota: 'La negra', n: 2, monto: 38000, sub: null },
   ]);
 });
+
+test('buscar entiende palabras comunes y aprende de tus notas', async () => {
+  const { PALABRAS_BUSCAR } = await import('../src/datos_finanzas.js');
+  for (const k of Object.keys(PALABRAS_BUSCAR)) {
+    const [cat, sub] = k.split('/');
+    assert.ok(SUBCATEGORIAS[cat], k);
+    if (sub) assert.ok(SUBCATEGORIAS[cat].some((x) => x.id === sub), k);
+  }
+  const fin = FINANZAS();
+  // "Frenos" (con mayúscula, plural) y "freno" → mantenimiento de la moto
+  for (const q of ['Frenos', 'freno', 'pastillas de freno', 'frenos moto']) {
+    const r = buscarCategorias(fin, 'gasto', q);
+    assert.deepEqual([r[0]?.categoria, r[0]?.sub], ['transporte', 'mantenimiento-de-moto'], q);
+  }
+  assert.equal(buscarCategorias(fin, 'gasto', 'rappi')[0].sub, 'domicilio');
+  assert.deepEqual(buscarCategorias(fin, 'gasto', 'zzxq'), []);
+  // Si ya lo anotaste en otra subcategoría, esa va primero
+  fin.movimientos.push({ id: 'a', fecha: '2026-12-01', tipo: 'gasto', monto: 1, categoria: 'transporte', sub: 'repuestos', nota: 'Frenos traseros' });
+  assert.equal(buscarCategorias(fin, 'gasto', 'frenos')[0].sub, 'repuestos');
+  assert.ok(buscarCategorias(fin, 'gasto', 'frenos').some((x) => x.sub === 'mantenimiento-de-moto'));
+});

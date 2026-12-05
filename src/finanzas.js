@@ -1,6 +1,6 @@
 // Reglas de Finanzas y Recordatorios (sin pantalla, para poder probarlas)
 import { desdeIso, iso, sumarDias, diasEntre } from './fechas.js';
-import { SUBCATEGORIAS } from './datos_finanzas.js';
+import { SUBCATEGORIAS, PALABRAS_BUSCAR } from './datos_finanzas.js';
 
 export const mesDe = (fecha) => fecha.slice(0, 7);
 export function diasDelMes(mes) {
@@ -410,17 +410,45 @@ export function subDe(fin, catId, subId) {
   if (!subId) return null;
   return subsDe(fin, catId).find((x) => x.id === subId) || { id: subId, nombre: subId.replace(/-/g, ' '), icono: '🏷️' };
 }
-// Busca en nombres de categorías y subcategorías, sin importar tildes ni mayúsculas
+// Busca en nombres de categorías y subcategorías, sin importar tildes ni mayúsculas. Además entiende palabras
+// comunes ("frenos" → Mantenimiento de moto, PALABRAS_BUSCAR) y aprende de tus notas: si antes anotaste
+// «Frenos» en una subcategoría, al buscar «frenos» sale esa primero. Singular o plural da igual.
+const raiz = (p) => p.length > 4 && p.endsWith('es') ? p.slice(0, -2) : p.length > 3 && p.endsWith('s') ? p.slice(0, -1) : p;
+const RELLENO = new Set(['de', 'del', 'la', 'el', 'los', 'las', 'y', 'a', 'en', 'para', 'con', 'por', 'un', 'una', 'mi']);
+const palabrasDe = (t) => llanoDe(t).split(/[^a-z0-9ñ]+/).filter((p) => p && !RELLENO.has(p));
 export function buscarCategorias(fin, tipo, texto, max = 12) {
   const q = llanoDe(texto).trim();
   if (!q) return [];
-  const salida = [];
-  for (const c of lista(fin, tipo)) {
-    if (llanoDe(c.nombre).includes(q)) salida.push({ categoria: c.id, sub: null, nombre: c.nombre, icono: c.icono, cat: c.nombre });
-    for (const x of subsDe(fin, c.id)) if (llanoDe(x.nombre).includes(q)) salida.push({ categoria: c.id, sub: x.id, nombre: x.nombre, icono: x.icono, cat: c.nombre });
+  const qs = palabrasDe(q).map(raiz);
+  // ¿Alguna palabra de la búsqueda coincide con alguna de estas? (por el comienzo, para que sirva mientras escribes)
+  const pega = (palabras) => qs.length > 0 && qs.every((w) => palabras.some((p) => raiz(p).startsWith(w) || (w.length >= 4 && w.startsWith(raiz(p)) && raiz(p).length >= 4)));
+  const puntos = new Map();
+  const sumar = (c, x, n) => {
+    const k = c.id + '/' + (x ? x.id : ''), antes = puntos.get(k);
+    if (antes) antes.n = Math.max(antes.n, n);
+    else puntos.set(k, { n, r: { categoria: c.id, sub: x ? x.id : null, nombre: x ? x.nombre : c.nombre, icono: x ? x.icono : c.icono, cat: c.nombre } });
+  };
+  const porNombre = (nombre) => { const l = llanoDe(nombre); return l.startsWith(q) ? 100 : l.includes(q) ? 80 : pega(palabrasDe(nombre)) ? 70 : 0; };
+  const cats = lista(fin, tipo), deCat = new Map(cats.map((c) => [c.id, c]));
+  for (const c of cats) {
+    const n = porNombre(c.nombre);
+    if (n) sumar(c, null, n);
+    if (PALABRAS_BUSCAR[c.id] && pega(PALABRAS_BUSCAR[c.id].split(' '))) sumar(c, null, 50);
+    for (const x of subsDe(fin, c.id)) {
+      const m = porNombre(x.nombre);
+      if (m) sumar(c, x, m);
+      const extra = PALABRAS_BUSCAR[c.id + '/' + x.id];
+      if (extra && pega(extra.split(' '))) sumar(c, x, 60);
+    }
   }
-  // Primero lo que empieza por lo que escribiste
-  return salida.sort((a, b) => llanoDe(b.nombre).startsWith(q) - llanoDe(a.nombre).startsWith(q)).slice(0, max);
+  // Lo que tú ya anotaste con esa palabra en la nota: va arriba de las palabras comunes y sube con cada vez
+  for (const m of fin.movimientos || []) {
+    const c = deCat.get(m.categoria);
+    if (m.tipo !== tipo || !c || !m.nota || !pega(palabrasDe(m.nota))) continue;
+    const x = m.sub ? subsDe(fin, c.id).find((s) => s.id === m.sub) : null, k = c.id + '/' + (x ? x.id : '');
+    sumar(c, x, Math.min(95, Math.max(puntos.get(k)?.n || 0, 64) + 1));
+  }
+  return [...puntos.values()].sort((a, b) => b.n - a.n).slice(0, max).map((p) => p.r);
 }
 // Lo que más anotas: las combinaciones de categoría y subcategoría de los últimos 90 días que se repiten
 export function frecuentes(fin, tipo, hoy = iso(), max = 6) {

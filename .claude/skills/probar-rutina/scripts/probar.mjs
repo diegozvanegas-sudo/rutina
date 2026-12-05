@@ -90,7 +90,18 @@ try {
   // Un equipo nuevo empieza vacío: los recorridos arrancan con los datos de ejemplo de la app (rutina, hábitos, fútbol)
   await ev('window.rutinaPrueba && window.rutinaPrueba.ejemplo && window.rutinaPrueba.ejemplo()');
   await dormir(300);
-  await (await import(pathToFileURL(resolve(rutaPrueba)).href)).default(p);
+  try {
+    await (await import(pathToFileURL(resolve(rutaPrueba)).href)).default(p);
+  } catch (err) {
+    // Al fallar: foto de cómo quedó la pantalla y, en el mensaje ❌ (GitHub lo muestra como aviso), qué se veía
+    let visto = '';
+    try {
+      await p.foto('error');
+      visto = await ev(`location.hash + ' · ' + (document.getElementById('vista')?.innerText || document.body.innerText).replace(/\\s+/g,' ').slice(0, 900)`);
+    } catch {}
+    err.message += visto ? ' · En pantalla: ' + visto : '';
+    throw err;
+  }
   ws.close();
 } catch (err) {
   console.error('❌', err.message);

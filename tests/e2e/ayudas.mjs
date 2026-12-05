@@ -26,8 +26,13 @@ export function ayudas(p, pantalla) {
       if(!el) return false;
       el.setAttribute('data-e2e','1'); el.scrollIntoView({block:'center'}); return true})()`),
     // Clic real en el botón, enlace o título con ese texto
+    // Espera hasta 5 s a que aparezca: en GitHub la máquina es más lenta y una pestaña recién tocada puede tardar en pintarse
     tocarTexto: async (txt, selector, exacto = true) => {
-      if (!(await a.marcar(txt, selector, exacto))) throw new Error(pantalla + ': no encontré "' + txt + '"');
+      const t0 = Date.now();
+      while (!(await a.marcar(txt, selector, exacto))) {
+        if (Date.now() - t0 > 5000) throw new Error(pantalla + ': no encontré "' + txt + '"');
+        await dormir(150);
+      }
       await p.tocar('[data-e2e]');
     },
     // Escribe como el usuario: clic en el campo, reemplaza lo que había y teclea

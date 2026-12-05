@@ -49,12 +49,18 @@ try {
   };
   const texto = JSON.stringify;
   // Punto de la pantalla donde el elemento recibe el toque de verdad (si algo lo tapa, se nota)
+  // Antes de soltar el clic se mira otra vez que el elemento siga en ese punto: si la pantalla se movió (algo que termina de
+  // pintarse arriba), se vuelve a medir. En GitHub, más lento, el clic caía en otra fila y «📊 Resumen» no abría
   const punto = async (s) => {
-    const p = await ev(`(()=>{const el=document.querySelector(${texto(s)}); if(!el) return null; el.scrollIntoView({block:'center'}); const r=el.getBoundingClientRect(); for(let f=.5;f>.05;f-=.05)for(const [a,b] of [[.5,f],[f,.5],[1-f,.5],[.5,1-f]]){const x=r.x+r.width*a,y=r.y+r.height*b,t=document.elementFromPoint(x,y); if(t&&(t===el||el.contains(t))) return [x,y]} return 'tapado'})()`);
-    if (!p) throw new Error('No existe: ' + s);
-    if (p === 'tapado') throw new Error('Está tapado o no se ve: ' + s);
-    await dormir(120);
-    return p;
+    for (let intento = 0; ; intento++) {
+      const p = await ev(`(()=>{const el=document.querySelector(${texto(s)}); if(!el) return null; el.scrollIntoView({block:'center'}); const r=el.getBoundingClientRect(); for(let f=.5;f>.05;f-=.05)for(const [a,b] of [[.5,f],[f,.5],[1-f,.5],[.5,1-f]]){const x=r.x+r.width*a,y=r.y+r.height*b,t=document.elementFromPoint(x,y); if(t&&(t===el||el.contains(t))) return [x,y]} return 'tapado'})()`);
+      if (!p) throw new Error('No existe: ' + s);
+      if (p === 'tapado') throw new Error('Está tapado o no se ve: ' + s);
+      await dormir(120);
+      const sigue = await ev(`(()=>{const el=document.querySelector(${texto(s)}),t=document.elementFromPoint(${p[0]},${p[1]}); return !!(el&&t&&(t===el||el.contains(t)))})()`);
+      if (sigue || intento >= 4) return p;
+      await dormir(200);
+    }
   };
   const raton = (type, x, y, extra = {}) => cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...extra });
   const p = {

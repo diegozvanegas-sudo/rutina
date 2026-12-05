@@ -17,7 +17,8 @@ export async function sembrar(p, a, abrirGym) {
   const sem = Number(await p.ev(`document.querySelector('[aria-label=Semana]').value`));
   falla(sem >= 4, 'la semana actual es ' + sem);
   // Con el perfil nuevo la app todavía no ha guardado: un objetivo cualquiera hace que guarde
-  await tocarTexto('📊 Resumen');
+  // Hasta 3 toques: en GitHub el primero a veces no abría el Resumen (la pantalla aún se acomodaba)
+  for (let i = 0; i < 3 && !(await a.texto()).includes('Series por músculo'); i++) { await tocarTexto('📊 Resumen'); await a.dormir(300); }
   await tocarTexto('✏️ Editar objetivos');
   await a.escribir('[aria-label^="Mínimo de "]', '11');
   await a.salir();

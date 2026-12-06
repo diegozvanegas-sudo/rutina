@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { revisionSemana, nivelSesion, porVenir, reparto, rangoNivel, nivelDe, baseDe, subirOQuedarse, recuperacionSemana } from '../src/revision-gym.js';
+import { revisionSemana, nivelSesion, seriesDelDia, porVenir, reparto, rangoNivel, nivelDe, baseDe, subirOQuedarse, recuperacionSemana } from '../src/revision-gym.js';
 import { lecturaHoy, tragoDeAyer } from '../src/entreno-hoy.js';
 import { antojoDe } from '../src/antojos.js';
 import { ponerSemana1 } from '../src/fechas.js';
@@ -47,10 +47,12 @@ test('revisión: semana cerrada, músculo que la rutina deja corto y series que 
   assert.match(ok.consejos[0], /Vas bien/);
 });
 
-test('sesión: 10-20 series está bien, más de 25 es mucha', () => {
-  assert.equal(nivelSesion(19).estado, 'bien');
-  assert.equal(nivelSesion(22).estado, 'alta');
-  assert.equal(nivelSesion(27).estado, 'mucha');
+test('sesión: 15-25 series está bien, 26-30 alta, más de 30 es mucha', () => {
+  assert.equal(nivelSesion(15).estado, 'bien');
+  assert.equal(nivelSesion(25).estado, 'bien');
+  assert.equal(nivelSesion(14).estado, 'corta');
+  assert.equal(nivelSesion(28).estado, 'alta');
+  assert.equal(nivelSesion(31).estado, 'mucha');
   assert.equal(nivelSesion(6).estado, 'corta');
   const r = revisionSemana({ rutina: [lun], objetivos: obj, porVenir: ['lun'] });
   assert.deepEqual(r.sesiones.map((s) => [s.plan, s.estado]), [[20, 'bien']]); // sin las 2 de calentamiento
@@ -120,4 +122,19 @@ test('semana cerrada con músculos cortos: lo dice y no sale «Vas bien»', () =
   const r = revisionSemana({ rutina: [lun], registros: { f1: { reps: '10 10' }, f2: { reps: '10 10 10 10' } }, objetivos: { _: [10, 20] }, porVenir: [] });
   assert.match(r.consejos[0], /^🔴 .*Pecho 2 de 10.*ya no queda día/);
   assert.ok(!r.consejos.some((c) => /Vas bien/.test(c)));
+});
+
+test('series del día: sin calentamiento, por músculo y los que pasan de 10', () => {
+  const d = { ejercicios: [
+    { musculo: 'Pecho', calentamiento: true, filas: [{ series: 2 }] },
+    { musculo: 'Pecho', filas: [{ series: 4 }, { series: 2 }] },
+    { musculo: 'Pecho', filas: [{ series: 5 }] },
+    { musculo: 'Espalda', filas: [{ series: '4' }] },
+  ] };
+  const r = seriesDelDia(d);
+  assert.equal(r.total, 15);
+  assert.deepEqual(r.porMusculo, { Pecho: 11, Espalda: 4 });
+  assert.deepEqual(r.altos, [{ musculo: 'Pecho', series: 11 }]);
+  assert.equal(r.estado, 'bien');
+  assert.equal(seriesDelDia(null).total, 0);
 });

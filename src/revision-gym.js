@@ -1,5 +1,5 @@
 // 🧭 Revisión de la semana del gym: cuánto llevas por músculo, cuánto falta para el rango, si con lo que queda llegas y qué
-// hacer (máximo 3 cosas). También revisa cada sesión (10-20 series efectivas está bien, más de 25 ya baja la calidad) y las
+// hacer (máximo 3 cosas). También revisa cada sesión (15-25 series efectivas está bien, más de 30 ya baja la calidad) y las
 // series que se caen mucho (si la última serie hace 30 % menos reps que la primera, sobra volumen o falta descanso).
 // Sin calentamiento. Sin pantalla, para poder probarlo; la pantalla está en src/react/pantallas/GymRevision.tsx
 import { OBJETIVOS } from './datos_iniciales.js';
@@ -12,12 +12,27 @@ export const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom
 const hechasDe = (registros, f) => Math.min(registrosDeFila(registros, f).reduce((s, r) => s + repsDe(r.reps).length, 0), Number(f.series) || 0);
 const nombreDia = (d) => (DIAS_CORTOS[d.diaSemana] ? DIAS_CORTOS[d.diaSemana] + ' · ' : '') + d.nombre;
 
-// Series efectivas de una sesión: menos de 10 corta, 10-20 bien, 21-25 alta, más de 25 mucha
+// Series efectivas de una sesión: menos de 15 corta, 15-25 bien, 26-30 alta, más de 30 mucha (decidido con Diego 2026-12-06)
 export function nivelSesion(series) {
-  if (series > 25) return { estado: 'mucha', texto: 'Mucha: después de ~25 series las últimas ya no rinden' };
-  if (series > 20) return { estado: 'alta', texto: 'Alta: vale si las últimas series no se caen' };
-  if (series >= 10) return { estado: 'bien', texto: 'En rango (10-20)' };
+  if (series > 30) return { estado: 'mucha', texto: 'Mucha: después de ~30 series las últimas ya no rinden' };
+  if (series > 25) return { estado: 'alta', texto: 'Alta: vale si las últimas series no se caen' };
+  if (series >= 15) return { estado: 'bien', texto: 'En rango (15-25)' };
   return { estado: 'corta', texto: series ? 'Corta: bien si es un día de apoyo' : 'Sin series' };
+}
+
+// Series efectivas que planea un día (sin calentamiento) y por músculo, con los músculos que pasan de MAX_POR_SESION.
+// Para el ⓘ del editor de la rutina
+export function seriesDelDia(d) {
+  const porMusculo = {};
+  let total = 0;
+  for (const ej of (d && d.ejercicios) || []) {
+    if (ej.calentamiento) continue;
+    const n = (ej.filas || []).reduce((s, f) => s + (Number(f.series) || 0), 0), m = ej.musculo || 'Sin músculo';
+    porMusculo[m] = (porMusculo[m] || 0) + n;
+    total += n;
+  }
+  const altos = Object.entries(porMusculo).filter(([, n]) => n > MAX_POR_SESION).map(([musculo, series]) => ({ musculo, series }));
+  return { total, porMusculo, altos, ...nivelSesion(total) };
 }
 
 // rutina: los días de la semana (ya con descansos y descarga, src/descarga.js rutinaDe); registros: los de esa semana;

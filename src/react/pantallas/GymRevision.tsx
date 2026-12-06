@@ -1,5 +1,5 @@
 // 🧭 Revisión de la semana (en 📊 Resumen del gym): cuánto llevas por músculo, cuánto falta, si con lo que queda llegas y
-// qué hacer; cada sesión contra 10-20 series, el reparto de cada músculo por sesión, las series que se caen y si subir
+// qué hacer; cada sesión contra 15-25 series, el reparto de cada músculo por sesión, las series que se caen y si subir
 // la próxima semana (solo si progresas y recuperas bien). En Hoy sale corta después del último entreno de la semana
 // (RevisionGymHoy). La lógica está en src/revision-gym.js
 import { Box, Button } from '@mui/material';
@@ -88,7 +88,7 @@ export function RevisionSemana({ estado, sem }: { estado: Fin; sem: number }) {
 
         <CargaArticulaciones estado={estado} sem={sem} />
 
-        <Nota sx={{ m: 0 }}>Cuenta la serie que haces cerca del fallo (te quedan 0-3 reps). Por semana y músculo: ~6-8 series mantienen, 10-20 hacen crecer y más de 20 solo si recuperas bien. Por sesión, 10-20 en total y ~5-10 de cada músculo; si en las últimas series el peso o las reps se caen mucho, ya sobra. Empieza por abajo del rango y sube solo si progresas, duermes bien y tienes ganas de entrenar. El nivel de cada músculo (🛡️ mantener, 🌱 crecer, 🚀 avanzado) se elige en ✏️ Editar objetivos.</Nota>
+        <Nota sx={{ m: 0 }}>Cuenta la serie que haces cerca del fallo (te quedan 0-3 reps). Por semana y músculo: ~6-8 series mantienen, 10-20 hacen crecer y más de 20 solo si recuperas bien. Por sesión, 15-25 en total y ~6-8 de cada músculo (máximo ~10); si en las últimas series el peso o las reps se caen mucho, ya sobra. Empieza por abajo del rango y sube solo si progresas, duermes bien y tienes ganas de entrenar. El nivel de cada músculo (🛡️ mantener, 🌱 crecer, 🚀 avanzado) se elige en ✏️ Editar objetivos.</Nota>
       </Box>
     </TarjetaPlegable>
   );

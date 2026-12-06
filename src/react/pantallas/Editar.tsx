@@ -13,12 +13,14 @@ import { pausaEn } from '../../futbol.js';
 import { tieneVariantes } from '../../gym.js';
 import { extrasCalentamiento } from '../../vistas/gym.js';
 import { piezasEditar, esquemaDe } from '../../vistas/editar.js';
+import { seriesDelDia } from '../../revision-gym.js';
 import { tokens } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { accion } from '../acciones';
 import { Campo, CampoLargo, CampoLista, DOS } from '../ui/Campo';
 import { TituloPantalla, Nota } from '../ui/Textos';
 import { Opciones, HtmlViejo } from '../ui/Varios';
+import { Desplegable } from '../ui/Desplegable';
 import { Ordenable } from '../ui/Ordenable';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -155,6 +157,36 @@ const Celda = ({ clase, negrita = false, ...input }: { clase: string; negrita?: 
 );
 const MAS = { ...ICONO, borderRadius: '10px' };
 
+/** ⓘ Cuántas series hacer: el total del día contra 15-25 (revision-gym.js), los músculos que pasan de ~10 en el día
+ *  y la guía plegada (serie efectiva, por músculo, deporte, corte, señales de exceso). Sale en todo editor de ejercicios */
+const COLOR_DIA: Record<string, string> = { bien: 'success.main', alta: 'warning.main', mucha: 'error.main', corta: 'text.secondary' };
+function GuiaSeries({ d }: { d: Fin }) {
+  if (!d || d.id === 'core') return null;
+  const s = seriesDelDia(d) as Fin;
+  return (
+    <Box data-t="guia-series" sx={{ display: 'grid', gap: '6px', mb: '8px' }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'baseline', fontSize: 14 }}>
+        <span>📊 Este día: <b>{s.total}</b> series efectivas</span>
+        <Box component="span" sx={{ color: COLOR_DIA[s.estado], fontWeight: 700 }}>{s.texto}</Box>
+      </Box>
+      {s.altos.length ? <Box sx={{ fontSize: 14, color: 'warning.main' }}>⚖️ {s.altos.map((x: Fin) => x.musculo + ' ' + x.series).join(', ')}: más de ~10 series de un músculo en un día rinden poco. Pasa algunas a otro día.</Box> : null}
+      <Desplegable titulo="ⓘ ¿Cuántas series hacer?" perezoso>
+        <Box component="ul" sx={{ m: 0, pl: '18px', display: 'grid', gap: '6px', fontSize: 14 }}>
+          <li><b>Serie efectiva:</b> la que terminas a 0-3 repeticiones del fallo. El calentamiento y las series en las que te quedaban 5 o más no cuentan.</li>
+          <li><b>Por sesión:</b> 15-25 series en total. Más de ~30 y las últimas salen sin fuerza: cansan más de lo que hacen crecer.</li>
+          <li><b>Por músculo en un día:</b> 6-8 series, máximo ~10. De ahí en adelante cada serie aporta muy poco.</li>
+          <li><b>Por músculo a la semana:</b> 10-20 series (lo que más importa), mejor repartidas en 2 días. Para mantener bastan 6-8.</li>
+          <li><b>Si juegas fútbol u otro deporte de piernas:</b> piernas en la parte baja, 8-12 series a la semana de cuádriceps e isquios.</li>
+          <li><b>En corte (déficit):</b> 10-14 por músculo a la semana. Recuperas peor y la meta es mantener, no sumar volumen.</li>
+          <li><b>Codos y hombros:</b> mejor 8-15 repeticiones que menos de 6.</li>
+          <li><b>Te estás pasando si:</b> el rendimiento baja 2 semanas seguidas, te duelen las articulaciones, duermes mal o el dolor muscular dura más de 2-3 días. Quita 2-4 series por músculo o haz una semana de descarga.</li>
+          <li>Lo que más hace crecer no es sumar series, sino <b>subir peso o repeticiones</b> con buena técnica.</li>
+        </Box>
+      </Desplegable>
+    </Box>
+  );
+}
+
 /** Los ejercicios de un día en renglones que se editan ahí mismo (⋯ abre lo demás) y se ordenan arrastrando.
  *  lista: ruta de los días ("rutina" o, más adelante, "clientes.2.rutina"); i: el día; propia: es tu rutina */
 export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: { e: Fin; lista: string; i: number; propia?: boolean }) {
@@ -165,6 +197,7 @@ export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: {
   return (
     <>
       <datalist id="musculos">{musculos.map((m) => <option key={m} value={m} />)}</datalist>
+      <GuiaSeries d={d} />
       {d.ejercicios.length ? (
         <Box aria-hidden="true" sx={{ ...LINEA, p: '0 11px 0 21px', m: '4px 0', color: 'text.secondary', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.03em', [CELULAR]: { display: 'none' } }}>
           <span /><span>Ejercicio</span><span>Músculo</span><span>Series × reps</span><span />

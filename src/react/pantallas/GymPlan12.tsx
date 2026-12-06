@@ -1,13 +1,16 @@
 // 🏋️ Gym → 📆 12 semanas y 🏠 En casa. React pinta; empezar, revisar, reiniciar y anotar son las acciones de
 // src/vistas/plan12.js (p12-…, casa-…). Empezar y guardar la revisión leen sus campos de la pantalla (name=…): por eso esos
 // botones llevan data-accion y los despacha main.js con el botón de verdad.
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase } from '@mui/material';
-import { hayFutbol, semanaActual } from '../../estado.js';
+import { e, hayFutbol, semanaActual } from '../../estado.js';
 import { iso, fechaCorta, sumarDias, diasEntre, lunesDe } from '../../fechas.js';
 import { plan12 as datosPlan, FASES, FIJO, SEMANAS_PLAN, semanaPlan, faseDe, proximoLunes, REVISIONES, PRUEBAS, tocaRevision, pruebaDeSemana, avancePruebas, ultimaCintura,
   CASA, tipoCasaDe, sesionCasa, casaHecha, ultimoCasa, tocaSubir, nivelDe } from '../../plan12.js';
 import { verCasa, enfocarSiguienteCasa } from '../../vistas/plan12.js';
+import { comoVas, avance, detalleSemana, siguienteFase } from '../../plan12-resumen.js';
+import { faseDe as faseComida } from '../../analisis.js';
+import { Sparkline } from '../ui/Graficos';
 import { tokens } from '../tema';
 import { Campo, CampoLista } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
@@ -116,6 +119,155 @@ function resumenPruebas() {
   );
 }
 
+
+// ---------- 📆 Las 12 semanas: tocar una para ver qué toca (o qué hiciste), cómo vas, avance y por qué de la fase ----------
+const COLOR: Record<string, string> = { bien: 'success.main', ojo: 'warning.main', 'sin-dato': 'text.secondary' };
+const Caja = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'grid', gap: '8px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2 }}>{children}</Box>;
+const Cifra = ({ t, v }: { t: string; v: ReactNode }) => (
+  <Box sx={{ display: 'grid', gap: '2px', p: '6px 8px', borderRadius: '10px', border: '1px solid', borderColor: 'divider', minWidth: 0 }}>
+    <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>{t}</Box><Box component="b" sx={{ fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{v}</Box>
+  </Box>
+);
+const CIFRAS = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: '6px' };
+
+function QueToca({ f }: { f: Fin }) {
+  return (
+    <Caja>
+      <p><b>🏋️ Gym:</b> {f.gym} <Box component="small" sx={{ color: 'text.secondary' }}>(RIR {f.rir})</Box></p>
+      <p><b>🏠 En casa:</b> {f.casa}</p>
+      <p><b>🥗 Comida:</b> {f.dieta}</p>
+    </Caja>
+  );
+}
+
+function PorQue({ f }: { f: Fin }) {
+  const sig = siguienteFase(f) as Fin;
+  return (
+    <Desplegable titulo={'❓ Por qué la fase ' + f.nombre}>
+      <Box data-t="p12-porque" sx={{ display: 'grid', gap: '8px', '& p': { m: 0 } }}>
+        <p><b>Qué busca:</b> {f.busca}</p>
+        <p><b>Si va bien:</b> {f.vaBien}</p>
+        <Box><b>Errores típicos:</b><Box component="ul" sx={{ m: '4px 0 0', pl: '20px', display: 'grid', gap: '2px' }}>{(f.errores as string[]).map((t) => <li key={t}>{t}</li>)}</Box></Box>
+        <p><b>Después:</b> {sig ? <>semana {sig.desde} · {sig.nombre} (RIR {sig.rir}). {sig.busca}</> : 'terminas las 12 semanas: la última revisión decide si repites con más carga o pasas a mantener.'}</p>
+      </Box>
+    </Desplegable>
+  );
+}
+
+function ComoVas({ p, hoy }: { p: Fin; hoy: string }) {
+  const est = e() as Fin, r = comoVas(est, p, hoy, { gkg: (faseComida(hoy, est) as Fin).gkg }) as Fin;
+  if (!r) return null;
+  const rir = r.rir.promedio == null ? '—' : f1(r.rir.promedio);
+  return (
+    <Box data-t="p12-comovas" sx={{ display: 'grid', gap: '8px' }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'baseline' }}>
+        <b>📍 Cómo vas esta semana</b>
+        <Box component="span" sx={{ color: COLOR[r.estado], fontWeight: 700, fontSize: 14 }}>{r.estado === 'bien' ? 'Vas bien' : r.estado === 'ojo' ? 'Hay algo que ajustar' : 'Sin datos aún'}</Box>
+      </Box>
+      <Box sx={CIFRAS}>
+        <Cifra t="Series" v={r.series.hechas + ' / ' + r.series.meta} />
+        <Cifra t="Días de gym" v={r.dias.hechos + ' / ' + r.dias.plan} />
+        <Cifra t="En casa" v={r.casa + (r.casa === 1 ? ' día' : ' días')} />
+        <Cifra t={'RIR (toca ' + r.fase.rir + ')'} v={rir} />
+        <Cifra t="Proteína" v={r.gkg == null ? '—' : f1(r.gkg) + ' g/kg'} />
+      </Box>
+      {r.consejos.length ? <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px', fontSize: 14 }}>{(r.consejos as string[]).map((t) => <li key={t}>{t}</li>)}</Box> : null}
+    </Box>
+  );
+}
+
+function Semana({ p, n, hoy, volver }: { p: Fin; n: number; hoy: string; volver: (() => void) | null }) {
+  const d = detalleSemana(e(), p, n, hoy) as Fin, f = d.fase;
+  return (
+    <Box data-t="p12-semana" sx={{ display: 'grid', gap: '8px' }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'baseline', justifyContent: 'space-between' }}>
+        <b>Semana {n} · {f.nombre}</b>
+        <Box component="small" sx={{ color: 'text.secondary' }}>{fechaCorta(d.desde)} – {fechaCorta(d.hasta)} · {d.cuando === 'pasada' ? 'ya pasó' : d.cuando === 'futura' ? 'viene' : 'esta semana'}</Box>
+      </Box>
+      {d.series ? (
+        <Box sx={CIFRAS}>
+          <Cifra t="Series" v={d.series.hechas + ' / ' + d.series.plan} />
+          <Cifra t="Días de gym" v={d.dias} />
+          <Cifra t="En casa" v={d.casa + (d.casa === 1 ? ' día' : ' días')} />
+          <Cifra t={'RIR (tocaba ' + f.rir + ')'} v={d.rir == null ? '—' : f1(d.rir)} />
+          <Cifra t="Peso promedio" v={d.peso == null ? '—' : f1(d.peso) + ' kg'} />
+        </Box>
+      ) : null}
+      <QueToca f={f} />
+      {d.revision ? <Nota sx={{ m: 0 }}>📝 Semana de revisión: {d.pruebaHecha ? 'ya la hiciste (mírala en Revisiones).' : d.cuando === 'futura' ? 'ese lunes pésate y haz las pruebas.' : 'te falta hacerla.'}</Nota> : null}
+      {d.siguiente ? <Nota sx={{ m: 0 }}>Después de esta semana empieza <b>{d.siguiente.nombre}</b> (RIR {d.siguiente.rir}).</Nota> : null}
+      {volver ? <Button color="secondary" onClick={volver} sx={{ justifySelf: 'start', minHeight: 44 }}>← Volver a esta semana</Button> : null}
+    </Box>
+  );
+}
+
+function Semanas({ p, s, fin, hoy }: { p: Fin; s: number; fin: boolean; hoy: string }) {
+  const actual = Math.min(s, SEMANAS_PLAN), [ver, poner] = useState(actual), f = faseDe(actual) as Fin;
+  return (
+    <>
+      <Box component="ol" aria-label="Semanas" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: '4px', '@media (max-width: 600px)': { gridTemplateColumns: 'repeat(6, minmax(0, 1fr))' } }}>
+        {Array.from({ length: SEMANAS_PLAN }, (_, i) => {
+          const n = i + 1, fa = faseDe(n) as Fin, esta = n === s, elegida = n === ver;
+          return (
+            <Box component="li" key={n} sx={{ position: 'relative', display: 'grid' }}>
+              <ButtonBase onClick={() => poner(n)} aria-pressed={elegida} aria-label={'Semana ' + n + ' · ' + fa.nombre + (esta ? ' (esta semana)' : '')} title={fa.nombre}
+                sx={{ height: 40, borderRadius: '8px', fontSize: 13, fontWeight: 700, border: '1px solid', borderStyle: fa.id === 'descarga' ? 'dashed' : 'solid',
+                  borderColor: elegida || esta ? 'primary.main' : 'divider', color: elegida || esta ? 'text.primary' : 'text.secondary',
+                  bgcolor: elegida ? tokens.brand : n < s ? tokens.surface2 : 'transparent', ...(elegida ? { color: '#fff' } : null),
+                  boxShadow: esta ? 'inset 0 0 0 1px ' + tokens.brand : 'none' }}>{n}</ButtonBase>
+              {(REVISIONES as number[]).includes(n) ? <Box component="small" aria-hidden="true" sx={{ position: 'absolute', top: -8, right: -4, fontSize: 10, pointerEvents: 'none' }}>📝</Box> : null}
+            </Box>
+          );
+        })}
+      </Box>
+      {ver !== actual || fin ? <Semana key={ver} p={p} n={ver} hoy={hoy} volver={ver !== actual ? () => poner(actual) : null} /> : (
+        <>
+          <ComoVas p={p} hoy={hoy} />
+          <QueToca f={f} />
+          <PorQue f={f} />
+        </>
+      )}
+    </>
+  );
+}
+
+function AvanceInicio({ p, hoy }: { p: Fin; hoy: string }) {
+  const a = avance(e(), p, hoy) as Fin;
+  if (!a) return null;
+  const { peso, cintura, fuerza } = a, signo = (n: number) => (n > 0 ? '+' : '') + f1(n);
+  const resumen = [peso ? signo(peso.dif) + ' kg' : null, cintura ? signo(cintura.dif) + ' cm' : null, fuerza.length ? a.suben + '/' + fuerza.length + ' más fuertes' : null].filter(Boolean).join(' · ');
+  const ESTADO: Record<string, [string, string]> = { bien: ['success.main', 'Vas al ritmo sano (0,4-0,75 kg por semana).'], lento: ['warning.main', 'Vas más lento de lo esperado: revisa Dieta → Peso.'],
+    rapido: ['warning.main', 'Vas más rápido de lo sano: puedes estar perdiendo músculo; come un poco más.'], pronto: ['text.secondary', 'Desde la semana 3 te digo si vas al ritmo.'] };
+  return (
+    <Desplegable titulo={<>📈 Avance desde el inicio{resumen ? <Box component="span" sx={{ color: 'text.secondary', fontWeight: 400 }}> · {resumen}</Box> : null}</>}>
+      <Box data-t="p12-avance" sx={{ display: 'grid', gap: '12px', '& p': { m: 0 } }}>
+        {peso ? (
+          <Box sx={{ display: 'grid', gap: '4px' }}>
+            <p><b>⚖️ Peso:</b> {f1(peso.inicio)} → {f1(peso.ahora)} kg (<b>{signo(peso.dif)} kg</b>){peso.esperado ? <Box component="span" sx={{ color: 'text.secondary' }}> · esperado {f1(peso.esperado.min)}-{f1(peso.esperado.max)} kg</Box> : null}</p>
+            <Box component="small" sx={{ color: ESTADO[peso.estado][0] }}>{ESTADO[peso.estado][1]}</Box>
+            <Sparkline puntos={peso.serie} texto={'Peso promedio por semana del plan: ' + peso.serie.map((x: number | null) => (x == null ? '—' : f1(x))).join(', ')} />
+          </Box>
+        ) : <Nota sx={{ m: 0 }}>Pésate al menos 4 mañanas por semana (Dieta → Peso) para ver tu avance.</Nota>}
+        <p><b>📏 Cintura:</b> {cintura ? <>{f1(cintura.inicio)} → {f1(cintura.ahora)} cm (<b>{signo(cintura.dif)} cm</b>)</> : <Box component="span" sx={{ color: 'text.secondary' }}>mídela en la revisión o en Dieta → Peso para compararla.</Box>}</p>
+        <Box sx={{ display: 'grid', gap: '4px' }}>
+          <b>🏋️ Fuerza (1RM estimado)</b>
+          {fuerza.length ? (
+            <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '4px', fontSize: 14 }}>
+              {(fuerza as Fin[]).slice(0, 6).map((x) => (
+                <Box component="li" key={x.nombre} sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                  <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{x.nombre}</Box>
+                  <Box component="span" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: x.pct > 0.005 ? 'success.main' : x.pct < -0.005 ? 'warning.main' : 'text.secondary' }}>{f1(x.antes)} → {f1(x.ahora)} kg · {signo(x.pct * 100)} %</Box>
+                </Box>
+              ))}
+            </Box>
+          ) : <Box component="small" sx={{ color: 'text.secondary' }}>Cuando anotes el mismo ejercicio 2 semanas del plan, aquí ves cuánto subió.</Box>}
+          {fuerza.length > 6 ? <Box component="small" sx={{ color: 'text.secondary' }}>Y {fuerza.length - 6} ejercicios más. Suben {a.suben} de {fuerza.length}.</Box> : null}
+        </Box>
+      </Box>
+    </Desplegable>
+  );
+}
+
 // estado: se pide para que la pantalla se repinte con cada cambio (los datos se leen de plan12.js)
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function plan12(_estado: Fin, hoy = iso()) {
@@ -135,28 +287,11 @@ export function plan12(_estado: Fin, hoy = iso()) {
   return (
     <Tarjeta titulo={'📆 ' + (fin ? 'Plan terminado' : 'Semana ' + s + ' de ' + SEMANAS_PLAN)} lado={f ? <b>{f.nombre}</b> : null}>
       <Box sx={{ '& [role=progressbar]': { m: 0 } }}><Avance parte={Math.min(1, s / SEMANAS_PLAN)} /></Box>
-      <Box component="ol" aria-label="Semanas" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: '4px' }}>
-        {Array.from({ length: SEMANAS_PLAN }, (_, i) => {
-          const n = i + 1, fa = faseDe(n) as Fin, actual = n === s;
-          return (
-            <Box component="li" key={n} title={fa.nombre} sx={{ position: 'relative', display: 'grid', placeItems: 'center', height: 34, borderRadius: '8px', fontSize: 13, fontWeight: 700, border: '1px solid',
-              borderStyle: fa.id === 'descarga' ? 'dashed' : 'solid', borderColor: actual ? 'primary.main' : 'divider', color: actual ? 'text.primary' : 'text.secondary',
-              bgcolor: n < s ? tokens.surface2 : 'transparent', boxShadow: actual ? 'inset 0 0 0 1px ' + tokens.brand : 'none' }}>
-              {n}{(REVISIONES as number[]).includes(n) ? <Box component="small" sx={{ position: 'absolute', top: -8, right: -4, fontSize: 10 }}>📝</Box> : null}
-            </Box>
-          );
-        })}
-      </Box>
+      <Semanas p={p} s={s} fin={fin} hoy={hoy} />
       {fin
         ? <><p>Terminaste las 12 semanas. Haz la última revisión si te falta y compárala con la primera: eso decide si repites con más carga o pasas a mantener.</p>{!pruebaDeSemana(12) ? formularioPrueba(12) : null}</>
-        : <>
-            <Box sx={{ display: 'grid', gap: '8px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2 }}>
-              <p><b>🏋️ Gym:</b> {f.gym} <Box component="small" sx={{ color: 'text.secondary' }}>(RIR {f.rir})</Box></p>
-              <p><b>🏠 En casa:</b> {f.casa}</p>
-              <p><b>🥗 Comida:</b> {f.dieta}</p>
-            </Box>
-            {revision ? formularioPrueba(s) : prox ? <Nota sx={{ m: 0 }}>Próxima revisión: semana {prox} ({fechaCorta(sumarDias(p.inicio, (prox - 1) * 7))}).</Nota> : null}
-          </>}
+        : revision ? formularioPrueba(s) : prox ? <Nota sx={{ m: 0 }}>Próxima revisión: semana {prox} ({fechaCorta(sumarDias(p.inicio, (prox - 1) * 7))}).</Nota> : null}
+      <AvanceInicio p={p} hoy={hoy} />
       {resumenPruebas()}
       <Desplegable titulo="Lo que no cambia en las 12 semanas">
         <Box component="ul" sx={{ m: '0 0 8px', pl: '20px', display: 'grid', gap: '4px' }}>{(FIJO as string[]).map((t) => <li key={t}>{t}</li>)}</Box>

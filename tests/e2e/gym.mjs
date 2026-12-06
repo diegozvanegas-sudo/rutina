@@ -98,6 +98,18 @@ export default async (p) => {
   await tocarTexto('Guardar revisión');
   falla((await a.aviso()).includes('Revisión de la semana 1 guardada'), 'no guardó la revisión');
   await paso('revisión guardada');
+  // 📍 Cómo vas, tocar otra semana y volver, ❓ por qué de la fase y 📈 avance desde el inicio
+  falla(await p.cuantos('#vista [data-t=p12-comovas]') === 1, 'no sale 📍 Cómo vas esta semana');
+  await p.tocar('#vista [aria-label^="Semana 5 ·"]');
+  falla((await a.texto()).includes('Semana 5 · Progresión'), 'tocar la semana 5 no muestra lo que toca');
+  await paso('semana 5');
+  await tocarTexto('← Volver a esta semana');
+  falla(await p.cuantos('#vista [data-t=p12-comovas]') === 1, 'no volvió a la semana actual');
+  await tocarTexto('❓ Por qué la fase Base');
+  falla((await a.texto()).includes('Qué busca'), 'no abrió el por qué de la fase');
+  await tocarTexto('📈 Avance desde el inicio', undefined, false);
+  falla(await p.cuantos('#vista [data-t=p12-avance]') === 1, 'no abrió 📈 Avance desde el inicio');
+  await paso('cómo vas, por qué y avance');
   await tocarTexto('Reiniciar el plan', 'button', false);
   falla((await a.texto()).includes('Empezar el plan'), 'no reinició el plan');
   await paso('plan reiniciado');

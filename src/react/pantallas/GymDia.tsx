@@ -29,6 +29,8 @@ import { Linea, TablaDatos } from '../ui/Graficos';
 import { rutinaDeSemana, diaDelEjercicio } from '../../rutina-versiones.js';
 import { EditorEjercicios } from './Editar';
 import { FASES } from '../../progresion.js';
+import { modoFoco, cuantosPendientes } from '../../gym-foco.js';
+import GymFoco from './GymFoco';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -527,11 +529,12 @@ function molestia(ej: Fin, empezado: boolean) {
   );
 }
 
-function ejercicio(ej: Fin, sem: number, sufijo = '') {
+// abierto: siempre abierto (🎯 modo Entrenando: la única tarjeta que se ve)
+function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false) {
   const est = e() as Fin, { ultimoEj, actualId } = G.verDia(), d = diaDe(ej), nombres = nombresBiserie(ej.nombre) as string[] | null, es = !sufijo && ej.id === actualId;
   const proxima = (ej.filas as Fin[]).findIndex((f) => { const x = estadoFila(filaDe(f, sem, est), regs(sem)[f.id + sufijo] || {}) as Fin; return x.hechas < x.plan; });
   const clave = ej.id + sufijo, v = varianteEn(ej, regs(sem), sufijo), fuera = !sufijo && d && (G.fueraHoy(d, sem) as Set<string>).has(ej.id);
-  if (!G.estaAbierto(clave, !fuera && (es || (!sufijo && ej.id === ultimoEj && sem === semanaActual())))) { const t = d && !sufijo ? tiemposDe(d, sem)[ej.id] : null; return plegado(clave, nombreConVariante(ej, v), ej.musculo, G.resumenEj(ej, sem, sufijo), fuera, conTiempo(t) ? minutosTexto(t.ms) : ''); }
+  if (!abierto && !G.estaAbierto(clave, !fuera && (es || (!sufijo && ej.id === ultimoEj && sem === semanaActual())))) { const t = d && !sufijo ? tiemposDe(d, sem)[ej.id] : null; return plegado(clave, nombreConVariante(ej, v), ej.musculo, G.resumenEj(ej, sem, sufijo), fuera, conTiempo(t) ? minutosTexto(t.ms) : ''); }
   return (
     <Card component="article" key={clave} data-ancla={'ej-' + clave} data-actual={es ? '' : undefined} sx={tarjeta(es)}>
       <Box component="header" sx={CABECERA}>
@@ -552,12 +555,12 @@ function ejercicio(ej: Fin, sem: number, sufijo = '') {
 }
 
 // Biserie: los dos ejercicios en una tarjeta (A1 y A2), cada uno con su peso, y una ronda que anota los dos y arranca el descanso
-function biserie(a: Fin, b: Fin, sem: number) {
+function biserie(a: Fin, b: Fin, sem: number, abierto = false) {
   const { ultimoEj, actualId } = G.verDia(), ea = G.avanceEj(a, sem), eb = G.avanceEj(b, sem), fa = ea.fila, fb = eb.fila;
   const plan = Math.max(ea.plan, eb.plan), ronda = Math.min(ea.hechas, eb.hechas) + 1;
   const descanso = Math.max(...[fa, fb, a.filas[0], b.filas[0]].filter(Boolean).map((f: Fin) => f.descanso));
   const es = actualId === a.id || actualId === b.id, clave = 'bis-' + a.id, d = diaDe(a), fuera = !!d && (G.fueraHoy(d, sem) as Set<string>).has(a.id);
-  if (!G.estaAbierto(clave, !fuera && (es || ((ultimoEj === a.id || ultimoEj === b.id) && sem === semanaActual())))) {
+  if (!abierto && !G.estaAbierto(clave, !fuera && (es || ((ultimoEj === a.id || ultimoEj === b.id) && sem === semanaActual())))) {
     const ra = G.resumenEj(a, sem), rb = G.resumenEj(b, sem);
     return plegado(clave, '🔁 ' + a.nombre + ' + ' + b.nombre, 'biserie', { hechas: ra.hechas + rb.hechas, plan: ra.plan + rb.plan, sube: ra.sube || rb.sube, texto: ra.hechas + rb.hechas ? ra.texto + ' | ' + rb.texto : ra.texto }, fuera);
   }
@@ -791,8 +794,10 @@ function ContadorEntreno({ d, sem }: { d: Fin; sem: number }) {
 }
 
 // Baja al ejercicio en el que vas cuando la vista lo pide (al abrir el día o terminar un ejercicio)
-function IrAlActual({ ir }: { ir: boolean }) {
-  useEffect(() => { if (ir) { const t = setTimeout(G.irAlActual, 60); return () => clearTimeout(t); } return undefined; });
+// quieto (🎯 modo Entrenando): la tarjeta ya está arriba; solo deja el cursor en la serie, sin mover la pantalla
+const cursorEnLaSerie = () => { const c = document.querySelector('[data-actual] [data-serie]') as HTMLElement | null; if (c) c.focus({ preventScroll: true }); };
+function IrAlActual({ ir, quieto = false }: { ir: boolean; quieto?: boolean }) {
+  useEffect(() => { if (ir) { const t = setTimeout(quieto ? cursorEnLaSerie : G.irAlActual, 60); return () => clearTimeout(t); } return undefined; });
   return null;
 }
 
@@ -817,8 +822,43 @@ function EditarDia({ d, sem }: { d: Fin; sem: number }) {
   );
 }
 
+// 📋 Copiar o compartir el resumen del día (en la lista y en 🏁 Listo del modo Entrenando)
+const copiarDia = (d: Fin, sem: number) => (
+  <Box sx={{ display: 'grid', gap: '4px', m: '0 0 12px', '& > button': { justifySelf: 'start' } }}>
+    <Button color="secondary" onClick={() => accion('gym-copiar', { dia: d.id })}>📋 Copiar resumen del día</Button>
+    <Button color="secondary" onClick={() => accion('gym-imagen', { dia: d.id })}>🖼️ Imagen del resumen</Button>
+    <Desplegable titulo="Ver texto">
+      <Box component="pre" sx={{ whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px', m: '4px 0 0', userSelect: 'all', overflowWrap: 'anywhere' }}>{textoDia(d, sem)}</Box>
+    </Desplegable>
+  </Box>
+);
+
+// 🎯 Modo «Entrenando» (src/gym-foco.js): con el entreno de hoy en marcha, solo el ejercicio en el que vas. Gym.tsx lo usa
+// también para esconder la cabecera de la semana
+export function modoDia(d: Fin, sem: number) {
+  const grupos = ordenCorto(d, sem), fuera = G.fueraHoy(d, sem) as Set<string>;
+  const pendientes = cuantosPendientes(grupos, (ej: Fin) => !!G.avanceEj(ej, sem).fila && !fuera.has(ej.id));
+  return { grupos, modo: modoFoco({ entreno: entrenoHoy(), diaId: d.id, sem, actual: semanaActual(), verTodo: G.verFoco().verTodo, pendientes }) as 'entrenando' | 'listo' | null };
+}
+
 export function dia(d: Fin, sem: number) {
   const r = resumenSemana(rutinaDe([d], sem, e()), regs(sem)) as Fin, ir = G.prepararDia(d, sem) as boolean;
+  const { grupos, modo } = modoDia(d, sem), x = entrenoHoy() as Fin, foco = G.verFoco();
+  if (modo) return (
+    <>
+      <GymFoco d={d} sem={sem} modo={modo} grupos={grupos} p={{
+        tarjeta: (g, s) => (g.length === 2 ? biserie(g[0], g[1], s, true) : ejercicio(g[0], s, '', true)),
+        contador: <ContadorEntreno d={d} sem={sem} />,
+        informe: r.hechas ? <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} /> : null,
+        core: core(d, sem), cardio: cardio(d, sem), analisis: r.hechas ? analisis(d, sem) : null, copiar: r.hechas ? copiarDia(d, sem) : null,
+        hechas: r.hechas, plan: r.plan,
+      }} />
+      <IrAlActual ir={ir} quieto />
+    </>
+  );
+  // Con «Ver todo» en pleno entreno: volver al foco
+  const volver = foco.verTodo && x && !x.fin && x.dia === d.id && sem === semanaActual()
+    ? <Button fullWidth data-t="foco-volver" onClick={() => accion('gym-foco-enfocar')} sx={{ mb: '12px', minHeight: 48 }}>🎯 Solo el ejercicio actual</Button> : null;
   return (
     <>
       {/* 🛌 Descarga sin ir: esa semana no toca gym; si igual vienes, se anota con la mitad de las series */}
@@ -833,6 +873,7 @@ export function dia(d: Fin, sem: number) {
       <Box sx={{ ...FILA, mt: '4px', mb: '6px' }}><b>{d.nombre}</b><span>{r.hechas} / {r.plan} series</span></Box>
       <Avance parte={r.plan ? r.hechas / r.plan : 0} />
       <ContadorEntreno d={d} sem={sem} />
+      {volver}
       <TiemposPorEjercicio d={d} sem={sem} />
       <AntesDeEntrenar key={d.id} d={d} sem={sem} />
       <TocaSubir d={d} sem={sem} />
@@ -842,18 +883,12 @@ export function dia(d: Fin, sem: number) {
       <Esencial d={d} sem={sem} />
       <Ocupadas d={d} sem={sem} />
       <CuidaArticulaciones d={d} sem={sem} />
-      {ordenCorto(d, sem).map((g) => (g.length === 2 ? biserie(g[0], g[1], sem) : ejercicio(g[0], sem)))}
+      {grupos.map((g) => (g.length === 2 ? biserie(g[0], g[1], sem) : ejercicio(g[0], sem)))}
       {core(d, sem)}
       {cardio(d, sem)}
       <EditarDia d={d} sem={sem} />
       {r.hechas ? <>
-        <Box sx={{ display: 'grid', gap: '4px', m: '0 0 12px', '& > button': { justifySelf: 'start' } }}>
-          <Button color="secondary" onClick={() => accion('gym-copiar', { dia: d.id })}>📋 Copiar resumen del día</Button>
-          <Button color="secondary" onClick={() => accion('gym-imagen', { dia: d.id })}>🖼️ Imagen del resumen</Button>
-          <Desplegable titulo="Ver texto">
-            <Box component="pre" sx={{ whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px', m: '4px 0 0', userSelect: 'all', overflowWrap: 'anywhere' }}>{textoDia(d, sem)}</Box>
-          </Desplegable>
-        </Box>
+        {copiarDia(d, sem)}
         {r.plan > 0 && r.hechas >= r.plan ? <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} /> : null}
         {analisis(d, sem)}
         <HoyVsUltima d={d} sem={sem} />

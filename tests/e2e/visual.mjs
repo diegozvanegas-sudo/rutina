@@ -7,7 +7,9 @@ import { iso } from '../../src/fechas.js';
 
 export default async (p) => {
   const a = ayudas(p, 'Visual'), { paso, falla, tocarTexto } = a;
-  const abrirGym = async (dia) => { await p.ir('gym'); await a.esperar('#vista h1'); await a.dormir(400); if (dia) { await tocarTexto(dia); await a.dormir(700); } };
+  // Con el entreno de hoy el día abre en 🎯 modo Entrenando o 🏁 Listo (lo prueba gymfoco.mjs): aquí se pasa a la lista entera
+  const verTodo = async () => { if (await p.cuantos('[data-t=foco]')) { await tocarTexto('☰ Ver todo', 'button', false); await a.dormir(300); } };
+  const abrirGym = async (dia) => { await p.ir('gym'); await a.esperar('#vista h1'); await a.dormir(400); if (dia) { await tocarTexto(dia); await a.dormir(700); await verTodo(); } };
   const sem = await sembrar(p, a, abrirGym), DIA = 'Lun · Empuje + Bíceps';
   // Esta semana el día completo (todas las series en el tope del rango) y hoy entrenado
   await p.ev(`(()=>{

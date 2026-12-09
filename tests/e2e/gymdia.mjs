@@ -9,7 +9,9 @@ import { iso } from '../../src/fechas.js';
 
 export default async (p) => {
   const a = ayudas(p, 'Gym día'), { paso, falla, tocarTexto, escribirCampo } = a;
-  const abrirGym = async (dia) => { await p.ir('gym'); await a.esperar('#vista h1'); await a.dormir(400); if (dia) { await tocarTexto(dia); await a.dormir(700); } };
+  // Con el entreno en marcha el día abre en 🎯 modo Entrenando (lo prueba gymfoco.mjs): aquí se pasa a la lista entera
+  const verTodo = async () => { if (await p.cuantos('[data-t=foco]')) { await tocarTexto('☰ Ver todo'); await a.dormir(300); } };
+  const abrirGym = async (dia) => { await p.ir('gym'); await a.esperar('#vista h1'); await a.dormir(400); if (dia) { await tocarTexto(dia); await a.dormir(700); await verTodo(); } };
   const sem = await sembrar(p, a, abrirGym);
   const reg = async (clave, s = sem) => ((await p.estado()).semanas[s] || {})[clave] || {};
   const rutina = async () => (await p.estado()).rutina;
@@ -28,6 +30,8 @@ export default async (p) => {
   await a.dormir(300);
   falla((await reg('d3-1-1')).reps === '7', 'Enter no anotó la serie: ' + JSON.stringify(await reg('d3-1-1')));
   await paso('serie con enter');
+  falla(await p.cuantos('[data-t=foco]') === 1, 'con la primera serie no pasó al modo Entrenando');
+  await verTodo();
   // El contador del entreno arrancó solo con la primera serie
   const hoy = iso();
   const entreno = async () => (((await p.estado()).dias || {})[hoy] || {}).entreno;
@@ -155,7 +159,7 @@ export default async (p) => {
   falla(!(await entreno()).fin && await p.cuantos('[data-t=entreno] [role=timer]') === 1, 'no siguió el entreno');
 
   // ---------- La semana pasada ----------
-  await tocarTexto('Lun · Empuje + Bíceps');
+  await abrirGym('Lun · Empuje + Bíceps');
   await p.poner('[aria-label=Semana]', String(sem - 1));
   await a.dormir(500);
   falla((await a.texto()).includes('semana pasada'), 'no cambió a la semana pasada');

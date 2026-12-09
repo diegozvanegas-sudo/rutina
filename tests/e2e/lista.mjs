@@ -5,7 +5,7 @@
 // Los usan todo.mjs (todos seguidos, en un solo Chrome) y tools/e2e-grupos.mjs (cada uno en su Chrome, por grupos).
 // nube va al final en todo.mjs: cambia la nube por una de mentira y la cuenta por una de prueba.
 export const RECORRIDOS = {
-  calendario: 20, compras: 31, ventas: 33, finanzas: 183, planb: 93, gym: 34, gymdia: 67, gymextra: 34, gymeditar: 24,
+  calendario: 20, compras: 31, ventas: 33, finanzas: 183, planb: 93, gym: 34, gymdia: 67, gymfoco: 30, gymextra: 34, gymeditar: 24,
   progresion: 25, recordatorios: 49, dieta: 48, equivalencias: 41, administrar: 35, libros: 40, lugares: 35, metas: 17,
   suplementos: 21, manana: 16, estudiar: 40, sesiones: 18, hoy: 25, progreso: 22, motor: 28, contexto: 31, tablero: 18,
   visual: 25, editar: 43, clientes: 65, ajustes: 28, entrenador: 27, menu: 21, flotante: 14, reproductor: 25, entrar: 29,

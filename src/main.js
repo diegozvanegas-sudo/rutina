@@ -482,7 +482,7 @@ function menu(abrir) {
 })();
 
 registrar({
-  't-sumar'() { sumar(30); },
+  't-sumar'({ seg } = {}) { sumar(Number(seg) || 30); },
   't-parar'() { detener(); },
   menu() { menu(!document.body.classList.contains('menu-abierto')); },
   'menu-cerrar'() { menu(false); },

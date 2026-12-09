@@ -35,6 +35,9 @@ const saltados = new Set();
 // los demás son una fila con su resumen. manual: lo que se abrió o plegó a mano en este día (gana a lo automático)
 let manual = {};
 const estaAbierto = (clave, auto) => (clave in manual ? manual[clave] : auto);
+// 🎯 Modo «Entrenando» (src/gym-foco.js): verTodo = tocaste «Ver todo» (vuelve la lista entera); elegido = el ejercicio
+// que pusiste con ‹ › (si no, el que va). Solo en esta visita: no se guarda
+let verTodo = false, elegido = null;
 if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { if (location.hash.startsWith('#gym')) enfocar = true; });
 
 // La sesión de hoy: la del día (si no descansas) o la que pasaste para hoy (estado.js sesionesDeFecha)
@@ -270,7 +273,7 @@ export const piezasGym = {
   ver: () => ({ actual: prepararGym(), semana: semanaVista, dia: diaVista, editandoObjetivos, fuerzaEj }),
   DIAS_CORTOS, rirReciente, consejo, rm, porcentaje, datosHistorial,
   // El día: en qué ejercicio vas y qué está abierto (prepararDia dice si hay que bajar al ejercicio en el que vas)
-  prepararDia, irAlActual, estaAbierto, verDia: () => ({ ultimoEj, actualId }), filtroEn, sufijoDe, pesoDelDia, kgCorporal,
+  prepararDia, irAlActual, estaAbierto, verDia: () => ({ ultimoEj, actualId }), verFoco: () => ({ verTodo, elegido }), filtroEn, sufijoDe, pesoDelDia, kgCorporal,
   resumenEj, avanceEj, ultimoCardio, planCardio, pesoPlaneado, fueraHoy, cortoHoy, listoHoy, metaDe, livianoHoy, subidasDelDia, topeHoy,
 };
 
@@ -317,7 +320,7 @@ function cambiarReps(id, texto) {
       const x = entrenoHoy(), dia = x && info.d.id === 'core' ? x.dia : info.d.id;
       if (!x || x.dia === dia) diaDe().entreno = anotarEnEntreno(x, dia);
     }
-    if (!avanceEj(info.ej, semanaVista).fila) enfocar = true; // terminó: pasa al siguiente
+    if (!avanceEj(info.ej, semanaVista).fila) { enfocar = true; elegido = null; } // terminó: pasa al siguiente
   }
   const series = filaDe(info.f, semanaVista, e()).series, descarga = esDescarga(semanaVista, e());
   if (ahora > antes && ahora < series && !enBiserie(info.d.ejercicios, info.ej)) iniciar('descanso', info.f.descanso, info.ej.nombre);
@@ -341,7 +344,7 @@ function elegirVariante(id, v, sufijo = '') {
 }
 
 registrar({
-  'ir-dia'({ dia }) { diaVista = dia; enfocar = true; manual = {}; saltados.clear(); if (location.hash !== '#gym') location.hash = '#gym'; else repintar(); window.scrollTo(0, 0); },
+  'ir-dia'({ dia }) { diaVista = dia; enfocar = true; manual = {}; saltados.clear(); verTodo = false; elegido = null; if (location.hash !== '#gym') location.hash = '#gym'; else repintar(); window.scrollTo(0, 0); },
   semana(ds, el) { semanaVista = Number(el.value); manual = {}; repintar(); },
   // Abrir o plegar la tarjeta de un ejercicio (la pantalla no se mueve: main.js deja quieta la tarjeta tocada)
   'gym-plegar'({ clave, abierto }) { manual[clave] = abierto !== '1'; repintar(); },
@@ -545,7 +548,7 @@ registrar({
     guardar();
     toast('✓ Fuerza: ' + minutosEntreno({ ...x, fin: x.fin || x.ultimo || ts }) + ' min');
   },
-  'gym-entreno-empezar'({ dia: d }) { diaDe().entreno = { dia: d, inicio: Date.now() }; guardar(); toast('⏱ Entreno en marcha'); },
+  'gym-entreno-empezar'({ dia: d }) { verTodo = false; elegido = null; diaDe().entreno = { dia: d, inicio: Date.now() }; guardar(); toast('⏱ Entreno en marcha'); },
   // en: la hora de cierre cuando se cierra solo (sin aviso)
   'gym-entreno-terminar'({ en }) {
     const x = entrenoHoy();
@@ -554,7 +557,12 @@ registrar({
     guardar();
     if (!en) toast('✓ Fuerza: ' + fuerzaHoy(x) + ' min', () => { delete x.fin; guardar(); });
   },
+  // 🎯 Modo «Entrenando»: ver la lista entera, volver al foco y elegir otro ejercicio (‹ › o «Sigue»)
+  'gym-foco-ver-todo'() { verTodo = true; repintar(); window.scrollTo(0, 0); },
+  'gym-foco-enfocar'() { verTodo = false; elegido = null; enfocar = true; repintar(); window.scrollTo(0, 0); },
+  'gym-foco-elegir'({ ej }) { elegido = ej || null; repintar(); window.scrollTo(0, 0); },
   'gym-ocupada'({ ej }) {
+    elegido = null;
     saltados.add(ej);
     if (ultimoEj === ej) ultimoEj = null;
     enfocar = true;

@@ -10,7 +10,9 @@ const masDias = (n) => { const d = new Date(); d.setDate(d.getDate() + n); retur
 
 export default async (p) => {
   const a = ayudas(p, 'Gym ayudas'), { paso, falla, tocarTexto } = a;
-  const abrirGym = async (dia) => { await p.ir('gym'); await a.esperar('#vista h1'); await a.dormir(400); if (dia) { await tocarTexto(dia); await a.dormir(700); } };
+  // Con el entreno en marcha el día abre en 🎯 modo Entrenando (lo prueba gymfoco.mjs): aquí se pasa a la lista entera
+  const verTodo = async () => { if (await p.cuantos('[data-t=foco]')) { await tocarTexto('☰ Ver todo'); await a.dormir(300); } };
+  const abrirGym = async (dia) => { await p.ir('gym'); await a.esperar('#vista h1'); await a.dormir(400); if (dia) { await tocarTexto(dia); await a.dormir(700); await verTodo(); } };
   const sem = await sembrar(p, a, abrirGym);
   const hoy = iso(), dia = async () => (((await p.estado()).dias || {})[hoy] || {});
   const actual = () => p.ev(`document.querySelector('#vista [data-actual] h3')?.textContent`);
@@ -36,6 +38,7 @@ export default async (p) => {
   falla(fila, 'el ejercicio ' + segundo + ' no tiene una fila de 3 series');
   await a.escribir('#vista [data-cambio=reps][data-fila="' + fila.f.id + '"]', '12 8');
   await a.salir();
+  await verTodo();
   falla(await p.cuantos('#vista [data-t=bajon]') === 1, 'no avisó del bajón');
   falla((await a.texto()).includes('Bajaste de 12 a 8 reps'), 'el aviso del bajón no dice las reps');
   await paso('bajón');

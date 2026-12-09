@@ -19,7 +19,7 @@ import { Opciones, Avance } from '../ui/Varios';
 import { TablaDatos } from '../ui/Graficos';
 import { plan12, casa } from './GymPlan12';
 import { origenDescarga, sugerirDescarga, rutinaDe, seriesDescarga, RIR_DESCARGA } from '../../descarga.js';
-import { dia, HistorialEjercicio, ChequeoMensual } from './GymDia';
+import { dia, modoDia, HistorialEjercicio, ChequeoMensual } from './GymDia';
 import { VolumenPlan } from './GymExtras';
 import { RevisionSemana } from './GymRevision';
 import { NIVELES, rangoNivel, baseDe, nivelDe } from '../../revision-gym.js';
@@ -396,14 +396,17 @@ export default function Gym() {
   // Los días de entreno en una fila (el de hoy con borde verde) y las vistas en otra: en el computador ya no se cortan
   const vistas: [string, string][] = [['resumen', '📊 Resumen'], ['plan12', '📆 12 semanas'], ['casa', '🏠 En casa']];
   const deHoy = sem === actual ? (diaDeHoy() as Fin) : null, ir = (id: string) => ({ 'data-accion': 'ir-dia', 'data-dia': id });
+  // 🎯 En modo Entrenando solo quedan el título, los días y las vistas: lo de la semana (fechas, descarga, descansos) vuelve con «Ver todo»
+  const foco = !!(hoyDia && modoDia(hoyDia, sem).modo);
   return (
     <>
       <Box sx={{ ...FILA, flexWrap: 'wrap' }}>
         <TituloPantalla>Gym</TituloPantalla>
-        <NativeSelect key={sem} defaultValue={String(sem)} input={<OutlinedInput />} inputProps={{ 'aria-label': 'Semana', 'data-cambio': 'semana' } as object} sx={{ width: '60%' }}>
+        {foco ? null : <NativeSelect key={sem} defaultValue={String(sem)} input={<OutlinedInput />} inputProps={{ 'aria-label': 'Semana', 'data-cambio': 'semana' } as object} sx={{ width: '60%' }}>
           {semanas.map((s) => <option key={s} value={s}>Semana {s}{s === actual ? ' (actual)' : ' · ' + fechaCorta(lunesDe(s))}{origenDescarga(s, estado) === 'descanso' ? ' 🛌' : origenDescarga(s, estado) ? ' 🔻' : ''}</option>)}
-        </NativeSelect>
+        </NativeSelect>}
       </Box>
+      {foco ? null : <>
       <Box sx={{ ...FILA, flexWrap: 'wrap', gap: '8px', m: '-6px 0 10px' }}>
         <Box component="p" sx={{ color: 'text.secondary', m: 0 }}>
           {fechaCorta(lunes)} – {fechaCorta(sumarDias(lunes, 6))}{sem < actual ? <> · <b>semana pasada</b></> : sem > semanaDe() ? <> · <b>abierta antes de tiempo</b></> : null}
@@ -426,6 +429,7 @@ export default function Gym() {
       <RutinaDeEsaSemana estado={estado} sem={sem} />
       <Descarga estado={estado} sem={sem} actual={actual} />
       <DescansosSemana sem={sem} />
+      </>}
       <Opciones nombre="Día" activa={ver.dia} opciones={dias} datos={ir} marcada={deHoy ? { id: deHoy.id, titulo: 'Hoy' } : null} sx={{ pb: '8px' }} />
       <Opciones nombre="Vista" activa={ver.dia} opciones={vistas} datos={ir} chica />
       {ver.dia === 'plan12' ? plan12(estado) : ver.dia === 'casa' ? casa(estado) : hoyDia ? dia(hoyDia, sem) : resumen(estSem, sem, actual, ver)}

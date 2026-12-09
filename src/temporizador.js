@@ -9,11 +9,12 @@ export function iniciar(tipo, segundos, nombre, datos = {}) {
   guardarAqui();
 }
 export function detener() { e().activo = null; guardarAqui(); }
+// seg negativo resta (−15 s del modo Entrenando): nunca antes de ahora
 export function sumar(seg) {
   const a = e().activo;
   if (!a) return;
-  a.fin = Math.max(Date.now(), a.fin) + seg * 1000;
-  a.total += seg;
+  a.fin = Math.max(Date.now(), Math.max(Date.now(), a.fin) + seg * 1000);
+  a.total = Math.max(1, a.total + seg);
   guardarAqui();
 }
 export function restante() {

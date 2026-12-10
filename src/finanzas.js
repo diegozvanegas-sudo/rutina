@@ -302,8 +302,9 @@ export function estadoRecordatorio(rec, vehiculo, hoy = iso()) {
   }
   if (!ultimo && rec.empieza) {
     // Algo que aún no empieza (una hipoteca a futuro): no pide nada hasta 14 días antes del primer pago
-    const faltaDias = diasEntre(hoy, rec.empieza);
-    return { estado: faltaDias < 0 ? 'vencido' : faltaDias <= 14 ? 'pronto' : 'programado', empieza: rec.empieza, faltaDias };
+    // "Pronto" 14 días antes; en lo de cada semana o menos, un cuarto del intervalo (si no, todo lo programado sale ya)
+    const faltaDias = diasEntre(hoy, rec.empieza), aviso = rec.cadaDias && rec.cadaDias <= 7 && !rec.diaMes ? Math.max(1, Math.round(rec.cadaDias / 4)) : 14;
+    return { estado: faltaDias < 0 ? 'vencido' : faltaDias <= aviso ? 'pronto' : 'programado', empieza: rec.empieza, faltaDias };
   }
   if (rec.diaMes && !rec.cadaKm) {
     // Día fijo: lo pagado hasta 14 días antes o después del vencimiento cuenta para ese mes
@@ -372,6 +373,49 @@ export function proximoRecordatorio(rec, s, kmHoy, hoy = iso()) {
   if (!opciones.length) return null;
   const elegida = opciones.reduce((a, b) => (b.fraccion > a.fraccion ? b : a));
   return { ...elegida, fraccion: Math.max(0, Math.min(1, elegida.fraccion)) };
+}
+
+// 🔥 Racha: días seguidos con un hecho, contando hasta hoy (o hasta ayer si hoy aún no) y la mejor de siempre
+export function rachaRecordatorio(rec, hoy = iso()) {
+  const dias = [...new Set((rec.hechos || []).map((h) => h.fecha).filter((f) => f <= hoy))].sort();
+  let mejor = 0, corrida = 0, previo = null;
+  for (const f of dias) { corrida = previo && diasEntre(previo, f) === 1 ? corrida + 1 : 1; mejor = Math.max(mejor, corrida); previo = f; }
+  const ultimo = dias[dias.length - 1], vigente = ultimo && diasEntre(ultimo, hoy) <= 1;
+  return { actual: vigente ? corrida : 0, mejor };
+}
+
+// 📅 Programar los que no tienen registro: el primero de cada uno, repartido para que no caigan el mismo día
+// (cada 7 días o menos → en los próximos días; lo de meses → en los próximos 30). Los de km no: necesitan los km.
+export function repartirInicios(lista, hoy = iso()) {
+  const porSemana = lista.filter((x) => x.cadaDias && x.cadaDias <= 7), resto = lista.filter((x) => !porSemana.includes(x));
+  const res = [];
+  porSemana.forEach((x, k) => res.push({ x, empieza: sumarDias(hoy, 1 + (k % Math.max(1, x.cadaDias))) }));
+  resto.forEach((x, k) => res.push({ x, empieza: sumarDias(hoy, 1 + Math.floor((k * 30) / resto.length)) }));
+  return res;
+}
+
+// ⏰ Avisos de los recordatorios con hora para el calendario del celular (registro.js → calendarioIcs, como «otros»):
+// lo de todos los días se repite a diario, lo de un día fijo del mes cada mes y lo demás es un solo aviso el día que toca
+export function avisosDeRecordatorios(rec, hoy = iso()) {
+  const vehiculo = (id) => (rec.vehiculos || []).find((v) => v.id === id) || null;
+  return (rec.lista || []).filter((x) => /^\d{2}:\d{2}$/.test(x.hora || '')).flatMap((x) => {
+    const base = { id: 'rec-' + x.id, hora: x.hora, icono: x.icono || '🔔', nombre: x.nombre, texto: x.nota || x.nombre };
+    if (x.diario) return [{ ...base, dias: null }];
+    if (x.diaMes && !x.cadaKm) return [{ ...base, diaMes: x.diaMes, dias: null }];
+    const s = estadoRecordatorio(x, vehiculo(x.vehiculo), hoy), fecha = s.empieza || s.proxFecha || s.fechaKm;
+    return fecha ? [{ ...base, fecha: fecha < hoy ? hoy : fecha, dias: null }] : [];
+  });
+}
+
+// En la app: los que tienen hora, tocan hoy (tocaYa) y ya pasó su hora (avisos.js los muestra una vez por día)
+export function recordatoriosParaAvisar(rec, ahora = new Date()) {
+  const hoy = iso(ahora), min = ahora.getHours() * 60 + ahora.getMinutes();
+  const vehiculo = (id) => (rec.vehiculos || []).find((v) => v.id === id) || null;
+  return (rec.lista || []).filter((x) => {
+    if (!/^\d{2}:\d{2}$/.test(x.hora || '')) return false;
+    const [h, m] = x.hora.split(':').map(Number);
+    return min >= h * 60 + m && tocaYa(x, estadoRecordatorio(x, vehiculo(x.vehiculo), hoy));
+  });
 }
 
 // Recordatorios que salen solos de Finanzas: pagos fijos, cuotas de deudas e intereses por cobrar de este mes

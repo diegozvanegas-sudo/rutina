@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Checkbox, Chip, Collapse, IconButton, OutlinedInput, Typography } from '@mui/material';
 import { iso, fechaCorta, fechaLarga, diasEntre } from '../../fechas.js';
 import { ordenarEventos, AVISAR_DIAS } from '../../eventos.js';
-import { estadoRecordatorio, proximoRecordatorio, recordatoriosAutomaticos, ritmoKm, kmActual, pesos } from '../../finanzas.js';
+import { estadoRecordatorio, proximoRecordatorio, recordatoriosAutomaticos, ritmoKm, kmActual, pesos, rachaRecordatorio } from '../../finanzas.js';
 import { PLANTILLAS_RECORDATORIO, GRUPOS_PLANTILLA, SUGERIDOS, TITULOS_SUGERIDOS, RUTINA_HOGAR } from '../../datos_finanzas.js';
 import { pendientesCirculo, RELACIONES, estadoContacto } from '../../vida.js';
 import { piezasRecordatorios } from '../../vistas/recordatorios.js';
@@ -26,6 +26,8 @@ const VISTA = 'recordatorios';
 const R = piezasRecordatorios as Fin;
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
 const PC = 'md'; // desde 900 px: rejillas de tarjetas
+// '21:00' → '9:00 p. m.'
+const horaBonita = (h: string) => { const [a, m] = h.split(':').map(Number); return (a % 12 || 12) + ':' + String(m).padStart(2, '0') + (a < 12 ? ' a. m.' : ' p. m.'); };
 
 // Etiqueta de estado y el color del borde de la fila
 const COLOR: Record<string, { bgcolor: string; color: string }> = {
@@ -129,7 +131,7 @@ function panelHecho(x: Fin, actual: number | null) {
       <Box sx={DOS}>
         <Campo etiqueta="Fecha" type="date" name="fecha" defaultValue={desde} max={hoy} />
         {x.cadaKm ? <Campo etiqueta="Km de la moto" type="number" inputMode="numeric" name="km" defaultValue={actual ?? ''} placeholder="km" /> : null}
-        <Campo etiqueta="Costo (opcional)" inputMode="numeric" data-pesos="" name="costo" placeholder="$ 0" />
+        <Campo etiqueta="Costo (opcional)" inputMode="numeric" data-pesos="" name="costo" placeholder="$ 0" defaultValue={Number(x.monto) > 0 ? Math.round(x.monto).toLocaleString('es-CO') : ''} />
       </Box>
       <Button fullWidth data-accion="rec-hecho" data-id={x.id}>Guardar</Button>
       <Corta>Si pones el costo, queda también como gasto en Finanzas.</Corta>
@@ -158,8 +160,14 @@ function panelEditar(estado: Fin, x: Fin, i: number) {
           <Campo etiqueta="Cada cuántos km (0 = no)" type="number" inputMode="numeric" min={0} data-cambio="ed" data-tipo="num" data-ruta={ruta + '.cadaKm'} defaultValue={x.cadaKm || 0} />
           <CampoLista etiqueta="Vehículo" data-cambio="ed" data-ruta={ruta + '.vehiculo'} defaultValue={x.vehiculo || ''} opciones={[['', 'Ninguno'], ...(estado.recordatorios.vehiculos as Fin[]).map((w) => [w.id, w.nombre] as [string, string])]} />
         </> : null}
+        <Campo etiqueta="Hora del aviso (opcional)" type="time" data-cambio="ed" data-ruta={ruta + '.hora'} defaultValue={x.hora || ''} />
+        <Campo etiqueta="Valor si es un pago (opcional)" inputMode="numeric" data-pesos="" data-cambio="rec-monto" data-id={x.id} defaultValue={Number(x.monto) > 0 ? Math.round(x.monto).toLocaleString('es-CO') : ''} placeholder="$ 0" />
         <CampoLista etiqueta="El costo va a" data-cambio="ed" data-ruta={ruta + '.categoria'} defaultValue={R.categoriaDe(x)} opciones={(estado.finanzas.categorias.gasto as Fin[]).map((c) => [c.id, c.icono + ' ' + c.nombre] as [string, string])} />
       </Box>
+      {Number(x.monto) > 0 ? <Corta>Con valor, «✓ Pagado» anota también el gasto en Finanzas (se puede deshacer).</Corta> : null}
+      {Number(x.monto) > 0 && (estado.finanzas.fijos as Fin[]).some((f) => f.tipo !== 'ingreso' && R.llano(f.nombre) === R.llano(x.nombre))
+        ? <Box sx={{ color: tokens.amarillo, fontSize: 14 }}>⚠️ «{x.nombre}» ya está como pago fijo en Finanzas: el gasto quedaría doble. Quita el valor aquí o el fijo allá.</Box> : null}
+      {x.hora ? <Corta>⏰ Te avisa a las {horaBonita(x.hora)} si tienes los avisos activos (Ajustes) o lo llevas al calendario (🔔 Resumen).</Corta> : null}
       <Interruptor texto="📌 Todos los días, hasta que lo marque (sale arriba en toda la app)" marcado={x.diario} datos={{ 'data-cambio': 'ed', 'data-tipo': 'bool', 'data-ruta': ruta + '.diario' }} />
       <CampoLargo etiqueta="Nota" filas={2} data-cambio="ed" data-ruta={ruta + '.nota'} defaultValue={x.nota || ''} />
       <BotonBorrar data-accion="ed-borrar" data-lista="recordatorios.lista" data-i={i} data-nombre={x.nombre}>🗑 Borrar recordatorio</BotonBorrar>
@@ -169,14 +177,18 @@ function panelEditar(estado: Fin, x: Fin, i: number) {
 function miRecordatorio(estado: Fin, x: Fin, i: number, abierto: Fin) {
   const v = R.vehiculo(x.vehiculo), s = estadoRecordatorio(x, v) as Fin, actual = v ? kmActual(v.km) as number | null : null;
   const que = abierto.id === x.id ? abierto.que : null, hoyYa = (s.ultimo || {}).fecha === iso(), urge = s.estado !== 'al-dia';
-  const conKm = x.cadaKm && actual != null ? 'Hecho hoy, a los ' + R.km(actual) : 'Hecho hoy';
+  const pago = Number(x.monto) > 0, textoOk = pago ? 'Pagado' : 'Hecho hoy', racha = x.diario ? rachaRecordatorio(x) as Fin : null;
+  const conKm = x.cadaKm && actual != null ? 'Hecho hoy, a los ' + R.km(actual) : pago ? 'Pagado hoy: ' + pesos(x.monto) + ' va a Finanzas' : 'Hecho hoy';
   const lado = s.estado === 'programado' ? <Box component="span" sx={OK} />
     : hoyYa ? <Box component="span" title="Hecho hoy" sx={{ ...OK, color: 'primary.main' }}><span aria-hidden="true">✓</span><TextoOk>Hecho hoy</TextoOk></Box>
-    : <Button color={urge ? 'primary' : 'secondary'} data-accion="rec-hoy" data-id={x.id} title={conKm} aria-label={x.nombre + ': ' + conKm} sx={OK}><span aria-hidden="true">✓</span><TextoOk>Hecho hoy</TextoOk></Button>;
+    : <Button color={urge ? 'primary' : 'secondary'} data-accion="rec-hoy" data-id={x.id} title={conKm} aria-label={x.nombre + ': ' + conKm} sx={OK}><span aria-hidden="true">✓</span><TextoOk>{textoOk}</TextoOk></Button>;
+  // Lo que toca, más la hora, el valor y la racha
+  const extra = [x.hora ? '⏰ ' + horaBonita(x.hora) : '', pago ? pesos(x.monto) : '', racha && racha.actual >= 2 ? '🔥 ' + racha.actual + ' días seguidos' : ''].filter(Boolean);
   const detalle = (
     <>
       {principal(x, s, actual)}
       {x.nota ? <Corta>📝 {x.nota}</Corta> : null}
+      {racha && racha.mejor ? <Corta>🔥 Racha: {racha.actual} {racha.actual === 1 ? 'día' : 'días'} · tu mejor: {racha.mejor}</Corta> : null}
       <Pestanas>
         {s.estado === 'programado' ? null : <Pestana id={x.id} q="hecho" que={que}>📅 Otra fecha</Pestana>}
         {x.hechos.length ? <Pestana id={x.id} q="historial" que={que}>🕘 Historial ({x.hechos.length})</Pestana> : null}
@@ -186,11 +198,12 @@ function miRecordatorio(estado: Fin, x: Fin, i: number, abierto: Fin) {
     </>
   );
   return fila({ id: x.id, estado: s.estado, activa: !!que, abrir: true, ic: x.icono || '🔔', nombre: <>{x.nombre}{v ? <> <small>· {v.nombre}</small></> : null}</>,
-    etiqueta: <Estado estado={s.estado === 'pronto' || s.estado === 'vencido' || s.estado === 'al-dia' ? s.estado : 'gris'}>{R.ESTADOS[s.estado]}</Estado>, cuando: R.cuandoCorto(x, s, actual), lado, detalle });
+    etiqueta: <Estado estado={s.estado === 'pronto' || s.estado === 'vencido' || s.estado === 'al-dia' ? s.estado : 'gris'}>{R.ESTADOS[s.estado]}</Estado>, cuando: [R.cuandoCorto(x, s, actual), ...extra].join(' · '), lado, detalle });
 }
 
 // ---------- 💡 Posibles para agregar ----------
-function sugeridos(estado: Fin, sug: string | null) {
+const VER_SUG = 3; // ideas a la vista antes de «Ver las N»
+function sugeridos(estado: Fin, sug: string | null, todas: boolean) {
   const r = estado.recordatorios, tengo = new Set((r.lista as Fin[]).map((x) => R.llano(x.nombre))), fuera = new Set(((r.descartados || []) as string[]).map(R.llano));
   const P = PLANTILLAS_RECORDATORIO as Fin[];
   const grupos: Record<string, number[]> = Object.fromEntries(Object.entries(SUGERIDOS as Record<string, string[]>).map(([g, nombres]) => [g, nombres
@@ -206,7 +219,7 @@ function sugeridos(estado: Fin, sug: string | null) {
       <Nota>Ideas para el día a día. ＋ lo agrega a tus recordatorios y lo deja abierto para ajustarlo; ✕ si no te sirve.</Nota>
       <Opciones nombre="Cada cuánto" activa={vista} opciones={chips} datos={(g) => ({ 'data-accion': 'rec-sug-vista', 'data-v': g })} sx={{ pb: '8px', minWidth: 0 }} />
       <Box sx={{ display: 'grid', gap: '6px', mb: '14px' }}>
-        {(grupos[vista] || []).map((k) => {
+        {(grupos[vista] || []).slice(0, todas ? undefined : VER_SUG).map((k) => {
           const p = P[k];
           return fila({ id: 'sug' + k, estado: '', activa: false, abrir: false, sug: true, ic: p.icono, nombre: p.nombre,
             etiqueta: <Estado estado="gris">{(p.diario ? 'Todos los días' : R.regla(p)).replace(/ \(lo que pase primero\)/, '')}</Estado>, cuando: p.nota || '',
@@ -216,6 +229,7 @@ function sugeridos(estado: Fin, sug: string | null) {
             </Box> });
         })}
       </Box>
+      {(grupos[vista] || []).length > VER_SUG ? <Button fullWidth color="secondary" data-accion="rec-sug-todas" sx={{ mb: '10px' }}>{todas ? 'Ver menos' : 'Ver las ' + grupos[vista].length}</Button> : null}
       {ocultos ? <Button variant="text" data-accion="rec-sug-volver" sx={{ minHeight: 32, p: 0, color: 'info.main', fontWeight: 400, textDecoration: 'underline', '&:hover': { textDecoration: 'underline', bgcolor: 'transparent' } }}>Ver otra vez los {ocultos} que descartaste</Button> : null}
     </TarjetaPlegable>
   );
@@ -340,7 +354,7 @@ function circulo(estado: Fin) {
   const rel = RELACIONES as Record<string, number>;
   return (
     <>
-      <TituloGrupo>👥 Círculo cercano</TituloGrupo>
+      <TituloGrupo sx={{ scrollMarginTop: '70px' }}><span id="rec-circulo">👥 Círculo cercano</span></TituloGrupo>
       <Nota>Las 5 a 8 personas que más importan. Te avisa cuando llevas mucho sin hablar con alguien: las relaciones también se entrenan.</Nota>
       <Box sx={REJILLA}>
         {filas.map(({ p, i, s }) => {
@@ -431,15 +445,59 @@ export default function Recordatorios() {
   const auto = recordatoriosAutomaticos(estado.finanzas) as Fin[];
   const orden: Record<string, number> = { pendiente: 0, vencido: 0, pronto: 1, 'sin-dato': 2, 'al-dia': 3, programado: 4 };
   const lista = (r.lista as Fin[]).map((x, i) => ({ x, i, s: estadoRecordatorio(x, R.vehiculo(x.vehiculo)) as Fin })).sort((a, b) => orden[a.s.estado] - orden[b.s.estado]);
-  const cuenta = (est: string) => lista.filter(({ s }) => s.estado === est).length, visibles = lista.filter(({ s }) => !ver.filtro || s.estado === ver.filtro);
-  const porLlamar = (pendientesCirculo(estado.circulo || []) as Fin[]).length;
+  // «Toca ya» = lo de hoy (diarios) + lo vencido: un solo nombre en el título, el filtro y el Resumen
+  const grupo = (est: string) => (est === 'pendiente' || est === 'vencido' ? 'ya' : est);
+  const cuenta = (g: string) => lista.filter(({ s }) => grupo(s.estado) === g).length;
+  const visibles = lista.filter(({ s }) => !ver.filtro || grupo(s.estado) === ver.filtro);
+  // En «Todos», los que nunca se han marcado van al final en su grupo plegado (no tapan lo que importa).
+  // Los de km se quedan a la vista: son pocos y piden los km de la moto
+  const guardado = (x: Fin, s: Fin) => !ver.filtro && s.estado === 'sin-dato' && !x.cadaKm;
+  const arriba = visibles.filter(({ x, s }) => !guardado(x, s)), sinEmpezar = visibles.filter(({ x, s }) => guardado(x, s));
+  const programables = sinEmpezar.filter(({ x }) => !x.diario && !x.cadaKm && (x.cadaDias || x.cadaMeses)).length;
+  const circuloVacio = !(estado.circulo || []).length, porLlamar = (pendientesCirculo(estado.circulo || []) as Fin[]).length;
   const filtros: [string, string][] = [['', 'Todos (' + lista.length + ')'],
-    ...([['pendiente', 'De hoy'], ['vencido', 'Vencidos'], ['pronto', 'Pronto'], ['sin-dato', 'Sin registro'], ['al-dia', 'Al día'], ['programado', 'Programados']] as [string, string][]).filter(([k]) => cuenta(k)).map(([k, t]) => [k, t + ' (' + cuenta(k) + ')'] as [string, string])];
-  const colorCifra: Record<string, string> = { vencido: tokens.rojoSuave, pronto: tokens.amarillo };
+    ...([['ya', 'Toca ya'], ['pronto', 'Pronto'], ['sin-dato', 'Sin registro'], ['al-dia', 'Al día'], ['programado', 'Programados']] as [string, string][]).filter(([k]) => cuenta(k)).map(([k, t]) => [k, t + ' (' + cuenta(k) + ')'] as [string, string])];
+  const colorCifra: Record<string, string> = { ya: tokens.rojoSuave, pronto: tokens.amarillo };
+  const conHora = (r.lista as Fin[]).filter((x) => x.hora).length;
+  const irCirculo = () => document.getElementById('rec-circulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   return (
     <>
       <TituloPantalla>Recordatorios</TituloPantalla>
-      <Box sx={{ display: { [PC]: 'grid' }, gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '14px', alignItems: 'start', mb: { [PC]: '14px' }, '& > *': { [PC]: { m: 0 } } }}>
+      {/* 🔔 Resumen arriba; la moto va debajo de la lista (se usa menos que lo de cada día) */}
+      <TarjetaPlegable vista={VISTA} clave="🔔 Resumen" titulo="🔔 Resumen">
+        <Cifras datos={([['ya', 'Toca ya'], ['pronto', 'Pronto'], ['sin-dato', 'Sin registro'], ['al-dia', 'Al día']] as [string, string][]).map(([k, t]) => ({ titulo: t, valor: cuenta(k), color: cuenta(k) ? colorCifra[k] : undefined }))} />
+        <Corta>{auto.length ? auto.length + (auto.length === 1 ? ' pago' : ' pagos') + ' de Finanzas cerca · ' : ''}{circuloVacio
+          ? <Box component="button" type="button" onClick={irCirculo} sx={{ p: 0, border: 0, bgcolor: 'transparent', color: 'info.main', font: 'inherit', textDecoration: 'underline', cursor: 'pointer', minHeight: 32 }}>👥 Agrega a tus personas cercanas</Box>
+          : porLlamar + (porLlamar === 1 ? ' persona' : ' personas') + ' por llamar'}</Corta>
+        <Box sx={{ display: 'grid', gap: '4px', mt: '8px' }}>
+          <Button color="secondary" data-accion="sup-calendario">📅 Llevar al calendario</Button>
+          <Corta>{conHora ? conHora + (conHora === 1 ? ' recordatorio con hora' : ' recordatorios con hora') + ' te avisan aunque la app esté cerrada.' : 'Ponle hora a un recordatorio (✏️ Editar) para que el calendario te avise aunque la app esté cerrada.'} El calendario no sabe si ya lo marcaste: vuelve a descargarlo si cambias algo.</Corta>
+        </Box>
+      </TarjetaPlegable>
+      {/* 🔧 Plegable: el título abre y cierra la lista (se recuerda); cerrada muestra lo que urge. Sin fondo de tarjeta: cada fila ya es una */}
+      <TarjetaPlegable vista={VISTA} clave="🔧 Mis recordatorios" sx={{ bgcolor: 'transparent', border: 0, boxShadow: 'none', p: 0, overflow: 'visible' }}
+        titulo={<Box component="span" sx={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', color: 'text.secondary', fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>
+          <Box component="span" sx={{ whiteSpace: 'nowrap' }}>🔧 Mis recordatorios{lista.length ? ' (' + lista.length + ')' : ''}</Box>
+          {/* Lo que urge se ve aunque la lista esté cerrada */}
+          {cuenta('ya') ? <Estado estado="vencido" sx={{ textTransform: 'none', letterSpacing: 0 }}>{cuenta('ya')} toca ya</Estado> : null}
+          {cuenta('pronto') ? <Estado estado="pronto" sx={{ textTransform: 'none', letterSpacing: 0 }}>{cuenta('pronto')} pronto</Estado> : null}</Box>}
+        lado={<Button data-accion="rec-abrir-agregar" data-teclado="#rec-buscar" sx={{ flexShrink: 0 }}>＋ Agregar</Button>}>
+        {rutinaHogar(estado)}
+        {lista.length > 1 ? <Opciones nombre="Filtrar por estado" activa={ver.filtro} opciones={filtros} datos={(k) => ({ 'data-accion': 'rec-filtro', 'data-v': k })} sx={{ mb: '10px' }} /> : null}
+        {lista.length
+          ? <Box sx={{ display: 'grid', gap: '6px' }}>
+            {arriba.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}
+            {sinEmpezar.length ? (
+              <TarjetaPlegable vista={VISTA} clave="🕓 Sin empezar" cerradaAlInicio titulo={'🕓 Sin empezar (' + sinEmpezar.length + ')'} sx={{ mt: '6px' }}>
+                <Corta>Nunca los has marcado, así que no saben cuándo toca. Márcalos cuando los hagas{programables ? ', o deja que la app reparta el primer día de cada uno' : ''}.</Corta>
+                {programables ? <Button fullWidth data-accion="rec-programar" sx={{ my: '8px' }}>📅 Programar {programables === 1 ? 'el' : 'los ' + programables}</Button> : null}
+                <Box sx={{ display: 'grid', gap: '6px' }}>{sinEmpezar.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}</Box>
+              </TarjetaPlegable>
+            ) : null}
+          </Box>
+          : <Card component="section"><Corta>Aún no tienes recordatorios. Toca ＋ Agregar y escoge uno.</Corta></Card>}
+      </TarjetaPlegable>
+      {r.vehiculos.length ? <Box sx={REJILLA}>
         {(r.vehiculos as Fin[]).map((v, i) => {
           const actual = kmActual(v.km) as number | null, ritmo = ritmoKm(v.km) as number | null;
           return (
@@ -463,26 +521,8 @@ export default function Recordatorios() {
             </TarjetaPlegable>
           );
         })}
-        <TarjetaPlegable vista={VISTA} clave="🔔 Resumen" titulo="🔔 Resumen" sx={{ display: { xs: 'none', [PC]: 'block' } }}>
-          <Cifras datos={([['vencido', 'Vencidos'], ['pronto', 'Pronto'], ['sin-dato', 'Sin registro'], ['al-dia', 'Al día']] as [string, string][]).map(([k, t]) => ({ titulo: t, valor: cuenta(k), color: cuenta(k) ? colorCifra[k] : undefined }))} />
-          <Corta>{(auto.length ? auto.length + (auto.length === 1 ? ' pago' : ' pagos') + ' de Finanzas cerca · ' : '') + porLlamar + (porLlamar === 1 ? ' persona' : ' personas') + ' por llamar'}</Corta>
-        </TarjetaPlegable>
-      </Box>
-      {/* 🔧 Plegable: el título abre y cierra la lista (se recuerda); cerrada muestra lo que urge. Sin fondo de tarjeta: cada fila ya es una */}
-      <TarjetaPlegable vista={VISTA} clave="🔧 Mis recordatorios" sx={{ bgcolor: 'transparent', border: 0, boxShadow: 'none', p: 0, overflow: 'visible' }}
-        titulo={<Box component="span" sx={{ display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 8px', color: 'text.secondary', fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>
-          <Box component="span" sx={{ whiteSpace: 'nowrap' }}>🔧 Mis recordatorios{lista.length ? ' (' + lista.length + ')' : ''}</Box>
-          {/* Lo que urge se ve aunque la lista esté cerrada */}
-          {cuenta('pendiente') + cuenta('vencido') ? <Estado estado="vencido" sx={{ textTransform: 'none', letterSpacing: 0 }}>{cuenta('pendiente') + cuenta('vencido')} ya</Estado> : null}
-          {cuenta('pronto') ? <Estado estado="pronto" sx={{ textTransform: 'none', letterSpacing: 0 }}>{cuenta('pronto')} pronto</Estado> : null}</Box>}
-        lado={<Button data-accion="rec-abrir-agregar" data-teclado="#rec-buscar" sx={{ flexShrink: 0 }}>＋ Agregar</Button>}>
-        {rutinaHogar(estado)}
-        {lista.length > 1 ? <Opciones nombre="Filtrar por estado" activa={ver.filtro} opciones={filtros} datos={(k) => ({ 'data-accion': 'rec-filtro', 'data-v': k })} sx={{ mb: '10px' }} /> : null}
-        {lista.length
-          ? <Box sx={{ display: 'grid', gap: '6px' }}>{visibles.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}</Box>
-          : <Card component="section"><Corta>Aún no tienes recordatorios. Toca ＋ Agregar y escoge uno.</Corta></Card>}
-      </TarjetaPlegable>
-      {sugeridos(estado, ver.sug)}
+      </Box> : null}
+      {sugeridos(estado, ver.sug, !!ver.sugTodas)}
       {eventos(estado, ver.abierto)}
       {pagos(auto)}
       {circulo(estado)}

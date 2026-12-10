@@ -10,7 +10,7 @@ import { activarAvisos, desactivarAvisos } from '../avisos.js';
 import { activarHuella, quitarHuella, desbloquear, abrir } from '../bloqueo.js';
 import { registrar, toast } from '../ui.js';
 import { reiniciarUso } from '../uso.js';
-import { avisosDeSuplementos } from './suplementos.js';
+import { otrosAvisos } from './suplementos.js';
 
 // Copias que guarda la nube (una cada 10 minutos de uso y antes de cualquier subida que quite datos)
 let copias = null, cargandoCopias = false;
@@ -65,7 +65,7 @@ registrar({
   },
   'aviso-hora'({ k }, el) { if (el.value) { ((e().config.avisos ??= {}).horas ??= {})[k] = el.value; guardar(); } },
   'aviso-activo'({ id }, el) { const a = ((e().config.avisos ??= {}).apagados ??= {}); if (el.checked) delete a[id]; else a[id] = true; guardar(); },
-  'aviso-calendario'() { descargar(calendarioIcs(e().config, iso(), avisosDeSuplementos()),'text/calendar;charset=utf-8', 'rutina-avisos.ics'); toast('📅 Abre el archivo para agregarlo a tu calendario'); },
+  'aviso-calendario'() { descargar(calendarioIcs(e().config, iso(), otrosAvisos()),'text/calendar;charset=utf-8', 'rutina-avisos.ics'); toast('📅 Abre el archivo para agregarlo a tu calendario'); },
   async 'aviso-activar'() { try { await activarAvisos(); toast('🔔 Avisos activados en este equipo'); } catch (err) { toast(err.message); } repintar(); },
   'aviso-desactivar'() { desactivarAvisos(); repintar(); },
   async 'nube-salir'() { if (confirm('¿Cerrar la sesión? Los datos siguen en este celular, pero para volver a usar la app tendrás que entrar de nuevo.')) await salir(); },

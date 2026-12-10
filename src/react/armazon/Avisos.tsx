@@ -22,7 +22,9 @@ export default function Avisos() {
   usarEstado();
   const [, repintar] = useState(0);
   if (modoSesion()) return null; // sin sesión o bloqueada no hay avisos
-  const como = viendoComo() as string | null, diarios = diariosDeHoy() as Fin[], hoy = iso();
+  // En 🔔 Recordatorios no: la lista ya los tiene arriba con «✓ Hecho hoy» (salían dos veces)
+  const enRecordatorios = (location.hash || '').split('/')[0] === '#recordatorios';
+  const como = viendoComo() as string | null, diarios = (enRecordatorios ? [] : diariosDeHoy()) as Fin[], hoy = iso();
   if (!como && !diarios.length) return null;
   const cerrados = leerPlegadas().has(PLEGADA);
   const alternar = () => { alternarPlegada(PLEGADA); repintar((n) => n + 1); };

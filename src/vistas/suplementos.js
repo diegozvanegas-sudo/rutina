@@ -6,6 +6,7 @@ import { PLANTILLAS, mismoNombre, deHoy, tomado, marcar, constancia, avisosSuple
 import { adivinarCategoria, pendientes, claveCompra } from '../compras.js';
 import { calendarioIcs } from '../registro.js';
 import { futbolEnPausa } from '../futbol.js';
+import { avisosDeRecordatorios } from '../finanzas.js';
 
 // Días de la semana con gym o partido (para los avisos de "solo días de entreno")
 function diasEntreno() {
@@ -14,9 +15,11 @@ function diasEntreno() {
 }
 // Los avisos de los suplementos, para el calendario de Ajustes y el botón de aquí
 export const avisosDeSuplementos = () => avisosSuplementos(datos().lista, diasEntreno());
+// Todo lo que va al calendario además de los avisos fijos: suplementos y 🔔 recordatorios con hora
+export const otrosAvisos = () => [...avisosDeSuplementos(), ...avisosDeRecordatorios(e().recordatorios)];
 function descargarCalendario() {
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([calendarioIcs(e().config, iso(), avisosDeSuplementos())], { type: 'text/calendar;charset=utf-8' }));
+  a.href = URL.createObjectURL(new Blob([calendarioIcs(e().config, iso(), otrosAvisos())], { type: 'text/calendar;charset=utf-8' }));
   a.download = 'rutina-avisos.ics';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

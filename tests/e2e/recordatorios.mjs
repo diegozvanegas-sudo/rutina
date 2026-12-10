@@ -96,6 +96,20 @@ export default async (p) => {
   falla((await r()).lista.length === 2, 'no agregó el sugerido');
   falla(await abiertos() === 1, 'el sugerido nuevo debía quedar abierto');
   await paso('sugerido agregado');
+  // Lo de hoy no sale dos veces: en esta pantalla no va la franja amarilla de arriba, y se llama «Toca ya»
+  falla(await p.cuantos('[data-t=avisos-plegar]') === 0, 'la franja de arriba repite lo de hoy en Recordatorios');
+  falla(await p.cuantos('#vista [data-accion=rec-filtro][data-v=ya]') === 1, 'no salió el filtro «Toca ya»');
+  // 💸 Con valor: «✓ Pagado» anota el hecho y el gasto; deshacer quita los dos
+  const gastos = async () => (await p.estado()).finanzas.movimientos.filter((m) => m.nota === 'Anotar los gastos del día').length;
+  await escribirCampo('Valor si es un pago (opcional)', '20000');
+  const nuevo = (await r()).lista.find((y) => y.nombre === 'Anotar los gastos del día');
+  falla(nuevo.monto === 20000, 'no guardó el valor: ' + nuevo.monto);
+  await p.tocar('#vista [data-accion=rec-hoy][data-id="' + nuevo.id + '"]');
+  falla(await gastos() === 1, '«Pagado» no anotó el gasto');
+  falla((await a.aviso()).includes('gasto anotado'), 'el aviso no dice que anotó el gasto');
+  await paso('pagado');
+  await tocarTexto('Deshacer', '#toast button');
+  falla(await gastos() === 0 && (await r()).lista.find((y) => y.id === nuevo.id).hechos.length === 0, 'deshacer no quitó el gasto y el hecho');
   await tocarTexto('Recordatorios', 'h1');
   await p.tocar('#vista [data-accion=rec-sug-quitar]');
   falla(((await r()).descartados || []).length === 1, 'no descartó');
@@ -103,6 +117,10 @@ export default async (p) => {
   await tocarTexto('Ver otra vez los', 'button', false);
   falla(!(await r()).descartados, 'no volvió a mostrar los descartados');
   await p.tocar('#vista [data-accion=rec-sug-vista][data-v=mes]');
+  // Solo 3 ideas hasta tocar «Ver las N»
+  falla(await p.cuantos('#vista [data-accion=rec-sug-quitar]:not([data-n=\"Rutina del hogar\"])') === 3, 'debían verse 3 ideas');
+  await p.tocar('#vista [data-accion=rec-sug-todas]');
+  falla(await p.cuantos('#vista [data-accion=rec-sug-quitar]:not([data-n=\"Rutina del hogar\"])') > 3, '«Ver las N» no mostró el resto');
   await paso('sugeridos del mes');
 
   // Filtros
@@ -126,6 +144,14 @@ export default async (p) => {
   falla(await abiertos() === 1, 'el SOAT nuevo debía quedar abierto');
   await paso('plantilla agregada');
   await tocarTexto('Recordatorios', 'h1');
+  // 🕓 Sin empezar: el SOAT (nunca marcado) va en su grupo plegado; «Programar» le pone el primer día y se deshace
+  await tocarTexto('🕓 Sin empezar', 'button, [role=button]', false);
+  await p.tocar('#vista [data-accion=rec-programar]');
+  const soat = async () => (await r()).lista.find((y) => y.nombre === 'SOAT');
+  falla(!!(await soat()).empieza, 'Programar no le puso fecha al SOAT');
+  await paso('programados');
+  await tocarTexto('Deshacer', '#toast button');
+  falla(!(await soat()).empieza, 'deshacer no quitó la fecha');
 
   // Eventos
   await a.escribir('#evento-nombre', 'Concierto de prueba');

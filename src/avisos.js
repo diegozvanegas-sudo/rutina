@@ -4,6 +4,7 @@
 import { e, sesionesDeFecha } from './estado.js';
 import { iso } from './fechas.js';
 import { avisosPendientes } from './registro.js';
+import { recordatoriosParaAvisar } from './finanzas.js';
 
 const CLAVE = 'rutina-avisos', MOSTRADOS = 'rutina-avisos-mostrados';
 const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch (err) { return def; } };
@@ -55,6 +56,13 @@ export function revisarAvisos(ahora = new Date()) {
     if (!hace(a.id, hoy, d)) { mostrados[hoy + ':' + a.id] = true; continue; }
     mostrados[hoy + ':' + a.id] = true;
     avisar(a.icono + ' Rutina', a.texto, a.id);
+  }
+  // 🔔 Recordatorios con hora que tocan hoy y aún no se marcan: una vez por día, desde su hora
+  for (const x of recordatoriosParaAvisar(e().recordatorios, ahora)) {
+    const k = hoy + ':rec-' + x.id;
+    if (mostrados[k]) continue;
+    mostrados[k] = true;
+    avisar((x.icono || '🔔') + ' ' + x.nombre, x.nota || 'Toca hoy', 'rec-' + x.id);
   }
   // Solo se guardan los de hoy (no crece sin fin)
   escribir(MOSTRADOS, Object.fromEntries(Object.entries(mostrados).filter(([k]) => k.startsWith(hoy))));

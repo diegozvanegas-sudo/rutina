@@ -5,7 +5,7 @@
 import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta } from '../fechas.js';
 import { eventosCerca, cuandoFalta } from '../eventos.js';
-import { estadoRecordatorio, proximoRecordatorio, tocaYa, recordatoriosAutomaticos, kmActual, leerMonto } from '../finanzas.js';
+import { estadoRecordatorio, proximoRecordatorio, tocaYa, recordatoriosAutomaticos, kmActual, leerMonto, agregarMovimiento, quitarMovimiento, repartirInicios } from '../finanzas.js';
 import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
 import { registrar, toast } from '../ui.js';
 import { nuevoMovimiento } from './finanzas.js';
@@ -46,6 +46,8 @@ const hace = (n) => (n <= 0 ? 'hoy' : n === 1 ? 'ayer' : 'hace ' + n + ' días')
 // Una sola fila abierta: que = 'detalle' (solo ver) o el panel abierto dentro ('hecho', 'historial', 'editar').
 // Vive fuera del HTML para que no se cierre al guardar un campo y repintar
 let abierto = { id: null, que: null }, filtroEstado = '';
+// 💡 Posibles: solo 3 del grupo hasta tocar «Ver las N»
+let sugTodas = false;
 
 // Lo que toca, en una línea, para la fila de la lista
 function cuandoCorto(x, s, actual) {
@@ -107,7 +109,7 @@ if (typeof document !== 'undefined') {
 
 // Lo que necesita la pantalla de React (src/react/pantallas/Recordatorios.tsx): lo que está abierto y las reglas de texto
 export const piezasRecordatorios = {
-  ver: () => ({ abierto, filtro: filtroEstado, sug: sugVista, agregar: agregarAbierto, fechaPanel }),
+  ver: () => ({ abierto, filtro: filtroEstado, sug: sugVista, sugTodas, agregar: agregarAbierto, fechaPanel }),
   ponerSug: (v) => { sugVista = v; },
   regla, hace, km, vehiculo, categoriaDe, llano, cuandoCorto, buscar, enlaceSeguro, ESTADOS, ESTADO_EVENTO,
 };
@@ -184,9 +186,12 @@ registrar({
       return;
     }
     if (x.hechos.some((h) => h.fecha === fecha)) { toast(x.nombre + ': ya estaba anotado el ' + fechaCorta(fecha)); return; }
-    const deshacer = anotarHecho(x, { fecha, km: actual, costo: 0 });
+    // 💸 Con valor: también queda el gasto en Finanzas y deshacer quita los dos
+    const monto = Number(x.monto) > 0 ? Math.round(Number(x.monto)) : 0;
+    const quitar = anotarHecho(x, { fecha, km: actual, costo: monto });
+    const mov = monto ? agregarMovimiento(e().finanzas, { tipo: 'gasto', monto, categoria: categoriaDe(x), metodo: 'efectivo', nota: x.nombre, fecha }, fecha) : null;
     guardar();
-    toast('✓ ' + x.nombre + ' · ' + (fecha === iso() ? 'hoy' : fechaCorta(fecha)), deshacer);
+    toast('✓ ' + x.nombre + ' · ' + (fecha === iso() ? 'hoy' : fechaCorta(fecha)) + (mov ? ' · gasto anotado' : ''), () => { if (mov) quitarMovimiento(e().finanzas, mov.id); quitar(); });
   },
   // Gestionar: abre ese recordatorio en Recordatorios con su panel de hecho (fecha, km, costo) a la vista
   'rec-gestionar'({ id }, el) { gestionar(id, fechaDelAviso(el)); },
@@ -201,7 +206,25 @@ registrar({
     repintar();
   },
   'rec-filtro'({ v }) { filtroEstado = v; repintar(); },
-  'rec-sug-vista'({ v }) { sugVista = v; repintar(); },
+  'rec-sug-vista'({ v }) { sugVista = v; sugTodas = false; repintar(); },
+  // 💸 Valor del pago: con valor, «✓ Pagado» anota también el gasto (vacío = no es un pago)
+  'rec-monto'({ id }, el) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x) return;
+    const n = leerMonto(el.value);
+    if (n > 0) x.monto = Math.round(n); else delete x.monto;
+    guardar();
+  },
+  'rec-sug-todas'() { sugTodas = !sugTodas; repintar(); },
+  // 📅 Los que no tienen registro: el primer día de cada uno, repartido (no inventa historial: solo pone «empieza»)
+  'rec-programar'() {
+    const sin = r().lista.filter((x) => !x.diario && !x.cadaKm && !x.empieza && (x.cadaDias || x.cadaMeses) && estadoRecordatorio(x, vehiculo(x.vehiculo)).estado === 'sin-dato');
+    if (!sin.length) { toast('No hay nada que programar'); return; }
+    const plan = repartirInicios(sin);
+    plan.forEach(({ x, empieza }) => { x.empieza = empieza; });
+    guardar();
+    toast('📅 ' + plan.length + ' programados en los próximos días', () => { plan.forEach(({ x }) => { delete x.empieza; }); guardar(); });
+  },
   'rec-sug-quitar'({ n }) {
     const lista = (r().descartados ??= []);
     if (!lista.includes(n)) lista.push(n);

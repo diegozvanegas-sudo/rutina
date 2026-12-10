@@ -110,14 +110,17 @@ export function calendarioIcs(config, desde = iso(), otros = []) {
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + a.nombre.replace(/,/g, '\\,'), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
   }
   const ics = (t) => String(t || '').replace(/[\\;,]/g, (x) => '\\' + x).replace(/\n/g, '\\n');
+  // También: diaMes (1-31) → cada mes ese día; fecha 'AAAA-MM-DD' → un solo aviso ese día (recordatorios, finanzas.js)
   for (const o of otros || []) {
     if (!/^\d{2}:\d{2}$/.test(o.hora || '') || (o.dias && !o.dias.length)) continue;
-    let inicio = desde;
+    let inicio = o.fecha && o.fecha > desde ? o.fecha : desde;
     if (o.dias) while (!o.dias.includes(diaSemana(inicio))) inicio = sumarDias(inicio, 1);
+    if (o.diaMes) { const dm = Math.min(28, o.diaMes); inicio = desde.slice(0, 8) + String(dm).padStart(2, '0'); if (inicio < desde) inicio = sumarDias(inicio, 31).slice(0, 8) + String(dm).padStart(2, '0'); }
     const [hh, mm] = o.hora.split(':');
+    const regla = o.fecha ? [] : ['RRULE:FREQ=' + (o.diaMes ? 'MONTHLY;BYMONTHDAY=' + Math.min(28, o.diaMes) : o.dias ? 'WEEKLY;BYDAY=' + o.dias.map((n) => DIAS_ICS[n]).join(',') : 'DAILY')];
     lineas.push('BEGIN:VEVENT', 'UID:rutina-' + o.id + '@rutina', 'DTSTAMP:' + inicio.replace(/-/g, '') + 'T000000Z',
       'DTSTART:' + inicio.replace(/-/g, '') + 'T' + hh + mm + '00', 'DURATION:PT10M',
-      'RRULE:FREQ=' + (o.dias ? 'WEEKLY;BYDAY=' + o.dias.map((n) => DIAS_ICS[n]).join(',') : 'DAILY'),
+      ...regla,
       'SUMMARY:' + ics(o.icono + ' ' + o.nombre), 'DESCRIPTION:' + ics(o.texto),
       'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + ics(o.icono + ' ' + o.nombre), 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT');
   }

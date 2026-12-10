@@ -148,7 +148,7 @@ export function cuidarMeta(meta, fila, ult, s) {
 // 🔄 4 semanas o más sin récord: insistir con lo mismo no sirve, hay que cambiar algo
 export function cambioEstancado(ej, semanas) {
   if (!ej || ej.calentamiento || !(semanas >= SEMANAS_CAMBIAR)) return '';
-  const pre = semanas + ' semanas sin récord: no insistas con lo mismo. ';
+  const pre = semanas + ' entrenos sin superar tu marca: no insistas con lo mismo. ';
   if (necesitaRepsAltas(ej)) return pre + 'Haz 3 semanas con 10 % menos de peso en 10-12 reps (o cambia la variante) y vuelve a tu rango con más base. Cuida el codo y el hombro.';
   return pre + 'Haz una semana de descarga y después 3 semanas en otro rango de reps (ej. 8-10 si venías en 6-8), o cambia la variante.';
 }

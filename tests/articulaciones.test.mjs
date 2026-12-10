@@ -79,7 +79,7 @@ test('la meta con el semáforo: verde igual, rojo −10 %, amarillo no sube el p
 
 test('estancado 4 semanas o más: propone cambiar algo', () => {
   assert.equal(cambioEstancado(ej('Jalón polea alta', 'Espalda'), 3), '');
-  assert.match(cambioEstancado(ej('Jalón polea alta', 'Espalda'), 6), /6 semanas.*10-12 reps/);
+  assert.match(cambioEstancado(ej('Jalón polea alta', 'Espalda'), 6), /6 entrenos.*10-12 reps/);
   assert.match(cambioEstancado(ej('Sentadilla', 'Cuádriceps'), 4), /descarga/);
 });
 

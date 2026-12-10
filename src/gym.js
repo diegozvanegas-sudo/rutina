@@ -398,13 +398,28 @@ export function ultimaSubida(hist) {
   return null;
 }
 
-// Semanas registradas desde el mejor 1RM sin superarlo (3 o más = estancado)
+// Semanas registradas desde la mejor marca sin superarla (3 o más = estancado). Supera: más 1RM estimado, o más peso sin
+// perder 1RM (3,5 × 10 → 4 × 5 dan el mismo 1RM, pero subiste el peso: eso es avanzar)
+export const supera = (p, m) => !!(p && m && (p.rm > m.rm + 0.05 || (p.peso > m.peso && p.rm >= m.rm - 0.05)));
 export function estancamiento(hist) {
   if (hist.length < 2) return null;
   let k = 0;
-  hist.forEach((p, j) => { if (p.rm > hist[k].rm + 0.05) k = j; });
+  hist.forEach((p, j) => { if (supera(p, hist[k])) k = j; });
   const semanas = hist.length - 1 - k;
   return { semanas, mejor: hist[k], estancado: semanas >= 3 };
+}
+
+// Logro de la semana `sem` apenas se anota (sin esperar a que termine), cuando no es récord de 1RM:
+// { tipo: 'peso', de, a }: el peso más alto que has usado · { tipo: 'marca', antes, ahora }: superaste la marca que te tenía quieto
+export function logroSemana(hist, sem) {
+  const ahora = hist.find((p) => p.semana === sem), antes = hist.filter((p) => p.semana < sem);
+  if (!ahora || !antes.length) return null;
+  const maxPeso = Math.max(...antes.map((p) => p.peso));
+  // Más peso que nunca, sin que las reps se caigan (1RM a no menos del 90 % del mejor)
+  if (ahora.peso > maxPeso && ahora.rm >= 0.9 * Math.max(...antes.map((p) => p.rm))) return { tipo: 'peso', de: maxPeso, a: ahora.peso, unidad: ahora.unidad };
+  const est = estancamiento(antes);
+  if (est && est.semanas >= 1 && supera(ahora, est.mejor)) return { tipo: 'marca', antes: est.mejor, ahora };
+  return null;
 }
 
 // Qué hacer cuando no sube. Con 2 partidos por semana, mantener la fuerza de pierna ya es ganar.

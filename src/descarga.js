@@ -78,7 +78,7 @@ export function sugerirDescarga(sem, est) {
   if (semanas < SEMANAS_CON_ESTANCADOS) return null;
   const estancados = progresoMes(sinDescargas(est.semanas, est), est.rutina || [], sem - 1).filter((x) => x.est && x.est.estancado).length;
   if (semanas >= SEMANAS_SUGERIR) return { semanas, estancados, texto: 'Llevas ' + semanas + ' semanas seguidas entrenando sin descarga' + (estancados ? ' y ' + estancados + ' ejercicio' + (estancados > 1 ? 's' : '') + ' estancado' + (estancados > 1 ? 's' : '') : '') + '.' };
-  if (estancados >= ESTANCADOS_SUGERIR) return { semanas, estancados, texto: estancados + ' ejercicios llevan 3 semanas o más sin subir: es fatiga acumulada, no falta de ganas.' };
+  if (estancados >= ESTANCADOS_SUGERIR) return { semanas, estancados, texto: estancados + ' ejercicios llevan 3 entrenos o más sin superar su marca: es fatiga acumulada, no falta de ganas.' };
   return null;
 }
 

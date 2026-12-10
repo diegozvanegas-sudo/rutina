@@ -243,7 +243,7 @@ export function fuerza(estado: Fin, hasta: number, semActual: number, elegido: s
       {arriba}
       <H3>📈 Mejoraste (4 semanas)</H3>
       {suben.length ? <Lista filas={suben.slice(0, 5).map(cambio)} /> : <Nota>Ningún ejercicio subió su 1RM estimado en estas 4 semanas.</Nota>}
-      {quietos.length > 0 && <><H3>⏸ Estancados (3+ semanas sin superar tu mejor marca)</H3>
+      {quietos.length > 0 && <><H3>⏸ Estancados (3+ entrenos sin superar tu mejor marca)</H3>
         <Lista filas={quietos.slice(0, 5).map((x) => ({ k: x.nombre, nombre: x.nombre, detalle: consejoRir(G.rirReciente(lineaDe(x.nombre).ej, 0, hasta, x.variante), true) || G.consejo(x, x.est.semanas), cifra: x.est.semanas + ' sem', color: tokens.amarillo }))} /></>}
       {recs.length > 0 && <><H3>🏆 Últimos récords</H3>
         <Lista filas={recs.slice(0, 6).map((p) => ({ k: p.nombre + p.semana, nombre: p.nombre, detalle: formatoPeso(p.peso) + ' ' + p.unidad + ' × ' + p.reps + ' · semana ' + p.semana, cifra: G.rm(p.rm) }))} /></>}

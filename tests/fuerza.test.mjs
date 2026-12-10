@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { unoRM, mejorSerie, historial, records, ultimaSubida, estancamiento, consejoEstancado, progresoMes } from '../src/gym.js';
+import { unoRM, mejorSerie, historial, records, ultimaSubida, estancamiento, logroSemana, consejoEstancado, progresoMes } from '../src/gym.js';
 
 const fila = (id) => ({ id, series: 1, min: 6, max: 8 });
 const ej = (id, nombre = 'Sentadilla', musculo = 'Cuádriceps') => ({ id, nombre, musculo, filas: [fila(id + '-f')] });
@@ -32,6 +32,15 @@ test('récords, última subida y estancamiento', () => {
   assert.equal(ultimaSubida(h.slice(0, 1)), null);
 });
 
+test('estancamiento: subir el peso con el mismo 1RM cuenta como superar (3,5 × 10 → 4 × 5)', () => {
+  const p = (semana, peso, reps) => ({ semana, peso, reps, unidad: 'discos', rm: unoRM(peso, reps) });
+  const h = [p(0, 3.5, 10), p(1, 3.5, 10), p(3, 3.5, 9), p(4, 3.5, 9), p(5, 3.5, 8), p(7, 3.5, 7), p(8, 4, 5)];
+  const est = estancamiento(h);
+  assert.deepEqual([est.semanas, est.mejor.peso, est.mejor.reps, est.estancado], [0, 4, 5, false]);
+  // Más peso pero con muchas menos reps (pierde 1RM) no es avanzar
+  assert.equal(estancamiento([p(0, 3.5, 10), p(1, 4, 2), p(2, 4, 2), p(3, 4, 2)]).estancado, true);
+});
+
 test('consejo: pierna con fútbol, descarga a las 5 semanas, si no cambiar reps', () => {
   assert.match(consejoEstancado(3, { pierna: true, partidosSemana: 2 }), /partidos/);
   assert.match(consejoEstancado(5), /descarga/);
@@ -45,4 +54,17 @@ test('progreso del mes: lo más reciente contra hace 4 semanas, ordenado por cam
   assert.deepEqual(p.map((x) => x.nombre), ['Press', 'Remo']);
   assert.ok(p[0].cambio > 0.07 && p[1].cambio < 0);
   assert.equal(progresoMes({ 5: { 'a-f': reg(60, '8') } }, r, 5).length, 0);
+});
+
+test('logro de la semana apenas se anota: peso más alto o superar la marca que te tenía quieto', () => {
+  const p = (semana, peso, reps) => ({ semana, peso, reps, unidad: 'discos', rm: unoRM(peso, reps) });
+  const base = [p(1, 3.5, 10), p(2, 3.5, 9), p(3, 3.5, 9), p(4, 3.5, 8)];
+  assert.deepEqual(logroSemana([...base, p(5, 4, 5)], 5), { tipo: 'peso', de: 3.5, a: 4, unidad: 'discos' });
+  // Más peso pero las reps se cayeron: no es logro
+  assert.equal(logroSemana([...base, p(5, 4, 1)], 5), null);
+  // Mismo peso que el más alto, pero superas la marca de las semanas quietas
+  const quieto = [p(1, 4, 5), p(2, 3.5, 9), p(3, 3.5, 9)];
+  assert.equal(logroSemana([...quieto, p(4, 4, 6)], 4).tipo, 'marca');
+  assert.equal(logroSemana([...base, p(5, 3.5, 8)], 5), null);
+  assert.equal(logroSemana(base, 5), null); // aún no anota esta semana
 });

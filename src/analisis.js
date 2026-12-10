@@ -94,7 +94,7 @@ export function promptEntreno(d, sem, textoDia, est = e()) {
   const fecha = fechaDelDia(d, sem), ejercicios = resumenEjercicios(d, sem, est), mes = progresoMes(est.semanas, est.rutina, sem);
   const lineaEj = (x) => '- ' + x.nombre + ' (' + x.musculo + '): ' + TEXTO_ESTADO[x.estado] + (x.hoy ? ', mejor serie ' + serie(x.hoy) + ' (1RM estimado ' + f1(x.hoy.rm) + ')' : '') +
     (x.previo ? ', la vez anterior ' + serie(x.previo) : '') + ', series ' + x.hechas + '/' + x.plan + (x.rir != null ? ', reps en reserva al final: ' + (x.rir >= 4 ? '4 o más' : x.rir) : '') +
-    (x.semanasParado >= 2 ? ', ' + x.semanasParado + ' semanas sin récord' : '') + (x.meta ? '. Meta que propone la app: ' + x.meta : '') +
+    (x.semanasParado >= 2 ? ', ' + x.semanasParado + ' entrenos sin superar su marca' : '') + (x.meta ? '. Meta que propone la app: ' + x.meta : '') +
     (x.semaforo && x.semaforo.razones.length ? '. Semáforo ' + x.semaforo.nivel + ': ' + x.semaforo.razones.join(', ') : '') +
     (x.cambiar ? '. La app sugiere cambiar algo: ' + x.cambiar : '') + (x.avisoReps ? '. Ojo: ' + x.avisoReps : '') +
     (x.hist.length > 1 ? '\n  Historial (semana: mejor serie): ' + x.hist.map((p) => (p.semana ? 'S' + p.semana : 'antes') + ' ' + serie(p)).join(' → ') : '');
@@ -125,7 +125,7 @@ export function promptEntreno(d, sem, textoDia, est = e()) {
     ...volumenSemana(sem, est).map((x) => '- ' + x),
     '',
     '## Progreso del último mes (1RM estimado)',
-    ...(mes.length ? mes.map((x) => '- ' + x.nombre + ': ' + (x.cambio > 0 ? '+' : '') + f1(x.cambio * 100) + ' %' + (x.est && x.est.estancado ? ' (estancado ' + x.est.semanas + ' semanas)' : '')) : ['- Aún hay pocas semanas para comparar']),
+    ...(mes.length ? mes.map((x) => '- ' + x.nombre + ': ' + (x.cambio > 0 ? '+' : '') + f1(x.cambio * 100) + ' %' + (x.est && x.est.estancado ? ' (estancado ' + x.est.semanas + ' entrenos)' : '')) : ['- Aún hay pocas semanas para comparar']),
     '',
     '## Articulaciones: molestias de los últimos 14 días',
     ...(() => { const r = resumenArticulaciones(cuidadoDe(fecha, est).molestias); return r.length ? r.map((x) => '- ' + textoArticulacion(x)) : ['- Ninguna anotada (en el gym se marcan con 🤕 en cada ejercicio)']; })(),

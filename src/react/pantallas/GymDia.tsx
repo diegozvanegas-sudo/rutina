@@ -13,7 +13,7 @@ import { esDescarga, esDescanso, filaDe, sinDescargas, rutinaDe } from '../../de
 import { AvisoPesos, FutbolHoy, Esencial, Ocupadas, AproxEjercicio, HoyVsUltima, ComoTeFue, CuidaArticulaciones } from './GymExtras';
 import { DescansoDia } from './GymDescanso';
 import { juegaEl } from '../../futbol.js';
-import { estadoFila, ultimoRegistro, sugerencia, aproximacion, resumenSemana, numero, formatoPeso, historial, records, ultimaSubida, estancamiento, seriesRaras, metaSesion,
+import { estadoFila, ultimoRegistro, sugerencia, aproximacion, resumenSemana, numero, formatoPeso, historial, records, ultimaSubida, estancamiento, logroSemana, seriesRaras, metaSesion,
   consejoRir, gruposDia, nombresBiserie, bajonReps, tieneVariantes, varianteEn, nombreConVariante, repsDe, CAMPOS_CARDIO, claveCardio, hayCardio, textoCardio, tiemposDia, duracion, ENTRENO_RARO, tiemposEjercicios, minutosTexto, mmss, numerosDia } from '../../gym.js';
 import { resumenEjercicios, promptEntreno, ICONO_ESTADO, TEXTO_ESTADO, ICONO_SEMAFORO, cuidadoDe, fechaDelDia } from '../../analisis.js';
 import { ARTICULACIONES, resumenArticulaciones, textoArticulacion } from '../../articulaciones.js';
@@ -293,9 +293,13 @@ function lineaFuerza(ej: Fin, i: number, sem: number, v: Fin, conMeta: boolean) 
   const u = hist[0].unidad, rec = (records(hist) as Fin[]).find((p) => p.semana === sem && sem > 0);
   const sub = ultimaSubida(hist) as Fin, est = estancamiento(hist.filter((p) => p.semana < sem)) as Fin, gris = { fontSize: 14, color: 'text.secondary', mt: '2px', '& b': { color: 'text.primary' } };
   if (rec) return <Box sx={{ fontSize: 14, fontWeight: 700, color: 'warning.main', mt: '2px' }}>🏆 Récord: 1RM estimado <b>{G.rm(rec.rm)} {u}</b> (antes {G.rm(rec.antes)})</Box>;
+  // Logro apenas se anota: más peso que nunca o superaste la marca que te tenía quieto
+  const logro = sem > 0 ? logroSemana(hist, sem) as Fin : null, verde = { fontSize: 14, fontWeight: 700, color: 'success.main', mt: '2px' };
+  if (logro && logro.tipo === 'peso') return <Box data-t="logro" sx={verde}>⬆ Subiste a <b>{formatoPeso(logro.a)} {u}</b>: tu peso más alto (antes {formatoPeso(logro.de)})</Box>;
+  if (logro) return <Box data-t="logro" sx={verde}>💪 Superaste tu marca: <b>{formatoPeso(logro.ahora.peso)} {u} × {logro.ahora.reps}</b> (antes {formatoPeso(logro.antes.peso)} × {logro.antes.reps})</Box>;
   // En la semana de descarga no se repite "haz una descarga": ya se está haciendo
   if (est && est.estancado && !esDescarga(sem, est0)) return (
-    <Box sx={{ ...gris, color: 'warning.main' }}>⏸ {est.semanas} semanas sin superar <b>{formatoPeso(est.mejor.peso)} {u} × {est.mejor.reps}</b>
+    <Box sx={{ ...gris, color: 'warning.main' }}>⏸ {est.semanas} entrenos sin superar <b>{formatoPeso(est.mejor.peso)} {u} × {est.mejor.reps}</b>
       <Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{consejoRir(G.rirReciente(ej, i, sem, v), true) || G.consejo(ej, est.semanas)}</Box></Box>
   );
   if (sub) return <Box sx={gris}>📈 Última subida: {formatoPeso(sub.de)} → <b>{formatoPeso(sub.a)} {u}</b> · {cuando(sub.semana, sem)}</Box>;
@@ -712,7 +716,7 @@ function analisis(d: Fin, sem: number) {
             <Box component="span" sx={{ display: 'grid', gap: '2px' }}>
               <b>{ICONO[x.estado]} {x.nombre}</b>
               <Box component="small" sx={{ color: 'text.secondary' }}>{TEXTO[x.estado] + (x.cambio != null && Math.abs(x.cambio) >= 0.005 ? ' (' + (x.cambio > 0 ? '+' : '') + (Math.round(x.cambio * 1000) / 10).toLocaleString('es-CO') + ' %)' : '') +
-                (x.semanasParado >= 3 ? ' · ' + x.semanasParado + ' semanas sin récord' : '') + (x.meta ? ' · próxima: ' + x.meta : '')}</Box>
+                (x.semanasParado >= 3 ? ' · ' + x.semanasParado + ' entrenos sin superar tu marca' : '') + (x.meta ? ' · próxima: ' + x.meta : '')}</Box>
               {x.semaforo && x.semaforo.nivel !== 'verde' ? <Box component="small" data-t="analisis-semaforo" sx={{ color: x.semaforo.nivel === 'rojo' ? 'error.main' : 'warning.main' }}>{SEM[x.semaforo.nivel]} {x.semaforo.accion === 'bajar' ? 'Baja 10 %' : 'No subas peso'}: {x.semaforo.razones.join(' · ')}</Box> : null}
               {x.cambiar ? <Box component="small" data-t="analisis-cambiar" sx={{ color: 'info.main' }}>🔄 {x.cambiar}</Box> : null}
               {x.avisoReps ? <Box component="small" data-t="analisis-reps" sx={{ color: 'warning.main' }}>⚠️ {x.avisoReps}</Box> : null}

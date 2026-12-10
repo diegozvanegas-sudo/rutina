@@ -3,13 +3,14 @@
 // La pantalla está en src/react/pantallas/Recordatorios.tsx; aquí quedan lo que está abierto, las acciones, las alertas
 // (menú y Hoy) y los pendientes de hoy de la franja de arriba (diariosDeHoy, los pinta react/armazon/Avisos.tsx).
 import { e, guardar, repintar } from '../estado.js';
-import { iso, fechaCorta } from '../fechas.js';
+import { iso, fechaCorta, sumarDias } from '../fechas.js';
+import { yaExiste } from '../recordatorios.js';
 import { eventosCerca, cuandoFalta } from '../eventos.js';
 import { estadoRecordatorio, proximoRecordatorio, tocaYa, recordatoriosAutomaticos, kmActual, leerMonto, agregarMovimiento, quitarMovimiento, repartirInicios } from '../finanzas.js';
 import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
 import { registrar, toast } from '../ui.js';
 import { nuevoMovimiento } from './finanzas.js';
-import { pendientesCirculo } from '../vida.js';
+import { pendientesCirculo, cumplesCerca } from '../vida.js';
 
 const r = () => e().recordatorios;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
@@ -17,7 +18,7 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 const categoriaDe = (x) => x.categoria || (x.vehiculo ? 'transporte' : 'otros');
 const vehiculo = (id) => r().vehiculos.find((v) => v.id === id) || null;
 const km = (n) => Math.round(n).toLocaleString('es-CO') + ' km';
-const ESTADOS = { vencido: 'Vencido', pronto: 'Pronto', 'al-dia': 'Al día', 'sin-dato': 'Sin registro', programado: 'Programado', pendiente: 'Pendiente', pagado: 'Pagado' };
+const ESTADOS = { vencido: 'Vencido', pronto: 'Pronto', 'al-dia': 'Al día', 'sin-dato': 'Sin registro', programado: 'Programado', pendiente: 'Pendiente', pagado: 'Pagado', pospuesto: 'Pospuesto', pausado: 'En pausa' };
 
 // Lo que necesita atención: para el menú y para el tablero de Hoy
 export function alertas(hoy = iso()) {
@@ -26,8 +27,9 @@ export function alertas(hoy = iso()) {
   const auto = recordatoriosAutomaticos(e().finanzas, hoy).filter((a) => a.estado === 'vencido' || a.estado === 'pronto')
     .map((a) => ({ nombre: a.nombre, icono: a.tipo === 'corte' ? '✂️' : '💸', estado: a.estado, monto: a.monto }));
   const personas = pendientesCirculo(e().circulo, hoy).map(({ p, s }) => ({ nombre: 'Hablar con ' + p.nombre, icono: '👥', estado: s.estado }));
+  const cumples = cumplesCerca(e().circulo, hoy).map(({ p, faltan }) => ({ nombre: 'Cumpleaños de ' + p.nombre + ' · ' + cuandoFalta(faltan), icono: '🎂', estado: 'pronto' }));
   const eventos = eventosCerca(r().eventos, hoy).map(({ x, s }) => ({ nombre: x.nombre + ' · ' + cuandoFalta(s.faltan), icono: x.icono || '🎟️', estado: 'pronto' }));
-  return [...eventos, ...propios, ...auto, ...personas];
+  return [...cumples, ...eventos, ...propios, ...auto, ...personas];
 }
 
 function regla(x) {
@@ -46,6 +48,9 @@ const hace = (n) => (n <= 0 ? 'hoy' : n === 1 ? 'ayer' : 'hace ' + n + ' días')
 // Una sola fila abierta: que = 'detalle' (solo ver) o el panel abierto dentro ('hecho', 'historial', 'editar').
 // Vive fuera del HTML para que no se cierre al guardar un campo y repintar
 let abierto = { id: null, que: null }, filtroEstado = '';
+// Pestaña (📋 Resumen, 🔧 Todos, 🕘 Historial) y los filtros de Todos (categoría y frecuencia) y del Historial
+let pestana = 'resumen', filtroGrupo = '', filtroFrec = '', verFiltros = false, histGrupo = '';
+export function ponerPestana(p) { if (['resumen', 'todos', 'historial'].includes(p)) pestana = p; }
 // 💡 Posibles: solo 3 del grupo hasta tocar «Ver las N»
 let sugTodas = false;
 
@@ -77,6 +82,8 @@ export function fechaDelAviso(el, hoy = iso()) {
 let fechaPanel = null;
 function gestionar(id, fecha) {
   abierto = { id, que: 'hecho' };
+  pestana = 'todos';
+  filtroEstado = '';
   fechaPanel = fecha && fecha !== iso() ? fecha : null;
   if (location.hash.split('/')[0] !== '#recordatorios') location.hash = '#recordatorios'; else repintar();
   // La fila queda a la vista con su panel abierto
@@ -109,7 +116,7 @@ if (typeof document !== 'undefined') {
 
 // Lo que necesita la pantalla de React (src/react/pantallas/Recordatorios.tsx): lo que está abierto y las reglas de texto
 export const piezasRecordatorios = {
-  ver: () => ({ abierto, filtro: filtroEstado, sug: sugVista, sugTodas, agregar: agregarAbierto, fechaPanel }),
+  ver: () => ({ abierto, filtro: filtroEstado, sug: sugVista, sugTodas, agregar: agregarAbierto, fechaPanel, pestana, filtroGrupo, filtroFrec, verFiltros, histGrupo }),
   ponerSug: (v) => { sugVista = v; },
   regla, hace, km, vehiculo, categoriaDe, llano, cuandoCorto, buscar, enlaceSeguro, ESTADOS, ESTADO_EVENTO,
 };
@@ -198,7 +205,10 @@ registrar({
   // Tocar la fila abre o cierra su detalle
   'rec-abrir'({ id }) {
     abierto = abierto.id === id ? { id: null, que: null } : { id, que: 'detalle' };
+    // Desde 🔎 Buscar o el Resumen: la fila está en Todos
+    if (abierto.id && pestana !== 'todos' && !document.querySelector('[data-rec-id="' + id + '"]')) { pestana = 'todos'; filtroEstado = ''; filtroGrupo = ''; filtroFrec = ''; }
     repintar();
+    if (abierto.id) setTimeout(() => document.querySelector('[data-rec-id="' + id + '"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80);
   },
   // Dentro del detalle: tocar otra vez la misma pestaña la cierra y deja el detalle
   'rec-panel'({ id, q }) {
@@ -206,6 +216,74 @@ registrar({
     repintar();
   },
   'rec-filtro'({ v }) { filtroEstado = v; repintar(); },
+  'rec-pestana'({ v }) { pestana = v; abierto = { id: null, que: null }; repintar(); window.scrollTo?.({ top: 0 }); },
+  // Las cifras del Resumen llevan a Todos con ese estado
+  'rec-ir'({ v }) { pestana = 'todos'; filtroEstado = v; filtroGrupo = ''; filtroFrec = ''; abierto = { id: null, que: null }; repintar(); window.scrollTo?.({ top: 0 }); },
+  'rec-filtro-grupo'({ v }) { filtroGrupo = filtroGrupo === v ? '' : v; repintar(); },
+  'rec-filtro-frec'({ v }) { filtroFrec = filtroFrec === v ? '' : v; repintar(); },
+  'rec-ver-filtros'() { verFiltros = !verFiltros; repintar(); },
+  'rec-limpiar-filtros'() { filtroEstado = ''; filtroGrupo = ''; filtroFrec = ''; repintar(); },
+  'rec-hist-grupo'({ v }) { histGrupo = histGrupo === v ? '' : v; repintar(); },
+  // ⏭️ Posponer N días (0 = quitar lo pospuesto); queda en su registro
+  'rec-posponer'({ id, n }) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x) return;
+    const dias = Number(n) || 0, antes = { hasta: x.posponerHasta, registro: (x.registro || []).slice() };
+    if (dias > 0) {
+      x.posponerHasta = sumarDias(iso(), dias);
+      (x.registro ||= []).push({ fecha: iso(), tipo: 'pospuesto', hasta: x.posponerHasta });
+    } else delete x.posponerHasta;
+    abierto = { id: null, que: null };
+    guardar();
+    toast(dias > 0 ? '⏭️ ' + x.nombre + ' hasta el ' + fechaCorta(x.posponerHasta) : '↩ ' + x.nombre + ' ya no está pospuesto', () => {
+      if (antes.hasta) x.posponerHasta = antes.hasta; else delete x.posponerHasta;
+      x.registro = antes.registro;
+      if (!x.registro.length) delete x.registro;
+      guardar();
+    });
+  },
+  // ↷ Omitir esta vez: corre la fecha como si se hubiera hecho, pero no cuenta en la racha ni en los gastos
+  'rec-omitir'({ id }) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x) return;
+    const actual = x.cadaKm ? kmActual((vehiculo(x.vehiculo) || { km: [] }).km) : null;
+    if (x.cadaKm && actual == null) { toast('Anota primero los km de la moto'); return; }
+    const quitar = anotarHecho(x, { fecha: iso(), km: actual, costo: 0, omitido: true });
+    delete x.posponerHasta;
+    abierto = { id: null, que: null };
+    guardar();
+    toast('↷ ' + x.nombre + ': omitido esta vez', quitar);
+  },
+  // ⏸️ Pausar / ▶️ Reanudar: en pausa no avisa nunca
+  'rec-pausar'({ id }) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x) return;
+    const deshacer = () => { if (x.pausado) delete x.pausado; else x.pausado = true; guardar(); };
+    deshacer();
+    abierto = { id: null, que: null };
+    toast(x.pausado ? '⏸️ ' + x.nombre + ' en pausa' : '▶️ ' + x.nombre + ' otra vez activo', deshacer);
+  },
+  'rec-importante'({ id }) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x) return;
+    if (x.importante) delete x.importante; else x.importante = true;
+    guardar();
+    toast(x.importante ? '⭐ ' + x.nombre + ': importante' : x.nombre + ': ya no es importante');
+  },
+  // 📅 Una fecha al año (cumpleaños, SOAT): se guarda como 'MM-DD'
+  // 🎂 Cumpleaños de una persona del círculo: se guarda como 'MM-DD'
+  'circulo-cumple'({ id }, el) {
+    const p = (e().circulo || []).find((y) => y.id === id);
+    if (!p) return;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(el.value || '')) p.cumple = el.value.slice(5); else delete p.cumple;
+    guardar();
+  },
+  'rec-fecha-anual'({ id }, el) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x) return;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(el.value || '')) x.fechaAnual = el.value.slice(5); else delete x.fechaAnual;
+    guardar();
+  },
   'rec-sug-vista'({ v }) { sugVista = v; sugTodas = false; repintar(); },
   // 💸 Valor del pago: con valor, «✓ Pagado» anota también el gasto (vacío = no es un pago)
   'rec-monto'({ id }, el) {
@@ -236,7 +314,7 @@ registrar({
     agregarAbierto = true;
     repintar();
     setTimeout(() => {
-      document.querySelector('[data-plantillas]')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // ＋ Nuevo abre el panel (Drawer) con el buscador listo para escribir
       document.getElementById('rec-buscar')?.focus({ preventScroll: true });
     }, 60);
   },
@@ -253,10 +331,11 @@ registrar({
   'rec-hogar'() {
     const tengo = new Set(r().lista.map((x) => llano(x.nombre)));
     const nuevos = RUTINA_HOGAR.filter((n) => !tengo.has(llano(n))).map((n) => PLANTILLAS_RECORDATORIO.find((p) => p.nombre === n)).filter(Boolean)
-      .map(({ grupo, ...p }) => ({ id: 'r' + uid(), ...p, hechos: [] }));
+      .map((p) => ({ id: 'r' + uid(), ...p, grupo: 'hogar', hechos: [] }));
     if (!nuevos.length) { toast('Ya tienes toda la rutina del hogar'); return; }
     r().lista.push(...nuevos);
     filtroEstado = '';
+    pestana = 'todos';
     agregarAbierto = false;
     abierto = { id: null, que: null };
     guardar();
@@ -264,7 +343,19 @@ registrar({
   },
   'rec-agregar'({ k }) {
     const { grupo, ...p } = PLANTILLAS_RECORDATORIO[Number(k)];
-    const nuevo = { id: 'r' + uid(), ...p, vehiculo: p.vehiculo && vehiculo(p.vehiculo) ? p.vehiculo : '', hechos: [] };
+    // Ya lo tienes (sin contar «Otro», que se puede repetir): se abre el que hay en vez de duplicarlo
+    const hay = p.nombre !== 'Otro' && yaExiste(r().lista, p.nombre);
+    pestana = 'todos';
+    filtroEstado = ''; filtroGrupo = ''; filtroFrec = '';
+    agregarAbierto = false;
+    if (hay) {
+      abierto = { id: hay.id, que: 'detalle' };
+      repintar();
+      setTimeout(() => document.querySelector('[data-rec-id="' + hay.id + '"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      toast('Ya tienes «' + hay.nombre + '»: te lo dejo abierto');
+      return;
+    }
+    const nuevo = { id: 'r' + uid(), ...p, grupo, vehiculo: p.vehiculo && vehiculo(p.vehiculo) ? p.vehiculo : '', hechos: [] };
     r().lista.push(nuevo);
     filtroEstado = '';
     // Lleva a la fila nueva, abierta y lista para editar

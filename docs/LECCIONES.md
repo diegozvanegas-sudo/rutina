@@ -2,3 +2,5 @@
 
 - 2026-12-09 · Con el modo Entrenando, anotar una serie en la semana actual cambia la pantalla del Gym (solo un ejercicio) y rompió gymdia, gymextra, visual y el humo · un e2e que anota series en vivo debe tocar «☰ Ver todo» (ayudante verTodo) antes de buscar cosas de la lista; tocarTexto quita ▶ ▾ ▸ del texto.
 - 2026-12-10 · Achicar la ventana de «Pronto» con `empieza` rompió una prueba: lo de cada 30 días a futuro avisa 14 días antes a propósito · la ventana corta (cadaDias/4) solo para lo de cada 7 días o menos
+- 2026-12-10 · «▶️ Reanudar» del menú ⋯ no se encontraba con tocarTexto (quita el ▶ y queda el selector de variación) · tocar esas opciones por data-accion; subido a regla en CLAUDE.md (2.ª vez)
+- 2026-12-10 · nuevo.mjs falló una vez con «la cuenta nueva trae registros» (un día vacío de hoy) y pasó al repetir · es de tiempos, no de datos; el mensaje ahora muestra qué trae

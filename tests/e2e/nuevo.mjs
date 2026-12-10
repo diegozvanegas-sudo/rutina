@@ -18,7 +18,7 @@ export default async (p) => {
   const s = await est();
   falla(!s.habitos.length && !s.rutina.length && !s.config.futbol.length, 'la cuenta nueva trae hábitos, rutina o fútbol');
   falla(!s.recordatorios.lista.length && !s.recordatorios.vehiculos.length, 'la cuenta nueva trae recordatorios o vehículos');
-  falla(!Object.keys(s.semanas).length && !Object.keys(s.dias).length, 'la cuenta nueva trae registros');
+  falla(!Object.keys(s.semanas).length && !Object.keys(s.dias).length, 'la cuenta nueva trae registros: ' + JSON.stringify([Object.keys(s.semanas), s.dias]).slice(0, 300));
 
   // Hoy: bienvenida con los pasos, semana 1, puntaje en cero
   await p.ir('hoy');

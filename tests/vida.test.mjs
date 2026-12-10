@@ -38,3 +38,10 @@ test('meta de pantalla: menos es mejor y sin anotar no cuenta como cumplida', ()
   assert.equal(avanceMetas('2026-10-01').partes.pantalla, 0.5);
   delete est.dias['2026-10-01'];
 });
+
+test('🎂 cumpleaños del círculo en los próximos 7 días, del más cercano al más lejano', async () => {
+  const { cumplesCerca } = await import('../src/vida.js');
+  const lista = [{ nombre: 'Ana', cumple: '12-16' }, { nombre: 'Leo', cumple: '12-10' }, { nombre: 'Sin', cumple: '' }, { nombre: 'Lejos', cumple: '03-01' }, { nombre: 'Año nuevo', cumple: '01-02' }];
+  assert.deepEqual(cumplesCerca(lista, '2026-12-10').map((c) => [c.p.nombre, c.faltan]), [['Leo', 0], ['Ana', 6]]);
+  assert.deepEqual(cumplesCerca(lista, '2026-12-28').map((c) => [c.p.nombre, c.fecha]), [['Año nuevo', '2027-01-02']]);
+});

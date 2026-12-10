@@ -1,5 +1,6 @@
 // Círculo cercano, regla de las 72 horas y estándares personales (sin pantalla, para poder probarlos).
 import { iso, diasEntre } from './fechas.js';
+import { proximaAnual } from './recordatorios.js';
 
 // ---------- Círculo cercano: est.circulo = [{ id, nombre, relacion, cadaDias, contactos: [{ fecha, nota }] }] ----------
 // Ideas de cada cuánto hablar según la relación (se puede cambiar en cada persona)
@@ -14,6 +15,12 @@ export function estadoContacto(p, hoy = iso()) {
 export const pendientesCirculo = (lista = [], hoy = iso()) =>
   lista.map((p) => ({ p, s: estadoContacto(p, hoy) })).filter(({ s }) => s.estado === 'vencido' || s.estado === 'pronto')
     .sort((a, b) => (b.s.dias - (Number(b.p.cadaDias) || 14)) - (a.s.dias - (Number(a.p.cadaDias) || 14)));
+
+// 🎂 Cumpleaños del círculo (p.cumple 'MM-DD') que caen en los próximos «dias» días (hoy incluido), del más cercano al más lejano
+export function cumplesCerca(lista = [], hoy = iso(), dias = 7) {
+  return lista.map((p) => ({ p, fecha: proximaAnual(p.cumple, hoy) })).filter(({ fecha }) => fecha)
+    .map(({ p, fecha }) => ({ p, fecha, faltan: diasEntre(hoy, fecha) })).filter(({ faltan }) => faltan <= dias).sort((x, y) => x.faltan - y.faltan);
+}
 
 // ---------- Regla de las 72 horas: est.finanzas.esperas = [{ id, nombre, monto, motivo, fecha, ts, estado, decidido }] ----------
 // estado: 'esperando' | 'comprado' | 'descartado'. Se puede decidir comprar solo después de 72 horas; descartar, siempre.

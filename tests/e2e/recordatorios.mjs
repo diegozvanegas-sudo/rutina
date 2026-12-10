@@ -1,7 +1,7 @@
-// Recorrido de 🔔 Recordatorios con clics y teclado reales: km de la moto, abrir una fila, "Otra fecha" con costo (va a
-// Finanzas), historial y borrar, editar (nombre, frecuencia, nota, todos los días), cerrar con Escape y tocando afuera,
-// "Hecho hoy" y deshacer, posibles para agregar (agregar, descartar, volver a ver, cambiar de grupo), filtros, agregar
-// desde plantilla con el buscador, eventos (con y sin fecha, editar, borrar), círculo cercano y lecturas del odómetro.
+// Recorrido de 🔔 Recordatorios con clics y teclado reales: 📋 Resumen (cifras que llevan a Todos, próximos 7 días),
+// km de la moto, abrir una fila, "Otra fecha" con costo (va a Finanzas), historial y borrar, editar, cerrar con Escape y
+// tocando afuera, "Hecho hoy" y deshacer, menú ⋯ (posponer, omitir, ⭐, pausar), ＋ Nuevo (ideas, descartar, buscador,
+// duplicados), filtros, 🕘 Historial, eventos, círculo cercano con 🎂 y lecturas del odómetro.
 //   node .claude/skills/probar-rutina/scripts/probar.mjs tests/e2e/recordatorios.mjs <carpeta de capturas>
 import { ayudas } from './ayudas.mjs';
 import { iso } from '../../src/fechas.js';
@@ -18,6 +18,13 @@ export default async (p) => {
   await p.ir('recordatorios');
   await a.esperar('#vista h1');
   await paso('inicio');
+  // 📋 Resumen: 4 cifras que llevan a Todos y los próximos 7 días; la cifra «Sin empezar» abre Todos con ese filtro
+  falla(await p.cuantos('#vista [data-accion=rec-ir]') === 4, 'faltan las cifras del Resumen');
+  falla((await a.texto()).includes('Próximos 7 días'), 'faltan los próximos 7 días');
+  await p.tocar('#vista [data-accion=rec-ir][data-v=sin-dato]');
+  falla(await p.cuantos('#vista [data-accion=rec-filtro][data-v=sin-dato][aria-pressed=true]') === 1, 'la cifra no llevó a Todos filtrado');
+  await p.tocar('#vista [data-accion=rec-filtro][data-v=""]');
+  await paso('todos');
 
   // ✓ en algo de km sin lectura del odómetro: abre "Otra fecha" y pide los km
   await p.tocar('#vista [data-accion=rec-hoy][data-id=aceite-moto]');
@@ -91,7 +98,10 @@ export default async (p) => {
   falla((await aceite()).hechos.length === 0, 'deshacer no lo quitó');
   await paso('deshecho');
 
-  // 💡 Posibles para agregar
+  // ＋ Nuevo: el panel con las ideas, el buscador y las plantillas
+  await tocarTexto('＋ Nuevo');
+  await a.esperar('#vista [data-accion=rec-agregar-alternar]');
+  await paso('panel nuevo');
   await tocarTexto('Agregar Anotar los gastos del día');
   falla((await r()).lista.length === 2, 'no agregó el sugerido');
   falla(await abiertos() === 1, 'el sugerido nuevo debía quedar abierto');
@@ -111,6 +121,37 @@ export default async (p) => {
   await tocarTexto('Deshacer', '#toast button');
   falla(await gastos() === 0 && (await r()).lista.find((y) => y.id === nuevo.id).hechos.length === 0, 'deshacer no quitó el gasto y el hecho');
   await tocarTexto('Recordatorios', 'h1');
+  // ⋯ Menú: posponer 3 días (no avisa hasta entonces), quitar lo pospuesto, omitir, ⭐ y pausar, cada uno con deshacer o vuelta atrás
+  const menu = async (texto) => { await p.tocar('#vista [data-rec-id="' + nuevo.id + '"] [data-t=rec-mas]'); await a.dormir(250); await tocarTexto(texto, '[role=menuitem]'); await a.dormir(200); };
+  await menu('⏭️ Posponer 3 días');
+  let g = (await r()).lista.find((y) => y.id === nuevo.id);
+  falla(!!g.posponerHasta && g.registro.length === 1, 'no pospuso: ' + JSON.stringify([g.posponerHasta, g.registro]));
+  falla(await p.cuantos('[data-t=avisos-plegar]') === 0, 'lo pospuesto no debe salir arriba');
+  await paso('pospuesto');
+  await menu('↩ Quitar lo pospuesto');
+  falla(!(await r()).lista.find((y) => y.id === nuevo.id).posponerHasta, 'no quitó lo pospuesto');
+  await menu('↷ Omitir esta vez');
+  g = (await r()).lista.find((y) => y.id === nuevo.id);
+  falla(g.hechos.length === 1 && g.hechos[0].omitido === true, 'no omitió: ' + JSON.stringify(g.hechos));
+  await tocarTexto('Deshacer', '#toast button');
+  falla((await r()).lista.find((y) => y.id === nuevo.id).hechos.length === 0, 'deshacer no quitó lo omitido');
+  await menu('⭐ Importante');
+  falla((await r()).lista.find((y) => y.id === nuevo.id).importante === true, 'no lo marcó importante');
+  await menu('⏸️ Pausar');
+  falla((await r()).lista.find((y) => y.id === nuevo.id).pausado === true, 'no lo pausó');
+  falla(await p.cuantos('#vista [data-accion=rec-filtro][data-v=pausado]') === 1, 'no salió el filtro «En pausa»');
+  await paso('pausado');
+  await tocarTexto('⏸️ En pausa', 'button, [role=button]', false);
+  // tocarTexto quita el ▶ del texto: «▶️ Reanudar» se toca por su acción
+  await p.tocar('#vista [data-rec-id="' + nuevo.id + '"] [data-t=rec-mas]');
+  await a.dormir(250);
+  await p.tocar('[role=menuitem][data-accion=rec-pausar]');
+  await a.dormir(200);
+  falla(!(await r()).lista.find((y) => y.id === nuevo.id).pausado, 'no lo reanudó');
+  await paso('menu');
+  // Las ideas del panel: descartar, volver a ver, cambiar de grupo y «Ver las N»
+  await tocarTexto('＋ Nuevo');
+  await a.esperar('#vista [data-accion=rec-sug-quitar]');
   await p.tocar('#vista [data-accion=rec-sug-quitar]');
   falla(((await r()).descartados || []).length === 1, 'no descartó');
   await paso('descartado');
@@ -122,6 +163,14 @@ export default async (p) => {
   await p.tocar('#vista [data-accion=rec-sug-todas]');
   falla(await p.cuantos('#vista [data-accion=rec-sug-quitar]:not([data-n=\"Rutina del hogar\"])') > 3, '«Ver las N» no mostró el resto');
   await paso('sugeridos del mes');
+  // Lo que ya tienes no se duplica: «Anotar los gastos del día» desde las plantillas abre el que hay
+  await a.escribir('#vista [aria-label="Buscar plantilla"]', 'anotar los gastos');
+  await a.dormir(200);
+  const kGastos = await p.ev(`[...document.querySelectorAll('#vista [data-plantillas] [data-accion=rec-agregar][data-k]')].find(b=>b.checkVisibility()).dataset.k`);
+  await p.tocar('#vista [data-plantillas] [data-accion=rec-agregar][data-k="' + kGastos + '"]');
+  falla((await r()).lista.filter((y) => y.nombre === 'Anotar los gastos del día').length === 1, 'duplicó el recordatorio');
+  falla((await a.aviso()).includes('Ya tienes'), 'no avisó que ya lo tenías');
+  await paso('sin duplicar');
 
   // Filtros
   await p.tocar('#vista [data-accion=rec-filtro][data-v=sin-dato]');
@@ -129,17 +178,24 @@ export default async (p) => {
   await p.tocar('#vista [data-accion=rec-filtro][data-v=""]');
   await paso('filtro todos');
 
+  // ⚙️ Más filtros: categoría y frecuencia se combinan con el estado
+  await p.tocar('#vista [data-accion=rec-ver-filtros]');
+  await p.tocar('#vista [data-accion=rec-filtro-frec][data-v=diario]');
+  falla(await p.cuantos('#vista [data-accion=rec-hoy][data-id=aceite-moto], #vista [data-rec-id=aceite-moto]') === 0, 'el filtro de frecuencia no quitó la moto');
+  await paso('filtro diario');
+  await tocarTexto('Limpiar filtros');
+
   // Agregar desde plantilla con el buscador
-  await tocarTexto('＋ Agregar');
+  await tocarTexto('＋ Nuevo');
   falla(await p.ev(`document.activeElement && document.activeElement.getAttribute('aria-label')`) === 'Buscar plantilla', 'no dejó el cursor en el buscador');
   // La caja se abre con una animación: se espera a que termine y se confirma que lo escrito quedó en el buscador
   await a.dormir(500);
   await a.escribir('#vista [aria-label="Buscar plantilla"]', 'soat');
   if (await a.valor('#vista [aria-label="Buscar plantilla"]') !== 'soat') { await a.dormir(500); await a.escribir('#vista [aria-label="Buscar plantilla"]', 'soat'); }
   await a.dormir(200);
-  const visibles = await p.ev(`[...document.querySelector('#vista [aria-label="Buscar plantilla"]').closest('details, [data-plantillas]').querySelectorAll('[data-accion=rec-agregar][data-k]')].filter(b=>b.checkVisibility()).map(b=>b.textContent.trim())`);
+  const visibles = await p.ev(`[...document.querySelectorAll('#vista [data-plantillas] [data-accion=rec-agregar][data-k]')].filter(b=>b.checkVisibility()).map(b=>b.textContent.trim())`);
   falla(visibles.length >= 1 && visibles.every((t) => t.toLowerCase().includes('soat')), 'el buscador no filtró: ' + JSON.stringify(visibles));
-  await p.tocar('#vista [data-accion=rec-agregar][data-k="' + (await p.ev(`[...document.querySelector('#vista [aria-label="Buscar plantilla"]').closest('details, [data-plantillas]').querySelectorAll('[data-accion=rec-agregar][data-k]')].find(b=>b.checkVisibility()).dataset.k`)) + '"]');
+  await p.tocar('#vista [data-plantillas] [data-accion=rec-agregar][data-k="' + (await p.ev(`[...document.querySelectorAll('#vista [data-plantillas] [data-accion=rec-agregar][data-k]')].find(b=>b.checkVisibility()).dataset.k`)) + '"]');
   falla((await r()).lista.some((y) => y.nombre === 'SOAT'), 'no agregó el SOAT');
   falla(await abiertos() === 1, 'el SOAT nuevo debía quedar abierto');
   await paso('plantilla agregada');
@@ -153,7 +209,15 @@ export default async (p) => {
   await tocarTexto('Deshacer', '#toast button');
   falla(!(await soat()).empieza, 'deshacer no quitó la fecha');
 
+  // 🕘 Historial: lo hecho queda ahí
+  await p.tocar('#vista [data-accion=rec-hoy][data-id="' + nuevo.id + '"]');
+  await p.tocar('#vista [data-accion=rec-pestana][data-v=historial]');
+  falla(await p.cuantos('#vista [data-t=rec-hist]') >= 1, 'el historial está vacío');
+  await paso('historial general');
+  await p.tocar('#vista [data-accion=rec-pestana][data-v=todos]');
+
   // Eventos
+  await tocarTexto('＋ Agregar evento', 'button, [role=button]', false);
   await a.escribir('#evento-nombre', 'Concierto de prueba');
   await p.poner('#evento-fecha', masDias(5));
   await p.poner('#evento-aviso', '3');
@@ -188,13 +252,16 @@ export default async (p) => {
   falla(c.length === 1 && c[0].nombre === 'Mamá' && c[0].cadaDias === 7, 'no agregó la persona: ' + JSON.stringify(c));
   await paso('persona');
   await a.escribir('#vista [aria-label="Nota del contacto"]', 'Hablamos del viaje');
-  await tocarTexto('✓ Hablé hoy');
+  await tocarTexto('✓ Hablamos');
   c = (await p.estado()).circulo;
   falla(c[0].contactos.length === 1 && c[0].contactos[0].nota === 'Hablamos del viaje', 'no guardó el contacto: ' + JSON.stringify(c[0].contactos));
   await paso('hablé');
   await tocarTexto('Editar', 'summary, button, [role=button]');
   await escribirCampo('Cada cuántos días', '10');
   falla((await p.estado()).circulo[0].cadaDias === 10, 'no guardó cada cuántos días');
+  // 🎂 Cumpleaños en 2 días: se guarda como MM-DD y sale en la persona
+  await p.poner('#vista [data-cambio=circulo-cumple]', masDias(2));
+  falla((await p.estado()).circulo[0].cumple === masDias(2).slice(5), 'no guardó el cumpleaños: ' + (await p.estado()).circulo[0].cumple);
   await paso('persona editada');
   // La app vieja cerraba «Editar» al guardar un campo: se vuelve a abrir si hace falta
   if (!(await a.marcar('Borrar'))) await tocarTexto('Editar', 'summary, button, [role=button]');
@@ -214,6 +281,10 @@ export default async (p) => {
   await p.ir('recordatorios');
   await a.esperar('#vista h1');
   falla(await p.sinDesborde(), 'se sale de la pantalla en el celular');
+  await p.tocar('#vista [data-accion=rec-pestana][data-v=resumen]');
+  falla(await p.sinDesborde(), 'el Resumen se sale de la pantalla en el celular');
+  await p.foto('recordatorios-resumen-cel');
+  await p.tocar('#vista [data-accion=rec-pestana][data-v=todos]');
   await p.tocar('#vista [data-accion=rec-abrir][data-id=aceite-moto]');
   await p.foto('recordatorios-cel');
   await p.computador();

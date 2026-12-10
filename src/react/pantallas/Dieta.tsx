@@ -30,6 +30,7 @@ import { FichaEtiqueta } from './FichaEtiqueta';
 import { ALIMENTOS_ETIQUETA } from '../../datos_etiquetas.js';
 import { Corte } from './DietaCorte';
 import { Antojos } from './DietaAntojos';
+import { Jugos } from './DietaJugos';
 import { Controles as ControlesComposicion } from './DietaControles';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -37,7 +38,7 @@ type Fin = any;
 const VISTA = 'dieta';
 const D = piezasDieta as Fin;
 const TIPOS = TIPOS_PLAN as Record<string, string>;
-const PESTANAS: [string, string][] = [['hoy', '🍽 Hoy'], ['planes', '📋 Planes'], ['peso', '⚖️ Peso'], ['alimentos', '🥚 Alimentos'], ['equivalencias', '🔄 Equivalencias'], ['corte', '🔥 Corte'], ['antojos', '🍟 Antojos']];
+const PESTANAS: [string, string][] = [['hoy', '🍽 Hoy'], ['planes', '📋 Planes'], ['peso', '⚖️ Peso'], ['alimentos', '🥚 Alimentos'], ['equivalencias', '🔄 Equivalencias'], ['corte', '🔥 Corte'], ['antojos', '🍟 Antojos'], ['jugos', '🥤 Jugos']];
 const GRUPOS: [string, string][] = [['proteina', 'Proteína'], ['carbo', 'Carbohidrato'], ['grasa', 'Grasa'], ['verdura', 'Verdura'], ['otro', 'Otro']];
 const POR: [string, string][] = [['g', 'por 100 g'], ['u', 'por unidad'], ['libre', 'porción fija']];
 const MEDIDAS: [string, string][] = [['cintura', 'Cintura'], ['pecho', 'Pecho'], ['brazo', 'Brazo'], ['muslo', 'Muslo']];
@@ -427,7 +428,7 @@ export default function Dieta({ pestana }: { pestana?: string }) {
         </Card>
       ) : null}
       <PestanasConMas nombre="Pestañas de Dieta" activa={ver.pestana} opciones={PESTANAS} principales={principalesDe(e.config, 'dieta', PESTANAS.map(([k]) => k), ['hoy', 'planes', 'peso']) as string[]} orden={{ seccion: 'dieta', config: e.config }} datos={(k) => ({ 'data-accion': 'dieta-pestana', 'data-p': k })} sx={{ '& .MuiChip-root': { fontSize: 15 } }} />
-      {ver.pestana === 'planes' ? planes(e, ver.planVista) : ver.pestana === 'peso' ? peso(e) : ver.pestana === 'alimentos' ? alimentos(e) : ver.pestana === 'equivalencias' ? <Equivalencias key={JSON.stringify(D.cambio())} e={e} cambio={D.cambio()} /> : ver.pestana === 'corte' ? <Corte e={e} /> : ver.pestana === 'antojos' ? <Antojos e={e} /> : hoyDieta(e)}
+      {ver.pestana === 'planes' ? planes(e, ver.planVista) : ver.pestana === 'peso' ? peso(e) : ver.pestana === 'alimentos' ? alimentos(e) : ver.pestana === 'equivalencias' ? <Equivalencias key={JSON.stringify(D.cambio())} e={e} cambio={D.cambio()} /> : ver.pestana === 'corte' ? <Corte e={e} /> : ver.pestana === 'antojos' ? <Antojos e={e} /> : ver.pestana === 'jugos' ? <Jugos /> : hoyDieta(e)}
     </>
   );
 }

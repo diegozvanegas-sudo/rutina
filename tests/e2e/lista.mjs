@@ -10,5 +10,5 @@ export const RECORRIDOS = {
   suplementos: 21, manana: 16, estudiar: 40, sesiones: 18, hoy: 25, progreso: 22, motor: 28, contexto: 31, tablero: 18,
   visual: 25, editar: 43, clientes: 65, ajustes: 28, entrenador: 27, menu: 21, flotante: 14, reproductor: 25, entrar: 29,
   nuevo: 29, prediccion: 14, mivida: 34, voz: 18, adulto: 26, guia: 13, hojas: 52, notas: 112, diario: 18, guardado: 17,
-  nube: 32,
+  jugos: 12, nube: 32,
 };

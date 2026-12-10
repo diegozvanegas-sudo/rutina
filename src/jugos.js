@@ -1,0 +1,95 @@
+// 🥤 Jugos (Dieta): 10 mezclas que circulan en redes "para la testosterona", con lo que de verdad hacen. Cada una trae
+// ingredientes, cómo se prepara, para qué sirve según la evidencia, cuándo tomarla, cuidados y lo que promete la imagen.
+// Solo contenido (no se guarda nada en el estado). Sin pantalla: la pinta DietaJugos.tsx.
+
+// Cuándo tomarlas (filtros de la pantalla)
+export const MOMENTOS = [
+  { id: 'antes', nombre: 'Antes del fútbol o el gym', icono: '⚡' },
+  { id: 'despues', nombre: 'Después de sudar', icono: '💧' },
+  { id: 'noche', nombre: 'Antes de dormir', icono: '🌙' },
+  { id: 'dia', nombre: 'Cualquier momento', icono: '☀️' },
+];
+
+// Qué tanto respaldo tiene lo que hace (no lo que promete la imagen)
+export const EVIDENCIA = {
+  buena: { nombre: 'Sirve', icono: '✅' },
+  algo: { nombre: 'Ayuda un poco', icono: '🟡' },
+  poca: { nombre: 'Poca evidencia', icono: '⚪' },
+};
+
+export const JUGOS = [
+  { id: 'remolacha', nombre: 'Remolacha + sandía + sal', icono: '🧃', kcal: 110, evidencia: 'buena', momentos: ['antes'],
+    ingredientes: ['1 remolacha pequeña (100 g), cruda o cocida', '2 tazas de sandía', '1 pizca de sal', 'Hielo'],
+    preparacion: 'Licúa todo y tómalo sin colar.',
+    sirve: 'La remolacha tiene nitratos: el cuerpo los vuelve óxido nítrico, que abre los vasos. Da un poco más de aguante (2-3 %) en esfuerzos largos o repetidos, como el fútbol. La sal repone lo que sudas.',
+    cuando: '2-3 horas antes del partido o del cardio.',
+    ojo: 'Es normal que la orina salga rojiza. Ese día no uses enjuague bucal antiséptico: mata las bacterias de la boca que activan los nitratos.',
+    promesa: 'Más flujo de sangre = mejor respuesta hormonal. Lo del flujo es cierto; lo de las hormonas, no está demostrado.' },
+  { id: 'cacao-cafe', nombre: 'Cacao puro + café', icono: '🍫', kcal: 25, evidencia: 'buena', momentos: ['antes'],
+    ingredientes: ['1 taza de café', '1 cucharada de cacao en polvo sin azúcar', 'Canela al gusto (opcional)'],
+    preparacion: 'Disuelve el cacao en un poco de café caliente y completa la taza.',
+    sirve: 'La cafeína (unos 3 mg por kg) mejora la fuerza y el aguante en el gym. El cacao suma flavonoides y un estimulante suave.',
+    cuando: '30-60 minutos antes del gym. No después de las 2 p. m.: quita sueño, aunque no lo notes.',
+    ojo: 'El azúcar no causa un bajón por sí solo: el punto de quitarlo son las calorías.',
+    promesa: 'Sin azúcar = activación real. Lo que activa es la cafeína, con o sin azúcar.' },
+  { id: 'jengibre', nombre: 'Jengibre + canela + clavo', icono: '🌿', kcal: 5, evidencia: 'poca', momentos: ['dia'],
+    ingredientes: ['1 trozo de jengibre (2 cm) en rodajas', '1 rama de canela', '2-3 clavos', '1 taza de agua'],
+    preparacion: 'Hierve 5-10 minutos, cuela y tómala sin azúcar.',
+    sirve: 'La canela puede bajar un poco el azúcar en sangre después de comer (el efecto es pequeño). El jengibre ayuda con la digestión y las náuseas.',
+    cuando: 'Después de comer, como aromática.',
+    ojo: 'La canela común (cassia) tiene cumarina: no más de 1 cucharadita al día.',
+    promesa: 'Si tu glucosa va mal, tu testosterona también. Una aromática no arregla la glucosa: eso lo hacen el peso, el entreno y la comida.' },
+  { id: 'leche', nombre: 'Leche entera + miel + sal', icono: '🥛', kcal: 200, evidencia: 'buena', momentos: ['despues'],
+    ingredientes: ['1 vaso de leche entera (250 ml)', '1 cucharadita de miel', '1 pizca de sal'],
+    preparacion: 'Mezcla. Fría sabe mejor.',
+    sirve: 'Buena bebida para recuperarte: proteína (8 g por vaso), carbohidratos para reponer energía y sodio por el sudor.',
+    cuando: 'Después del fútbol o de un entreno largo.',
+    ojo: 'Son unas 200 kcal: si estás en corte, cuéntalas en el plan.',
+    promesa: 'Señal anabólica brutal. Es un buen vaso de leche, nada más; 1 scoop de proteína da el triple.' },
+  { id: 'cereza', nombre: 'Cereza ácida + magnesio', icono: '🍒', kcal: 100, evidencia: 'algo', momentos: ['noche'],
+    ingredientes: ['30 ml de concentrado de cereza ácida (tart cherry) en un vaso de agua', 'Magnesio (glicinato) 200-300 mg, si lo usas'],
+    preparacion: 'Diluye el concentrado en agua y tómalo con el magnesio.',
+    sirve: 'La cereza ácida trae melatonina natural: en estudios pequeños, un poco más de sueño y menos dolor muscular. El magnesio ayuda si te falta.',
+    cuando: '1-2 horas antes de dormir.',
+    ojo: 'En Colombia casi solo se consigue el concentrado importado. Mucho magnesio da diarrea; si tomas medicamentos o tienes problemas de riñón, pregunta antes.',
+    promesa: 'Si duermes mal, pierdes testosterona cada noche. Dormir poco sí la baja; la base es dormir 7-9 horas, no el jugo.' },
+  { id: 'shilajit', nombre: 'Agua + shilajit + limón', icono: '🥬', kcal: 5, evidencia: 'poca', momentos: ['dia'],
+    ingredientes: ['1 vaso de agua tibia', 'Shilajit (la dosis del frasco, suele ser 250-500 mg)', 'Jugo de medio limón'],
+    preparacion: 'Disuelve el shilajit en el agua tibia y agrega el limón.',
+    sirve: 'Hay un solo estudio pequeño que lo relaciona con algo más de testosterona. Los minerales los cubres mejor con comida variada.',
+    cuando: 'En la mañana, si decides probarlo.',
+    ojo: 'Muchos productos traen metales pesados (plomo, arsénico). Compra solo marcas que publiquen análisis de laboratorio. No es necesario.',
+    promesa: 'Minerales que no estás cubriendo. Con frutas, verduras, carne y lácteos ya los cubres.' },
+  { id: 'bicarbonato', nombre: 'Agua con gas + limón + bicarbonato', icono: '🥤', kcal: 5, evidencia: 'poca', momentos: ['dia'],
+    ingredientes: ['1 vaso de agua con gas', 'Jugo de medio limón', '1/4 de cucharadita de bicarbonato'],
+    preparacion: 'Mezcla despacio (hace espuma).',
+    sirve: 'Calma la acidez del estómago un rato. No mejora la absorción de nutrientes.',
+    cuando: 'De vez en cuando, si sientes acidez.',
+    ojo: 'Mucho sodio: 1 cucharadita trae unos 1.200 mg. No a diario, y no si tienes la presión alta.',
+    promesa: 'Mejora la digestión y la absorción. No hay evidencia de eso.' },
+  { id: 'pina-curcuma', nombre: 'Piña + cúrcuma + pimienta negra', icono: '🍍', kcal: 120, evidencia: 'algo', momentos: ['dia'],
+    ingredientes: ['1 taza de piña', '1/2 cucharadita de cúrcuma', '1 pizca de pimienta negra', '1 vaso de agua'],
+    preparacion: 'Licúa todo. La pimienta no se puede omitir.',
+    sirve: 'La pimienta hace que el cuerpo absorba mucho más la cúrcuma. La cúrcuma alivia un poco el dolor de las articulaciones.',
+    cuando: 'Cualquier momento; sirve en días de molestias en el codo o el hombro.',
+    ojo: 'Si tomas anticoagulantes o tienes cálculos en la vesícula, pregunta antes de tomarla seguido.',
+    promesa: 'Inflamación alta = testosterona baja. Exagerado: el efecto es leve.' },
+  { id: 'yema', nombre: 'Yema + cacao + miel', icono: '🥚', kcal: 150, evidencia: 'poca', momentos: ['despues'],
+    ingredientes: ['1-2 yemas de huevo pasteurizado', '1 cucharada de cacao sin azúcar', '1 cucharadita de miel', '1 vaso de leche o agua'],
+    preparacion: 'Licúa todo. Si el huevo no es pasteurizado, mejor come el huevo cocido.',
+    sirve: 'La yema trae grasa, colina y vitamina D. Al colesterol de la sangre le afecta poco el colesterol que comes, en la mayoría de la gente.',
+    cuando: 'En el desayuno o después del gym.',
+    ojo: 'La yema cruda puede traer salmonela. Cuidado con la miel si estás en corte.',
+    promesa: 'Es la base de tus hormonas. El cuerpo fabrica el colesterol que necesita: no hace falta tomarlo crudo.' },
+  { id: 'electrolitos', nombre: 'Agua + electrolitos + glicina', icono: '🌊', kcal: 15, evidencia: 'buena', momentos: ['despues', 'noche'],
+    ingredientes: ['1 litro de agua', 'Electrolitos (sobre) o 1/4 de cucharadita de sal + jugo de limón o naranja', '3 g de glicina (para la noche)'],
+    preparacion: 'Mezcla. La glicina sabe dulce: se disuelve fácil.',
+    sirve: 'Los electrolitos reponen lo que sudas en el fútbol. La glicina (3 g) antes de dormir puede mejorar un poco el sueño.',
+    cuando: 'Durante o después del partido; la glicina, en la noche.',
+    ojo: 'Si tienes la presión alta, mira cuánto sodio trae el sobre.',
+    promesa: 'Estrés alto = testosterona baja. Esto te hidrata; el estrés se maneja con sueño y descanso.' },
+];
+
+export const jugoDe = (id) => JUGOS.find((j) => j.id === id) || null;
+// Los de un momento ('' o 'todos' = todos)
+export const jugosPara = (momento) => (!momento || momento === 'todos' ? JUGOS : JUGOS.filter((j) => j.momentos.includes(momento)));

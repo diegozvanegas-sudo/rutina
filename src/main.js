@@ -114,7 +114,7 @@ const DENTRO = { libros: 'estudiar' };
 // Subsecciones que se abren desde el menú (#seccion/pestaña): las pestañas de Finanzas, Dieta, Gym y Editar
 const SUBSECCIONES = {
   finanzas: Object.entries(PESTANAS_FINANZAS),
-  dieta: [['hoy', '🍽 Hoy'], ['planes', '📋 Planes'], ['peso', '⚖️ Peso'], ['alimentos', '🥚 Alimentos'], ['equivalencias', '🔄 Equivalencias'], ['corte', '🔥 Corte'], ['antojos', '🍟 Antojos']],
+  dieta: [['hoy', '🍽 Hoy'], ['planes', '📋 Planes'], ['peso', '⚖️ Peso'], ['alimentos', '🥚 Alimentos'], ['equivalencias', '🔄 Equivalencias'], ['corte', '🔥 Corte'], ['antojos', '🍟 Antojos'], ['jugos', '🥤 Jugos']],
   gym: [['resumen', '📊 Resumen'], ['plan12', '📆 12 semanas'], ['casa', '🏠 En casa']],
   guia: [['mapa', '🗺️ Mapa'], ['conecta', '🔗 Cómo se conecta'], ['dia', '📅 Un día'], ['secciones', '📂 Cada sección'], ['datos', '☁️ Tus datos'], ['roles', '👥 Roles'], ['atajos', '💡 Atajos']],
   adulto: [['hogar', '🧽 Hogar'], ['cocinar', '🍚 Cocinar'], ['casa', '🏠 Casa'], ['energia', '🔋 Sin agotarte'], ['olvidar', '🧠 No olvidar'], ['compras', '🛒 Compras'], ['emergencia', '🆘 Emergencia'], ['trucos', '💡 Trucos']],

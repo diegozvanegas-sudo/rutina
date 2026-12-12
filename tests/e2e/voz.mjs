@@ -40,7 +40,11 @@ export default async (p) => {
     await p[equipo]();
     await p.ev(DICTADO + ';' + WHISPER);
     // Audio a texto está en 🌱 Mente y crecimiento, que arranca cerrado
-    if (equipo === 'computador') { await p.ev(`(()=>{const b=document.querySelector('#lateral [data-accion=barra-grupo][data-g=mente]');if(b&&b.getAttribute('aria-expanded')!=='true')b.click()})()`); await a.dormir(300); falla(await p.cuantos('#lateral a[href="#voz"]'), 'Audio a texto no está en el menú'); }
+    // En GitHub a veces el menú aún se está pintando: hasta 3 intentos de abrir el grupo
+    if (equipo === 'computador') {
+      for (let i = 0; i < 3 && !(await p.cuantos('#lateral a[href="#voz"]')); i++) { await p.ev(`(()=>{const b=document.querySelector('#lateral [data-accion=barra-grupo][data-g=mente]');if(b&&b.getAttribute('aria-expanded')!=='true')b.click()})()`); await a.dormir(500); }
+      falla(await p.cuantos('#lateral a[href="#voz"]'), 'Audio a texto no está en el menú');
+    }
     await p.ir('voz');
     await a.esperar('#vista h1');
     falla((await a.texto()).includes('Audio a texto'), 'no abrió la sección');

@@ -174,7 +174,7 @@ export function recordatoriosParaAvisar(rec, ahora = new Date()) {
 }
 
 // ---------- Categoría, frecuencia y duplicados ----------
-export const GRUPOS = { ...GRUPOS_PLANTILLA, otros: '🔔 Otros' };
+export const GRUPOS = { ...GRUPOS_PLANTILLA, otros: '❓ Por asignar' };
 const grupoPorNombre = new Map(PLANTILLAS_RECORDATORIO.map((p) => [llano(p.nombre), p.grupo]));
 // La categoría: la guardada; si no (los de antes), la de la plantilla con el mismo nombre; con vehículo, moto
 export function grupoDe(x) {
@@ -193,6 +193,60 @@ export function frecuenciaDe(x) {
   if (x.cadaMeses || x.cadaDias) return 'meses';
   return 'sin-fecha';
 }
+// ✍️ Escribir uno propio: con el texto se adivina la categoría (palabras clave y, si no, las plantillas parecidas) y cada
+// cuánto («cada 15 días», «mensual», «todos los días»…). Sin pista: «Por asignar» y cada 30 días, como la plantilla «Otro».
+const PISTAS = [
+  ['moto', /\bmoto|aceite|cadena|llanta|freno|bujia|kilometr|\bkm\b|clutch|guaya|carburador/],
+  ['papeles', /\bsoat\b|tecno|pasaporte|cedula|licencia|declaracion|renta|\bdian\b|contrato|documento|papeles|visa|notaria|pico y placa/],
+  ['pagos', /pagar|\bpago|cuota|factura|arriendo|tarjeta|banco|credito|prestamo|impuesto|predial|seguro|servicios|recibo|internet|celular|plan de datos|administracion|hipoteca|colegio|universidad|matricula|deuda|abono/],
+  ['salud', /medic|doctor|tomar agua|hidrat|odonto|dentista|examen|laboratorio|pastilla|vitamina|vacuna|gafas|optometr|psicolog|terapia|fisio|eps\b|presion|tension|chequeo/],
+  ['deporte', /\bgym\b|gimnasio|entren|futbol|partido|correr|trotar|nadar|natacion|bici|estirar|movilidad|rutina de ejercicio|ejercicio/],
+  ['mascota', /perro|gato|mascota|veterinari|purga|desparasit|concentrado|arena del gato|peluquer.*(perro|gato)/],
+  ['hogar', /limpiar|lavar|barrer|trapear|aspirar|ordenar|basura|sabanas|toallas|platos|bano|cocina|nevera|ropa|planchar/],
+  ['casa', /filtro|planta|regar|bombillo|pintar|arreglar|reparar|plomer|electric|cerradura|extintor|fumig|jardin|mercado|compras/],
+  ['digital', /contrasena|clave|backup|copia de seguridad|respaldo|nube|suscripcion|netflix|spotify|youtube|cripto|inversion|ahorro|cdt|bolsa|correo|actualizar (el )?(pc|celular|computador)/],
+  ['personal', /cumple|llamar|visitar|mama|papa|abuel|herman|amig|leer|libro|meditar|diario|estudiar|curso|ingles|cortar(me)? el pelo|peluquer|barber|cita con/],
+];
+const ICONO_GRUPO = { pagos: '💳', moto: '🏍️', papeles: '📄', salud: '🩺', deporte: '⚽', casa: '🏠', hogar: '🧽', digital: '💻', personal: '🧍', mascota: '🐾', otros: '🔔' };
+const NUM = { un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, diez: 10, doce: 12, quince: 15 };
+function cadaCuanto(t) {
+  if (/todos los dias|cada dia|diari|a diario|cada noche|cada manana/.test(t)) return { diario: true };
+  const m = t.match(/cada (\d+|un|una|dos|tres|cuatro|cinco|seis|siete|ocho|diez|doce|quince) (dia|semana|mes|ano)/);
+  if (m) {
+    const n = Number(m[1]) || NUM[m[1]] || 1;
+    return m[2] === 'dia' ? { cadaDias: n } : m[2] === 'semana' ? { cadaDias: 7 * n } : m[2] === 'mes' ? { cadaMeses: n } : { cadaMeses: 12 * n };
+  }
+  if (/semanal|cada semana|los (lunes|martes|miercoles|jueves|viernes|sabados|domingos)/.test(t)) return { cadaDias: 7 };
+  if (/quincena|quincenal/.test(t)) return { cadaDias: 15 };
+  if (/mensual|cada mes|al mes\b|del mes\b/.test(t)) return { cadaMeses: 1 };
+  if (/bimestr/.test(t)) return { cadaMeses: 2 };
+  if (/trimestr/.test(t)) return { cadaMeses: 3 };
+  if (/semestr/.test(t)) return { cadaMeses: 6 };
+  if (/anual|cada ano|al ano\b|cumple/.test(t)) return { cadaMeses: 12 };
+  return null;
+}
+// Quita del nombre lo de la frecuencia («Pagar el agua cada mes» → «Pagar el agua») y pone la mayúscula
+function limpiarNombre(texto) {
+  const n = String(texto || '').trim().replace(/\s+(cada|todos los|a diario|diariamente|semanalmente|mensualmente|anualmente)\b.*$/i, '').trim() || String(texto || '').trim();
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+export function adivinarRecordatorio(texto) {
+  const t = llano(texto);
+  if (!t) return null;
+  let grupo = null, porQue = '';
+  for (const [g, re] of PISTAS) { const m = t.match(re); if (m) { grupo = g; porQue = m[0].trim(); break; } }
+  // Sin palabra clave: la plantilla que comparte una palabra larga (≥ 5 letras)
+  if (!grupo) {
+    const palabras = t.split(/[^a-z0-9ñ]+/).filter((w) => w.length >= 5);
+    const p = PLANTILLAS_RECORDATORIO.find((x) => x.grupo && x.nombre !== 'Otro' && palabras.some((w) => llano(x.nombre).includes(w)));
+    if (p) { grupo = p.grupo; porQue = p.nombre; }
+  }
+  const frec = cadaCuanto(t);
+  const g = grupo || 'otros';
+  return { nombre: limpiarNombre(texto), icono: ICONO_GRUPO[g] || '🔔', grupo: g, porAsignar: !grupo, porQue, vehiculo: g === 'moto' ? 'moto' : '', cadaKm: 0,
+    cadaMeses: (frec && frec.cadaMeses) || 0, cadaDias: frec ? frec.cadaDias || 0 : 30, ...(frec && frec.diario ? { diario: true, cadaDias: 1 } : {}), frecuenciaDicha: !!frec };
+}
+
 // ¿Ya tienes uno con ese nombre? (sin tildes ni mayúsculas)
 export const yaExiste = (lista, nombre) => (lista || []).find((x) => llano(x.nombre) === llano(nombre)) || null;
 

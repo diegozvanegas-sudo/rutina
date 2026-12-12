@@ -199,6 +199,31 @@ export default async (p) => {
   falla((await r()).lista.some((y) => y.nombre === 'SOAT'), 'no agregó el SOAT');
   falla(await abiertos() === 1, 'el SOAT nuevo debía quedar abierto');
   await paso('plantilla agregada');
+  // ✍️ Uno propio: la categoría sale sola; sin pista queda «Por asignar» y se puede elegir otra
+  await tocarTexto('＋ Nuevo');
+  await a.dormir(500);
+  await a.escribir('#vista [aria-label="Buscar plantilla"]', 'pagar el agua cada mes');
+  await a.dormir(200);
+  falla((await p.leer('[data-t=rec-crear-grupo]')).includes('Pagos'), 'no adivinó Pagos: ' + (await p.leer('[data-t=rec-crear-grupo]')));
+  await p.foto('recordatorios-crear');
+  await p.tocar('[data-t=rec-crear-ok]');
+  await a.dormir(300);
+  const agua = (await r()).lista.find((y) => y.nombre === 'Pagar el agua');
+  falla(agua && agua.grupo === 'pagos' && agua.cadaMeses === 1, 'no creó «Pagar el agua» en Pagos cada mes: ' + JSON.stringify(agua));
+  await tocarTexto('＋ Nuevo');
+  await a.dormir(500);
+  await a.escribir('#vista [aria-label="Buscar plantilla"]', 'Xyz qwerty');
+  await a.dormir(200);
+  falla((await p.leer('[data-t=rec-crear-grupo]')).includes('Por asignar'), 'sin pista debía quedar Por asignar');
+  await tocarTexto('Cambiar categoría');
+  await p.tocar('[data-t=rec-crear] [role=button][aria-pressed=false]');
+  await a.dormir(200);
+  falla((await p.leer('[data-t=rec-crear-grupo]')).includes('lo elegiste tú'), 'no tomó la categoría elegida');
+  await p.tocar('[data-t=rec-crear-ok]');
+  await a.dormir(300);
+  const xyz = (await r()).lista.find((y) => y.nombre === 'Xyz qwerty');
+  falla(xyz && xyz.grupo !== 'otros', 'no guardó la categoría elegida: ' + JSON.stringify(xyz));
+  await paso('crear propio');
   await tocarTexto('Recordatorios', 'h1');
   // 🕓 Sin empezar: el SOAT (nunca marcado) va en su grupo plegado; «Programar» le pone el primer día y se deshace
   await tocarTexto('🕓 Sin empezar', 'button, [role=button]', false);
@@ -287,6 +312,16 @@ export default async (p) => {
   await p.tocar('#vista [data-accion=rec-pestana][data-v=todos]');
   await p.tocar('#vista [data-accion=rec-abrir][data-id=aceite-moto]');
   await p.foto('recordatorios-cel');
+  // ✍️ Crear uno propio en el celular chico (320 px)
+  await p.pantalla(320, 700, true);
+  await tocarTexto('＋ Nuevo');
+  await a.dormir(500);
+  await a.escribir('#vista [aria-label="Buscar plantilla"]', 'Cita con el dentista cada 6 meses');
+  await a.dormir(200);
+  falla((await p.leer('[data-t=rec-crear-grupo]')).includes('Salud'), 'en el celular no adivinó Salud');
+  falla(await p.sinDesborde(), 'crear propio se sale de la pantalla a 320 px');
+  await p.foto('recordatorios-crear-320');
+  await p.tocar('#vista [aria-label=Cerrar]');
   await p.computador();
   console.log('✓ Recordatorios');
 };

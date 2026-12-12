@@ -4,7 +4,7 @@
 // (menú y Hoy) y los pendientes de hoy de la franja de arriba (diariosDeHoy, los pinta react/armazon/Avisos.tsx).
 import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta, sumarDias } from '../fechas.js';
-import { yaExiste } from '../recordatorios.js';
+import { yaExiste, adivinarRecordatorio, GRUPOS } from '../recordatorios.js';
 import { eventosCerca, cuandoFalta } from '../eventos.js';
 import { estadoRecordatorio, proximoRecordatorio, tocaYa, recordatoriosAutomaticos, kmActual, leerMonto, agregarMovimiento, quitarMovimiento, repartirInicios } from '../finanzas.js';
 import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
@@ -340,6 +340,29 @@ registrar({
     abierto = { id: null, que: null };
     guardar();
     toast('🧽 ' + nuevos.length + ' de la rutina del hogar agregados', () => { r().lista = r().lista.filter((x) => !nuevos.includes(x)); guardar(); });
+  },
+  // ✍️ Uno propio con lo escrito en el buscador: la categoría se adivina (o la elegida) y si no hay pista queda «Por asignar»
+  'rec-crear'({ texto, grupo }) {
+    const a = adivinarRecordatorio(texto);
+    if (!a) return;
+    const hay = yaExiste(r().lista, a.nombre);
+    pestana = 'todos';
+    filtroEstado = ''; filtroGrupo = ''; filtroFrec = '';
+    agregarAbierto = false;
+    if (hay) {
+      abierto = { id: hay.id, que: 'detalle' };
+      repintar();
+      toast('Ya tienes «' + hay.nombre + '»: te lo dejo abierto');
+      return;
+    }
+    const g = grupo && GRUPOS[grupo] ? grupo : a.grupo;
+    const { porAsignar, porQue, frecuenciaDicha, ...datos } = a;
+    const nuevo = { id: 'r' + uid(), ...datos, grupo: g, icono: g === a.grupo ? a.icono : (GRUPOS[g] || '🔔').split(' ')[0], vehiculo: g === 'moto' && vehiculo('moto') ? 'moto' : '', hechos: [] };
+    r().lista.push(nuevo);
+    abierto = { id: nuevo.id, que: 'editar' };
+    guardar();
+    setTimeout(() => document.querySelector('[data-rec-id="' + nuevo.id + '"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+    toast(nuevo.icono + ' ' + nuevo.nombre + ' agregado en ' + GRUPOS[g], () => { r().lista.splice(r().lista.indexOf(nuevo), 1); abierto = { id: null, que: null }; guardar(); });
   },
   'rec-agregar'({ k }) {
     const { grupo, ...p } = PLANTILLAS_RECORDATORIO[Number(k)];

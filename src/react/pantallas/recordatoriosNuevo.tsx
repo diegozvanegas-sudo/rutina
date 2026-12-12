@@ -2,7 +2,9 @@
 // 💡 por frecuencia, la 🧽 rutina del hogar y todas las plantillas por grupo. Antes eran tres bloques sueltos en la pantalla.
 // Se pinta dentro de #vista (container) para que main.js despache sus botones y las pruebas lo encuentren.
 import { useEffect, useState } from 'react';
-import { Box, Button, ButtonBase, Drawer, IconButton, OutlinedInput, Typography, useMediaQuery } from '@mui/material';
+import { Box, Button, ButtonBase, Chip, Drawer, IconButton, OutlinedInput, Typography, useMediaQuery } from '@mui/material';
+import { adivinarRecordatorio, GRUPOS } from '../../recordatorios.js';
+import { Desplegable } from '../ui/Desplegable';
 import { PLANTILLAS_RECORDATORIO, GRUPOS_PLANTILLA, SUGERIDOS, TITULOS_SUGERIDOS, RUTINA_HOGAR } from '../../datos_finanzas.js';
 import { tokens } from '../tema';
 import { accion } from '../acciones';
@@ -89,10 +91,38 @@ function Plantillas({ busca }: { busca: string }) {
   );
 }
 
+// ✍️ Lo escrito en el buscador como recordatorio propio: la categoría sale sola (o «Por asignar») y se puede cambiar
+function Crear({ texto, elegido, elegir }: { texto: string; elegido: string | null; elegir: (g: string | null) => void }) {
+  const a = adivinarRecordatorio(texto) as Fin;
+  if (!a) return null;
+  const G = GRUPOS as Record<string, string>, g = elegido || a.grupo, icono = elegido ? G[g].split(' ')[0] : a.icono;
+  const crear = () => accion('rec-crear', { texto, grupo: g });
+  return (
+    <Box data-t="rec-crear" sx={{ display: 'grid', gap: '6px', p: '10px 12px', mb: '12px', borderRadius: '12px', border: '1px solid', borderColor: tokens.brand }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+        <Box component="span" aria-hidden="true" sx={{ fontSize: 24 }}>{icono}</Box>
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Box sx={{ fontWeight: 800, overflowWrap: 'anywhere' }}>{a.nombre}</Box>
+          <Box sx={{ fontSize: 13, color: 'text.secondary' }}>{a.diario ? 'Todos los días' : R.regla(a)}{a.frecuenciaDicha ? '' : ' (lo cambias después)'}</Box>
+        </Box>
+        <Button data-t="rec-crear-ok" onClick={crear} aria-label={'Crear ' + a.nombre} sx={OK}><span aria-hidden="true">＋</span><TextoOk>Crear</TextoOk></Button>
+      </Box>
+      <Box data-t="rec-crear-grupo" sx={{ fontSize: 13, color: 'text.secondary' }}>
+        Va en <b>{G[g]}</b>{elegido ? ' · lo elegiste tú' : a.porAsignar ? ' · no supe dónde va: elige una o déjalo así' : ' · por «' + a.porQue + '»'}
+      </Box>
+      <Desplegable titulo="Cambiar categoría">
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px', mt: '4px' }}>
+          {Object.entries(G).map(([k, t]) => <Chip key={k} clickable size="small" label={t} aria-pressed={g === k} color={g === k ? 'primary' : 'default'} variant={g === k ? 'filled' : 'outlined'} onClick={() => elegir(k === a.grupo ? null : k)} />)}
+        </Box>
+      </Desplegable>
+    </Box>
+  );
+}
+
 export function PanelNuevo({ estado, ver }: { estado: Fin; ver: Fin }) {
-  const [q, ponerQ] = useState(''), busca = q.trim().toLowerCase(), pc = useMediaQuery('(min-width:900px)');
+  const [q, ponerQ] = useState(''), [elegido, elegir] = useState<string | null>(null), busca = q.trim().toLowerCase(), pc = useMediaQuery('(min-width:900px)');
   // Al cerrarse (también al agregar uno), el buscador vuelve a quedar vacío
-  useEffect(() => { if (!ver.agregar) ponerQ(''); }, [ver.agregar]);
+  useEffect(() => { if (!ver.agregar) { ponerQ(''); elegir(null); } }, [ver.agregar]);
   return (
     <Drawer anchor={pc ? 'right' : 'bottom'} open={!!ver.agregar} onClose={() => { ponerQ(''); accion('rec-agregar-alternar'); }}
       container={() => document.getElementById('vista')} data-t="rec-panel-nuevo"
@@ -101,10 +131,11 @@ export function PanelNuevo({ estado, ver }: { estado: Fin; ver: Fin }) {
         <Typography component="h2" sx={{ fontSize: 20, fontWeight: 800, m: 0 }}>＋ Nuevo recordatorio</Typography>
         <IconButton data-accion="rec-agregar-alternar" aria-label="Cerrar" sx={{ minWidth: 44, minHeight: 44 }}>✕</IconButton>
       </Box>
-      <OutlinedInput fullWidth type="search" placeholder="Buscar: hipoteca, SOAT, aceite…" value={q} inputProps={{ id: 'rec-buscar', 'aria-label': 'Buscar plantilla', autoComplete: 'off' }} onChange={(ev) => ponerQ(ev.target.value)} sx={{ mb: '12px' }} />
-      {busca ? null : <>{rutinaHogar(estado)}{sugeridos(estado, ver.sug, !!ver.sugTodas)}</>}
+      <OutlinedInput fullWidth type="search" placeholder="Escribe o busca: pagar el agua, SOAT…" value={q} inputProps={{ id: 'rec-buscar', 'aria-label': 'Buscar plantilla', autoComplete: 'off', enterKeyHint: 'done' }}
+        onChange={(ev) => ponerQ(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter' && q.trim()) { ev.preventDefault(); accion('rec-crear', { texto: q, grupo: elegido || '' }); } }} sx={{ mb: '12px' }} />
+      {busca ? <Crear texto={q} elegido={elegido} elegir={elegir} /> : <>{rutinaHogar(estado)}{sugeridos(estado, ver.sug, !!ver.sugTodas)}</>}
       <Plantillas busca={busca} />
-      <Nota>¿No está? Busca «Otro» y ponle nombre. Los pagos fijos, las cuotas y los intereses por cobrar de Finanzas salen solos cuando se acerca el día.</Nota>
+      <Nota>¿No está? Escríbelo arriba y toca ＋ Crear: la categoría sale sola (o queda por asignar). Los pagos fijos, las cuotas y los intereses por cobrar de Finanzas salen solos cuando se acerca el día.</Nota>
     </Drawer>
   );
 }

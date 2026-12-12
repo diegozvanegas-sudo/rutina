@@ -5,6 +5,7 @@ import { Box, Button, Card } from '@mui/material';
 import { fechaCorta, sumarDias } from '../../fechas.js';
 import { pesos } from '../../finanzas.js';
 import { loQueViene, DIAS_VIENE } from '../../flujo.js';
+import { textoPruebaPlata } from '../../prediccion-plata.js';
 import { Aviso, Chico, FILA } from './finanzasPiezas';
 import { accion } from '../acciones';
 import { tokens } from '../tema';
@@ -106,8 +107,14 @@ export function viene(f: Fin) {
             : <Rojo>⚠ <b>El {nombreDia(r.negativo.fecha, hoy).toLowerCase()} quedarías en {conSigno(r.negativo.saldo)}</b> con los pagos que tienes. Antes de esa fecha: mueve un pago, pide plazo o pasa plata de tu ahorro, para no caer en sobregiro ni pagar intereses de mora.</Rojo>
         )}
         {!r.negativo && r.seAcaba && (
-          <Aviso>Gastando lo de siempre ({pesos(r.variable)} al día), la plata alcanza hasta el <b>{nombreDia(r.seAcaba.fecha, hoy).toLowerCase()}</b>{r.pago && r.seAcaba.fecha < r.pago.fecha ? ', antes de que llegue el pago' : ''}.</Aviso>
+          <Aviso>Gastando lo de siempre ({r.usaPerfil ? 'según el día, unos ' : ''}{pesos(r.variable)} al día{r.usaPerfil ? ' en promedio' : ''}), la plata alcanza hasta el <b>{nombreDia(r.seAcaba.fecha, hoy).toLowerCase()}</b>{r.pago && r.seAcaba.fecha < r.pago.fecha ? ', antes de que llegue el pago' : ''}.</Aviso>
         )}
+        {!r.negativo && r.seAcabaPrudente && (!r.seAcaba || r.seAcabaPrudente.fecha < r.seAcaba.fecha) && (
+          <Box component="small" data-t="viene-prudente" sx={{ color: 'text.secondary', fontSize: 13 }}>Si el mes sale como tu mes más caro ({pesos(r.mesMalo)} al día), alcanza hasta el {nombreDia(r.seAcabaPrudente.fecha, hoy).toLowerCase()}.</Box>
+        )}
+        {conSaldo && r.variable ? (
+          <Desplegable titulo="¿Qué tan confiable es?"><Nota sx={{ my: 0 }}>{textoPruebaPlata(r.pruebaPlata)}</Nota></Desplegable>
+        ) : null}
         {r.vencidos.some((x: Fin) => x.signo < 0) && <Aviso>Tienes {r.vencidos.filter((x: Fin) => x.signo < 0).length} {r.vencidos.filter((x: Fin) => x.signo < 0).length === 1 ? 'pago vencido' : 'pagos vencidos'}. Si ya lo pagaste, regístralo abajo para que no se cuente.</Aviso>}
       </Card>
 

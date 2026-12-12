@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { e, empezarDePrueba } from '../src/estado.js';
 empezarDePrueba(true);
 import { sumarDias } from '../src/fechas.js';
-import { recta, pronosticoPeso, probarPeso, gastoReal, probarFuerza, pronosticoFuerza, carga, probarCarga, cargasDiarias, promptSemanal, predicciones } from '../src/prediccion.js';
+import { recta, pronosticoPeso, probarPeso, gastoReal, probarFuerza, pronosticoFuerza, carga, probarCarga, cargasDiarias, promptSemanal, predicciones, esfuerzoDia, LLEGADA_MAX } from '../src/prediccion.js';
 
 const HOY = '2026-11-16';
 // Pesos diarios que bajan 0,5 kg por semana, con un ruido fijo de ± 0,3 kg (como el agua del día a día)
@@ -86,4 +86,61 @@ test('con los datos de ejemplo: no se rompe, y el texto para la IA trae lo que n
   const t = promptSemanal(HOY, est);
   for (const s of ['## Lo que necesito', '## Peso', '## Comida y gasto real', '## Fuerza', '## Carga', '## Recuperación']) assert.ok(t.includes(s), 'falta ' + s);
   assert.ok(!/@|levotiroxina/i.test(t), 'el texto lleva datos personales');
+});
+
+test('recta con pesos: sin pesos da lo mismo que antes; los puntos que pesan más mandan', () => {
+  const pts = [0, 1, 2, 3, 4].map((x) => ({ x, y: 2 * x + 1 + (x % 2 ? 0.1 : -0.1) }));
+  const r = recta(pts), r1 = recta(pts.map((p) => ({ ...p, w: 1 })));
+  assert.ok(Math.abs(r.b - r1.b) < 1e-9 && Math.abs(r.s - r1.s) < 1e-9 && r.eb > 0);
+  // Quieto y al final sube: pesando lo último, la pendiente es mayor
+  const quiebre = [0, 1, 2, 3, 4, 5, 6, 7].map((x) => ({ x, y: x < 5 ? 10 : 10 + 2 * (x - 4) }));
+  assert.ok(recta(quiebre.map((p) => ({ ...p, w: 0.5 ** ((7 - p.x) / 2) }))).b > recta(quiebre).b);
+});
+
+test('peso: compara dos rectas con tu pasado y avisa si bajas más rápido de lo sano', () => {
+  const p = probarPeso(bajando(90));
+  assert.ok(['recta', 'reciente'].includes(p.ganador) && p.errores.recta >= 0 && p.errores.reciente >= 0);
+  const rapido = pronosticoPeso(bajando(60, -1.2), HOY);
+  assert.equal(rapido.rapido, true);
+  assert.equal(pronosticoPeso(bajando(60, -0.5), HOY).rapido, false);
+});
+
+test('peso: la llegada a la meta se frena al bajar (gasto real) y no pasa de 6 meses', () => {
+  const lista = bajando(60);
+  const gasto = { listo: true, come: 2000, gasto: 2550 };
+  const recto = pronosticoPeso(lista, HOY, 70), frena = pronosticoPeso(lista, HOY, 70, gasto);
+  assert.ok(recto.llegada && frena.llegada && frena.llegada.dias > recto.llegada.dias, recto.llegada?.dias + ' / ' + frena.llegada?.dias);
+  assert.equal(frena.llegada.frena, true);
+  // Muy lejos: no da fecha, dice que es más de 6 meses
+  const lejos = pronosticoPeso(lista, HOY, 55);
+  assert.equal(lejos.llegada, null);
+  assert.equal(lejos.lejos, true);
+  assert.equal(LLEGADA_MAX, 182);
+});
+
+test('gasto real: dice qué tan seguro es', () => {
+  const comidas = Array.from({ length: 20 }, (_, i) => ({ fecha: sumarDias(HOY, -i - 1), kcal: 2000 }));
+  const g = gastoReal(bajando(40), comidas, HOY);
+  assert.ok(g.margen > 0 && g.incierto === false, 'margen ' + g.margen);
+  // Pesos que saltan mucho: el margen crece y lo dice
+  const saltando = bajando(40).map((x, i) => ({ ...x, peso: x.peso + (i % 2 ? 1.5 : -1.5) }));
+  const h = gastoReal(saltando, comidas, HOY);
+  if (h.listo) assert.ok(h.margen > g.margen);
+});
+
+test('fuerza: la curva que se frena gana cuando la fuerza sube cada vez menos', () => {
+  const frenando = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((s) => ({ semana: s, rm: 100 + 12 * Math.log(s), unidad: 'kg' }));
+  const p = probarFuerza([frenando]);
+  assert.equal(p.ganador, 'curva');
+  const sube = [1, 2, 3, 4, 5, 6, 7, 8].map((s) => ({ semana: s, rm: 100 + 2 * s, unidad: 'kg' }));
+  assert.equal(probarFuerza([sube]).ganador, 'recta');
+  // La curva predice menos que la recta cuando se está frenando
+  assert.ok(pronosticoFuerza(frenando, 10, 'curva').en4 < pronosticoFuerza(frenando, 10, 'recta').en4);
+});
+
+test('carga: el esfuerzo sale de tu RIR cuando lo anotas', () => {
+  const d = { ejercicios: [{ filas: [{ id: 'a' }, { id: 'b' }] }] };
+  assert.deepEqual(esfuerzoDia(d, {}), { esfuerzo: 7, rir: false });
+  assert.deepEqual(esfuerzoDia(d, { a: { rir: 0 }, b: { rir: 2 } }), { esfuerzo: 9, rir: true });
+  assert.equal(esfuerzoDia(d, { a: { rir: 6 } }).esfuerzo, 6);
 });

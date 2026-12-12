@@ -5,6 +5,7 @@
 // un ingreso que debía llegar y no se registró tampoco se cuenta; un pago vencido sí se cuenta, como si se pagara hoy.
 import { iso, sumarDias, diasEntre } from './fechas.js';
 import { mesDe, sumarMeses, fechaPago, saldoCuenta, esCredito, interesPrestamo, diasDelMes } from './finanzas.js';
+import { esVariable, perfilGasto, probarPlata, gastoEsperado, hastaCuando } from './prediccion-plata.js';
 
 export const DIAS_VIENE = 30;
 
@@ -54,7 +55,7 @@ export function saldoHoy(fin) {
 // Lo que se te va al día en lo que no es fijo (comida, transporte, salidas…), pagado con plata de tus cuentas.
 // Las compras con tarjeta no cuentan aquí: salen de tu cuenta cuando pagas la cuota de la tarjeta, que ya está en la lista
 export function gastoVariableDia(fin, hoy = iso(), meses = 3) {
-  const variable = (m) => m.tipo === 'gasto' && !m.fijo && !m.deuda && !esCredito(fin, m.metodo);
+  const variable = (m) => esVariable(fin, m);
   let total = 0, dias = 0;
   for (let i = 1; i <= 12 && dias < meses * 28; i++) {
     const mes = mesDe(sumarMeses(hoy.slice(0, 8) + '01', -i));
@@ -119,17 +120,15 @@ export function loQueViene(fin, hoy = iso(), dias = DIAS_VIENE) {
 
   // Sin contar el día a día: el primer día que el saldo queda en negativo
   const negativo = inicial == null ? null : inicial < 0 ? { fecha: hoy, saldo: inicial } : (porDia.find((d) => d.saldo < 0) || null);
-  // Gastando lo de siempre en el día a día: hasta qué día alcanza (se cuenta desde mañana; lo de hoy ya se fue registrando)
-  let seAcaba = null;
-  if (inicial != null && variable && !negativo) {
-    let s = inicial, i = 0;
-    for (let n = 0; n <= dias && !seAcaba; n++) {
-      const fecha = sumarDias(hoy, n);
-      if (n > 0) s -= variable;
-      for (; i < eventos.length && eventos[i].fecha === fecha; i++) if (eventos[i].cuenta) s += eventos[i].signo * eventos[i].monto;
-      if (s < 0) seAcaba = { fecha, saldo: s };
-    }
-  }
+  // Gastando lo de siempre en el día a día: hasta qué día alcanza. Con el perfil (día de la semana, quincena, mes) solo si
+  // le gana al promedio plano con tus meses pasados (prediccion-plata.js)
+  const perfil = variable ? perfilGasto(fin, hoy) : null, pruebaPlata = probarPlata(fin, hoy);
+  const usaPerfil = !!perfil && pruebaPlata.veredicto === 'gana';
+  const sinNegativo = inicial != null && variable && !negativo;
+  const seAcaba = sinNegativo ? hastaCuando(inicial, eventos, hoy, dias, usaPerfil ? (f) => gastoEsperado(perfil, f) : () => variable) : null;
+  // Prudente: si el mes sale como el más caro de los últimos
+  const malo = perfil && perfil.mesMalo > variable * 1.05 ? Math.round(perfil.mesMalo) : null;
+  const seAcabaPrudente = sinNegativo && malo ? hastaCuando(inicial, eventos, hoy, dias, () => malo) : null;
 
   return {
     hoy, hasta, inicial, cuentas, sinAjustar, eventos, porDia, pago, libres, diasHasta, variable,
@@ -139,5 +138,6 @@ export function loQueViene(fin, hoy = iso(), dias = DIAS_VIENE) {
     teDeben: eventos.filter((x) => x.tipo === 'cobro').reduce((s, x) => s + x.monto, 0),
     vencidos: eventos.filter((x) => x.vencido),
     negativo, seAcaba, faltan: sinDatos(fin),
+    usaPerfil, pruebaPlata, mesMalo: malo, seAcabaPrudente,
   };
 }

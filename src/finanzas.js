@@ -156,9 +156,17 @@ export function resumenMes(fin, mes, hoy = iso()) {
       r.pendientes += d.cuota || 0;
       interesPendiente += Math.min(d.cuota || 0, Math.round(d.saldo * ((d.tasa || 0) / 100))) - (d.cuota || 0);
     }
-    // A este ritmo: los pagos fijos completos más el gasto del día a día llevado a todo el mes
-    const pasados = Number(hoy.slice(8, 10)), variable = r.gastos - r.gastosFijos;
-    r.proyeccion = r.gastosFijos + r.pendientes + interesPendiente + (variable / pasados) * diasDelMes(mes);
+    // A este ritmo: los pagos fijos completos más el gasto del día a día llevado a todo el mes. Lo que falta del mes mezcla
+    // el ritmo de este mes con el de los meses anteriores (pesa más este mes a medida que avanza): el día 2 un solo gasto
+    // grande ya no se multiplica por 15
+    const pasados = Number(hoy.slice(8, 10)), variable = r.gastos - r.gastosFijos, total = diasDelMes(mes);
+    const antes = [];
+    for (let i = 1; i <= 12 && antes.length < 3; i++) {
+      const m = mesDe(sumarMeses(mes + '-01', -i)), x = resumenMes(fin, m, hoy), v = x.gastos - x.gastosFijos;
+      if (x.movs.length && v > 0) antes.push(v / diasDelMes(m));
+    }
+    const peso = pasados / total, ritmo = antes.length ? peso * (variable / pasados) + (1 - peso) * (antes.reduce((a, b) => a + b, 0) / antes.length) : variable / pasados;
+    r.proyeccion = r.gastosFijos + r.pendientes + interesPendiente + variable + ritmo * (total - pasados);
   }
   return r;
 }

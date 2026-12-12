@@ -144,14 +144,16 @@ function prediccionesCard(hoy = iso()) {
         <Bloque titulo="⚖️ Tu peso">
           {!pe.listo ? <p>{pe.texto}</p> : pe.veredicto === 'pierde' ? <p>{NO_GANA}</p> : <>
             <p>Vas a <b>{(pe.semana > 0 ? '+' : '') + kg(pe.semana)} kg por semana</b>. En 4 semanas: <b>{kg(pe.en4)} kg</b> (± {kg(pe.margen)}).</p>
-            {pe.meta ? <p>{pe.llegada ? (pe.llegada.dias ? <>🎯 Llegas a {kg(pe.meta)} kg hacia el <b>{fecha(pe.llegada.fecha)}</b>.</> : <>🎯 Ya estás en tu meta.</>) : <>🎯 A este ritmo no llegas a {kg(pe.meta)} kg: revisa la comida con el gasto real de abajo.</>}</p>
+            {pe.rapido ? <p data-t="peso-rapido">⚠️ Bajas más rápido de lo sano (más de 0,75 kg por semana): pierdes músculo. Come un poco más.</p> : null}
+            {pe.meta ? <p>{pe.llegada ? (pe.llegada.dias ? <>🎯 Llegas a {kg(pe.meta)} kg hacia el <b>{fecha(pe.llegada.fecha)}</b>{pe.llegada.frena ? ' (contando que al bajar gastas un poco menos)' : ''}.</> : <>🎯 Ya estás en tu meta.</>) : pe.lejos ? <>🎯 A este ritmo te faltan más de 6 meses para {kg(pe.meta)} kg.</> : <>🎯 A este ritmo no llegas a {kg(pe.meta)} kg: revisa la comida con el gasto real de abajo.</>}</p>
               : <Nota sx={{ m: 0 }}>Pon tu meta en <Link href="#dieta/planes">Dieta → Planes</Link> y te digo cuándo llegas.</Nota>}
           </>}
           {pe.listo ? <Prueba p={pe.prueba} unidad="kg" v={pe.veredicto} /> : null}
         </Bloque>
         <Bloque titulo="🔥 Tu gasto real">
           {!ga.listo ? <p>{ga.texto}</p> : <>
-            <p>Gastas unas <b>{Math.round(ga.gasto).toLocaleString('es-CO')} kcal al día</b>. Comes {Math.round(ga.come).toLocaleString('es-CO')}: {ga.balance < 0 ? 'déficit' : 'superávit'} de {Math.abs(Math.round(ga.balance)).toLocaleString('es-CO')} kcal.</p>
+            <p>Gastas unas <b>{Math.round(ga.gasto).toLocaleString('es-CO')} kcal al día</b> <Box component="small" sx={{ color: 'text.secondary' }}>± {Math.round(ga.margen).toLocaleString('es-CO')}</Box>. Comes {Math.round(ga.come).toLocaleString('es-CO')}: {ga.balance < 0 ? 'déficit' : 'superávit'} de {Math.abs(Math.round(ga.balance)).toLocaleString('es-CO')} kcal.</p>
+            {ga.incierto ? <Nota sx={{ m: 0 }}>Todavía es muy incierto: pésate más seguido (ideal, cada mañana) y se afina solo.</Nota> : null}
             <Nota sx={{ m: 0 }}>Con {ga.dias} días de comidas marcadas. Lo que comes fuera del plan no cuenta: si comes más, tu gasto real es mayor.</Nota>
           </>}
         </Bloque>
@@ -167,10 +169,11 @@ function prediccionesCard(hoy = iso()) {
             </Box>
           )}
           {fuerza.length ? <Prueba p={P.pruebaFuerza} unidad="%" v={P.veredictoFuerza} /> : null}
+          {fuerza.length && P.modeloFuerza === 'curva' && P.veredictoFuerza !== 'pierde' ? <Nota sx={{ m: 0 }}>Con tus datos acierta más una curva que se frena (subes cada vez un poco menos) que una recta. Las semanas de descarga no cuentan.</Nota> : null}
         </Bloque>
         <Bloque titulo="🔋 Tu carga (gym + fútbol)">
           <p>{ca.texto}</p>
-          {ca.listo ? <Nota sx={{ m: 0 }}>Minutos × esfuerzo de los últimos 7 días contra tu promedio de 6 semanas.</Nota> : null}
+          {ca.listo ? <Nota sx={{ m: 0 }}>Minutos × esfuerzo de los últimos 7 días contra tu promedio de 6 semanas. {ca.diasGym ? (ca.conRir ? 'El esfuerzo sale de tu RIR en ' + ca.conRir + ' de ' + ca.diasGym + ' días de gym.' : 'Anota el RIR (reps que te quedaban) y el esfuerzo sale de ahí en vez de suponer 7 de 10.') : ''}</Nota> : null}
         </Bloque>
       </Box>
       <Box sx={{ display: 'grid', gap: '6px', mt: '12px' }}>

@@ -8,7 +8,9 @@
 // Más el texto de la revisión semanal para pegar en una IA (promptSemanal).
 import { e, tipoDieta, comidasDelDia } from './estado.js';
 import { iso, sumarDias, diasEntre, lunesDe, semanaDe, fechaCorta } from './fechas.js';
-import { historial, lineasFuerza, resumenSemana, formatoPeso, progresoMes, estancamiento } from './gym.js';
+import { historial, lineasFuerza, resumenSemana, formatoPeso, progresoMes, estancamiento, registrosDeFila } from './gym.js';
+import { sinDescargas } from './descarga.js';
+import { RITMOS } from './meta-peso.js';
 import { totalPlan, pesos, tendencia } from './dieta.js';
 import { partidos } from './registro.js';
 import { contexto, volumenSemana, faseDe } from './analisis.js';
@@ -22,17 +24,19 @@ const promedio = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length 
 const KCAL_KG = 7700;
 
 // ---------- Recta por mínimos cuadrados, con el margen de una predicción (95 %) ----------
+// Cada punto puede traer un peso w (más peso = cuenta más); sin w todos valen 1. eb = error de la pendiente
 export function recta(puntos) {
   const n = puntos.length;
   if (n < 3) return null;
-  const xm = promedio(puntos.map((p) => p.x)), ym = promedio(puntos.map((p) => p.y));
-  const sxx = puntos.reduce((s, p) => s + (p.x - xm) ** 2, 0);
-  if (!sxx) return null;
-  const b = puntos.reduce((s, p) => s + (p.x - xm) * (p.y - ym), 0) / sxx, a = ym - b * xm;
-  const s = Math.sqrt(puntos.reduce((t, p) => t + (p.y - (a + b * p.x)) ** 2, 0) / Math.max(1, n - 2));
+  const sw = puntos.reduce((s, p) => s + (p.w ?? 1), 0), w = (p) => ((p.w ?? 1) * n) / sw;
+  const xm = puntos.reduce((s, p) => s + w(p) * p.x, 0) / n, ym = puntos.reduce((s, p) => s + w(p) * p.y, 0) / n;
+  const sxx = puntos.reduce((s, p) => s + w(p) * (p.x - xm) ** 2, 0);
+  if (!(sxx > 1e-12)) return null;
+  const b = puntos.reduce((s, p) => s + w(p) * (p.x - xm) * (p.y - ym), 0) / sxx, a = ym - b * xm;
+  const s = Math.sqrt(puntos.reduce((t, p) => t + w(p) * (p.y - (a + b * p.x)) ** 2, 0) / Math.max(1, n - 2));
   // t de Student aproximada para pocos puntos (n − 2 grados de libertad)
   const t = n <= 4 ? 4.3 : n <= 6 ? 2.8 : n <= 10 ? 2.3 : 2.0;
-  return { a, b, s, n, predecir: (x) => ({ y: a + b * x, margen: t * s * Math.sqrt(1 + 1 / n + (x - xm) ** 2 / sxx) }) };
+  return { a, b, s, n, t, eb: s / Math.sqrt(sxx), predecir: (x) => ({ y: a + b * x, margen: t * s * Math.sqrt(1 + 1 / n + (x - xm) ** 2 / sxx) }) };
 }
 
 // ---------- 1. Peso ----------
@@ -40,41 +44,73 @@ export function recta(puntos) {
 const VENTANA = 28, MIN_PESOS = 8, MIN_TRAMO = 14;
 const tramo = (lista, hoy) => lista.filter((x) => x.fecha <= hoy && diasEntre(x.fecha, hoy) < VENTANA);
 const sirveTramo = (t) => t.length >= MIN_PESOS && diasEntre(t[0].fecha, t[t.length - 1].fecha) >= MIN_TRAMO;
-function rectaPeso(lista, hoy) {
+// Dos formas de trazar la recta: 'recta' (todos los días valen igual) y 'reciente' (los últimos días pesan más: vida media
+// de 10 días, reacciona antes si cambiaste la comida). La prueba contra tu pasado escoge
+const VIDA_MEDIA = 10;
+function rectaPeso(lista, hoy, modelo = 'recta') {
   const t = tramo(lista, hoy);
-  return sirveTramo(t) ? recta(t.map((x) => ({ x: -diasEntre(x.fecha, hoy), y: x.peso }))) : null;
+  if (!sirveTramo(t)) return null;
+  return recta(t.map((x) => { const d = diasEntre(x.fecha, hoy); return { x: -d, y: x.peso, w: modelo === 'reciente' ? 0.5 ** (d / VIDA_MEDIA) : 1 }; }));
 }
 
 // Prueba contra el pasado: desde cada fecha con datos suficientes, predice el peso de 14 días después y lo compara con el
 // promedio real de esos días; "sin modelo" = el promedio de los últimos 7 registros se queda igual
 export function probarPeso(lista, horizonte = 14) {
-  const errM = [], errI = [];
+  const err = { recta: [], reciente: [] }, errI = [];
   if (lista.length < MIN_PESOS * 2) return { n: 0 };
   for (let k = MIN_PESOS - 1; k < lista.length; k += 3) {
-    const hoy = lista[k].fecha, r = rectaPeso(lista, hoy);
-    if (!r) continue;
+    const hoy = lista[k].fecha, r = rectaPeso(lista, hoy), rr = rectaPeso(lista, hoy, 'reciente');
+    if (!r || !rr) continue;
     const meta = sumarDias(hoy, horizonte), reales = lista.filter((x) => Math.abs(diasEntre(meta, x.fecha)) <= 3);
     if (!reales.length) continue;
     const real = promedio(reales.map((x) => x.peso)), base = tendencia(lista.slice(0, k + 1));
-    errM.push(Math.abs(r.predecir(horizonte).y - real));
+    err.recta.push(Math.abs(r.predecir(horizonte).y - real));
+    err.reciente.push(Math.abs(rr.predecir(horizonte).y - real));
     errI.push(Math.abs(base - real));
   }
-  return errM.length ? { n: errM.length, modelo: promedio(errM), sinModelo: promedio(errI) } : { n: 0 };
+  return conGanador(err, errI);
+}
+// De varios modelos probados, el que menos se equivoca (en empate, el primero: el de siempre)
+function conGanador(err, errI) {
+  if (!errI.length) return { n: 0 };
+  const medias = Object.fromEntries(Object.entries(err).map(([k, xs]) => [k, promedio(xs)]));
+  const ganador = Object.keys(medias).reduce((g, k) => (medias[k] < medias[g] - 1e-9 ? k : g));
+  return { n: errI.length, modelo: medias[ganador], sinModelo: promedio(errI), ganador, errores: medias };
 }
 // ¿Gana el modelo? Con menos de 3 pruebas aún no se sabe (se muestra como estimación inicial)
-const veredicto = (p) => (p.n < 3 ? 'pocas' : p.modelo <= p.sinModelo ? 'gana' : 'pierde');
+export const veredicto = (p) => (p.n < 3 ? 'pocas' : p.modelo <= p.sinModelo ? 'gana' : 'pierde');
 
-export function pronosticoPeso(lista, hoy = iso(), meta = null) {
-  const r = rectaPeso(lista, hoy), t = tramo(lista, hoy);
+// Hasta dónde se mira la llegada a la meta: más allá de 6 meses una recta ya no dice nada
+export const LLEGADA_MAX = 182;
+// Al bajar de peso se gasta menos: unas 25 kcal al día menos por cada kg perdido (cuerpo más liviano que mover y mantener)
+export const KCAL_MENOS_POR_KG = 25;
+// Días para llegar a la meta. Con el gasto real (come y gasto): el ritmo se va frenando a medida que bajas. Sin él: la recta
+function diasHastaMeta(ahora, meta, b, gasto) {
+  if (gasto && gasto.listo && meta < ahora) {
+    let w = ahora;
+    for (let d = 1; d <= LLEGADA_MAX; d++) {
+      w += (gasto.come - (gasto.gasto - KCAL_MENOS_POR_KG * (ahora - w))) / KCAL_KG;
+      if (w <= meta) return d;
+    }
+    return Infinity;
+  }
+  return Math.round((meta - ahora) / b);
+}
+export function pronosticoPeso(lista, hoy = iso(), meta = null, gasto = null) {
+  const prueba = probarPeso(lista), modelo = prueba.ganador || 'recta';
+  const r = rectaPeso(lista, hoy, modelo), t = tramo(lista, hoy);
   if (!r) return { listo: false, faltan: Math.max(0, MIN_PESOS - t.length), texto: 'Pésate al menos ' + MIN_PESOS + ' veces en 2 semanas para predecir tu peso (llevas ' + t.length + ' en las últimas 4).' };
-  const ahora = r.predecir(0).y, en4 = r.predecir(28), semana = r.b * 7, prueba = probarPeso(lista), v = veredicto(prueba);
-  let llegada = null;
+  const ahora = r.predecir(0).y, en4 = r.predecir(28), semana = r.b * 7, v = veredicto(prueba);
+  let llegada = null, lejos = false;
   if (meta && Math.abs(r.b) > 0.005 && Math.sign(meta - ahora) === Math.sign(r.b)) {
-    const dias = Math.round((meta - ahora) / r.b);
-    if (dias > 0 && dias <= 365) llegada = { fecha: sumarDias(hoy, dias), dias };
+    const dias = diasHastaMeta(ahora, meta, r.b, gasto);
+    if (dias > 0 && dias <= LLEGADA_MAX) llegada = { fecha: sumarDias(hoy, dias), dias, frena: !!(gasto && gasto.listo && meta < ahora) };
+    else if (dias > LLEGADA_MAX) lejos = true;
   } else if (meta && Math.abs(meta - ahora) < 0.3) llegada = { fecha: hoy, dias: 0 };
+  // Bajar más rápido de lo sano (meta-peso.js): se pierde músculo
+  const rapido = semana < -RITMOS[RITMOS.length - 1];
   // El margen nunca baja de 0,3 kg: el peso del día a día se mueve al menos eso
-  return { listo: true, ahora, semana, en4: en4.y, margen: Math.max(0.3, en4.margen), llegada, meta, prueba, veredicto: v };
+  return { listo: true, ahora, semana, en4: en4.y, margen: Math.max(0.3, en4.margen), llegada, lejos, rapido, meta, prueba, veredicto: v, modelo };
 }
 
 // Gasto real: días con las comidas marcadas casi completas (80 % o más de las calorías del plan de ese día)
@@ -90,39 +126,47 @@ export function ingestas(hasta = iso(), dias = VENTANA, est = e()) {
   }
   return out;
 }
-const MIN_COMIDAS = 10;
+const MIN_COMIDAS = 10, MARGEN_INCIERTO = 500;
 export function gastoReal(lista, comidas, hoy = iso()) {
   const r = rectaPeso(lista, hoy);
   if (!r || comidas.length < MIN_COMIDAS) return { listo: false, dias: comidas.length, texto: 'Marca tus comidas en Dieta → Hoy al menos ' + MIN_COMIDAS + ' días de 4 semanas (llevas ' + comidas.length + ') y pésate seguido: así se calcula cuánto gastas de verdad.' };
   const come = promedio(comidas.map((x) => x.kcal)), gasto = come - r.b * KCAL_KG;
   if (gasto < 1200 || gasto > 5000) return { listo: false, dias: comidas.length, texto: 'Los datos no cuadran (sale un gasto de ' + miles(gasto) + ' kcal): revisa que las comidas marcadas sean las que comes.' };
-  return { listo: true, come, gasto, dias: comidas.length, balance: come - gasto };
+  // Qué tan seguro: lo que puede moverse la pendiente del peso (95 %), pasado a kcal. Más de ± 500: todavía muy incierto
+  const margen = r.t * r.eb * KCAL_KG;
+  return { listo: true, come, gasto, dias: comidas.length, balance: come - gasto, margen, incierto: margen > MARGEN_INCIERTO };
 }
 
 // ---------- 2. Fuerza ----------
 const MIN_SEMANAS = 4, ULTIMAS = 8;
-const puntosFuerza = (hist) => hist.filter((p) => p.semana >= 1).slice(-ULTIMAS).map((p) => ({ x: p.semana, y: p.rm }));
+// Dos formas: 'recta' (sube lo mismo cada semana) y 'curva' (sube rápido al principio y cada vez menos: recta sobre el
+// logaritmo de la semana). La prueba contra tu pasado escoge
+const xFuerza = (semana, modelo) => (modelo === 'curva' ? Math.log(semana) : semana);
+const puntosFuerza = (hist, modelo = 'recta') => hist.filter((p) => p.semana >= 1).slice(-ULTIMAS).map((p) => ({ x: xFuerza(p.semana, modelo), y: p.rm }));
 // Para cada ejercicio: con sus semanas anteriores predice la siguiente; "sin modelo" = igual que la última
 export function probarFuerza(hists) {
-  const errM = [], errI = [];
+  const err = { recta: [], curva: [] }, errI = [];
   for (const hist of hists) {
     const ps = hist.filter((p) => p.semana >= 1);
     for (let k = MIN_SEMANAS; k < ps.length; k++) {
-      const r = recta(ps.slice(Math.max(0, k - ULTIMAS), k).map((p) => ({ x: p.semana, y: p.rm })));
-      if (!r) continue;
-      errM.push(Math.abs(r.predecir(ps[k].semana).y - ps[k].rm) / ps[k].rm);
+      const antes = ps.slice(Math.max(0, k - ULTIMAS), k), r = recta(puntosFuerza(antes)), c = recta(puntosFuerza(antes, 'curva'));
+      if (!r || !c) continue;
+      err.recta.push(Math.abs(r.predecir(ps[k].semana).y - ps[k].rm) / ps[k].rm);
+      err.curva.push(Math.abs(c.predecir(Math.log(ps[k].semana)).y - ps[k].rm) / ps[k].rm);
       errI.push(Math.abs(ps[k - 1].rm - ps[k].rm) / ps[k].rm);
     }
   }
-  return errM.length ? { n: errM.length, modelo: promedio(errM), sinModelo: promedio(errI) } : { n: 0 };
+  return conGanador(err, errI);
 }
-export function pronosticoFuerza(hist, semana) {
-  const ps = puntosFuerza(hist);
+export function pronosticoFuerza(hist, semana, modelo = 'recta') {
+  const ps = puntosFuerza(hist, modelo);
   if (ps.length < MIN_SEMANAS) return null;
   const r = recta(ps);
   if (!r) return null;
-  const ultimo = ps[ps.length - 1], en4 = r.predecir(semana + 4), mejor = Math.max(...ps.map((p) => p.y));
-  const porSemana = r.b / ultimo.y, parado = estancamiento(hist);
+  const sem = hist.filter((p) => p.semana >= 1).slice(-ULTIMAS), ultSem = sem[sem.length - 1].semana;
+  const ultimo = ps[ps.length - 1], en4 = r.predecir(xFuerza(semana + 4, modelo)), mejor = Math.max(...ps.map((p) => p.y));
+  // Lo que sube por semana ahora (en la curva, la pendiente en la última semana)
+  const porSemana = (modelo === 'curva' ? r.b / ultSem : r.b) / ultimo.y, parado = estancamiento(hist);
   // Se viene un estancamiento: la recta casi no sube (menos de 0,3 % por semana) o ya van 2 semanas sin récord
   const aviso = porSemana < 0.003 ? (parado && parado.estancado ? 'estancado' : 'frenando') : null;
   // El margen nunca baja del 2 %: el 1RM estimado de una semana a otra varía al menos eso
@@ -132,9 +176,17 @@ export function pronosticoFuerza(hist, semana) {
 // ---------- 3. Carga de gym y fútbol ----------
 // Carga de un día (Foster: minutos × esfuerzo de 1 a 10). Gym: los minutos del contador del entreno, o 3 min por serie
 // si no se usó, con esfuerzo 7. Fútbol: minutos × esfuerzo anotados del partido
+// Con el RIR anotado (reps que te quedaban), el esfuerzo del día es 10 − RIR promedio (RIR 4 o más = 6)
 const ESFUERZO_GYM = 7, MIN_POR_SERIE = 3;
-export function cargasDiarias(est = e(), hasta = iso()) {
+export function esfuerzoDia(d, regs) {
+  const rirs = d.ejercicios.flatMap((ej) => ej.filas.flatMap((f) => registrosDeFila(regs, f).map((x) => x && x.rir)))
+    .filter((x) => x != null && x !== '' && !Number.isNaN(Number(x))).map((x) => Math.min(4, Math.max(0, Number(x))));
+  return rirs.length ? { esfuerzo: 10 - promedio(rirs), rir: true } : { esfuerzo: ESFUERZO_GYM, rir: false };
+}
+// info.conRir: días de gym cuya carga usó tu RIR
+export function cargasDiarias(est = e(), hasta = iso(), info = {}) {
   const c = {};
+  info.conRir = 0; info.dias = 0;
   const sumar = (f, n) => { if (n > 0 && f <= hasta) c[f] = (c[f] || 0) + n; };
   for (const n of Object.keys(est.semanas || {}).map(Number).filter((n) => n >= 1)) {
     for (const d of est.rutina) {
@@ -142,9 +194,11 @@ export function cargasDiarias(est = e(), hasta = iso()) {
       const f = sumarDias(lunesDe(n), d.diaSemana - 1), hechas = resumenSemana([d], est.semanas[n] || {}).hechas;
       if (!hechas) continue;
       const x = (est.dias[f] || {}).entreno, min = x && x.fin ? (x.fin - x.inicio) / 60000 : 0;
+      const ef = esfuerzoDia(d, est.semanas[n] || {});
+      if (f <= hasta) { info.dias++; if (ef.rir) info.conRir++; }
       // Si hay contador, cuenta una sola vez por día (aunque ese día tenga dos rutinas)
-      if (min > 0) { if (!c['@' + f]) { c['@' + f] = 1; sumar(f, Math.min(180, min) * ESFUERZO_GYM); } }
-      else sumar(f, hechas * MIN_POR_SERIE * ESFUERZO_GYM);
+      if (min > 0) { if (!c['@' + f]) { c['@' + f] = 1; sumar(f, Math.min(180, min) * ef.esfuerzo); } }
+      else sumar(f, hechas * MIN_POR_SERIE * ef.esfuerzo);
     }
   }
   for (const p of partidos(est)) sumar(p.fecha, p.carga);
@@ -184,13 +238,15 @@ export function probarCarga(cargas, sesiones) {
 // ---------- Todo junto, con los datos de la app ----------
 export function predicciones(hoy = iso(), est = e()) {
   const lista = pesos(est.dias).filter((x) => x.fecha <= hoy), c = (est.dieta || {}).config || {};
-  const peso = pronosticoPeso(lista, hoy, c.meta || null), gasto = gastoReal(lista, ingestas(hoy, VENTANA, est), hoy);
+  const gasto = gastoReal(lista, ingestas(hoy, VENTANA, est), hoy), peso = pronosticoPeso(lista, hoy, c.meta || null, gasto);
   const sem = semanaDe(hoy), lineas = lineasFuerza(est.rutina.filter((d) => d.id !== 'core'));
-  const hists = lineas.map((l) => ({ ...l, hist: historial(est.semanas, est.rutina, l.ej, 0, sem, l.v) }));
-  const fuerza = hists.map((l) => ({ nombre: l.nombre, ...pronosticoFuerza(l.hist, sem) })).filter((x) => x.actual != null);
-  const pruebaFuerza = probarFuerza(hists.map((l) => l.hist));
-  const cargas = cargasDiarias(est, hoy);
-  return { peso, gasto, fuerza, pruebaFuerza, veredictoFuerza: veredicto(pruebaFuerza), carga: carga(cargas, hoy), cargas };
+  // Las semanas de descarga no cuentan: ahí se baja el peso a propósito y frenarían la predicción
+  const semanas = sinDescargas(est.semanas, est);
+  const hists = lineas.map((l) => ({ ...l, hist: historial(semanas, est.rutina, l.ej, 0, sem, l.v) }));
+  const pruebaFuerza = probarFuerza(hists.map((l) => l.hist)), modeloFuerza = pruebaFuerza.ganador || 'recta';
+  const fuerza = hists.map((l) => ({ nombre: l.nombre, ...pronosticoFuerza(l.hist, sem, modeloFuerza) })).filter((x) => x.actual != null);
+  const info = {}, cargas = cargasDiarias(est, hoy, info);
+  return { peso, gasto, fuerza, pruebaFuerza, veredictoFuerza: veredicto(pruebaFuerza), modeloFuerza, carga: { ...carga(cargas, hoy), conRir: info.conRir, diasGym: info.dias }, cargas };
 }
 
 // Una línea por predicción, para la pantalla y para la IA
@@ -208,7 +264,7 @@ export function promptSemanal(hoy = iso(), est = e()) {
   const pe = P.peso, ga = P.gasto, ca = P.carga;
   const lineasPeso = pe.listo
     ? ['- Ahora (recta de 4 semanas): ' + f1(pe.ahora) + ' kg, ' + (pe.semana > 0 ? '+' : '') + f1(pe.semana) + ' kg por semana',
-      '- En 4 semanas: ' + f1(pe.en4) + ' kg (± ' + f1(pe.margen) + ')' + (pe.meta ? ' · meta ' + f1(pe.meta) + ' kg' + (pe.llegada ? ', llegaría el ' + pe.llegada.fecha : ', a este ritmo no llega') : ''),
+      '- En 4 semanas: ' + f1(pe.en4) + ' kg (± ' + f1(pe.margen) + ')' + (pe.meta ? ' · meta ' + f1(pe.meta) + ' kg' + (pe.llegada ? ', llegaría el ' + pe.llegada.fecha : pe.lejos ? ', a este ritmo más de 6 meses' : ', a este ritmo no llega') : '') + (pe.rapido ? ' · baja más rápido de 0,75 kg/semana' : ''),
       '- ' + textoPrueba(pe.prueba, 'kg')]
     : ['- ' + pe.texto];
   return [
@@ -235,7 +291,7 @@ export function promptSemanal(hoy = iso(), est = e()) {
     ...(c.estatura ? ['- Estatura: ' + c.estatura + ' cm'] : []),
     '',
     '## Comida y gasto real',
-    ...(ga.listo ? ['- Días con las comidas marcadas: ' + ga.dias + ' de 28', '- Como en promedio ' + miles(ga.come) + ' kcal y mi gasto real calculado es ' + miles(ga.gasto) + ' kcal (balance ' + (ga.balance > 0 ? '+' : '') + miles(ga.balance) + ' kcal/día)',
+    ...(ga.listo ? ['- Días con las comidas marcadas: ' + ga.dias + ' de 28', '- Como en promedio ' + miles(ga.come) + ' kcal y mi gasto real calculado es ' + miles(ga.gasto) + ' kcal (± ' + miles(ga.margen) + ', balance ' + (ga.balance > 0 ? '+' : '') + miles(ga.balance) + ' kcal/día)',
       '- Ojo: solo cuenta lo que marco del plan; lo que como fuera del plan no está.'] : ['- ' + ga.texto]),
     '',
     '## Fuerza (1RM estimado)',

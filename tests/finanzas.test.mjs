@@ -33,8 +33,25 @@ test('resumen del mes: ingresos, gastos por categoría y grupo, ahorro y 50/30/2
   assert.deepEqual(r.porGrupo, { necesidad: 1200000, deseo: 300000 });
   assert.equal(r.porMetodo.credito, 300000);
   assert.equal(r.tasaAhorro, 0.625);
-  assert.equal(r.proyeccion, 1500000 / 10 * 31);
+  // Lo que falta del mes mezcla el ritmo de octubre (10 de 31 días) con el de septiembre (999 en 30 días)
+  const ritmo = (10 / 31) * (1500000 / 10) + (21 / 31) * (999 / 30);
+  assert.ok(Math.abs(r.proyeccion - (1500000 + ritmo * 21)) < 1);
   assert.equal(aportado(fin, 'emergencia'), 400000);
+});
+
+test('proyección del mes: un gasto grande el día 2 no se multiplica por todo el mes', () => {
+  const fin = FINANZAS();
+  fin.movimientos = [];
+  for (const m of ['2026-09', '2026-10']) for (let d = 1; d <= 28; d++) fin.movimientos.push(mov(m + '-' + String(d).padStart(2, '0'), 'gasto', 30000, { categoria: 'comida' }));
+  fin.movimientos.push(mov('2026-11-02', 'gasto', 600000, { categoria: 'comida' }));
+  const r = resumenMes(fin, '2026-11', '2026-11-02');
+  // Antes: 600.000 / 2 × 30 = 9.000.000. Ahora pesa más lo de siempre (~28.000 al día)
+  assert.ok(r.proyeccion < 2500000, 'proyección ' + r.proyeccion);
+  assert.ok(r.proyeccion > 600000);
+  // Sin meses anteriores queda como antes
+  const solo = FINANZAS();
+  solo.movimientos = [mov('2026-11-02', 'gasto', 600000, { categoria: 'comida' })];
+  assert.equal(resumenMes(solo, '2026-11', '2026-11-02').proyeccion, 600000 / 2 * 30);
 });
 
 test('fondo de emergencia: 6 meses del gasto promedio de los meses anteriores', () => {

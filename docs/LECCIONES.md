@@ -5,3 +5,4 @@
 - 2026-12-10 · «▶️ Reanudar» del menú ⋯ no se encontraba con tocarTexto (quita el ▶ y queda el selector de variación) · tocar esas opciones por data-accion; subido a regla en CLAUDE.md (2.ª vez)
 - 2026-12-10 · nuevo.mjs falló una vez con «la cuenta nueva trae registros» (un día vacío de hoy) y pasó al repetir · es de tiempos, no de datos; el mensaje ahora muestra qué trae
 - 2026-12-10 · El aviso «N semanas sin superar 3,5 × 10» seguía aunque Diego subió a 4 discos × 5: con 1RM estimado (Epley) es empate · superar = más 1RM, o más peso sin perder 1RM; revisar con los datos reales antes de adivinar
+- 2026-12-12 · En el iPhone, al cerrar el teclado (serie del modo Entrenando) la barra de abajo y el ＋ quedaron pintados a media pantalla con la tarjeta asomando por debajo · lo fijo abajo se recoloca con un empujón de 1 px al soltar el campo (src/teclado.js); no se puede reproducir en Chrome sin ventana, se confirma en el celular

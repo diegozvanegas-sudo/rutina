@@ -53,3 +53,24 @@ document.addEventListener('click', (ev) => {
   const b = ev.target && ev.target.closest && ev.target.closest('[data-teclado]');
   if (b) prepararTeclado(b.getAttribute('data-teclado') || undefined);
 }, true);
+
+// 📱 iPhone: al cerrar el teclado, lo que va fijo abajo (barra de abajo, ＋) a veces queda pintado donde estaba el borde del
+// teclado, a media pantalla y con la tarjeta asomando por debajo, hasta que mueves la pantalla. Un empujón de 1 px lo recoloca.
+const recolocar = () => {
+  if (typeof window === 'undefined' || escribible(document.activeElement)) return;
+  const y = window.scrollY;
+  window.scrollTo(window.scrollX, y + 1);
+  window.scrollTo(window.scrollX, y);
+};
+if (typeof document !== 'undefined') {
+  document.addEventListener('focusout', (ev) => {
+    if (!escribible(ev.target) || ev.target === puente) return;
+    setTimeout(recolocar, 80); setTimeout(recolocar, 400); // el teclado tarda en bajar
+  });
+  let alto = window.visualViewport ? window.visualViewport.height : 0;
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => {
+    const h = window.visualViewport.height, crecio = h > alto + 100; // el teclado se cerró
+    alto = h;
+    if (crecio) recolocar();
+  });
+}

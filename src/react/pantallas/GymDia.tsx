@@ -11,6 +11,8 @@ import { lecturaHoy, suenoDeHoras, tragoDeAyer, esDiaPierna, planCorto, seriesCo
 import { horasSueno, hayPartido } from '../../registro.js';
 import { esDescarga, esDescanso, filaDe, sinDescargas, rutinaDe } from '../../descarga.js';
 import { AvisoPesos, FutbolHoy, Esencial, Ocupadas, AproxEjercicio, HoyVsUltima, ComoTeFue, CuidaArticulaciones } from './GymExtras';
+import { DolorYPlan, EscalaDolor } from './GymDolor';
+import { zonaPlanDe } from '../../dolor.js';
 import { DescansoDia } from './GymDescanso';
 import { juegaEl } from '../../futbol.js';
 import { estadoFila, ultimoRegistro, sugerencia, aproximacion, resumenSemana, numero, formatoPeso, historial, records, ultimaSubida, estancamiento, logroSemana, seriesRaras, metaSesion,
@@ -504,6 +506,13 @@ function plegado(clave: string, titulo: ReactNode, sub: ReactNode, r: Fin, fuera
 const NIVEL: [number, string][] = [[1, 'Leve'], [2, 'Fuerte']];
 function molestia(ej: Fin, empezado: boolean) {
   const hoy = molestiaHoy(ej.nombre) as number, antes = molestiaReciente(ej.nombre) as Fin;
+  // 🛡️ Con plan de cuidado para lo que carga este ejercicio: dolor de 0 a 10 (src/dolor.js) en vez de leve/fuerte
+  const zonaPlan = zonaPlanDe(e(), ej, iso()) as string | null;
+  if (zonaPlan) {
+    const v = ((((e() as Fin).dias || {})[iso()] || {}).dolor || {})[ej.nombre];
+    if (!empezado && v == null) return null;
+    return <EscalaDolor t="dolor-ej" titulo={'📏 Dolor 0-10 (' + (ARTICULACIONES as Record<string, string>)[zonaPlan] + ')'} valor={v} alElegir={(n) => accion('gym-dolor', { n: ej.nombre, v: n, zona: zonaPlan })} />;
+  }
   return (
     <>
       {antes && !hoy ? <Box data-t="molestia-antes" sx={{ fontSize: 14, color: 'warning.main' }}>⚠️ Hace {antes.dias === 1 ? '1 día' : antes.dias + ' días'} sentiste molestia {antes.nivel === 2 ? 'fuerte' : 'leve'} aquí: calienta bien y baja un poco el peso si vuelve.</Box> : null}
@@ -886,6 +895,7 @@ export function dia(d: Fin, sem: number) {
       <AvisoPesos d={d} sem={sem} />
       <Esencial d={d} sem={sem} />
       <Ocupadas d={d} sem={sem} />
+      <DolorYPlan d={d} sem={sem} />
       <CuidaArticulaciones d={d} sem={sem} />
       {grupos.map((g) => (g.length === 2 ? biserie(g[0], g[1], sem) : ejercicio(g[0], sem)))}
       {core(d, sem)}

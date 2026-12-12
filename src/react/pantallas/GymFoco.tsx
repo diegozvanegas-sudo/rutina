@@ -129,6 +129,24 @@ function Entrenando({ d, sem, grupos, p }: { d: Fin; sem: number; grupos: Fin[][
           <Box component="span" sx={{ color: 'text.secondary' }}>Sigue: </Box><b>{nombre(sig)}</b> <Box component="span" sx={{ color: 'text.secondary' }}>· {G.resumenEj(sig[0], sem).texto}</Box>
         </ButtonBase>
       ) : <Box sx={{ fontSize: 14, color: 'text.secondary', mb: '10px' }}>🏁 Es el último: al terminarlo, listo.</Box>}
+      {/* 📋 Todos los ejercicios del día, una fila cada uno: ✓ listo, ▶ el de ahora, ⏭ no entraba en tu tiempo; tocar lleva a ese */}
+      {grupos.length > 1 ? (
+        <Box data-t="foco-lista" sx={{ mb: '10px', border: '1px solid', borderColor: 'divider', borderRadius: '10px', overflow: 'hidden' }}>
+          {grupos.map((x, k) => {
+            const listo = !x.some(falta(sem)), ahora = k === i, av = x.reduce((s, ej) => { const a = G.avanceEj(ej, sem); return { h: s.h + a.hechas, p: s.p + a.plan }; }, { h: 0, p: 0 });
+            const icono = ahora ? '▶' : listo ? '✓' : fuera.has(x[0].id) ? '⏭' : String(k + 1);
+            return (
+              <ButtonBase key={x[0].id} onClick={() => ir(k)} aria-current={ahora ? 'step' : undefined}
+                sx={{ display: 'flex', width: '100%', gap: '10px', alignItems: 'center', textAlign: 'left', font: 'inherit', fontSize: 14, minHeight: 44, p: '6px 12px',
+                  borderTop: k ? '1px solid' : 0, borderColor: 'divider', color: listo && !ahora ? 'text.secondary' : 'text.primary', bgcolor: ahora ? tokens.brandSoft : 'transparent' }}>
+                <Box component="span" sx={{ width: 20, textAlign: 'center', fontWeight: 800, color: listo || ahora ? tokens.brand : 'text.secondary' }}>{icono}</Box>
+                <Box component="span" sx={{ flex: 1, minWidth: 0, fontWeight: ahora ? 800 : 600, textDecoration: listo && !ahora ? 'line-through' : 'none' }}>{nombre(x)}</Box>
+                <Box component="span" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{av.h}/{av.p}</Box>
+              </ButtonBase>
+            );
+          })}
+        </Box>
+      ) : null}
       {grupos.length > 1 ? (
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', mb: '12px' }}>
           <Button className="foco-anterior" color="secondary" aria-label="Ejercicio anterior" onClick={() => ir(moverPaso(grupos, i, -1))} sx={GRANDE}>‹ Anterior</Button>

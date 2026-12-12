@@ -13,6 +13,7 @@ import { partidos } from '../registro.js';
 import { pesos as pesosCorporales } from '../dieta.js';
 import { promptEntreno, cuidadoDe, faseDe } from '../analisis.js';
 import { semaforo, cuidarMeta, articulacionesDe } from '../articulaciones.js';
+import { planDe, afectaPlan, metaPlan, decisionPlan, nuevoPlan, molestiaDeDolor } from '../dolor.js';
 import { CARDIO } from '../datos_iniciales.js';
 import { tip, registrar, toast, copiarTexto } from '../ui.js';
 import { iniciar } from '../temporizador.js';
@@ -60,7 +61,16 @@ function metaSemaforo(f, ult, sem) {
   const m = metaSesion(f, ult);
   if (!m || sem !== semanaActual()) return m;
   const info = buscarFila(f.id);
-  return info && !info.ej.calentamiento ? cuidarMeta(m, f, ult, semaforo(info.ej, cuidadoDe(iso()))) : m;
+  if (!info || info.ej.calentamiento) return m;
+  // 🛡️ Con un plan de cuidado activo (src/dolor.js) manda el plan: 25 % menos y 12-15 reps en lo que carga esa articulación
+  for (const zona of Object.keys(e().cuidadoPlan || {})) {
+    const plan = planDe(e(), zona);
+    if (plan && plan.desde <= iso() && afectaPlan(info.ej, zona, plan)) {
+      const dec = decisionPlan(e(), zona, iso());
+      return metaPlan(m, f, ult, plan, zona, !!(dec && dec.cambiar.includes(info.ej.nombre)));
+    }
+  }
+  return cuidarMeta(m, f, ult, semaforo(info.ej, cuidadoDe(iso())));
 }
 // 🎚️ Encima del semáforo, el tope del día (src/progresion.js): hoy suben solo los primeros según la fase de la comida;
 // los demás repiten el peso y suman 1 rep. Y ninguna subida pasa de +5 % (o del salto mínimo de disco)
@@ -628,6 +638,43 @@ registrar({
   'gym-molestia'({ n, v }) {
     const d = diaDe(), m = (d.molestias ??= {}), nivel = Number(v);
     if (!nivel || m[n] === nivel) { delete m[n]; if (d.molestiaZona) { delete d.molestiaZona[n]; if (!Object.keys(d.molestiaZona).length) delete d.molestiaZona; } } else m[n] = nivel;
+    guardar();
+  },
+  // 🛡️ Plan de cuidado de 2 semanas (src/dolor.js): empezar (con tirando/empujando/las dos), cambiar el tipo, alargar 1 semana y terminar
+  'dolor-plan'({ zona, patron }) {
+    const est = e(), planes = (est.cuidadoPlan ??= {});
+    if (planes[zona]) planes[zona].patron = patron || planes[zona].patron;
+    else planes[zona] = nuevoPlan(zona, iso(), semanaActual(), patron || 'ambos');
+    guardar();
+  },
+  'dolor-alargar'({ zona }) {
+    const p = planDe(e(), zona);
+    if (!p) return;
+    p.hasta = sumarDias(p.hasta > iso() ? p.hasta : iso(), 7);
+    guardar(); toast('🛡️ Plan alargado 1 semana');
+  },
+  'dolor-terminar'({ zona }) {
+    const est = e();
+    if (!est.cuidadoPlan || !est.cuidadoPlan[zona]) return;
+    delete est.cuidadoPlan[zona];
+    if (!Object.keys(est.cuidadoPlan).length) delete est.cuidadoPlan;
+    guardar(); toast('🛡️ Plan terminado: vuelve a subir de a poco');
+  },
+  // 📏 Dolor 0-10 en un ejercicio (durante el plan): también queda como molestia (4-6 leve, 7+ fuerte) para el semáforo y el historial
+  'gym-dolor'({ n, v, zona }) {
+    const d = diaDe(), dol = (d.dolor ??= {}), val = Number(v);
+    if (dol[n] === val) delete dol[n]; else dol[n] = val;
+    if (!Object.keys(dol).length) delete d.dolor;
+    const nivel = n in (d.dolor || {}) ? molestiaDeDolor(val) : 0, m = (d.molestias ??= {});
+    if (nivel) { m[n] = nivel; (d.molestiaZona ??= {})[n] = zona; }
+    else { delete m[n]; if (d.molestiaZona) { delete d.molestiaZona[n]; if (!Object.keys(d.molestiaZona).length) delete d.molestiaZona; } }
+    if (!Object.keys(m).length) delete d.molestias;
+    guardar();
+  },
+  'dolor-manana'({ zona, v }) {
+    const d = diaDe(), dm = (d.dolorManana ??= {}), val = Number(v);
+    if (dm[zona] === val) delete dm[zona]; else dm[zona] = val;
+    if (!Object.keys(dm).length) delete d.dolorManana;
     guardar();
   },
   // 🛡️ Dónde dolió (codo, hombro…): con eso el semáforo frena también los otros ejercicios que cargan esa articulación

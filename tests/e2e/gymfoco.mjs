@@ -25,6 +25,15 @@ export default async (p) => {
   falla(!(await a.texto()).includes('✏️ Editar este día'), 'en foco no debe verse Editar este día');
   falla(await p.cuantos('[aria-label=Semana]') === 0, 'en foco no debe verse la cabecera de la semana');
   falla(await p.cuantos('[data-t=foco-sigue]') === 1, 'no dice cuál sigue');
+  // 📋 Debajo de «Sigue», todos los ejercicios; tocar el 2.º lleva a ese y volver al 1.º
+  const filas = await p.cuantos('[data-t=foco-lista] button');
+  falla(filas > 1 && (await p.leer('[data-t=foco-posicion]')).endsWith('de ' + filas), 'la lista no trae todos los ejercicios: ' + filas);
+  await p.tocar('[data-t=foco-lista] button:nth-child(2)');
+  await a.dormir(300);
+  falla((await p.leer('[data-t=foco-posicion]')).startsWith('Ejercicio 2 de'), 'tocar la fila 2 no llevó a ese ejercicio');
+  await paso('foco-lista');
+  await p.tocar('[data-t=foco-lista] button:nth-child(1)');
+  await a.dormir(300);
   await paso('foco');
 
   // ---------- Una serie: el descanso grande en la tarjeta ----------

@@ -19,7 +19,8 @@ import { estadoFila, ultimoRegistro, sugerencia, aproximacion, resumenSemana, nu
   consejoRir, gruposDia, nombresBiserie, bajonReps, tieneVariantes, varianteEn, nombreConVariante, repsDe, CAMPOS_CARDIO, claveCardio, hayCardio, textoCardio, tiemposDia, duracion, ENTRENO_RARO, tiemposEjercicios, minutosTexto, mmss, numerosDia } from '../../gym.js';
 import { resumenEjercicios, promptEntreno, ICONO_ESTADO, TEXTO_ESTADO, ICONO_SEMAFORO, cuidadoDe, fechaDelDia } from '../../analisis.js';
 import { ARTICULACIONES, resumenArticulaciones, textoArticulacion } from '../../articulaciones.js';
-import { piezasGym, textoDia, sesionCalentamiento, extrasCalentamiento, entrenoHoy, minutosEntreno, entrenoQuieto, molestiaHoy, molestiaReciente, zonaMolestiaHoy, articulacionesDe } from '../../vistas/gym.js';
+import { piezasGym, textoDia, sesionCalentamiento, extrasCalentamiento, entrenoHoy, minutosEntreno, entrenoQuieto, molestiaHoy, molestiaReciente, zonaMolestiaHoy, articulacionesDe, veredictoFila } from '../../vistas/gym.js';
+import { Movilidad } from './GymMovilidad';
 import { accion } from '../acciones';
 import { tokens } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
@@ -276,6 +277,7 @@ export function calentamiento(d: Fin, sem: number) {
         {(extrasCalentamiento(d) as string[]).map((id) => <BotonSesion key={id} id={id} />)}
       </Box>
       {d.previo ? <Nota>{d.previo}</Nota> : null}
+      <Movilidad sem={sem} />
       <Nota>{plan ? <>Aproximación para <b>{plan.nombre}</b> (top set {formatoPeso(plan.peso)} {plan.unidad}):</> : 'Aproximación: escribe el peso del primer top set para calcularla.'}</Nota>
       <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
         {lista.map((x: Fin) => <Box component="span" key={x.pct} sx={{ bgcolor: 'background.default', borderRadius: '10px', p: '8px 12px', display: 'grid', textAlign: 'center' }}><small>{x.pct} %</small><b>{x.peso ? formatoPeso(x.peso) : '—'}</b> × {x.reps}</Box>)}
@@ -327,6 +329,18 @@ function avisosRaros(f: Fin, sem: number, clave: string, reg: Fin, ult: Fin) {
   });
 }
 
+// ⚖️ Una línea: qué hacer con el peso (src/veredicto.js) y, si algo dolió, el último peso sin dolor
+const COLOR_VEREDICTO: Record<string, string> = { sube: 'info.main', mantener: 'text.secondary', igual: 'warning.main', baja: 'error.main', plan: 'text.secondary' };
+function Veredicto({ v }: { v: Fin }) {
+  const u = v.mismo.unidad;
+  return (
+    <Box data-t="veredicto" data-tipo={v.tipo} sx={{ fontSize: 13, color: COLOR_VEREDICTO[v.tipo] }}>
+      {v.icono} {v.titulo ? <b>{v.titulo}</b> : null}{v.titulo ? ' · ' : '📅 '}<Box component="span" sx={v.tipo === 'mantener' || v.tipo === 'plan' ? null : { color: 'text.secondary' }}>{v.texto}</Box>
+      {v.sinDolor ? <Box component="span" data-t="sin-dolor" sx={{ display: 'block', color: 'success.main' }}>🩹 Último peso sin dolor: <b>{formatoPeso(v.sinDolor.peso)} {u} × {v.sinDolor.reps}</b></Box> : null}
+    </Box>
+  );
+}
+
 // sinRapida: en una biserie las series se anotan por ronda; en un ejercicio, el "＋ Serie" va solo en la fila que sigue
 function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida: boolean) {
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
@@ -347,10 +361,11 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
         <Box component="span" title="Descanso" sx={{ color: 'text.secondary' }}>⏱ {reloj(f.descanso)}</Box>
         <Contador color={est.color} sx={{ ml: 'auto' }}>{est.hechas} / {est.plan}</Contador>
       </Box>
-      {est.color === 'sube' && !calent && !descarga && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: 14 }}>⬆ SUBE PESO la próxima semana <span>(+2,5–5 %)</span></Box> : null}
+      {est.color === 'sube' && !calent && !descarga && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') && !(meta && meta.plan) ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: 14 }}>⬆ SUBE PESO la próxima semana <span>(+2,5–5 %)</span></Box> : null}
       {meta
         ? <Box sx={{ fontSize: 14, mt: '4px' }}>{meta.descarga || meta.liviano ? '🔻' : meta.cuidado && meta.cuidado.nivel !== 'verde' ? (ICONO_SEMAFORO as Fin)[meta.cuidado.nivel] : '🎯'} Hoy: <Box component="b" sx={{ color: meta.sube ? 'info.main' : 'primary.main' }}>{meta.texto}{meta.sube ? ' ⬆' : ''}</Box> <Box component="span" sx={GRIS}>· último <b>{textoRegistro(ult)}</b></Box><Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{meta.motivo}</Box></Box>
         : <Box sx={GRIS}>Último: <b>{textoRegistro(ult)}</b>{sug ? <> · Hoy: <Box component="b" sx={sug.sube ? { color: 'info.main !important' } : null}>{sug.texto}{sug.sube ? ' ⬆' : ''}</Box></> : null}</Box>}
+      {(() => { const v = veredictoFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin; return v ? <Veredicto v={v} /> : null; })()}
       {meta && meta.cuidado && meta.cuidado.nivel !== 'verde' ? <Box data-t="semaforo" sx={{ fontSize: 13, color: meta.cuidado.nivel === 'rojo' ? 'error.main' : 'warning.main' }}>🛡️ {meta.cuidado.nivel === 'rojo' ? 'Hoy cuida' : 'Hoy no subas peso'}: {meta.cuidado.razones.join(' · ')}</Box> : null}
       {meta && meta.sube && !calent && ej && nivelHoy(ej, sem) === 'suave' ? <Box data-t="suave" sx={{ fontSize: 14, color: 'warning.main' }}>🟡 Hoy vas suave: no subas, repite <b>{textoRegistro(ult)}</b> y sube la próxima.</Box> : null}
       {calent ? <Box sx={GRIS}>⚖️ {corporal ? <>Tu peso de ese día: <b>{G.kgCorporal(corporal)} kg</b> (se anota solo en cada serie)</> : 'Anota tu peso en Hoy (Sueño y peso) y se usa aquí solo'}</Box> : null}

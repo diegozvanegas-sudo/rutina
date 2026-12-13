@@ -56,5 +56,50 @@ export default async (p) => {
   falla(!(await p.estado()).cuidadoPlan, 'terminar no quitó el plan');
   falla(!(await a.texto()).includes('× 12-15'), 'sin plan la meta debería volver a la de siempre');
   await paso('terminar');
+
+  // ---------- ⚖️ Veredicto en cada ejercicio (con historial sembrado) ----------
+  falla(await p.cuantos('[data-t=veredicto]') >= 1, 'no salió el veredicto (sube/mantén/igual/baja) en los ejercicios');
+
+  // ---------- 🦵 Vuelta suave de la rodilla ----------
+  await abrirGym('Mié · Pierna A');
+  const visible = (sel) => p.ev(`(()=>{const x=document.querySelector('${sel}');if(!x)return false;const r=x.getBoundingClientRect();return r.height>0&&getComputedStyle(x).visibility!=='hidden'})()`);
+  if (!(await visible('[data-t=dolor-y-plan]'))) { await tocarTexto('🛡️ Dolor y plan de cuidado'); await a.dormir(400); }
+  { await tocarTexto((await a.texto()).includes('Me duele otra') ? 'Me duele otra' : '🤕 ¿Te duele algo? Empieza por ahí'); await a.dormir(400); }
+  await p.tocar('[data-t=dolor-vuelta-rodilla]');
+  await a.dormir(500);
+  const r = ((await p.estado()).cuidadoPlan || {}).rodilla;
+  falla(r && r.vuelta === true && r.hasta === null, 'no guardó la vuelta suave: ' + JSON.stringify(r));
+  falla((await a.texto()).includes('Vuelta suave de la rodilla · semana'), 'no se ve la vuelta suave');
+  if (await p.cuantos('[data-t=foco]')) { await tocarTexto('☰ Ver todo'); await a.dormir(400); }
+  if (!(await a.texto()).includes('🦵 Vuelta suave de la rodilla:')) { await tocarTexto('Patrón de sentadilla', 'button, [role=button]', false); await a.dormir(500); }
+  falla((await a.texto()).includes('🦵 Vuelta suave de la rodilla:'), 'la meta de pierna no pasa por la vuelta suave: ' + (await p.ev(`[...document.querySelectorAll('section')].map(x=>x.innerText.slice(0,160)).filter(t=>t.includes('Hoy:')).join(' | ')`)) + ' · día: ' + (await p.ev(`document.querySelector('#vista h1, #vista h2')?.innerText`)));
+  await paso('vuelta');
+
+  // ---------- 🧘 Movilidad: elegir la rutina de cadera y lumbar y marcarla ----------
+  await p.ev(`document.querySelector('[data-t=movilidad]')?.scrollIntoView({block:'center'})`);
+  if (!(await visible('[data-t=movilidad]'))) { await tocarTexto('🔥 Calentamiento'); await a.dormir(400); }
+  falla(await p.cuantos('[data-t=movilidad]') === 1, 'no salió 🧘 Movilidad en el calentamiento');
+  await tocarTexto('Cambiar mi lista');
+  await a.dormir(300);
+  await p.tocar('[data-t=movi-rutina-cadera-lumbar]');
+  await a.dormir(300);
+  falla(((await p.estado()).config.movilidad || {}).lista?.length === 7, 'no guardó la lista de cadera y lumbar');
+  await p.tocar('[data-t=movi-todo]');
+  await a.dormir(300);
+  const hoyM = ((await p.estado()).dias[await p.ev(HOY)] || {}).movilidad || [];
+  falla(hoyM.length === 7, '«Hice todo» no marcó los 7: ' + JSON.stringify(hoyM));
+  falla((await p.leer('[data-t=movilidad]')).includes('7/7'), 'el contador no dice 7/7');
+  await paso('movilidad');
+  await p.celular();
+  await abrirGym('Mié · Pierna A');
+  await p.ev(`document.querySelector('[data-t=movilidad]')?.scrollIntoView()`);
+  await a.dormir(300);
+  await p.foto('gymdolor-movilidad-cel');
+  await p.pantalla(320, 700, true);
+  await a.dormir(300);
+  await p.ev(`document.querySelector('[data-t=dolor-plan-rodilla]')?.scrollIntoView()`);
+  await a.dormir(300);
+  await p.foto('gymdolor-vuelta-320');
+  await p.computador();
   console.log('✓ Gym dolor');
 };

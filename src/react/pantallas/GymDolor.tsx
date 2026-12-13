@@ -8,7 +8,7 @@ import { cuidadoDe } from '../../analisis.js';
 import { ARTICULACIONES, resumenArticulaciones } from '../../articulaciones.js';
 import { cargaArticulaciones } from '../../progresion.js';
 import { rutinaDeSemana } from '../../rutina-versiones.js';
-import { causasDolor, patronDolor, planDe, decisionPlan, afectaPlan, cambioPorDolor, consejoPatron, PATRONES, DIAS_PLAN, DOLOR_OK } from '../../dolor.js';
+import { delZona, causasDolor, patronDolor, planDe, decisionPlan, afectaPlan, cambioPorDolor, consejoPatron, PATRONES, DIAS_PLAN, DOLOR_OK, REPS_VUELTA, SEMANAS_ENTRE_SUBIDAS } from '../../dolor.js';
 import { accion } from '../acciones';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Desplegable } from '../ui/Desplegable';
@@ -60,25 +60,28 @@ function Zona({ zona, d, ctx, veces }: { zona: string; d: Fin; ctx: Fin; veces: 
         <b>{nom}{veces ? <Box component="span" sx={{ ...GRIS, fontWeight: 400 }}> · {veces}</Box> : null}</b>
         <Box sx={{ fontSize: 14, fontWeight: 700 }}>🔍 ¿Por qué te duele?</Box>
         <Causas zona={zona} ctx={ctx} />
-        <Box sx={{ fontSize: 14, mt: '4px' }}><b>🛡️ Plan de {DIAS_PLAN / 7} semanas:</b> 25 % menos de peso y 12-15 reps en lo que carga el {nom.split(' ').slice(1).join(' ').toLowerCase()}, sin subir, con el dolor de 0 a 10 en cada ejercicio. ¿Cuándo te duele?</Box>
+        <Box sx={{ fontSize: 14, mt: '4px' }}><b>🛡️ Plan de {DIAS_PLAN / 7} semanas:</b> 25 % menos de peso y 12-15 reps en lo que carga {delZona(zona).replace(/^de la /, 'la ').replace(/^del /, 'el ')}, sin subir, con el dolor de 0 a 10 en cada ejercicio. ¿Cuándo te duele?</Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {Object.entries(PATRONES).map(([k, t]) => (
+          {Object.entries(PATRONES).filter(([k]) => BRAZO.includes(zona) || k === 'ambos').map(([k, t]) => (
             <Button key={k} size="small" color={k === (detectado || 'ambos') ? 'primary' : 'secondary'}
               data-t={'dolor-empezar-' + k} onClick={() => accion('dolor-plan', { zona, patron: k })} sx={{ minHeight: 40 }}>
-              {t}{k === detectado ? ' (tus datos)' : ''}
+              {BRAZO.includes(zona) ? t : '🛡️ Me duele ahora'}{k === detectado ? ' (tus datos)' : ''}
             </Button>
           ))}
         </Box>
+        <Box sx={{ fontSize: 14, mt: '4px' }}><b>🦵 ¿Ya no duele y vienes saliendo de una lesión?</b> Subida suave sin fecha de fin: mismo peso a {REPS_VUELTA}-12 reps y sube medio disco (o 2,5 kg) cada {SEMANAS_ENTRE_SUBIDAS} semanas si no duele, no el día antes del fútbol.</Box>
+        <Button size="small" color="secondary" data-t={'dolor-vuelta-' + zona} onClick={() => accion('dolor-plan', { zona, vuelta: 1 })} sx={{ justifySelf: 'start', minHeight: 40 }}>🦵 Vengo saliendo de una lesión</Button>
       </Box>
     );
   }
+  if (plan.vuelta) return <Vuelta zona={zona} d={d} plan={plan} />;
   const dec = decisionPlan(est, zona, hoy) as Fin, manana = ((((est.dias || {})[hoy] || {}).dolorManana) || {})[zona];
   const hoyCarga = ((d && d.ejercicios) || []).filter((ej: Fin) => afectaPlan(ej, zona, plan));
   const cambios = hoyCarga.map((ej: Fin) => ({ ej, alt: cambioPorDolor(ej) as string, duele: dec.cambiar.includes(ej.nombre) })).filter((x: Fin) => x.alt || x.duele);
   return (
     <Box data-t={'dolor-plan-' + zona} sx={{ display: 'grid', gap: '8px', p: '10px', borderRadius: '10px', bgcolor: tokens.surface2 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
-        <b>🛡️ Plan del {nom.split(' ').slice(1).join(' ').toLowerCase()} · día {Math.min(dec.dia, 99)} de {DIAS_PLAN}</b>
+        <b>🛡️ Plan {delZona(zona)} · día {Math.min(dec.dia, 99)} de {DIAS_PLAN}</b>
         <Box component="span" sx={GRIS}>{PATRONES[plan.patron as keyof typeof PATRONES]}</Box>
       </Box>
       <Box data-t="dolor-decision" sx={{ fontSize: 14, fontWeight: 700, color: COLOR[dec.estado] }}>{dec.texto}</Box>
@@ -107,8 +110,26 @@ function Zona({ zona, d, ctx, veces }: { zona: string; d: Fin; ctx: Fin; veces: 
   );
 }
 
+// 🦵 Vuelta suave activa: semana, qué decide, cómo amaneció, qué ejercicios la cargan hoy y terminar
+function Vuelta({ zona, d, plan }: { zona: string; d: Fin; plan: Fin }) {
+  const est = e() as Fin, hoy = iso(), dec = decisionPlan(est, zona, hoy) as Fin;
+  const manana = ((((est.dias || {})[hoy] || {}).dolorManana) || {})[zona];
+  const hoyCarga = ((d && d.ejercicios) || []).filter((ej: Fin) => afectaPlan(ej, zona, plan));
+  return (
+    <Box data-t={'dolor-plan-' + zona} sx={{ display: 'grid', gap: '8px', p: '10px', borderRadius: '10px', bgcolor: tokens.surface2 }}>
+      <b>🦵 Vuelta suave {delZona(zona)} · semana {dec.semana}</b>
+      <Box data-t="dolor-decision" sx={{ fontSize: 14, fontWeight: 700, color: COLOR[dec.estado] }}>{dec.texto}</Box>
+      <EscalaDolor t="dolor-manana" titulo="🌅 ¿Cómo amaneció hoy?" valor={manana} alElegir={(n) => accion('dolor-manana', { zona, v: n })} />
+      <Box sx={GRIS}>Sube solo si: no dolió más de {DOLOR_OK}/10, la última subida fue hace {SEMANAS_ENTRE_SUBIDAS} semanas o más, mañana no hay fútbol y marcaste 🧘 la movilidad (si usas tu lista). Si algo duele, anótalo en «📏 Dolor 0-10» del ejercicio.</Box>
+      {hoyCarga.length ? <Box sx={{ fontSize: 14 }}>Hoy lo cargan {hoyCarga.length}: {hoyCarga.map((x: Fin) => x.nombre).join(', ')}.</Box> : null}
+      <Button size="small" color="secondary" data-t="dolor-terminar" onClick={() => accion('dolor-terminar', { zona })} sx={{ justifySelf: 'start', minHeight: 40 }}>Ya estoy bien: terminar</Button>
+    </Box>
+  );
+}
+
 // Las articulaciones con molestias recientes o con plan; las demás se pueden empezar desde «Me duele otra»
-const ARRIBA = ['codo', 'hombro', 'muneca'];
+const BRAZO = ['codo', 'hombro', 'muneca'];
+const ARRIBA = [...BRAZO, 'rodilla'];
 export function DolorYPlan({ d, sem }: { d: Fin; sem: number }) {
   usarEstado();
   if (sem !== semanaActual() || !d || d.id === 'core') return null;

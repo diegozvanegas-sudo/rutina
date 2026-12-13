@@ -4,6 +4,7 @@
 //   e().cuidadoPlan = { codo: { desde: 'AAAA-MM-DD', hasta, sem, patron: 'tiron' | 'empuje' | 'ambos' } }
 //   dias[fecha].dolor = { ejercicio: 0-10 } (durante el plan, en cada ejercicio que carga esa articulación)
 //   dias[fecha].dolorManana = { codo: 0-10 } (cómo amaneció)
+//   🦵 Vuelta suave (saliendo de una lesión): cuidadoPlan[zona] = { desde, hasta: null, sem, patron: 'ambos', vuelta: true }
 import { sumarDias } from './fechas.js';
 import { repsDe, numero, formatoPeso } from './gym.js';
 import { ARTICULACIONES, articulacionesDe } from './articulaciones.js';
@@ -18,6 +19,9 @@ export const PATRONES = { tiron: '🧲 Tirando', empuje: '🫸 Empujando', ambos
 const sin = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const nombreZona = (z) => (ARTICULACIONES[z] || z).split(' ').slice(1).join(' ').toLowerCase();
 export const tituloZona = (z) => ARTICULACIONES[z] || z;
+// «del codo», «de la rodilla»
+const FEMENINAS = ['rodilla', 'muneca', 'cadera', 'espalda'];
+export const delZona = (z) => (FEMENINAS.includes(z) ? 'de la ' : 'del ') + nombreZona(z);
 
 // Tirón (jalón, remo, dominada, bíceps) o empuje (press, fondos, pecho, tríceps) en el tren de arriba; null si no es ninguno
 export function patronDe(ej) {
@@ -145,10 +149,11 @@ export function causasDolor(est, zona, ctx = {}) {
 // ---------- 🛡️ El plan de 2 semanas ----------
 export const planDe = (est, zona) => ((est.cuidadoPlan || {})[zona]) || null;
 export function planesActivos(est, hoy) {
-  return Object.entries(est.cuidadoPlan || {}).filter(([, p]) => p && p.desde <= hoy).map(([zona, p]) => ({ zona, ...p, dia: diasEntre(p.desde, hoy) + 1, vencido: hoy > p.hasta }));
+  return Object.entries(est.cuidadoPlan || {}).filter(([, p]) => p && p.desde <= hoy).map(([zona, p]) => ({ zona, ...p, dia: diasEntre(p.desde, hoy) + 1, vencido: !!p.hasta && hoy > p.hasta }));
 }
 const diasEntre = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-export function nuevoPlan(zona, hoy, sem, patron = 'ambos') {
+export function nuevoPlan(zona, hoy, sem, patron = 'ambos', vuelta = false) {
+  if (vuelta) return { desde: hoy, hasta: null, sem, patron: 'ambos', vuelta: true };
   return { desde: hoy, hasta: sumarDias(hoy, DIAS_PLAN - 1), sem, patron: PATRONES[patron] ? patron : 'ambos' };
 }
 // ¿El plan de esa articulación toca este ejercicio? Con patrón tirando/empujando, solo los de ese tipo (y los que no son ninguno)
@@ -163,11 +168,12 @@ export function afectaPlan(ej, zona, plan) {
 const redondear = (n, paso) => Math.round(n / paso) * paso;
 export function metaPlan(meta, fila, ult, plan, zona, cambiar = false) {
   if (!meta || !plan) return meta;
+  if (plan.vuelta) return meta;
   const peso = numero(ult && ult.peso), u = (ult && ult.unidad) || meta.unidad || 'kg', yaBajado = ult && ult.semana >= plan.sem;
   const min = fila && fila.unidad === 's' ? null : 12, n = (fila && fila.series) || 1;
   let p = peso;
   if (peso != null && !yaBajado) p = u === 'discos' ? Math.max(0.5, redondear(peso * (1 - BAJA_PLAN), 0.5)) : Math.max(0, redondear(peso * (1 - BAJA_PLAN), 0.5));
-  const motivo = '🛡️ Plan del ' + nombreZona(zona) + ': ' + (yaBajado ? 'el mismo peso' : Math.round(BAJA_PLAN * 100) + ' % menos') + ', 12-15 reps y 2-3 en reserva. Dolor hasta ' + DOLOR_OK + '/10 vale; más que eso, para.' + (cambiar ? ' Te dolió mucho aquí: cámbialo.' : '');
+  const motivo = '🛡️ Plan ' + delZona(zona) + ': ' + (yaBajado ? 'el mismo peso' : Math.round(BAJA_PLAN * 100) + ' % menos') + ', 12-15 reps y 2-3 en reserva. Dolor hasta ' + DOLOR_OK + '/10 vale; más que eso, para.' + (cambiar ? ' Te dolió mucho aquí: cámbialo.' : '');
   if (p == null || min == null) return { ...meta, sube: false, plan: zona, motivo };
   const series = Array.from({ length: n }, () => min);
   return { ...meta, peso: p, unidad: u, sube: false, series, reps: 15, texto: formatoPeso(p) + ' ' + u + ' × 12-15', motivo, plan: zona };
@@ -192,14 +198,42 @@ export function decisionPlan(est, zona, hoy, rutina = est.rutina || []) {
   const ultM = mananas[mananas.length - 1], antM = mananas[mananas.length - 2];
   const peor = ultM && ((antM && ultM.v >= antM.v + 2) || ultM.v >= 5);
   const dos = entrenos.slice(-2), bien = dos.length === 2 && dos.every((x) => x.max <= DOLOR_VOLVER) && (!ultM || ultM.v <= DOLOR_VOLVER);
-  const dia = diasEntre(plan.desde, hoy) + 1, vencido = hoy > plan.hasta;
+  const dia = diasEntre(plan.desde, hoy) + 1, vencido = !!plan.hasta && hoy > plan.hasta;
   const base = { plan, dia, vencido, entrenos, mananas, cambiar };
+  if (plan.vuelta) {
+    const ult = entrenos[entrenos.length - 1], semana = Math.floor((dia - 1) / 7) + 1;
+    if (peor || (ult && ult.max > DOLOR_OK)) return { ...base, semana, estado: 'aliviar', texto: (peor ? 'Amaneció peor (' + ultM.v + '/10)' : 'Te dolió ' + ult.max + '/10') + ': vuelve a tu último peso sin dolor y no subas esta semana.' };
+    return { ...base, semana, estado: 'seguir', texto: (ult ? 'Último entreno: ' + ult.max + '/10. ' : '') + 'Sin dolor: sube de a poco, una vez cada ' + SEMANAS_ENTRE_SUBIDAS + ' semanas, ' + REPS_VUELTA + '-12 reps y lejos del fallo.' };
+  }
   if (peor) return { ...base, estado: 'aliviar', texto: 'Amaneció peor (' + ultM.v + '/10). Hoy quita 1 serie de cada ejercicio que carga el ' + nombreZona(zona) + ' y no llegues al fallo.' };
   if (bien && dia >= 7) return { ...base, estado: 'volver', texto: '2 entrenos seguidos con dolor de ' + DOLOR_VOLVER + '/10 o menos: ya puedes volver a subir, de a 2,5 kg (o medio disco). Termina el plan.' };
   if (vencido) return { ...base, estado: 'alargar', texto: 'Pasaron 2 semanas y todavía duele. Alarga el plan 1 semana y, si no mejora, ve a un fisioterapeuta.' };
   if (!entrenos.length && !mananas.length) return { ...base, estado: 'empezar', texto: 'Anota el dolor de 0 a 10 en cada ejercicio que lo carga y cómo amanece. Con eso te digo si sigues, cambias el ejercicio o vuelves a subir.' };
   const ult = entrenos[entrenos.length - 1];
   return { ...base, estado: 'seguir', texto: (ult ? 'Último entreno: ' + ult.max + '/10. ' : '') + (bien ? 'Vas bien: sigue hasta cumplir la semana.' : 'Sigue con el plan: hasta ' + DOLOR_OK + '/10 vale si al otro día no amanece peor.') };
+}
+
+// ---------- 🦵 Vuelta suave: saliendo de una lesión, sin dolor y sin decaer ----------
+// Sube solo si: la última subida fue hace 2 semanas o más, el dolor de los últimos entrenos fue 3/10 o menos (sin dato = sin
+// dolor), mañana no hay partido y, si usas la lista de 🧘 movilidad, la marcaste hoy. Cada subida: medio disco o 2,5 kg.
+// Reps de 10 a 12 (el tendón agradece reps medias y bajar lento)
+export const SEMANAS_ENTRE_SUBIDAS = 2;
+export const REPS_VUELTA = 10;
+// ctx: { semanasDesdeSubida (null = nunca subió), dolorOk, partidoManana, calentado (null = no usa la lista) }
+export function metaVuelta(meta, fila, ult, zona, ctx = {}) {
+  if (!meta || !fila || fila.unidad === 's') return meta;
+  const peso = numero(ult && ult.peso), u = (ult && ult.unidad) || meta.unidad || 'kg', z = delZona(zona);
+  const reps = Math.max(REPS_VUELTA, Math.min(meta.reps || fila.min, 12));
+  const base = { ...meta, plan: zona, vuelta: true, reps };
+  const hecho = meta.sube || (ult && Math.max(0, ...repsDe(ult.reps)) >= 12);
+  const igual = (motivo) => (peso == null ? { ...base, sube: false, motivo } : { ...base, sube: false, peso, unidad: u, texto: formatoPeso(peso) + ' ' + u + ' × ' + reps + '-12', motivo });
+  if (!hecho) return igual('🦵 Vuelta suave ' + z + ': mismo peso, ' + reps + '-12 reps lejos del fallo. Cuando llegues a 12 sin dolor, subes.');
+  const frena = !ctx.dolorOk ? 'te dolió hace poco' : ctx.partidoManana ? 'mañana hay fútbol' : ctx.calentado === false ? 'falta marcar 🧘 la movilidad de hoy'
+    : ctx.semanasDesdeSubida != null && ctx.semanasDesdeSubida < SEMANAS_ENTRE_SUBIDAS ? 'subiste hace ' + ctx.semanasDesdeSubida + (ctx.semanasDesdeSubida === 1 ? ' semana' : ' semanas') : '';
+  if (frena) return igual('🦵 Vuelta suave ' + z + ': hoy no sube (' + frena + '). Mismo peso, ' + reps + '-12 reps.');
+  if (peso == null) return { ...base, motivo: '🦵 Vuelta suave ' + z + ': sube poquito.' };
+  const nuevo = u === 'discos' ? peso + 0.5 : peso + 2.5;
+  return { ...base, sube: true, peso: nuevo, unidad: u, texto: formatoPeso(nuevo) + ' ' + u + ' × ' + REPS_VUELTA, motivo: '🦵 Vuelta suave ' + z + ': sin dolor, sube ' + (u === 'discos' ? 'medio disco' : '2,5 kg') + ' y vuelve a ' + REPS_VUELTA + ' reps. Si duele más de ' + DOLOR_OK + '/10, vuelve al peso de antes.' };
 }
 
 // Dolor 0-10 → la molestia de siempre (para el semáforo, el historial y el análisis): 4-6 leve, 7+ fuerte

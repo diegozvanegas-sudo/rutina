@@ -13,7 +13,10 @@ import { partidos } from '../registro.js';
 import { pesos as pesosCorporales } from '../dieta.js';
 import { promptEntreno, cuidadoDe, faseDe } from '../analisis.js';
 import { semaforo, cuidarMeta, articulacionesDe } from '../articulaciones.js';
-import { planDe, afectaPlan, metaPlan, decisionPlan, nuevoPlan, molestiaDeDolor } from '../dolor.js';
+import { planDe, afectaPlan, metaPlan, decisionPlan, nuevoPlan, molestiaDeDolor, metaVuelta } from '../dolor.js';
+import { veredicto, pesoSinDolor } from '../veredicto.js';
+import { juegaEl } from '../futbol.js';
+import { calentadoHoy, listaMovilidad, marcarMovilidad, RUTINAS_MOVILIDAD } from '../movilidad.js';
 import { CARDIO } from '../datos_iniciales.js';
 import { tip, registrar, toast, copiarTexto } from '../ui.js';
 import { iniciar } from '../temporizador.js';
@@ -67,10 +70,35 @@ function metaSemaforo(f, ult, sem) {
     const plan = planDe(e(), zona);
     if (plan && plan.desde <= iso() && afectaPlan(info.ej, zona, plan)) {
       const dec = decisionPlan(e(), zona, iso());
+      if (plan.vuelta) return metaVuelta(m, f, ult, zona, ctxVuelta(info.ej, sem, dec));
       return metaPlan(m, f, ult, plan, zona, !!(dec && dec.cambiar.includes(info.ej.nombre)));
     }
   }
   return cuidarMeta(m, f, ult, semaforo(info.ej, cuidadoDe(iso())));
+}
+// 🦵 Lo que decide si hoy sube en la vuelta suave (src/dolor.js metaVuelta)
+function ctxVuelta(ej, sem, dec) {
+  const h = historial(sinDescargas(e().semanas, e()), e().rutina, ej, 0, sem - 1), u = ultimaSubida(h);
+  return { semanasDesdeSubida: u ? sem - u.semana : null, dolorOk: !dec || dec.estado !== 'aliviar', partidoManana: juegaEl(e().config, sumarDias(iso(), 1)), calentado: calentadoHoy(e(), iso()) };
+}
+// ⚖️ Veredicto de la fila (src/veredicto.js): con el historial hasta la semana anterior y el dolor de cada semana
+const DOLOR_DE_MOLESTIA = { 1: 4, 2: 7 };
+export function veredictoFila(ej, f, i, sem, v, meta, ult) {
+  if (!ej || ej.calentamiento || sem !== semanaActual()) return null;
+  const hist = historial(sinDescargas(e().semanas, e()), rutinaDeSemana(e(), sem), ej, i, sem - 1, v);
+  const r = veredicto({ fila: f, hist, meta, rir: ult && ult.rir });
+  if (!r) return null;
+  const dolorDe = (n) => {
+    if (!(n > 0)) return null;
+    let max = null;
+    for (let k = 0; k < 7; k++) {
+      const d = (e().dias || {})[sumarDias(lunesDe(n), k)] || {}, a = (d.dolor || {})[ej.nombre], b = DOLOR_DE_MOLESTIA[(d.molestias || {})[ej.nombre]];
+      for (const x of [a, b]) if (x != null) max = Math.max(max ?? 0, Number(x));
+    }
+    return max;
+  };
+  const sin = hist.length && hist.some((p) => (dolorDe(p.semana) || 0) > 2) ? pesoSinDolor(hist, dolorDe) : null;
+  return { ...r, sinDolor: sin };
 }
 // 🎚️ Encima del semáforo, el tope del día (src/progresion.js): hoy suben solo los primeros según la fase de la comida;
 // los demás repiten el peso y suman 1 rep. Y ninguna subida pasa de +5 % (o del salto mínimo de disco)
@@ -641,10 +669,30 @@ registrar({
     guardar();
   },
   // 🛡️ Plan de cuidado de 2 semanas (src/dolor.js): empezar (con tirando/empujando/las dos), cambiar el tipo, alargar 1 semana y terminar
-  'dolor-plan'({ zona, patron }) {
+  'dolor-plan'({ zona, patron, vuelta }) {
     const est = e(), planes = (est.cuidadoPlan ??= {});
-    if (planes[zona]) planes[zona].patron = patron || planes[zona].patron;
-    else planes[zona] = nuevoPlan(zona, iso(), semanaActual(), patron || 'ambos');
+    if (planes[zona] && !vuelta) planes[zona].patron = patron || planes[zona].patron;
+    else planes[zona] = nuevoPlan(zona, iso(), semanaActual(), patron || 'ambos', !!vuelta);
+    guardar();
+    if (vuelta) toast('🦵 Vuelta suave: subes de a poco mientras no duela');
+  },
+  // 🧘 Movilidad (src/movilidad.js): marcar uno (id) o todos ('*'); elegir una rutina armada o poner/quitar uno de tu lista
+  'movi-marcar'({ id }) {
+    const d = diaDe(), lista = listaMovilidad(e().config), nuevos = marcarMovilidad(d.movilidad, id, lista);
+    if (nuevos.length) d.movilidad = nuevos; else delete d.movilidad;
+    guardar();
+  },
+  'movi-lista'({ rutina, id }) {
+    const c = (e().config ??= {});
+    if (rutina && RUTINAS_MOVILIDAD[rutina]) c.movilidad = { lista: [...RUTINAS_MOVILIDAD[rutina].ids] };
+    else if (id) {
+      const l = listaMovilidad(c), s = l.includes(id) ? l.filter((x) => x !== id) : [...l, id];
+      if (s.length) c.movilidad = { lista: s };
+    }
+    guardar();
+  },
+  'movi-quitar-lista'() {
+    if (e().config) delete e().config.movilidad;
     guardar();
   },
   'dolor-alargar'({ zona }) {

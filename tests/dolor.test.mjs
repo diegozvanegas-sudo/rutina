@@ -103,3 +103,39 @@ test('cambios sugeridos y dolor → molestia', () => {
   assert.equal(cambioPorDolor(ej('x', 'Curl martillo', 'Bíceps')), '');
   assert.deepEqual([0, 3, 4, 6, 7, 10].map(molestiaDeDolor), [0, 0, 1, 1, 2, 2]);
 });
+
+test('🦵 vuelta suave: sin fecha de fin, sube medio disco solo si se cumple todo', async () => {
+  const { metaVuelta, REPS_VUELTA } = await import('../src/dolor.js');
+  const plan = nuevoPlan('rodilla', '2026-12-01', 10, 'ambos', true);
+  assert.equal(plan.hasta, null);
+  assert.equal(plan.vuelta, true);
+  const f = { id: 'pr', series: 1, min: 6, max: 8 }, ult = { peso: '5', unidad: 'discos', reps: '10' }, meta = { sube: true, peso: 5.5, reps: 6, unidad: 'discos' };
+  const ok = { dolorOk: true, partidoManana: false, calentado: null, semanasDesdeSubida: 3 };
+  const m = metaVuelta(meta, f, ult, 'rodilla', ok);
+  assert.equal(m.sube, true);
+  assert.equal(m.peso, 5.5);
+  assert.equal(m.reps, REPS_VUELTA);
+  for (const [k, v, t] of [['partidoManana', true, /fútbol/], ['dolorOk', false, /dolió/], ['calentado', false, /movilidad/], ['semanasDesdeSubida', 1, /subiste hace 1 semana/]]) {
+    const x = metaVuelta(meta, f, ult, 'rodilla', { ...ok, [k]: v });
+    assert.equal(x.sube, false, k);
+    assert.equal(x.peso, 5, k);
+    assert.match(x.motivo, t);
+  }
+  // sin llegar a 12 reps ni a la meta de subir: mismo peso
+  const igual = metaVuelta({ sube: false, peso: 5, reps: 7, unidad: 'discos' }, f, { ...ult, reps: '9' }, 'rodilla', ok);
+  assert.equal(igual.sube, false);
+  assert.match(igual.texto, /× 10-12/);
+  // en kg sube 2,5
+  assert.equal(metaVuelta({ ...meta, unidad: 'kg' }, f, { peso: '80', unidad: 'kg', reps: '12' }, 'rodilla', ok).peso, 82.5);
+});
+
+test('🦵 vuelta suave: la decisión pide volver al peso sin dolor si dolió', () => {
+  const plan = nuevoPlan('rodilla', '2026-12-01', 10, 'ambos', true);
+  const est = { rutina, cuidadoPlan: { rodilla: plan }, dias: { '2026-12-03': { dolor: { Sentadilla: 5 } } } };
+  assert.equal(decisionPlan(est, 'rodilla', '2026-12-04').estado, 'aliviar');
+  assert.equal(decisionPlan(est, 'rodilla', '2026-12-04').vencido, false);
+  est.dias = {};
+  assert.equal(decisionPlan(est, 'rodilla', '2027-02-01').estado, 'seguir');
+  const mm = { sube: true, peso: 5 };
+  assert.equal(metaPlan(mm, { min: 6 }, { peso: '5' }, plan, 'rodilla'), mm, 'en la vuelta, metaPlan no baja el 25 %');
+});

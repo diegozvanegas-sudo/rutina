@@ -7,7 +7,7 @@ import { Box, Button, ButtonBase, Card, Chip } from '@mui/material';
 import { e } from '../../estado.js';
 import { reloj } from '../../fechas.js';
 import { restante } from '../../temporizador.js';
-import { ultimoRegistro, sugerencia, repsDe } from '../../gym.js';
+import { ultimoRegistro, sugerencia, repsDe, rirDeSerie } from '../../gym.js';
 import { sinDescargas } from '../../descarga.js';
 import { piezasGym } from '../../vistas/gym.js';
 import { pasoEnFoco, moverPaso, siguientePaso, posicion } from '../../gym-foco.js';
@@ -38,7 +38,7 @@ function proximaSerie(ej: Fin, sem: number) {
   const a = G.avanceEj(ej, sem), f = a.fila;
   if (!f) return null;
   const todo = e() as Fin, ult = ultimoRegistro(sinDescargas(todo.semanas, todo), f, sem, G.filtroEn(ej, sem, ''), todo.rutina);
-  const meta = G.metaDe(f, ult, sem) as Fin, sug = sugerencia(f, ult) as Fin;
+  const meta = G.metaDe(f, ult, sem) as Fin, sug = G.sugerir(f, ult) as Fin;
   return 'Serie ' + (a.hechas + 1) + ' de ' + a.plan + ' · ' + (meta ? meta.texto : sug ? sug.texto + ' × ' + f.esquema : f.esquema);
 }
 
@@ -86,7 +86,8 @@ function RirDelAnterior({ g, sem }: { g: Fin[]; sem: number }) {
   const ej = d && d.ejercicios.find((y: Fin) => y.id === ultimoEj);
   if (!ej || g.some((x) => x.id === ej.id) || G.avanceEj(ej, sem).fila) return null;
   const regs = ((e() as Fin).semanas[sem] || {}) as Fin, f = [...(ej.filas as Fin[])].reverse().find((x) => repsDe((regs[x.id] || {}).reps).length && x.unidad !== 's');
-  if (!f || (regs[f.id] || {}).rir != null) return null;
+  // Pregunta por la última serie hecha (con RIR por serie, puede faltar aunque otra serie ya lo tenga)
+  if (!f || rirDeSerie(regs[f.id] || {}, repsDe((regs[f.id] || {}).reps).length - 1) != null) return null;
   return (
     <Box role="group" data-t="foco-rir" aria-label={'¿Cuántas reps te quedaban en la última serie de ' + ej.nombre + '?'} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', m: '0 0 10px', p: '8px 10px', borderRadius: '10px', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', fontSize: 14 }}>
       <span>✓ <b>{ej.nombre}</b> listo · ¿te quedaban?</span>

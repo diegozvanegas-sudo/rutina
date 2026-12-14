@@ -13,7 +13,7 @@ import { experimentoActivo, estadoExperimento } from '../../mejora.js';
 import { animoDe, resumenAnimo, CARAS, trabajoDe, resumenTrabajo, accionesDe, ACCIONES_INGRESO, META_TRABAJO } from '../../mivida.js';
 import { RETOS, retoPorId, retoActivo, cuantosHechos, estadoRacha } from '../../retos.js';
 import { disposicion, unicoMejorar, textoCarga } from '../../entrenador.js';
-import { resumenSemana, metaSesion, ultimoRegistro, varianteActual, nombreConVariante } from '../../gym.js';
+import { resumenSemana, metaSesion, opcEj, ultimoRegistro, varianteActual, nombreConVariante } from '../../gym.js';
 import { rutinaDe } from '../../descarga.js';
 import { deseosDelMes, pesos } from '../../finanzas.js';
 import { cumplimientoEstandares, IDEAS_POR_TEMA } from '../../vida.js';
@@ -142,7 +142,7 @@ export function ProximoEntreno({ e, max = Infinity }: { e: Fin; max?: number }) 
     const f = sumarDias(hoy, k) as string, d = (e.rutina as Fin[]).find((x) => x.id !== 'core' && x.diaSemana === diaSemana(f));
     if (!d) continue;
     const sem = semanaActual() + (k && diaSemana(f) < diaSemana(hoy) ? 1 : 0);
-    const metas = (d.ejercicios as Fin[]).map((ej) => ({ ej, m: metaSesion(ej.filas[0], (ultimoRegistro as Fin)(e.semanas, ej.filas[0], sem, { ej, v: varianteActual(ej) }, e.rutina)) as Fin })).filter((x) => x.m);
+    const metas = (d.ejercicios as Fin[]).map((ej) => ({ ej, m: (() => { const u = (ultimoRegistro as Fin)(e.semanas, ej.filas[0], sem, { ej, v: varianteActual(ej) }, e.rutina); return metaSesion(ej.filas[0], u, opcEj(ej, u)); })() as Fin })).filter((x) => x.m);
     if (!metas.length) return null;
     return (
       <>

@@ -58,7 +58,7 @@ export default async (p) => {
   await paso('terminar');
 
   // ---------- ⚖️ Veredicto en cada ejercicio (con historial sembrado) ----------
-  falla(await p.cuantos('[data-t=veredicto]') >= 1, 'no salió el veredicto (sube/mantén/igual/baja) en los ejercicios');
+  falla(await p.cuantos('[data-t=decision]') >= 1, 'no salió la decisión (sube/suma reps/mantén/baja) en los ejercicios');
 
   // ---------- 🦵 Vuelta suave de la rodilla ----------
   await abrirGym('Mié · Pierna A');

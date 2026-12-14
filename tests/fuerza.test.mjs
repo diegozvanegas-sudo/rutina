@@ -11,7 +11,7 @@ test('1RM estimado (Epley) y mejor serie', () => {
   assert.equal(unoRM(100, 1), 100);
   assert.equal(Math.round(unoRM(60, 10)), 80);
   assert.equal(unoRM(0, 5), null);
-  assert.deepEqual(mejorSerie(reg(60, '10 8')), { peso: 60, reps: 10, unidad: 'kg', rm: 80 });
+  assert.deepEqual(mejorSerie(reg(60, '10 8')), { peso: 60, reps: 10, unidad: 'kg', rm: 80, total: 18, n: 2 });
   assert.equal(mejorSerie({ peso: '', reps: '10' }), null);
 });
 

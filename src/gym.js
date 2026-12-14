@@ -183,6 +183,33 @@ export function bajonReps(fila, reg) {
   return de > 0 && a <= de * 0.7 ? { de, a, caida: (de - a) / de } : null;
 }
 
+// ---------- RIR (reps en reserva) serie por serie ----------
+// reg.rirs = [n | null, …], una por serie hecha. reg.rir sigue siendo el de la última serie anotada (lo leen el motor,
+// el análisis y las pantallas viejas). Un registro viejo con solo reg.rir vale como el de su última serie
+export function rirDeSerie(reg, k) {
+  const n = repsDe(reg && reg.reps).length;
+  if (!reg || k < 0 || k >= n) return null;
+  if (Array.isArray(reg.rirs)) return reg.rirs[k] ?? null;
+  return k === n - 1 && reg.rir != null ? reg.rir : null;
+}
+// Pone (o quita, si es el mismo) el RIR de la serie k (por defecto la última hecha)
+export function ponerRir(reg, v, k = null) {
+  const n = repsDe(reg.reps).length, i = k == null ? Math.max(0, n - 1) : Number(k), x = Number(v);
+  const rirs = Array.from({ length: Math.max(n, i + 1) }, (_, j) => rirDeSerie(reg, j));
+  rirs[i] = rirs[i] === x ? null : x;
+  recortarRirs(reg, rirs);
+  return reg;
+}
+// Deja rirs del largo de las series hechas (al borrar o corregir reps) y reg.rir = la última con dato
+export function recortarRirs(reg, rirs = reg.rirs) {
+  if (!Array.isArray(rirs)) return reg;
+  const n = repsDe(reg.reps).length, r = rirs.slice(0, Math.max(n, 1)).map((x) => (x == null || x === '' ? null : Number(x)));
+  if (r.some((x) => x != null)) reg.rirs = r; else delete reg.rirs;
+  const ult = [...r].reverse().find((x) => x != null);
+  if (ult != null) reg.rir = ult; else delete reg.rir;
+  return reg;
+}
+
 export function numero(v) {
   const n = Number(String(v ?? '').replace(',', '.'));
   return isFinite(n) && String(v ?? '').trim() !== '' ? n : null;
@@ -271,12 +298,54 @@ function gemelas(rutina, fila) {
   return { dia: propio, todas, otras: todas.filter((g) => g.f !== fila) };
 }
 
-// Peso para hoy: si la última vez hizo el tope en todas las series, sube 2,5–5 %; si no, el mismo
-export function sugerencia(fila, ultimo) {
+// ---------- 🤸 Peso corporal y ⚖️ salto de peso de cada ejercicio ----------
+// Peso corporal (dominadas, paralelas, fondos, flexiones): el peso es el tuyo y no se sube; se avanza con reps.
+// ej.corporal manda (true / false); sin marcar, se deduce del nombre
+export const CORPORAL = /dominada|paralela|fondo|flexi[oó]n|flexiones|pull.?up|chin.?up|muscle.?up/i;
+export const esCorporal = (ej) => !!ej && (ej.corporal === true || (ej.corporal !== false && CORPORAL.test(ej.nombre || '')));
+// El salto más chico que deja el equipo: ej.paso (kg) manda; si no, por el nombre (mancuerna 2, máquina o polea 5,
+// barra y lo demás 2,5; si dice barra, barra). En discos, medio disco
+export function pasoDe(ej, unidad = 'kg') {
+  if (unidad === 'discos') return 0.5;
+  const p = Number(ej && ej.paso);
+  if (p > 0) return p;
+  const n = (ej && ej.nombre) || '';
+  if (/mancuerna/i.test(n)) return 2;
+  if (/barra|ol[ií]mpic/i.test(n)) return 2.5; // «Press plano (barra/máquina)»: con barra manda la barra
+  if (/m[aá]quina|polea|cable|jal[oó]n|prensa|smith|cruce|pec.?deck|contractor/i.test(n)) return 5;
+  return 2.5;
+}
+// Deja el peso de una meta en un peso que existe: a saltos enteros desde el último (bajar 25 % en una máquina de 5 en 5
+// da 15 kg, no 16,5). Bajar siempre baja al menos un salto; en discos ya va de medio en medio
+export function alSalto(meta, ult, paso) {
+  const antes = numero(ult && ult.peso);
+  if (!meta || !(paso > 0) || antes == null || meta.unidad === 'discos' || !(meta.peso >= 0) || Math.abs(meta.peso - antes) < 0.01) return meta;
+  // Al salto más cercano; en un empate, hacia el lado de la meta (bajar 2,5 saltos → 3)
+  const d = meta.peso - antes, k = Math.sign(d) * Math.round(Math.abs(d) / paso), saltos = d < 0 ? Math.min(-1, k) : Math.max(1, k);
+  const peso = Math.max(0, Math.round((antes + saltos * paso) * 100) / 100);
+  if (Math.abs(peso - meta.peso) < 0.01) return meta;
+  const t = String(meta.texto || ''), viejo = formatoPeso(meta.peso) + ' ' + meta.unidad;
+  return { ...meta, peso, texto: t.includes(viejo) ? t.replace(viejo, formatoPeso(peso) + ' ' + meta.unidad) : t };
+}
+// Las opciones de sugerencia y metaSesion para un ejercicio y su último registro
+export const opcEj = (ej, ult) => ({ paso: pasoDe(ej, (ult && ult.unidad) || 'kg'), corporal: esCorporal(ej) });
+export const SALTO_GRANDE = 0.1; // un salto de más del 10 % del peso: antes de subir, 2 reps por encima del tope en todas
+
+// Peso para hoy: si la última vez hizo el tope en todas las series, sube 2,5–5 %; si no, el mismo.
+// opc.paso (salto del equipo): sube justo un salto (o los que quepan en el 2,5 %) y nunca a un peso que no existe; si un
+// salto pasa del 10 % del peso, pide antes tope + 2 en todas (saltoGrande). opc.corporal: nunca sube
+export function sugerencia(fila, ultimo, opc = {}) {
   if (!ultimo) return null;
   const peso = numero(ultimo.peso), unidad = ultimo.unidad || 'kg';
   if (peso == null) return null;
-  if (estadoFila(fila, ultimo).color !== 'sube') return { sube: false, peso, unidad, texto: formatoPeso(peso) + ' ' + unidad };
+  const igual = { sube: false, peso, unidad, texto: formatoPeso(peso) + ' ' + unidad };
+  if (opc.corporal || estadoFila(fila, ultimo).color !== 'sube') return igual;
+  if (opc.paso > 0) {
+    const paso = unidad === 'discos' ? 0.5 : opc.paso, reps = repsDe(ultimo.reps).slice(0, fila.series);
+    if (peso > 0 && paso / peso > SALTO_GRANDE && !reps.every((n) => n >= fila.max + 2)) return { ...igual, saltoGrande: paso };
+    const n = Math.max(1, Math.floor((peso * 0.025) / paso + 1e-9)), nuevo = Math.round((Math.floor(peso / paso + 1e-9) + n) * paso * 100) / 100;
+    return { sube: true, peso: nuevo, unidad, paso, texto: formatoPeso(nuevo) + ' ' + unidad };
+  }
   if (unidad === 'discos') return { sube: true, peso: peso + 0.5, unidad, texto: formatoPeso(peso + 0.5) + '–' + formatoPeso(peso + 1) + ' discos' };
   const bajo = Math.max(redondear(peso * 1.025, 0.5), peso + 0.5), alto = Math.max(redondear(peso * 1.05, 0.5), bajo);
   return { sube: true, peso: bajo, unidad, texto: formatoPeso(bajo) + (alto > bajo ? '–' + formatoPeso(alto) : '') + ' kg' };
@@ -356,7 +425,8 @@ export function mejorSerie(reg) {
   const peso = numero(reg && reg.peso), reps = repsValidas(reg);
   if (peso == null || !reps.length) return null;
   const max = Math.max(...reps);
-  return { peso, reps: max, unidad: reg.unidad || 'kg', rm: unoRM(peso, max) };
+  // total y n: todas las series válidas (doble progresión: mismo peso con más reps en total es avanzar)
+  return { peso, reps: max, unidad: reg.unidad || 'kg', rm: unoRM(peso, max), total: reps.reduce((a, b) => a + b, 0), n: reps.length };
 }
 const mayorRM = (xs) => xs.filter(Boolean).sort((a, b) => b.rm - a.rm)[0];
 
@@ -375,8 +445,9 @@ export function historial(semanas, rutina, ej, i = 0, hasta = Infinity, v = vari
     const mejor = mayorRM(pares.flatMap((p) => registrosDeFila(semanas[n], p.f).filter((r) => sirve(r, p.x))).map(mejorSerie));
     if (mejor) puntos.push({ semana: n, ...mejor });
   }
-  const u = puntos.length && puntos[puntos.length - 1].unidad;
-  return puntos.filter((p) => p.unidad === u);
+  const u = puntos.length && puntos[puntos.length - 1].unidad, corporal = esCorporal(ej);
+  // 🤸 Con peso corporal se comparan las reps, no el 1RM (supera)
+  return puntos.filter((p) => p.unidad === u).map((p) => (corporal ? { ...p, corporal: true } : p));
 }
 
 // Récords: semanas cuyo 1RM estimado supera todo lo anterior (la primera nunca cuenta: no hay con qué comparar)
@@ -400,13 +471,32 @@ export function ultimaSubida(hist) {
 
 // Semanas registradas desde la mejor marca sin superarla (3 o más = estancado). Supera: más 1RM estimado, o más peso sin
 // perder 1RM (3,5 × 10 → 4 × 5 dan el mismo 1RM, pero subiste el peso: eso es avanzar)
-export const supera = (p, m) => !!(p && m && (p.rm > m.rm + 0.05 || (p.peso > m.peso && p.rm >= m.rm - 0.05)));
+// Doble progresión: con el mismo peso y al menos las mismas series, más reps en total también es avanzar
+// (12 11 10 → 12 12 12). 🤸 Peso corporal: solo cuentan las reps (el peso sigue tu peso del día)
+const masReps = (p, m) => p.total != null && m.total != null && (p.n || 0) >= (m.n || 0) && p.total > m.total;
+export const supera = (p, m) => !!(p && m && (p.corporal && m.corporal
+  ? p.reps > m.reps || masReps(p, m)
+  : p.rm > m.rm + 0.05 || (p.peso > m.peso && p.rm >= m.rm - 0.05) || (Math.abs(p.peso - m.peso) < 0.01 && masReps(p, m))));
 export function estancamiento(hist) {
   if (hist.length < 2) return null;
   let k = 0;
   hist.forEach((p, j) => { if (supera(p, hist[k])) k = j; });
   const semanas = hist.length - 1 - k;
   return { semanas, mejor: hist[k], estancado: semanas >= 3 };
+}
+
+// 📶 Niveles de estancamiento (umbrales en NIVELES): 0 avanzas · 1 alerta (2 entrenos sin superarte) · 2 posible (3-4) ·
+// 3 estancado (5 o más) · 4 bajando (los 2 últimos por debajo del 95 % de tu mejor de los últimos 8). No es un diagnóstico
+export const NIVELES = { alerta: 2, posible: 3, persistente: 5, regresion: 0.95, ventana: 8 };
+export const NOMBRE_NIVEL = ['Avanzando', 'Alerta', 'Posible estancamiento', 'Estancado', 'Bajando'];
+export function nivelEstancamiento(hist, niveles = NIVELES) {
+  const est = estancamiento(hist || []);
+  if (!est) return null;
+  const val = (p) => (p.corporal ? (p.total != null ? p.total : p.reps) : p.rm);
+  const mejor = Math.max(...hist.slice(-niveles.ventana).map(val)), dos = hist.slice(-2), s = est.semanas;
+  let nivel = s >= niveles.persistente ? 3 : s >= niveles.posible ? 2 : s >= niveles.alerta ? 1 : 0;
+  if (s >= 2 && dos.every((p) => val(p) < niveles.regresion * mejor)) nivel = 4;
+  return { nivel, nombre: NOMBRE_NIVEL[nivel], semanas: s, mejor: est.mejor };
 }
 
 // Logro de la semana `sem` apenas se anota (sin esperar a que termine), cuando no es récord de 1RM:
@@ -472,30 +562,39 @@ export function registrosRaros(semanas, rutina, desde, hasta) {
 
 // Meta de la próxima sesión (doble progresión): con el tope del rango en todas las series sube el peso y vuelve al mínimo
 // de reps; si no, el mismo peso con 1 rep más (2 si te quedaban 3 o más en reserva), sin pasar del tope
-export function metaSesion(fila, ultimo) {
+// opc: { paso, corporal } (ver sugerencia). 🤸 Con peso corporal las reps siguen subiendo sin tope (el peso no cambia);
+// con un salto de equipo muy grande, el tope pasa a ser máx + 2 antes de subir
+export function metaSesion(fila, ultimo, opc = {}) {
   if (fila.unidad === 's') return null;
-  const sug = sugerencia(fila, ultimo);
+  const sug = sugerencia(fila, ultimo, opc);
   if (!sug) return null;
   const u = sug.unidad, texto = (peso, reps) => formatoPeso(peso) + ' ' + u + ' × ' + reps;
   if (sug.sube) return { peso: sug.peso, reps: fila.min, unidad: u, sube: true, texto: texto(sug.peso, fila.min), motivo: 'Llegaste al tope: sube el peso y vuelve a ' + fila.min + ' reps.' };
   const reps = repsValidas(ultimo);
   if (!reps.length) return null;
-  const extra = Number(ultimo.rir) >= 3 ? 2 : 1, tope = (n) => Math.min(fila.max, Math.max(fila.min, n));
+  const corporal = !!opc.corporal, grande = sug.saltoGrande || null, techo = corporal ? Infinity : grande ? fila.max + 2 : fila.max;
+  // La reserva de cada serie (rirs, anotada serie por serie); sin ella, la de la última (rir), como siempre
+  const rirs = Array.isArray(ultimo.rirs) ? ultimo.rirs : [];
+  const extraDe = (k) => (Number(rirs[k] != null ? rirs[k] : ultimo.rir) >= 3 ? 2 : 1);
+  const tope = (n) => Math.min(techo, Math.max(fila.min, n)), extras = { corporal, saltoGrande: grande };
+  const pie = (alTope) => (corporal ? (alTope ? ' Peso corporal: si ya sale fácil, baja en 3 segundos.' : ' Peso corporal: el peso no cambia, se avanza con reps.')
+    : grande ? ' El salto (' + formatoPeso(grande) + ' ' + u + ') es mucho para este peso: primero ' + techo + ' en todas.' : '');
   if ((fila.series || 1) <= 1) {
-    const mejor = Math.max(...reps), meta = tope(mejor + extra);
-    const motivo = mejor >= fila.max ? 'Llega a ' + fila.max + ' en todas las series y la próxima subes peso.'
-      : 'Supera ' + texto(sug.peso, mejor) + (extra === 2 ? ': te sobraban reps, busca 2 más.' : ' con 1 rep más.');
-    return { peso: sug.peso, reps: meta, unidad: u, sube: false, texto: texto(sug.peso, meta), motivo };
+    const mejor = Math.max(...reps), extra = extraDe(reps.length - 1), meta = tope(mejor + extra);
+    const motivo = mejor >= techo ? 'Llega a ' + fila.max + ' en todas las series y la próxima subes peso.'
+      : 'Supera ' + texto(sug.peso, mejor) + (extra === 2 ? ': te sobraban reps, busca 2 más.' : ' con 1 rep más.') + pie(mejor >= fila.max);
+    return { peso: sug.peso, reps: meta, unidad: u, sube: false, texto: texto(sug.peso, meta), motivo, ...extras };
   }
   // Varias series: se sube la más floja (lo realista: subir la mejor obliga a repetirla en todas). Si faltó alguna, se
   // completa con la última que hiciste
   const antes = reps.slice(0, fila.series);
   while (antes.length < fila.series) antes.push(antes[antes.length - 1]);
-  const metas = antes.map(tope), k = metas.lastIndexOf(Math.min(...metas)), de = metas[k];
+  const metas = antes.map(tope), k = metas.lastIndexOf(Math.min(...metas)), de = metas[k], extra = extraDe(k);
   metas[k] = tope(de + extra);
   const motivo = metas[k] === de ? 'Llega a ' + fila.max + ' en todas las series y la próxima subes peso.'
-    : 'Sube la serie más floja: ' + de + ' → ' + metas[k] + (extra === 2 ? ' (te sobraban reps)' : '') + '; las demás, como la última vez.' + (Math.max(...metas) >= fila.max ? ' Con ' + fila.max + ' en todas, subes peso.' : '');
-  return { peso: sug.peso, reps: Math.max(...metas), series: metas, unidad: u, sube: false, texto: texto(sug.peso, metas.join(' ')), motivo };
+    : 'Sube la serie más floja: ' + de + ' → ' + metas[k] + (extra === 2 ? ' (te sobraban reps)' : '') + '; las demás, como la última vez.'
+      + (corporal || grande ? pie(Math.min(...antes) >= fila.max) : Math.max(...metas) >= fila.max ? ' Con ' + fila.max + ' en todas, subes peso.' : '');
+  return { peso: sug.peso, reps: Math.max(...metas), series: metas, unidad: u, sube: false, texto: texto(sug.peso, metas.join(' ')), motivo, ...extras };
 }
 
 // Últimas 4 semanas por ejercicio (fila principal): el registro más reciente contra el de hace unas 4 semanas

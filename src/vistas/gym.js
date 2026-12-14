@@ -15,6 +15,7 @@ import { promptEntreno, cuidadoDe, faseDe } from '../analisis.js';
 import { semaforo, cuidarMeta, articulacionesDe } from '../articulaciones.js';
 import { planDe, afectaPlan, metaPlan, decisionPlan, nuevoPlan, molestiaDeDolor, metaVuelta } from '../dolor.js';
 import { veredicto, pesoSinDolor } from '../veredicto.js';
+import { decisionEjercicio, siguienteSerie, fotoDecision } from '../decision-gym.js';
 import { juegaEl } from '../futbol.js';
 import { calentadoHoy, listaMovilidad, marcarMovilidad, RUTINAS_MOVILIDAD } from '../movilidad.js';
 import { CARDIO } from '../datos_iniciales.js';
@@ -26,7 +27,7 @@ import './plan12.js';
 import { rangoNivel, baseDe } from '../revision-gym.js';
 import { rutinaDeSemana, congelarAntesDe } from '../rutina-versiones.js';
 import { elegirSubidas, metaSinSubir, pesoConTope, FASES, alternarCuidado } from '../progresion.js';
-import { ultimaSubida } from '../gym.js';
+import { ultimaSubida, opcEj, esCorporal, pasoDe, alSalto, ponerRir, recortarRirs } from '../gym.js';
 
 
 let semanaVista = null, diaVista = null, editandoObjetivos = false, fuerzaEj = null;
@@ -42,6 +43,8 @@ const estaAbierto = (clave, auto) => (clave in manual ? manual[clave] : auto);
 // 🎯 Modo «Entrenando» (src/gym-foco.js): verTodo = tocaste «Ver todo» (vuelve la lista entera); elegido = el ejercicio
 // que pusiste con ‹ › (si no, el que va). Solo en esta visita: no se guarda
 let verTodo = false, elegido = null;
+// La serie elegida para corregir su RIR, por fila (solo en esta visita)
+const rirSerie = {};
 if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { if (location.hash.startsWith('#gym')) enfocar = true; });
 
 // La sesión de hoy: la del día (si no descansas) o la que pasaste para hoy (estado.js sesionesDeFecha)
@@ -49,6 +52,10 @@ export function diaDeHoy() {
   return sesionesDeFecha(iso())[0] || null;
 }
 const registros = (sem) => (e().semanas[sem] ??= {});
+// 🤸⚖️ Sugerencia y meta con el salto del equipo y el peso corporal del ejercicio de la fila (src/gym.js opcEj)
+const ejDeFila = (f) => { const info = f && buscarFila(f.id); return info ? info.ej : null; };
+export const sugerir = (f, ult, ej = ejDeFila(f)) => sugerencia(f, ult, opcEj(ej, ult));
+export const metaDeSesion = (f, ult, ej = ejDeFila(f)) => metaSesion(f, ult, opcEj(ej, ult));
 // 🔻 En descarga no se sube: el mismo peso de la última semana normal, con las reps de siempre (src/descarga.js)
 const sinSubir = (sug, ult, sem) => {
   if (sug && livianoHoy(sem) && !esDescarga(sem, e())) { const p = pesoLiviano(numero(ult.peso)); return p == null ? sug : { sube: false, peso: p, unidad: sug.unidad, texto: formatoPeso(p) + ' ' + sug.unidad }; }
@@ -59,9 +66,14 @@ export const livianoHoy = (sem) => sem === semanaActual() && !!listoHoy().descar
 // La meta de la fila esa semana: la de siempre o, en descarga, el mismo peso con la mitad de las series
 // 🛡️ En la semana actual la meta normal pasa por el semáforo (src/articulaciones.js): con molestia, mal sueño o poca
 // proteína no sube el peso (o lo baja); todo en verde, es la de siempre
-export const metaDe = (f, ult, sem) => (esDescarga(sem, e()) ? metaDescarga(f, ult) : livianoHoy(sem) ? metaLiviana(f, ult) : metaCuidada(f, ult, sem));
+// ⚖️ Al final, el peso queda en un salto real del equipo (src/gym.js alSalto); con tu peso corporal no se toca
+const metaCruda = (f, ult, sem) => (esDescarga(sem, e()) ? metaDescarga(f, ult) : livianoHoy(sem) ? metaLiviana(f, ult) : metaCuidada(f, ult, sem));
+export const metaDe = (f, ult, sem) => {
+  const m = metaCruda(f, ult, sem), ej = ejDeFila(f);
+  return !m || !ej || esCorporal(ej) || ej.calentamiento ? m : alSalto(m, ult, pasoDe(ej, m.unidad));
+};
 function metaSemaforo(f, ult, sem) {
-  const m = metaSesion(f, ult);
+  const m = metaDeSesion(f, ult);
   if (!m || sem !== semanaActual()) return m;
   const info = buscarFila(f.id);
   if (!info || info.ej.calentamiento) return m;
@@ -86,7 +98,7 @@ const DOLOR_DE_MOLESTIA = { 1: 4, 2: 7 };
 export function veredictoFila(ej, f, i, sem, v, meta, ult) {
   if (!ej || ej.calentamiento || sem !== semanaActual()) return null;
   const hist = historial(sinDescargas(e().semanas, e()), rutinaDeSemana(e(), sem), ej, i, sem - 1, v);
-  const r = veredicto({ fila: f, hist, meta, rir: ult && ult.rir });
+  const r = veredicto({ fila: f, hist, meta, rir: ult && ult.rir, paso: pasoDe(ej, (ult && ult.unidad) || 'kg'), corporal: esCorporal(ej) });
   if (!r) return null;
   const dolorDe = (n) => {
     if (!(n > 0)) return null;
@@ -100,6 +112,22 @@ export function veredictoFila(ej, f, i, sem, v, meta, ult) {
   const sin = hist.length && hist.some((p) => (dolorDe(p.semana) || 0) > 2) ? pesoSinDolor(hist, dolorDe) : null;
   return { ...r, sinDolor: sin };
 }
+// 🎯 La decisión de la fila (src/decision-gym.js): meta + veredicto + nivel en una sola respuesta. Solo en la semana actual
+// y fuera del calentamiento (ahí sigue la línea de siempre)
+export function decisionFila(ej, f, i, sem, v, meta, ult) {
+  if (!ej || ej.calentamiento || sem !== semanaActual() || !f || f.unidad === 's') return null;
+  const hist = historial(sinDescargas(e().semanas, e()), rutinaDeSemana(e(), sem), ej, i, sem - 1, v);
+  const ver = veredictoFila(ej, f, i, sem, v, meta, ult), u = (ult && ult.unidad) || 'kg', paso = pasoDe(ej, u), corporal = esCorporal(ej);
+  const verAl = ver && ver.tipo === 'baja' && !corporal ? { ...ver, peso: alSalto({ peso: ver.peso, unidad: u, texto: '' }, ult, paso).peso } : ver;
+  const d = decisionEjercicio({ fila: f, ult: ult && numero(ult.peso) != null ? ult : null, meta, ver: verAl, hist, paso, corporal });
+  return d ? { ...d, sinDolor: ver ? ver.sinDolor : null } : null;
+}
+// 🔁 Qué hacer en la siguiente serie de hoy (src/decision-gym.js siguienteSerie)
+export function siguienteDeFila(ej, f, reg, sem) {
+  if (!ej || ej.calentamiento || sem !== semanaActual()) return null;
+  return siguienteSerie({ fila: f, reg, paso: pasoDe(ej, (reg && reg.unidad) || 'kg'), corporal: esCorporal(ej) });
+}
+
 // 🎚️ Encima del semáforo, el tope del día (src/progresion.js): hoy suben solo los primeros según la fase de la comida;
 // los demás repiten el peso y suman 1 rep. Y ninguna subida pasa de +5 % (o del salto mínimo de disco)
 function metaCuidada(f, ult, sem) {
@@ -109,7 +137,7 @@ function metaCuidada(f, ult, sem) {
   if (!info || info.ej.calentamiento) return m;
   const s = subidasDelDia(info.d, sem);
   if (!s.permitidos.has(info.ej.id)) return metaSinSubir(m, f, ult, '🎚️ Hoy suben ' + s.tope + ' (' + FASES[s.fase].nombre + '): este espera a la próxima. Repite el peso y suma 1 rep.');
-  const peso = numero(ult && ult.peso), nuevo = pesoConTope(peso, m.peso, m.unidad);
+  const peso = numero(ult && ult.peso), nuevo = pesoConTope(peso, m.peso, m.unidad, pasoDe(info.ej, m.unidad));
   return nuevo < m.peso ? { ...m, peso: nuevo, texto: formatoPeso(nuevo) + ' ' + m.unidad + ' × ' + m.reps, motivo: m.motivo + ' Máximo +5 % por vez.' } : m;
 }
 // Fase de la comida, proteína por kg y cuántos suben hoy
@@ -225,7 +253,7 @@ function avanceEj(ej, sem) {
 function pesoPlaneado(d, sem) {
   const ej = d.ejercicios.find((x) => !x.calentamiento), f = ej && ej.filas[0];
   if (!f) return null;
-  const reg = registros(sem)[f.id], ult = ultimoRegistro(sinDescargas(e().semanas, e()), f, sem, filtroEn(ej, sem), e().rutina), sug = sinSubir(sugerencia(f, ult), ult, sem);
+  const reg = registros(sem)[f.id], ult = ultimoRegistro(sinDescargas(e().semanas, e()), f, sem, filtroEn(ej, sem), e().rutina), sug = sinSubir(sugerir(f, ult, ej), ult, sem);
   const peso = numero(reg && reg.peso) ?? (sug && sug.peso);
   return peso ? { peso, unidad: (reg && reg.unidad) || (sug && sug.unidad) || 'kg', nombre: ej.nombre } : null;
 }
@@ -311,7 +339,7 @@ export const piezasGym = {
   ver: () => ({ actual: prepararGym(), semana: semanaVista, dia: diaVista, editandoObjetivos, fuerzaEj }),
   DIAS_CORTOS, rirReciente, consejo, rm, porcentaje, datosHistorial,
   // El día: en qué ejercicio vas y qué está abierto (prepararDia dice si hay que bajar al ejercicio en el que vas)
-  prepararDia, irAlActual, estaAbierto, verDia: () => ({ ultimoEj, actualId }), verFoco: () => ({ verTodo, elegido }), filtroEn, sufijoDe, pesoDelDia, kgCorporal,
+  prepararDia, irAlActual, estaAbierto, verDia: () => ({ ultimoEj, actualId }), verFoco: () => ({ verTodo, elegido }), filtroEn, sufijoDe, pesoDelDia, kgCorporal, sugerir, metaDeSesion, rirSerie: (id) => rirSerie[id], decisionFila, siguienteDeFila,
   resumenEj, avanceEj, ultimoCardio, planCardio, pesoPlaneado, fueraHoy, cortoHoy, listoHoy, metaDe, livianoHoy, subidasDelDia, topeHoy,
 };
 
@@ -340,9 +368,20 @@ function cambiarReps(id, texto) {
   const esRecord = () => records(historial(e().semanas, e().rutina, info.ej, i, semanaVista, filtro ? filtro.v : null)).some((p) => p.semana === semanaVista);
   const antes = repsDe(reg.reps).length, eraRecord = esRecord();
   reg.reps = texto.replace(/\s+/g, ' ').trim(); // siempre texto
+  if (reg.rirs) recortarRirs(reg);
   // Calentamiento con peso corporal: sin peso escrito, se anota el tuyo de ese día
-  if (info.ej.calentamiento && !String(reg.peso || '').trim() && repsDe(reg.reps).length) { const c = pesoDelDia(id, semanaVista); if (c) { reg.peso = kgCorporal(c); reg.unidad = 'kg'; } }
+  // 🤸 Igual con cualquier ejercicio de peso corporal (src/gym.js esCorporal)
+  if ((info.ej.calentamiento || esCorporal(info.ej)) && !String(reg.peso || '').trim() && repsDe(reg.reps).length) { const c = pesoDelDia(id, semanaVista); if (c) { reg.peso = kgCorporal(c); reg.unidad = 'kg'; } }
   const ahora = repsDe(reg.reps).length;
+  // 📸 Con la primera serie de hoy se guarda lo recomendado (reg.meta) para comparar lo hecho con lo sugerido
+  if (!antes && ahora && !reg.meta && semanaVista === semanaActual() && !info.ej.calentamiento) {
+    try {
+      const u = ultimoRegistro(sinDescargas(e().semanas, e()), info.f, semanaVista, filtro, rutinaDeSemana(e(), semanaVista));
+      const foto = fotoDecision(decisionFila(info.ej, info.f, i, semanaVista, filtro ? filtro.v : null, metaDe(info.f, u, semanaVista), u));
+      if (foto) reg.meta = foto;
+    } catch { /* sin foto no pasa nada */ }
+  }
+  if (!ahora) delete reg.meta;
   // ⏱ La hora de cada serie nueva (solo en vivo, en la semana actual): con ella se sabe cuánto tomó cada ejercicio
   const horas = anotarHoras(reg.horas, antes, ahora, semanaVista === semanaActual() ? Date.now() : null);
   if (horas) reg.horas = horas; else delete reg.horas;
@@ -493,13 +532,24 @@ registrar({
     guardar();
     if (v === 'inc') toast('Listo: no cuenta en la comparación de fuerza');
   },
-  // Reps en reserva de la última serie (tocar el mismo número lo quita)
-  'gym-rir'({ fila: id, v }) {
+  // Reps en reserva de una serie (por defecto la última hecha; tocar el mismo número lo quita). src/gym.js ponerRir
+  'gym-rir'({ fila: id, v, serie = null }) {
     marcarVariante(id);
-    const reg = (registros(semanaVista)[id] ??= {}), n = Number(v);
-    if (reg.rir === n) delete reg.rir; else reg.rir = n;
+    ponerRir((registros(semanaVista)[id] ??= {}), v, serie == null || serie === '' ? null : Number(serie));
+    delete rirSerie[id];
     guardar();
   },
+  // 🎯 «Usar este peso»: pone el peso recomendado en el campo (se puede cambiar a mano después)
+  'gym-usar-meta'({ fila: id, peso, unidad }) {
+    marcarVariante(id);
+    const reg = (registros(semanaVista)[id] ??= {});
+    reg.peso = String(peso).replace('.', ',');
+    if (unidad) reg.unidad = unidad;
+    guardar();
+    toast('Listo: ' + reg.peso + ' ' + (reg.unidad || 'kg'));
+  },
+  // Elegir a qué serie van los chips de «Te quedaban» (para corregir una que no es la última)
+  'gym-rir-serie'({ fila: id, k }) { rirSerie[id] = rirSerie[id] === Number(k) ? undefined : Number(k); repintar(); },
   'fuerza-ej'(ds, el) { fuerzaEj = el.value; repintar(); },
   // Elegir la variante: en la semana actual también queda para la próxima vez; lo ya anotado esa semana pasa a esa variante
   'gym-variante'({ ej: id, v, sufijo = '' }) { elegirVariante(id, v, sufijo); },
@@ -526,8 +576,8 @@ registrar({
     filas.forEach((f, k) => {
       if (!f || !valido(valores[k])) return;
       const reg = (registros(semanaVista)[f.id] ??= {});
-      if (!reg.peso) {
-        const sug = sugerencia(f, ultimoRegistro(e().semanas, f, semanaVista, filtroEn(ejs[k], semanaVista), e().rutina));
+      if (!reg.peso && !esCorporal(ejs[k])) {
+        const sug = sugerir(f, ultimoRegistro(e().semanas, f, semanaVista, filtroEn(ejs[k], semanaVista), e().rutina), ejs[k]);
         if (sug) reg.peso = String(sug.peso);
       }
       cambiarReps(f.id, ((reg.reps || '') + ' ' + valores[k]).trim());
@@ -561,9 +611,9 @@ registrar({
     if (!/^\d+([.,]\d+)?( \d+([.,]\d+)?)*$/.test(n)) { toast('Escribe las reps de la serie'); campo.focus(); return; }
     campo.value = '';
     const reg = registros(semanaVista)[id] || {};
-    if (!reg.peso && !buscarFila(id).ej.calentamiento) {
+    if (!reg.peso && !buscarFila(id).ej.calentamiento && !esCorporal(buscarFila(id).ej)) {
       // Sin peso escrito: se usa el sugerido para no tener que escribirlo en cada serie (en el calentamiento, el corporal: cambiarReps)
-      const info = buscarFila(id), sug = sugerencia(info.f, ultimoRegistro(e().semanas, info.f, semanaVista, filtroEn(info.ej, semanaVista, sufijoDe(id)), e().rutina));
+      const info = buscarFila(id), sug = sugerir(info.f, ultimoRegistro(e().semanas, info.f, semanaVista, filtroEn(info.ej, semanaVista, sufijoDe(id)), e().rutina), info.ej);
       if (sug) (registros(semanaVista)[id] ??= {}).peso = String(sug.peso);
     }
     const ejId = buscarFila(id).ej.id;

@@ -2,7 +2,7 @@
 // (sesión, historial, recuperación, fútbol, dieta) para pegar en Claude como si fuera un entrenador experto.
 import { e, alCambiar } from './estado.js';
 import { iso, sumarDias, lunesDe, fechaCorta } from './fechas.js';
-import { historial, estancamiento, metaSesion, registrosDeFila, repsDe, resumenSemana, formatoPeso, progresoMes, varianteEn, nombreConVariante } from './gym.js';
+import { historial, estancamiento, metaSesion, opcEj, registrosDeFila, repsDe, resumenSemana, formatoPeso, progresoMes, varianteEn, nombreConVariante } from './gym.js';
 import { disposicion, cargaFutbol, textoCarga, proteinaSemana, queTeHaceRendir } from './entrenador.js';
 import { pesos, tendencia } from './dieta.js';
 import { promedioSueno, partidos } from './registro.js';
@@ -50,7 +50,7 @@ export function resumenEjercicios(d, sem, est = e()) {
     else if (hoy && previo) estado = hoy.rm > previo.rm + 0.05 ? 'sube' : hoy.rm < previo.rm - 0.05 ? 'baja' : parado && parado.estancado ? 'estancado' : 'igual';
     // La meta de la próxima vez con el semáforo (molestias de hoy incluidas) y, si lleva 4 semanas o más sin récord, qué cambiar
     const ctx = cuidadoDe(fechaDelDia(d, sem), est), sem0 = ej.calentamiento ? null : semaforo(ej, ctx);
-    const meta = fila && reg ? cuidarMeta(metaSesion(fila, reg), fila, reg, sem0) : null, semanasParado = parado ? parado.semanas : 0;
+    const meta = fila && reg ? cuidarMeta(metaSesion(fila, reg, opcEj(ej, reg)), fila, reg, sem0) : null, semanasParado = parado ? parado.semanas : 0;
     return { nombre: nombreConVariante(ej, v), musculo: ej.musculo, estado, hoy, previo, hechas, plan, rir: reg ? reg.rir : null, semanasParado,
       meta: meta ? meta.texto : '', cambio: hoy && previo ? (hoy.rm - previo.rm) / previo.rm : null, hist: hist.slice(-6),
       semaforo: sem0, cambiar: cambioEstancado(ej, semanasParado), avisoReps: avisoReps(ej, fila) };

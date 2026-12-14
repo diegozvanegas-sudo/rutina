@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Box, Button, Card, Chip } from '@mui/material';
 import { e, semanaActual, hayFutbol } from '../../estado.js';
 import { iso, sumarDias, lunesDe } from '../../fechas.js';
-import { ultimoRegistro, sugerencia, numero, formatoPeso, aproximacion, estadoFila } from '../../gym.js';
+import { ultimoRegistro, sugerencia, opcEj, numero, formatoPeso, aproximacion, estadoFila } from '../../gym.js';
 import { sinDescargas, filaDe } from '../../descarga.js';
 import { esDiaPierna } from '../../entreno-hoy.js';
 import { piezasGym, estaSaltado } from '../../vistas/gym.js';
@@ -16,6 +16,7 @@ import { ZONAS } from '../../banco.js';
 import { lunesDeFecha } from '../../fechas.js';
 import { accion } from '../acciones';
 import { cuidadoDe } from '../../analisis.js';
+import { cumplimiento, resumenCumplimiento } from '../../decision-gym.js';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { tokens } from '../tema';
 import { usarEstado } from '../usarEstado';
@@ -106,7 +107,7 @@ export function AproxEjercicio({ ej, sem }: { ej: Fin; sem: number }) {
   if (primero && primero.nombre === ej.nombre) return null;
   const f = ej.filas[0], reg = regs(sem)[f.id] || {};
   if ((estadoFila(filaDe(f, sem, e()), reg) as Fin).hechas) return null;
-  const sug = sugerencia(f, ultimoDe(sem)(f)) as Fin, peso = numero(reg.peso) ?? (sug && sug.peso), unidad = reg.unidad || (sug && sug.unidad) || 'kg';
+  const sug = sugerencia(f, ultimoDe(sem)(f), opcEj(ej, ultimoDe(sem)(f))) as Fin, peso = numero(reg.peso) ?? (sug && sug.peso), unidad = reg.unidad || (sug && sug.unidad) || 'kg';
   if (!(peso >= 20) || unidad !== 'kg') return null;
   const pasos = (aproximacion(peso, unidad) as Fin[]).slice(1);
   return (
@@ -135,6 +136,20 @@ export function HoyVsUltima({ d, sem }: { d: Fin; sem: number }) {
   );
 }
 
+// 🎯 Lo hecho contra lo recomendado (reg.meta, la foto que se guarda con la primera serie; src/decision-gym.js)
+function CumplioLoRecomendado({ d, sem }: { d: Fin; sem: number }) {
+  const r = regs(sem), items = (d.ejercicios as Fin[]).filter((ej) => !ej.calentamiento).flatMap((ej) => (ej.filas as Fin[]).map((f) => ({ ej, f, c: cumplimiento(r[f.id], f) as Fin })));
+  const t = resumenCumplimiento(items) as Fin;
+  if (!t.total) return null;
+  const debajo = items.filter((x) => x.c && (x.c.estado === 'debajo' || x.c.estado === 'otroPeso'));
+  return (
+    <Box data-t="cumplimiento" sx={GRIS}>
+      🎯 Cumpliste lo recomendado en <b>{t.cumplidos} de {t.total}</b>{t.pasados ? ' (te pasaste en ' + t.pasados + ')' : ''}.
+      {debajo.length ? <> Por debajo: {debajo.map((x) => x.ej.nombre + (x.ej.filas.length > 1 ? ' (' + x.f.tipo + ')' : '')).join(', ')}. Pasa: con poco sueño, poca comida o un partido cerca se rinde menos.</> : null}
+    </Box>
+  );
+}
+
 // ---------- 7. ⭐ Cómo te fue ----------
 export function ComoTeFue({ d, sem }: { d: Fin; sem: number }) {
   usarEstado();
@@ -147,6 +162,7 @@ export function ComoTeFue({ d, sem }: { d: Fin; sem: number }) {
         {[[1, '😫'], [2, '😕'], [3, '😐'], [4, '🙂'], [5, '💪']].map(([n, ic]) => { const si = s.n === n; return <Chip key={n} clickable aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={ic + ' ' + n} onClick={() => anotarSensacion('n', n as number)} sx={{ minHeight: 40 }} />; })}
         <Chip clickable aria-pressed={!!s.dolor} color={s.dolor ? 'warning' : 'default'} variant={s.dolor ? 'filled' : 'outlined'} label="🤕 Algo dolió" onClick={() => anotarSensacion('dolor', 1)} sx={{ minHeight: 40 }} />
       </Box>
+      <CumplioLoRecomendado d={d} sem={sem} />
       {s.dolor ? <Box sx={{ color: 'warning.main' }}>Anótalo en el ejercicio (🤕 en cada uno) y la próxima vez baja el peso de ese. Si el dolor es en la articulación y sigue 2 semanas, que te lo revisen.</Box> : null}
       <Box sx={GRIS}>{r.listo
         ? <>Con 7 h de sueño o más te va <b>{(Math.round(r.conSueno * 10) / 10).toLocaleString('es-CO')}</b>/5; con menos, <b>{(Math.round(r.sinSueno * 10) / 10).toLocaleString('es-CO')}</b>/5{r.dif >= 0.5 ? ': dormir te hace rendir más.' : r.dif <= -0.5 ? ': curioso, te va mejor con menos sueño.' : ': casi igual.'}</>

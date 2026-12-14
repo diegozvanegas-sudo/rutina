@@ -31,7 +31,12 @@ export const SUBIDA_MAX = 0.05;
 const SALTO_MIN = { kg: 2.5, lb: 5 };
 const redondear = (n, paso) => Math.round(n / paso) * paso;
 // El peso nuevo con tope: máximo +5 % por vez, pero nunca menos que el salto mínimo de disco (2,5 kg)
-export function pesoConTope(peso, nuevo, unidad = 'kg') {
+// paso: el salto del equipo (src/gym.js pasoDe): el tope cae en un peso que existe (múltiplo del salto, mínimo uno)
+export function pesoConTope(peso, nuevo, unidad = 'kg', paso = null) {
+  if (paso > 0 && unidad !== 'discos' && peso > 0 && nuevo > peso) {
+    const max = Math.max(peso + paso, Math.floor((peso * (1 + SUBIDA_MAX)) / paso + 1e-9) * paso);
+    return Math.min(nuevo, Math.round(max * 100) / 100);
+  }
   if (!(peso > 0) || !(nuevo > peso) || !SALTO_MIN[unidad]) return nuevo;
   const max = Math.max(peso + SALTO_MIN[unidad], redondear(peso * (1 + SUBIDA_MAX), unidad === 'kg' ? 0.5 : 1));
   return Math.min(nuevo, max);

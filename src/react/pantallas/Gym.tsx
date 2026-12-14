@@ -168,7 +168,7 @@ function proximo(estado: Fin, semActual: number) {
     const f = sumarDias(hoy, k), d = estado.rutina.find((x: Fin) => x.id !== 'core' && x.diaSemana === diaSemana(f));
     if (!d) continue;
     const sem = semActual + (k && diaSemana(f) < diaSemana(hoy) ? 1 : 0);
-    const metas = (d.ejercicios as Fin[]).map((ej) => ({ ej, m: metaSesion(ej.filas[0], (ultimoRegistro as Fin)(estado.semanas, ej.filas[0], sem, { ej, v: varianteActual(ej) }, estado.rutina)) as Fin })).filter((x) => x.m);
+    const metas = (d.ejercicios as Fin[]).map((ej) => ({ ej, m: G.metaDeSesion(ej.filas[0], (ultimoRegistro as Fin)(estado.semanas, ej.filas[0], sem, { ej, v: varianteActual(ej) }, estado.rutina), ej) as Fin })).filter((x) => x.m);
     if (!metas.length) return null;
     return (
       <>

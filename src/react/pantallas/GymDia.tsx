@@ -16,7 +16,7 @@ import { zonaPlanDe } from '../../dolor.js';
 import { DescansoDia } from './GymDescanso';
 import { juegaEl } from '../../futbol.js';
 import { estadoFila, ultimoRegistro, sugerencia, aproximacion, resumenSemana, numero, formatoPeso, historial, records, ultimaSubida, estancamiento, logroSemana, seriesRaras, metaSesion,
-  consejoRir, gruposDia, nombresBiserie, bajonReps, tieneVariantes, varianteEn, nombreConVariante, repsDe, CAMPOS_CARDIO, claveCardio, hayCardio, textoCardio, tiemposDia, duracion, ENTRENO_RARO, tiemposEjercicios, minutosTexto, mmss, numerosDia } from '../../gym.js';
+  consejoRir, esCorporal, pasoDe, rirDeSerie, gruposDia, nombresBiserie, bajonReps, tieneVariantes, varianteEn, nombreConVariante, repsDe, CAMPOS_CARDIO, claveCardio, hayCardio, textoCardio, tiemposDia, duracion, ENTRENO_RARO, tiemposEjercicios, minutosTexto, mmss, numerosDia } from '../../gym.js';
 import { resumenEjercicios, promptEntreno, ICONO_ESTADO, TEXTO_ESTADO, ICONO_SEMAFORO, cuidadoDe, fechaDelDia } from '../../analisis.js';
 import { ARTICULACIONES, resumenArticulaciones, textoArticulacion } from '../../articulaciones.js';
 import { piezasGym, textoDia, sesionCalentamiento, extrasCalentamiento, entrenoHoy, minutosEntreno, entrenoQuieto, molestiaHoy, molestiaReciente, zonaMolestiaHoy, articulacionesDe, veredictoFila } from '../../vistas/gym.js';
@@ -31,6 +31,7 @@ import { Avance, Cifras, Opciones } from '../ui/Varios';
 import { Linea, TablaDatos } from '../ui/Graficos';
 import { rutinaDeSemana, diaDelEjercicio } from '../../rutina-versiones.js';
 import { EditorEjercicios } from './Editar';
+import { GymDecision, SiguienteSerie } from './GymDecision';
 import { FASES } from '../../progresion.js';
 import { modoFoco, cuantosPendientes } from '../../gym-foco.js';
 import GymFoco from './GymFoco';
@@ -341,15 +342,42 @@ function Veredicto({ v }: { v: Fin }) {
   );
 }
 
+// 🔋 «Te quedaban»: los chips van a la serie recién hecha; con 2 o más series, una línea con el RIR de cada una
+// (tocar una la elige para corregirla). src/gym.js rirDeSerie / ponerRir
+function RirSeries({ reg, clave }: { reg: Fin; clave: string }) {
+  const n = repsDe(reg.reps).length, elegida = G.rirSerie(clave) as number | undefined, k = elegida != null && elegida < n ? elegida : n - 1;
+  const actual = rirDeSerie(reg, k), cual = k === n - 1 && elegida == null ? 'la última serie' : 'la serie ' + (k + 1);
+  return (
+    <Box sx={{ display: 'grid', gap: '4px' }}>
+      <Box role="group" aria-label={'¿Cuántas reps te quedaban en ' + cual + '?'} title={'¿Cuántas reps te quedaban en ' + cual + '?'} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', fontSize: 13, color: 'text.secondary' }}>
+        <span>Te quedaban{n > 1 ? ' (serie ' + (k + 1) + ')' : ''}:</span>
+        <Box component="span" sx={{ display: 'flex', gap: '5px' }}>
+          {[0, 1, 2, 3, 4].map((v) => { const si = actual === v; return <Chip key={v} clickable size="small" aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={v === 4 ? '4+' : v} onClick={() => accion('gym-rir', { fila: clave, v, serie: k })} sx={{ minWidth: 38 }} />; })}
+        </Box>
+      </Box>
+      {n > 1 ? (
+        <Box data-t="rir-series" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 6px', fontSize: 12, color: 'text.secondary' }}>
+          <span>RIR por serie:</span>
+          {Array.from({ length: n }, (_, j) => { const r = rirDeSerie(reg, j); return (
+            <Chip key={j} clickable size="small" variant={j === k ? 'filled' : 'outlined'} aria-pressed={j === k} aria-label={'Serie ' + (j + 1) + ': ' + (r == null ? 'sin RIR' : 'te quedaban ' + r) + '. Tocar para corregir'}
+              label={(j + 1) + ': ' + (r == null ? '—' : r === 4 ? '4+' : r)} onClick={() => accion('gym-rir-serie', { fila: clave, k: j })} sx={{ minHeight: 28, fontSize: 12 }} />); })}
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
 // sinRapida: en una biserie las series se anotan por ronda; en un ejercicio, el "＋ Serie" va solo en la fila que sigue
 function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida: boolean) {
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
   const todo = e() as Fin, descarga = esDescarga(sem, todo), fd = filaDe(f, sem, todo) as Fin;
   const reg = regs(sem)[clave] || {}, est = estadoFila(fd, reg) as Fin, filtro = ej && G.filtroEn(ej, sem, G.sufijoDe(clave));
-  const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaDeSemana(todo, sem)), sug0 = sugerencia(f, ult) as Fin, meta = G.metaDe(f, ult, sem) as Fin;
+  const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaDeSemana(todo, sem)), sug0 = G.sugerir(f, ult, ej) as Fin, meta = G.metaDe(f, ult, sem) as Fin;
   const sug = meta && (meta.liviano || (meta.cuidado && meta.cuidado.accion !== 'normal')) ? { sube: false, peso: meta.peso, texto: formatoPeso(meta.peso) + ' ' + meta.unidad }
     : descarga && sug0 && sug0.sube ? { sube: false, peso: numero(ult.peso), texto: formatoPeso(numero(ult.peso) as number) + ' ' + sug0.unidad } : sug0;
-  const unidad = reg.unidad || (ult && ult.unidad) || 'kg', calent = !!(ej && ej.calentamiento), corporal = calent ? G.pesoDelDia(clave, sem) : null;
+  const unidad = reg.unidad || (ult && ult.unidad) || 'kg', calent = !!(ej && ej.calentamiento), conCuerpo = calent || esCorporal(ej), corporal = conCuerpo ? G.pesoDelDia(clave, sem) : null;
+  // ⬆ Sube la próxima: solo si con lo de hoy de verdad tocaría subir (nunca con peso corporal; con un salto grande, al tope + 2)
+  const subeProxima = est.color === 'sube' && !conCuerpo && !!(G.sugerir(f, { ...reg, unidad }, ej) as Fin)?.sube;
   const tipo = f.tipo.toLowerCase();
   return (
     <Box component="section" key={clave} sx={{ borderLeft: '5px solid', borderLeftColor: BORDE[est.color] || tokens.line, bgcolor: est.color === 'sube' ? tokens.subeFondo : 'background.default', borderRadius: '10px', p: '10px', mb: '8px', display: 'grid', gap: '8px' }}>
@@ -361,22 +389,28 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
         <Box component="span" title="Descanso" sx={{ color: 'text.secondary' }}>⏱ {reloj(f.descanso)}</Box>
         <Contador color={est.color} sx={{ ml: 'auto' }}>{est.hechas} / {est.plan}</Contador>
       </Box>
-      {est.color === 'sube' && !calent && !descarga && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') && !(meta && meta.plan) ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: 14 }}>⬆ SUBE PESO la próxima semana <span>(+2,5–5 %)</span></Box> : null}
-      {meta
-        ? <Box sx={{ fontSize: 14, mt: '4px' }}>{meta.descarga || meta.liviano ? '🔻' : meta.cuidado && meta.cuidado.nivel !== 'verde' ? (ICONO_SEMAFORO as Fin)[meta.cuidado.nivel] : '🎯'} Hoy: <Box component="b" sx={{ color: meta.sube ? 'info.main' : 'primary.main' }}>{meta.texto}{meta.sube ? ' ⬆' : ''}</Box> <Box component="span" sx={GRIS}>· último <b>{textoRegistro(ult)}</b></Box><Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{meta.motivo}</Box></Box>
-        : <Box sx={GRIS}>Último: <b>{textoRegistro(ult)}</b>{sug ? <> · Hoy: <Box component="b" sx={sug.sube ? { color: 'info.main !important' } : null}>{sug.texto}{sug.sube ? ' ⬆' : ''}</Box></> : null}</Box>}
-      {(() => { const v = veredictoFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin; return v ? <Veredicto v={v} /> : null; })()}
+      {subeProxima && !descarga && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') && !(meta && meta.plan) ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: 14 }}>⬆ SUBE PESO la próxima semana <span>(+{formatoPeso(pasoDe(ej, unidad))} {unidad === 'discos' ? 'disco' : 'kg'})</span></Box> : null}
+      {(() => {
+        // 🎯 Semana actual: una sola tarjeta con la decisión (src/decision-gym.js); antes y en el calentamiento, lo de siempre
+        const dec = G.decisionFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin;
+        if (dec) return <><GymDecision d={dec} clave={clave} pesoAnotado={numero(reg.peso)} usar={!est.hechas} />{ult ? <Box sx={GRIS}>Último: <b>{textoRegistro(ult)}</b></Box> : null}</>;
+        return <>{meta
+          ? <Box sx={{ fontSize: 14, mt: '4px' }}>{meta.descarga || meta.liviano ? '🔻' : meta.cuidado && meta.cuidado.nivel !== 'verde' ? (ICONO_SEMAFORO as Fin)[meta.cuidado.nivel] : '🎯'} Hoy: <Box component="b" sx={{ color: meta.sube ? 'info.main' : 'primary.main' }}>{meta.texto}{meta.sube ? ' ⬆' : ''}</Box> <Box component="span" sx={GRIS}>· último <b>{textoRegistro(ult)}</b></Box><Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{meta.motivo}</Box></Box>
+          : <Box sx={GRIS}>Último: <b>{textoRegistro(ult)}</b>{sug ? <> · Hoy: <Box component="b" sx={sug.sube ? { color: 'info.main !important' } : null}>{sug.texto}{sug.sube ? ' ⬆' : ''}</Box></> : null}</Box>}
+          {(() => { const v = veredictoFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin; return v ? <Veredicto v={v} /> : null; })()}</>;
+      })()}
       {meta && meta.cuidado && meta.cuidado.nivel !== 'verde' ? <Box data-t="semaforo" sx={{ fontSize: 13, color: meta.cuidado.nivel === 'rojo' ? 'error.main' : 'warning.main' }}>🛡️ {meta.cuidado.nivel === 'rojo' ? 'Hoy cuida' : 'Hoy no subas peso'}: {meta.cuidado.razones.join(' · ')}</Box> : null}
       {meta && meta.sube && !calent && ej && nivelHoy(ej, sem) === 'suave' ? <Box data-t="suave" sx={{ fontSize: 14, color: 'warning.main' }}>🟡 Hoy vas suave: no subas, repite <b>{textoRegistro(ult)}</b> y sube la próxima.</Box> : null}
-      {calent ? <Box sx={GRIS}>⚖️ {corporal ? <>Tu peso de ese día: <b>{G.kgCorporal(corporal)} kg</b> (se anota solo en cada serie)</> : 'Anota tu peso en Hoy (Sueño y peso) y se usa aquí solo'}</Box> : null}
+      {conCuerpo ? <Box sx={GRIS}>⚖️ {corporal ? <>Tu peso de ese día: <b>{G.kgCorporal(corporal)} kg</b> (se anota solo en cada serie)</> : 'Anota tu peso en Hoy (Sueño y peso) y se usa aquí solo'}</Box> : null}
       {ej ? lineaFuerza(ej, i, sem, filtro ? filtro.v : null, !!meta) : null}
       {avisosRaros(f, sem, clave, reg, ult)}
       {(() => { const b = bajonReps(fd, reg) as Fin; return b ? (
         <Box data-t="bajon" sx={{ fontSize: 14, p: '8px 10px', borderRadius: '10px', bgcolor: tokens.amarilloFondo, color: 'warning.main' }}>
           📉 Bajaste de {b.de} a {b.a} reps (−{Math.round(b.caida * 100)} %): el músculo ya recibió el trabajo. Si la próxima no llega a {f.min}, para aquí y pasa al siguiente.
         </Box>) : null; })()}
+      <SiguienteSerie s={G.siguienteDeFila(ej, f, reg, sem)} />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 96px', sm: '90px 96px 1fr' }, gap: '8px', '& input::placeholder': { fontSize: 14 } }}>
-        <CampoSolo noVaciar aria-label="Peso" inputMode="decimal" enterKeyHint="next" data-sig="[data-serie]" data-cambio="peso" data-fila={clave} defaultValue={reg.peso || ''}
+        <CampoSolo key={'peso|' + clave + '|' + (reg.peso || '')} noVaciar aria-label="Peso" inputMode="decimal" enterKeyHint="next" data-sig="[data-serie]" data-cambio="peso" data-fila={clave} defaultValue={reg.peso || ''}
           placeholder={corporal ? G.kgCorporal(corporal) : calent ? 'Tu peso' : sug ? formatoPeso(sug.peso) : 'Peso'} />
         <NativeSelect key={unidad} defaultValue={unidad} input={<OutlinedInput />} inputProps={{ 'aria-label': 'Unidad', 'data-cambio': 'unidad', 'data-fila': clave } as object}>
           <option>kg</option><option>discos</option>
@@ -389,14 +423,7 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
           <Button data-accion="serie" data-fila={clave} sx={{ minHeight: 44 }}>＋ Serie {est.hechas + 1} y descanso</Button>
         </Box>
       ) : null}
-      {est.hechas && f.unidad !== 's' ? (
-        <Box role="group" aria-label="¿Cuántas reps te quedaban en la última serie?" title="¿Cuántas reps te quedaban en la última serie?" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 8px', fontSize: 13, color: 'text.secondary' }}>
-          <span>Te quedaban:</span>
-          <Box component="span" sx={{ display: 'flex', gap: '5px' }}>
-            {[0, 1, 2, 3, 4].map((v) => { const si = reg.rir === v; return <Chip key={v} clickable size="small" aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={v === 4 ? '4+' : v} onClick={() => accion('gym-rir', { fila: clave, v })} sx={{ minWidth: 38 }} />; })}
-          </Box>
-        </Box>
-      ) : null}
+      {est.hechas && f.unidad !== 's' ? <RirSeries reg={reg} clave={clave} /> : null}
     </Box>
   );
 }

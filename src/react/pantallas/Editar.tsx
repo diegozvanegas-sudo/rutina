@@ -10,7 +10,7 @@ import { figuraPaso } from '../../figuras.js';
 import { CATALOGO, FIJAS, SECCION_TARJETA, enOrden, oculto } from '../../orden.js';
 import { ve } from '../../permisos.js';
 import { pausaEn } from '../../futbol.js';
-import { tieneVariantes } from '../../gym.js';
+import { tieneVariantes, esCorporal, pasoDe } from '../../gym.js';
 import { extrasCalentamiento } from '../../vistas/gym.js';
 import { piezasEditar, esquemaDe } from '../../vistas/editar.js';
 import { seriesDelDia } from '../../revision-gym.js';
@@ -242,6 +242,11 @@ export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: {
                   ) : null}
                   {d.id !== 'core' && d.ejercicios[j + 1] ? <Interruptor marcado={!!ej.biserie} datos={{ 'data-cambio': 'ed', 'data-tipo': 'bool', 'data-ruta': r + '.biserie' }}>🔁 En biserie con el siguiente ({d.ejercicios[j + 1].nombre})</Interruptor> : null}
                   {d.id !== 'core' ? <Interruptor marcado={!!ej.calentamiento} datos={{ 'data-cambio': 'ed', 'data-tipo': 'bool', 'data-ruta': r + '.calentamiento' }}>🔥 Es del calentamiento (cuenta las series, pero no pide subir peso)</Interruptor> : null}
+                  {d.id !== 'core' && !ej.calentamiento ? <Interruptor marcado={esCorporal(ej)} datos={{ 'data-cambio': 'ed', 'data-tipo': 'bool', 'data-ruta': r + '.corporal' }}>🤸 Con mi peso corporal (el peso no cambia: avanza con reps)</Interruptor> : null}
+                  {d.id !== 'core' && !ej.calentamiento && !esCorporal(ej) ? (
+                    <Campo etiqueta={'⚖️ Salto de peso (kg) · ' + (ej.paso ? 'el tuyo' : 'por el nombre: ' + String(pasoDe(ej)).replace('.', ','))} type="text" inputMode="decimal"
+                      data-cambio="ed" data-tipo="num" data-ruta={r + '.paso'} defaultValue={ej.paso ?? ''} placeholder={String(pasoDe(ej)).replace('.', ',') + ' (vacío = automático)'} />
+                  ) : null}
                   <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                     {(ej.filas as Fin[]).map((f, k) => <Numero key={k} titulo={'Descanso ' + f.tipo + ' (s) · ' + reloj(f.descanso)} ruta={r + '.filas.' + k + '.descanso'} valor={f.descanso} />)}
                   </Box>

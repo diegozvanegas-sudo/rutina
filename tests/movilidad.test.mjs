@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOVILIDAD, RUTINAS_MOVILIDAD, listaMovilidad, usaMovilidad, movilidadDelDia, calentadoHoy, marcarMovilidad, ejMovilidad } from '../src/movilidad.js';
+import { MOVILIDAD, RUTINAS_MOVILIDAD, listaMovilidad, usaMovilidad, movilidadDelDia, calentadoHoy, marcarMovilidad, ejMovilidad, rutinaDeLista } from '../src/movilidad.js';
 
-test('20 de la rutina + lumbar e isométrica, ids únicos y rutinas válidas', () => {
-  assert.equal(MOVILIDAD.length, 22);
-  assert.equal(new Set(MOVILIDAD.map((x) => x.id)).size, 22);
+test('20 de la rutina + lumbar e isométrica + 22 de las guías con imagen, ids únicos y rutinas válidas', () => {
+  assert.equal(MOVILIDAD.length, 44);
+  assert.equal(new Set(MOVILIDAD.map((x) => x.id)).size, 44);
   for (const r of Object.values(RUTINAS_MOVILIDAD)) for (const id of r.ids) assert.ok(ejMovilidad(id), id);
 });
 
@@ -30,4 +30,12 @@ test('marcar uno, desmarcar y todos', () => {
   assert.deepEqual(marcarMovilidad(['a'], 'a', l), []);
   assert.deepEqual(marcarMovilidad(['a'], '*', l), ['a', 'b']);
   assert.deepEqual(marcarMovilidad(['a', 'b'], '*', l), []);
+});
+
+test('guías con imagen: 8 de espalda, 9 de tren inferior, 9 de cuello; post-entreno no cambia; se reconoce tu lista', () => {
+  assert.deepEqual(['espalda', 'piernas', 'cuello'].map((k) => RUTINAS_MOVILIDAD[k].ids.length), [8, 9, 9]);
+  assert.equal(RUTINAS_MOVILIDAD.post.ids.length, 12);
+  assert.equal(rutinaDeLista([...RUTINAS_MOVILIDAD.cuello.ids].reverse()), 'cuello');
+  assert.equal(rutinaDeLista(RUTINAS_MOVILIDAD.pre.ids), null);
+  assert.equal(rutinaDeLista(RUTINAS_MOVILIDAD.espalda.ids.slice(1)), null);
 });

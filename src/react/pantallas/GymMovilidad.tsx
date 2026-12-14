@@ -1,9 +1,9 @@
 // 🧘 Movilidad dentro de 🔥 Calentamiento: tu lista para marcar hoy (toca cada uno o «✓ Hice todo»), cambiar la lista por una
-// rutina armada o a mano, y la rutina completa de 20 ejercicios por zona. La lógica está en src/movilidad.js
+// rutina armada o a mano, la rutina completa por zona y 🖼️ las guías con imagen (espalda, tren inferior, cuello y rostro). La lógica está en src/movilidad.js
 import { Box, Button, Chip } from '@mui/material';
 import { e, semanaActual } from '../../estado.js';
 import { iso } from '../../fechas.js';
-import { MOVILIDAD, GRUPOS_MOVILIDAD, RUTINAS_MOVILIDAD, CONSEJOS_MOVILIDAD, ejMovilidad, movilidadDelDia, usaMovilidad } from '../../movilidad.js';
+import { MOVILIDAD, GRUPOS_MOVILIDAD, RUTINAS_MOVILIDAD, CONSEJOS_MOVILIDAD, ejMovilidad, movilidadDelDia, usaMovilidad, rutinaDeLista } from '../../movilidad.js';
 import { accion } from '../acciones';
 import { Desplegable } from '../ui/Desplegable';
 import { usarEstado } from '../usarEstado';
@@ -11,12 +11,17 @@ import { tokens } from '../tema';
 
 type Fin = any;
 const GRIS = { color: 'text.secondary', fontSize: 13 };
+const R = RUTINAS_MOVILIDAD as Record<string, { n: string; min: string; ids: string[]; img?: string }>;
+const Guia = ({ k }: { k: string }) => (
+  <Box component="img" src={R[k].img} alt={'Guía de ' + R[k].n.replace(/^\S+\s/, '')} loading="lazy" data-t={'movi-img-' + k}
+    sx={{ width: '100%', maxWidth: 420, height: 'auto', borderRadius: '8px', display: 'block', bgcolor: '#fff' }} />
+);
 
 export function Movilidad({ sem }: { sem: number }) {
   usarEstado();
   if (sem !== semanaActual()) return null;
   const est = e() as Fin, hoy = movilidadDelDia(est, iso()), hechos = new Set(hoy.hechos), propia = usaMovilidad(est.config);
-  const enLista = new Set(hoy.lista);
+  const enLista = new Set(hoy.lista), suya = rutinaDeLista(hoy.lista);
   return (
     <Box data-t="movilidad" sx={{ display: 'grid', gap: '8px', my: '8px', p: '10px', borderRadius: '10px', bgcolor: tokens.surface2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -32,6 +37,7 @@ export function Movilidad({ sem }: { sem: number }) {
             label={(si ? '✓ ' : '') + x.n + ' · ' + x.dosis} onClick={() => accion('movi-marcar', { id })} sx={{ minHeight: 40, maxWidth: '100%', '& .MuiChip-label': { whiteSpace: 'normal' } }} />;
         })}
       </Box>
+      {suya ? <Desplegable titulo="🖼️ Ver la imagen"><Box sx={{ mt: '6px' }}><Guia k={suya} /></Box></Desplegable> : null}
       <Box sx={GRIS}>{propia ? 'Con la 🦵 vuelta suave activa, si no la marcas hoy no sube peso en lo que carga esa zona.' : 'Esta es la de pre-entreno. Elige la tuya en «Cambiar mi lista».'}</Box>
       <Desplegable titulo="Cambiar mi lista">
         <Box sx={{ display: 'grid', gap: '8px', mt: '6px' }}>
@@ -46,6 +52,21 @@ export function Movilidad({ sem }: { sem: number }) {
               label={(enLista.has(x.id) ? '✓ ' : '＋ ') + x.n} onClick={() => accion('movi-lista', { id: x.id })} sx={{ minHeight: 36 }} />)}
           </Box>
           {propia ? <Button size="small" color="secondary" onClick={() => accion('movi-quitar-lista', {})} sx={{ justifySelf: 'start', minHeight: 40 }}>Volver a la de pre-entreno</Button> : null}
+        </Box>
+      </Desplegable>
+      <Desplegable titulo="🖼️ Guías con imagen (espalda, tren inferior, cuello y rostro)">
+        <Box data-t="movi-guias" sx={{ display: 'grid', gap: '12px', mt: '6px' }}>
+          {Object.keys(R).filter((k) => R[k].img).map((k) => (
+            <Box key={k} sx={{ display: 'grid', gap: '6px' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <b>{R[k].n} · {R[k].min}</b>
+                <Button size="small" color={suya === k ? 'primary' : 'secondary'} data-t={'movi-usar-' + k} onClick={() => accion('movi-lista', { rutina: k })} sx={{ ml: 'auto', minHeight: 40 }}>
+                  {suya === k ? '✓ Es tu lista' : 'Usar como mi lista'}
+                </Button>
+              </Box>
+              <Guia k={k} />
+            </Box>
+          ))}
         </Box>
       </Desplegable>
       <Desplegable titulo={'📋 Rutina completa de movilidad (' + MOVILIDAD.length + ')'}>

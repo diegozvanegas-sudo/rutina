@@ -35,8 +35,11 @@ const correr = (nombre) => new Promise((listo) => {
   let salida = '';
   hijo.stdout.on('data', (d) => { salida += d; });
   hijo.stderr.on('data', (d) => { salida += d; });
-  hijo.on('close', (codigo) => listo({ nombre, ok: codigo === 0, s: Math.round((Date.now() - inicio) / 1000), salida }));
+  // Uno que se cuelga no se come los 30 minutos de GitHub: a los 5 min se corta, cuenta como falla y se repite
+  const reloj = setTimeout(() => { salida += `\n❌ ${nombre}: se colgó (más de ${LIMITE / 60000} min); lo corto\n`; hijo.kill('SIGKILL'); }, LIMITE);
+  hijo.on('close', (codigo) => { clearTimeout(reloj); listo({ nombre, ok: codigo === 0, s: Math.round((Date.now() - inicio) / 1000), salida }); });
 });
+const LIMITE = 5 * 60 * 1000;
 
 const resultados = [];
 const cola = [...mios];

@@ -21,6 +21,7 @@ import { Desplegable } from '../ui/Desplegable';
 import { TituloPantalla, Nota, Parrafo } from '../ui/Textos';
 import { Opciones, Avance } from '../ui/Varios';
 import { Barras, Calendario, Linea } from '../ui/Graficos';
+import { MetasGrandes } from './MetasGrandes';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -314,6 +315,7 @@ export default function MiVida() {
       {vistazo(e)}
       <Box sx={{ display: 'grid', gap: '14px', gridTemplateColumns: { md: '1fr 1fr' }, alignItems: 'start', '& > *': { minWidth: 0, mb: { md: '0 !important' } } }}>
         <Box sx={{ gridColumn: { md: '1 / -1' } }}><TuAnio e={e} /></Box>
+        <MetasGrandes e={e} Plegable={Plegable} />
         {queSube(e)}
         {rueda(e)}
         {trabajo(e)}

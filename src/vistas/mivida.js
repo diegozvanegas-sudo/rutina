@@ -5,6 +5,7 @@ import { iso } from '../fechas.js';
 import { registrar, toast } from '../ui.js';
 import { AREAS, IDEAS_AREA, ruedaDeHoy, decisiones, nuevaDecision } from '../mivida.js';
 import { experimentoActivo, nuevoExperimento } from '../mejora.js';
+import { metasGrandes, nuevaMeta, ponerPaso, marcarPaso, numeroEscrito } from '../metas-grandes.js';
 import { promptSemanal } from '../prediccion.js';
 import { ponerClaveIA, pareceClave, pedirRevisionIA, vinoGuardada, AVISO_GUARDADA } from '../ia.ts';
 
@@ -81,6 +82,42 @@ registrar({
     const [d] = l.splice(i, 1);
     guardar();
     toast('Decisión borrada', () => { l.splice(i, 0, d); guardar(); });
+  },
+  // 🎯 Metas grandes (src/metas-grandes.js)
+  'meta-g-agregar'(ds, el) {
+    const caja = el.closest('[data-meta-g-nueva]'), v = (n) => (caja.querySelector('[name=' + n + ']') || {}).value || '';
+    const r = nuevaMeta({ area: v('area'), texto: v('texto'), limite: v('limite'), unidad: v('unidad'), inicio: numeroEscrito(v('inicio')), objetivo: numeroEscrito(v('objetivo')) });
+    if (r.error) { toast(r.error); return; }
+    guardar();
+    toast('🎯 Meta guardada. Ahora ponle el paso de esta semana');
+  },
+  'meta-g-actual'({ id }, el) {
+    const m = metasGrandes().find((x) => x.id === id), n = numeroEscrito(el.value);
+    if (!m || n === '') return;
+    m.actual = n; guardar();
+  },
+  'meta-g-paso'({ id, l }, el) {
+    const m = metasGrandes().find((x) => x.id === id);
+    if (m) { ponerPaso(m, l, el.value); guardar(); }
+  },
+  'meta-g-marcar'({ id, l }) {
+    const m = metasGrandes().find((x) => x.id === id), p = m && marcarPaso(m, l);
+    if (!p) { toast('Primero escribe el paso de esta semana'); return; }
+    guardar();
+    if (p.hecho) toast('✓ Paso hecho. Una semana más cerca');
+  },
+  'meta-g-lograda'({ id }) {
+    const m = metasGrandes().find((x) => x.id === id);
+    if (!m) return;
+    m.lograda = m.lograda ? '' : iso(); guardar();
+    if (m.lograda) toast('🏆 ¡Meta lograda!');
+  },
+  'meta-g-borrar'({ id }) {
+    const l = metasGrandes(), i = l.findIndex((x) => x.id === id);
+    if (i < 0 || !confirm('¿Borrar esta meta?')) return;
+    const [m] = l.splice(i, 1);
+    guardar();
+    toast('Meta borrada', () => { l.splice(i, 0, m); guardar(); });
   },
   // ⏳ Tu vida en semanas
   'vida-nacimiento'(ds, el) {

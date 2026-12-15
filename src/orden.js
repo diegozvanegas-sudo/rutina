@@ -9,10 +9,10 @@ export const SECCIONES = {
 };
 export const TARJETAS_HOY = {
   control: '✅ Control del día', revision: '🗓️ Revisión de la semana (domingo y lunes)', entrenador: '🧑‍🏫 Tu entrenador hoy', experimento: '🧪 Experimento de la semana', retos: '🔥 Reto activo', foco: '🗓️ Foco y cierre de la semana', trabajo: '💼 Trabajo e ingresos', estudio: '🎓 Estudio de hoy', manana: '☀️ Primera hora', metas: '🎯 Metas',
-  gym: '🏋️ Entrenamiento y fútbol', gymRevision: '🧭 Tu semana de gym (después del último entreno)', suenoPeso: '🌙 Sueño y peso', animo: '😊 Ánimo y energía', estandares: '🧭 Mis estándares', dieta: '🥗 Comidas', suplementos: '💊 Suplementos', semana: '📅 Semana', plata: '💰 Plata del mes', cierre: '🌙 Cierre de la noche (desde las 7 p. m.)',
+  gym: '🏋️ Entrenamiento y fútbol', gymRevision: '🧭 Tu semana de gym (después del último entreno)', suenoPeso: '🌙 Sueño y peso', animo: '😊 Ánimo y energía', estandares: '🧭 Mis estándares', dieta: '🥗 Comidas', suplementos: '💊 Suplementos', semana: '📅 Semana', plata: '💰 Plata del mes', metasGrandes: '🎯 Metas grandes (el paso de la semana)', cierre: '🌙 Cierre de la noche (desde las 7 p. m.)',
 };
 // Sección de la que depende cada tarjeta de Hoy: si el admin esconde la sección, la tarjeta tampoco se ve
-export const SECCION_TARJETA = { estudio: 'estudiar', manana: 'manana', metas: 'metas', gym: 'gym', dieta: 'dieta', suplementos: 'suplementos', plata: 'finanzas', semana: 'gym', entrenador: 'gym', gymRevision: 'gym', animo: 'vida', trabajo: 'vida' };
+export const SECCION_TARJETA = { estudio: 'estudiar', manana: 'manana', metas: 'metas', gym: 'gym', dieta: 'dieta', suplementos: 'suplementos', plata: 'finanzas', semana: 'gym', entrenador: 'gym', gymRevision: 'gym', animo: 'vida', trabajo: 'vida', metasGrandes: 'vida' };
 export const METAS = { agua: '💧 Agua', pasos: '👟 Pasos', calorias: '🍽️ Calorías', lectura: '📖 Lectura', pantalla: '📵 Pantalla' };
 
 export const CATALOGO = { menu: SECCIONES, hoy: TARJETAS_HOY, metas: METAS };

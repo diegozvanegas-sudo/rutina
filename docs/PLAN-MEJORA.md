@@ -104,3 +104,7 @@ No hecho: asas de arrastre de Editar (34 px de alto por la tabla) y enlaces dent
 - **💸 Cuánto gastar hoy** (`src/gasto-hoy.js`, arriba de 💰 Plata del mes en Hoy): lo libre hasta el próximo pago
   (de 📅 Lo que viene) entre los días que faltan, con lo que ya gastaste hoy en el día a día y una barra. El cupo se calcula
   con el saldo de como empezó el día, para que cada gasto no lo baje dos veces. Sin saldo en las cuentas, pide ponerlo.
+- **🎯 Metas grandes** (`src/metas-grandes.js`, tarjeta en 🌱 Mi vida y en Hoy): hasta 3 metas de meses con área, fecha,
+  número de inicio y meta (opcional: avance y «a tiempo / atrasada» contra el tiempo que pasó) y **un paso por semana**.
+  En Hoy se escribe y se marca el paso; el domingo también se elige el de la semana que viene. Las fichas de Fénix
+  «Mis metas (12 pasos)» siguen igual: son para pensar la meta; esto es para avanzarla cada semana.

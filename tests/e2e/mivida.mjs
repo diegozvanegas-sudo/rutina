@@ -82,7 +82,7 @@ export default async (p) => {
 
   // ⏳ Fecha de nacimiento
   await a.escribir(await a.campo('Fecha de nacimiento'), '');
-  await p.ev(`(()=>{const i=[...document.querySelectorAll('#vista input[type=date]')][0];const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,'1996-05-10');i.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+  await p.ev(`(()=>{const i=document.querySelector('#vista input[data-cambio=vida-nacimiento]');const s=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set;s.call(i,'1996-05-10');i.dispatchEvent(new Event('change',{bubbles:true}))})()`);
   await a.dormir(400);
   falla((await p.estado()).vida?.nacimiento === '1996-05-10', 'no guardó la fecha de nacimiento');
   falla(await p.cuantos('[data-vida-semanas] rect') === 90 * 52, 'no dibuja las 4.680 semanas');

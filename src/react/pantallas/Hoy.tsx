@@ -35,6 +35,8 @@ import { ControlDia, RevisionSemana } from './Control';
 import { RevisionGymHoy } from './GymRevision';
 import { tocaRevision, controlDia, gymDelDia } from '../../control.js';
 import { repartirAhora } from '../../hoy-ahora.js';
+import { MetasGrandesHoy } from './MetasGrandes';
+import { pasosDeHoy } from '../../metas-grandes.js';
 import { DiaMalo } from './DiaMalo';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -141,6 +143,7 @@ function tarjetas(e: Fin, compacta: boolean): Record<string, () => ReactNode> {
     estandares: () => Estandares({ e }),
     dieta: () => <Tarjeta titulo="🥗 Comidas" lado={<Link href="#dieta" sx={{ fontSize: 14, color: 'text.secondary' }}>Ver plan →</Link>}>{comidasHoy(e, true)}</Tarjeta>,
     plata: () => PlataHoy({ e }),
+    metasGrandes: () => <MetasGrandesHoy e={e} Tarjeta={Tarjeta} />,
     suplementos: () => {
       const S = (e.suplementos || { lista: [] }) as Fin, p = pendienteSuplementos() as [number, number] | null;
       if (!S.lista.length) return (
@@ -252,6 +255,7 @@ function hechoHoy(e: Fin): Record<string, boolean> {
     experimento: !!x && !!(estadoExperimento(x) as Fin).hoyListo,
     retos: !!reto && !!(estadoRacha(reto) as Fin).hoyListo,
     gym: gymDelDia(hoy, e) === 'hecho' && !futbol,
+    metasGrandes: (() => { const l = pasosDeHoy(hoy, e) as Fin[]; return !!l.length && l.every((x) => x.paso && x.paso.hecho) && l.every((x) => !x.proxima || x.pasoProxima); })(),
     dieta: plan > 0 && (comidasDelDia() as Fin).n >= plan,
     metas: m.activas.length > 0 && m.total >= 1,
   };

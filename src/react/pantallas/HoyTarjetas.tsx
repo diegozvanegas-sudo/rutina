@@ -174,7 +174,7 @@ export function Entrenador({ e }: { e: Fin }) {
   }
   const d = disposicion() as Fin, u = unicoMejorar() as Fin, carga = d.carga && d.carga.ratio != null && d.carga.estado !== 'ok' ? textoCarga(d.carga) : '';
   return (
-    <Tarjeta titulo="🧑‍🏫 Tu entrenador hoy" sx={{ borderColor: BORDE_ENTRENADOR[d.nivel] }}>
+    <Tarjeta titulo="🧑‍🏫 Tu entrenador hoy" sx={{ borderColor: BORDE_ENTRENADOR[d.nivel] }} lado={<Box component="span" data-t="listo-entrenar" aria-label={'Listo para entrenar: ' + d.puntos + ' de 100'} sx={{ fontWeight: 800, fontSize: 15, whiteSpace: 'nowrap', color: d.nivel === 'verde' ? 'success.main' : d.nivel === 'amarillo' ? 'warning.main' : 'error.main' }}>🔋 {d.puntos}/100</Box>}>
       <Box sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', '& small': { color: 'text.secondary', fontSize: 13 } }}>
         <Box component="span" aria-hidden="true" sx={{ fontSize: 34, lineHeight: 1 }}>{d.icono}</Box>
         <div><Box component="b" sx={{ fontSize: 20 }}>{d.titulo}</Box><Box component="p" sx={{ m: '4px 0' }}>{d.consejo}</Box>

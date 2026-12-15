@@ -108,3 +108,7 @@ No hecho: asas de arrastre de Editar (34 px de alto por la tabla) y enlaces dent
   número de inicio y meta (opcional: avance y «a tiempo / atrasada» contra el tiempo que pasó) y **un paso por semana**.
   En Hoy se escribe y se marca el paso; el domingo también se elige el de la semana que viene. Las fichas de Fénix
   «Mis metas (12 pasos)» siguen igual: son para pensar la meta; esto es para avanzarla cada semana.
+- **🔋 Listo para entrenar**: no es una tarjeta nueva. El puntaje 0-100 que ya existía (`disposicion` en entrenador.js:
+  sueño, partido de ayer, molestias, carga del fútbol, partido hoy) ahora también cuenta el dolor 0-10 que anotas (al
+  despertar: −10 con 3-4, −25 con 5, −35 con 6 o más; lo de ayer entrenando ≥5: −15) y el partido de mañana (−5, y si
+  hoy toca pierna: «pierna liviana, sin llegar al fallo»). El número sale arriba a la derecha de «🧑‍🏫 Tu entrenador hoy».

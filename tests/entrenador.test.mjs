@@ -112,3 +112,26 @@ test('disposición: un día de fútbol sin anotar ayer también cuenta', () => {
   assert.ok(!disposicion('2026-09-30').razones.some((r) => /Ayer/.test(r)));
   est.config.futbol = antes;
 });
+
+test('disposición: el dolor que anotas y el partido de mañana también cuentan', () => {
+  const est = e(), antes = est.config.futbol;
+  for (const f of Object.keys(est.dias)) delete est.dias[f];
+  est.config.futbol = [5]; // viernes
+  // Jueves 2026-10-01: mañana juega
+  let d = disposicion('2026-10-01');
+  assert.equal(d.puntos, 95);
+  assert.ok(d.razones.includes('Mañana juegas'));
+  // Amaneció con el codo en 6/10 y ayer le dolió el press 5/10
+  est.dias['2026-10-01'] = { dolorManana: { codo: 6, hombro: 2 } };
+  est.dias['2026-09-30'] = { dolor: { 'Press banca': 5 } };
+  d = disposicion('2026-10-01');
+  assert.equal(d.puntos, 100 - 5 - 35 - 15);
+  assert.equal(d.nivel, 'rojo');
+  assert.ok(d.razones.includes('Amaneciste con dolor 6/10 en codo') && d.razones.includes('Ayer te dolió 5/10 en press banca'));
+  // Dolor leve al despertar: resta poco
+  est.dias['2026-10-01'] = { dolorManana: { codo: 3 } };
+  delete est.dias['2026-09-30'];
+  assert.equal(disposicion('2026-10-01').puntos, 85);
+  for (const f of Object.keys(est.dias)) delete est.dias[f];
+  est.config.futbol = antes;
+});

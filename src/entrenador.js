@@ -65,10 +65,20 @@ export function disposicion(fecha = iso()) {
   if (carga && carga.estado === 'peligro') restar(20, 'Carga del fútbol muy alta (' + f2(carga.ratio) + ')');
   else if (carga && carga.estado === 'alta') restar(10, 'Carga del fútbol alta (' + f2(carga.ratio) + ')');
   if (hayFutbol(fecha)) restar(10, 'Juegas esta noche');
+  // 📏 Dolor 0-10 (GymDolor.tsx): cómo amaneció hoy cada articulación y lo que dolió ayer entrenando
+  const manana = Object.entries(d.dolorManana || {}).map(([z, v]) => [z, Number(v) || 0]).sort((x, y) => y[1] - x[1])[0];
+  if (manana && manana[1] >= 5) restar(manana[1] >= 6 ? 35 : 25, 'Amaneciste con dolor ' + manana[1] + '/10 en ' + manana[0]);
+  else if (manana && manana[1] >= 3) restar(10, 'Amaneciste con dolor ' + manana[1] + '/10 en ' + manana[0]);
+  const ayerDolor = Object.entries((e().dias[sumarDias(fecha, -1)] || {}).dolor || {}).map(([n, v]) => [n, Number(v) || 0]).sort((x, y) => y[1] - x[1])[0];
+  if (ayerDolor && ayerDolor[1] >= 5) restar(15, 'Ayer te dolió ' + ayerDolor[1] + '/10 en ' + ayerDolor[0].toLowerCase());
+  // Mañana hay partido (y hoy no): guardar las piernas
+  const mananaJuega = !hayFutbol(fecha) && hayFutbol(sumarDias(fecha, 1));
+  if (mananaJuega) restar(5, 'Mañana juegas');
   puntos = Math.max(0, puntos);
   const nivel = puntos >= 80 ? 'verde' : puntos >= 55 ? 'amarillo' : 'rojo', gym = diaGym(fecha);
   let consejo = NIVELES[nivel].consejo;
   if (molestias.length && gym && gym.calentamiento === 'pierna') consejo += ' Con molestia en ' + molestias.join(', ').toLowerCase() + ', hoy nada de pierna pesada.';
+  else if (mananaJuega && gym && gym.calentamiento === 'pierna') consejo += ' Mañana juegas: pierna liviana, sin llegar al fallo.';
   return { puntos, nivel, ...NIVELES[nivel], consejo, razones, sinSueno: h == null, molestias, carga };
 }
 

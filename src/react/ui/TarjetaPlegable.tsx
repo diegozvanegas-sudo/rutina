@@ -32,7 +32,7 @@ export function TarjetaPlegable({ vista, clave, titulo, lado, sx, children, cerr
   const [vista_, ponerVista] = useState(!cerrada);
   if (!cerrada && !vista_) ponerVista(true);
   return (
-    <Card component="section" data-t="tarjeta" data-plegable={k} data-estado={cerrada ? 'cerrada' : 'abierta'} sx={[{ mb: '14px' }, ...(Array.isArray(sx) ? sx : [sx])]}>
+    <Card component="section" data-t="tarjeta" data-plegable={k} data-estado={cerrada ? 'cerrada' : 'abierta'} sx={[{ mb: '14px' }, cerrada ? { py: '4px', mb: '10px' } : null, ...(Array.isArray(sx) ? sx : [sx])]}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
         <Typography component="h2" variant="h2" sx={{ flex: 1, minWidth: 0, m: 0 }}>
           <ButtonBase data-t="plegar" aria-expanded={!cerrada} onClick={alternar}

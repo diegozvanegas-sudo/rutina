@@ -2,7 +2,7 @@
 // Antioquia. React pinta; tocar, arrastrar, pellizcar y la rueda del mapa siguen en src/vistas/lugares.js (miran
 // [data-mapa-svg] y mueven su viewBox sin repintar), igual que las acciones (lug-…). Guardar el lugar y la visita leen sus
 // campos por nombre (data-form-lugar, data-visita): esos botones llevan data-accion.
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Checkbox, Chip, FormControl, FormLabel, IconButton, Link, NativeSelect, OutlinedInput } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
 import { iso, fechaCorta } from '../../fechas.js';
@@ -125,6 +125,18 @@ function filaLugar(l: Fin, abierto: string | null) {
   );
 }
 const Lista = ({ children }: { children: ReactNode }) => <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '4px' }}>{children}</Box>;
+// 📏 La lista larga muestra los primeros 15 y «Ver los N que faltan» (antes eran 3 pantallas en el celular); si el abierto
+// está más abajo, sale todo
+const CORTA = 15;
+function ListaCorta({ ls, abierto }: { ls: Fin[]; abierto: string | null }) {
+  const [todo, ponerTodo] = useState(false), falta = ls.length - CORTA, ver = todo || falta <= 3 || ls.slice(CORTA).some((l) => l.id === abierto);
+  return (
+    <>
+      <Lista>{(ver ? ls : ls.slice(0, CORTA)).map((l) => filaLugar(l, abierto))}</Lista>
+      {ver ? null : <Button fullWidth color="secondary" data-t="lug-ver-mas" onClick={() => ponerTodo(true)} sx={{ minHeight: 44 }}>Ver {falta === 1 ? 'el que falta' : 'los ' + falta + ' que faltan'}</Button>}
+    </>
+  );
+}
 
 function panelPieza(ver: Fin) {
   const mapa = ver.mapa, p = ver.piezaSel && (mapa.piezas as Fin[]).find((x) => x.id === ver.piezaSel);
@@ -160,7 +172,7 @@ function listaLugares(ver: Fin) {
         {sel('grupo', 'Región', 'Todas las regiones', (mapa.grupos as string[]).map((g) => [g, g]))}
         {sel('tipo', 'Tipo', 'Todos los tipos', Object.entries(TIPOS_LUGAR as Record<string, string>))}
       </Box>
-      {ls.length ? <Lista>{ls.map((l) => filaLugar(l, ver.abierto))}</Lista> : <Nota>Nada con estos filtros.</Nota>}
+      {ls.length ? <ListaCorta key={JSON.stringify(f)} ls={ls} abierto={ver.abierto} /> : <Nota>Nada con estos filtros.</Nota>}
     </TarjetaPlegable>
   );
 }

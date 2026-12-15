@@ -503,7 +503,7 @@ function moverEj(ej: Fin) {
   if (!d) return null;
   const i = d.ejercicios.indexOf(ej), n = d.ejercicios.length;
   if (n < 2) return null;
-  const lista = 'rutina.' + est.rutina.indexOf(d) + '.ejercicios', sx = { minWidth: 36, minHeight: 36, fontSize: 16, bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', '&.Mui-disabled': { opacity: 0.35, color: 'text.primary' } };
+  const lista = 'rutina.' + est.rutina.indexOf(d) + '.ejercicios', sx = { minWidth: 40, minHeight: 40, fontSize: 16, bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', borderRadius: '10px', '&.Mui-disabled': { opacity: 0.35, color: 'text.primary' } };
   return (
     <Box component="span" sx={{ display: 'flex', gap: '4px', alignSelf: 'center' }}>
       <IconButton aria-label={'Subir ' + ej.nombre} disabled={i === 0} onClick={() => accion('ed-mover', { lista, i, n: -1 })} sx={sx}>↑</IconButton>
@@ -513,7 +513,7 @@ function moverEj(ej: Fin) {
 }
 const BotonPlegar = ({ clave, nombre }: { clave: string; nombre: string }) => (
   <IconButton aria-expanded="true" aria-label={'Plegar ' + nombre} onClick={() => accion('gym-plegar', { clave, abierto: '1' })}
-    sx={{ minWidth: 36, minHeight: 36, fontSize: 16, alignSelf: 'center', bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', borderRadius: '10px' }}>▾</IconButton>
+    sx={{ minWidth: 40, minHeight: 40, fontSize: 16, alignSelf: 'center', bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', borderRadius: '10px' }}>▾</IconButton>
 );
 const Ahora = () => <Box component="span" sx={{ flexBasis: '100%', color: 'primary.main', fontSize: 12, fontWeight: 800, letterSpacing: '.04em', textTransform: 'uppercase' }}>▶ Ahora</Box>;
 const CABECERA = { display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', mb: '8px', '& h3': { flex: 1, m: 0, fontSize: 17 } };

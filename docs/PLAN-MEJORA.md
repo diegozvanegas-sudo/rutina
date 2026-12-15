@@ -81,6 +81,20 @@ la nube sube a los 3 s, solo la diferencia, y al salir de la app. Ajustes ya avi
   sincronización arranca ~0,5 s después). Probar con tests/e2e/nube.mjs.
 - Nada más urgente: la protección, el historial y la combinación de cambios de dos equipos están bien.
 
+## Fase 4 · Facilidad de uso (2026-12-15)
+
+- **Tarjetas cerradas más bajas** en toda la app (74 → ~52 px; el botón del título sigue de 44 px).
+- **📍 Lugares:** la lista muestra los primeros 15 y «Ver los N que faltan» (si el que abriste está más abajo, sale todo).
+- **🏋️ Gym:** subir, bajar y plegar cada ejercicio pasan de 36 a 40 px.
+
+| Pantallas de alto en el celular | Antes | Después |
+|---|---|---|
+| Lugares | 5,8 | 4,0 |
+| Progreso | 5,0 | 4,6 |
+| Gym | 6,2 | 6,1 (lo largo son los ejercicios del día; entrenando, el modo Entrenando muestra uno) |
+
+No hecho: asas de arrastre de Editar (34 px de alto por la tabla) y enlaces dentro del texto (pueden ser chicos): P3.
+
 ## Próximas fases
 2. Carga: A1 y A2. · 3. Guardado: A4 (y propuesta A3). · 4. Facilidad: A5, A6. · 5. Vida: plata, rendimiento físico, visión
 y metas, tiempo y agenda.

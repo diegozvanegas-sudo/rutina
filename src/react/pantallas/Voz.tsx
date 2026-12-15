@@ -5,7 +5,7 @@ import { Box, Button } from '@mui/material';
 import { fechaCorta } from '../../fechas.js';
 import { toast, copiarTexto } from '../../ui.js';
 import { notasVoz, nuevaNota, cambiarNota, borrarNota, tituloNota, palabras, ORIGEN, MODELOS, modeloElegido, elegirModelo, modeloListo, Reconocedor, aMuestras, transcribir } from '../../voz.js';
-import { claveIA, pedirRevisionIA } from '../../ia';
+import { claveIA, pedirRevisionIA, vinoGuardada, AVISO_GUARDADA } from '../../ia';
 import { tokens } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
@@ -164,7 +164,7 @@ function NotaVoz({ n }: { n: Fin }) {
   const clave = claveIA();
   const ordenar = async () => {
     ponerError(''); ponerPidiendo(true);
-    try { cambiarNota(n.id, { ia: await pedirRevisionIA(n.texto, clave, SISTEMA_NOTA) }); toast('✓ Listo'); } catch (err: Fin) { ponerError(err.message || String(err)); }
+    try { cambiarNota(n.id, { ia: await pedirRevisionIA(n.texto, clave, SISTEMA_NOTA, 'nota') }); toast(vinoGuardada() ? AVISO_GUARDADA : '✓ Listo'); } catch (err: Fin) { ponerError(err.message || String(err)); }
     ponerPidiendo(false);
   };
   const compartir = async (t: string) => {

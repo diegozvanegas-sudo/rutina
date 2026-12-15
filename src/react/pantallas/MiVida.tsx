@@ -12,6 +12,7 @@ import {
 import { experimentoActivo } from '../../mejora.js';
 import { piezasVida, revisionesIA } from '../../vistas/mivida.js';
 import { claveIA, MODELO } from '../../ia';
+import { leerIA, resumenIA } from '../../ia-uso.js';
 import { tokens } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
@@ -250,6 +251,26 @@ function diarioDecisiones(e: Fin) {
   );
 }
 
+// ---------- 🤖 Uso de IA: lo que gastaron las llamadas de los últimos 30 días en este equipo (src/ia-uso.js) ----------
+const usd = (x: number) => 'US$ ' + (x < 0.01 && x > 0 ? x.toFixed(4) : x.toFixed(2)).replace('.', ',');
+const mil = (x: number) => x.toLocaleString('es-CO');
+function usoIA() {
+  const r = resumenIA(leerIA().usos) as Fin;
+  return (
+    <Desplegable titulo={<>🤖 Uso de IA <Box component="small" sx={{ color: 'text.secondary', fontWeight: 400 }}>{r.llamadas ? r.llamadas + ' en 30 días · ' + usd(r.usd) : 'sin llamadas'}</Box></>}>
+      <Box data-uso-ia="" sx={{ display: 'grid', gap: '6px', pt: '4px' }}>
+        {r.tareas.length ? r.tareas.map((t: Fin) => (
+          <Desplegable key={t.tarea} titulo={<>{t.nombre} <Box component="small" sx={{ color: 'text.secondary', fontWeight: 400 }}>{t.llamadas} · {usd(t.usd)}</Box></>}>
+            <Nota sx={{ m: 0 }}>{mil(t.entrada)} tokens enviados y {mil(t.salida)} recibidos · tarda {String(t.seg).replace('.', ',')} s en promedio{t.guardadas ? ' · ♻️ ' + t.guardadas + ' sin gastar (' + usd(t.ahorro) + ' ahorrados)' : ''}</Nota>
+          </Desplegable>
+        )) : <Nota sx={{ m: 0 }}>Aún no hay llamadas medidas en este equipo. Se anotan solas cada vez que pides algo a la IA.</Nota>}
+        {r.guardadas ? <Nota sx={{ m: 0 }}>♻️ {r.guardadas} veces se repitió la misma pregunta y se mostró la respuesta guardada: {usd(r.ahorro)} que no se gastaron.</Nota> : null}
+        <Nota sx={{ m: 0 }}>Costo estimado con los precios de lista de Anthropic; el cobro real está en console.anthropic.com. Lo medido se queda en este equipo y no viaja a la nube.</Nota>
+      </Box>
+    </Desplegable>
+  );
+}
+
 // ---------- 🤖 Revisión con IA ----------
 function revisionIA() {
   const clave = claveIA(), ia = piezasVida.ia(), lista = [...(revisionesIA() as Fin[])].reverse(), ultima = lista[0];
@@ -279,6 +300,7 @@ function revisionIA() {
           <Nota sx={{ m: 0 }}>Usa {MODELO}. Cada revisión cuesta más o menos US$ 0,05 a 0,15 de tu saldo. Sin internet no funciona; puedes seguir copiando la revisión desde 📈 Progreso → 🔮 Predicciones.</Nota>
         </Box>
       </Desplegable>
+      {usoIA()}
     </Plegable>
   );
 }

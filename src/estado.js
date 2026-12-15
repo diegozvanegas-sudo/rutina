@@ -13,6 +13,7 @@ import { visibles } from './orden.js';
 import { iso, sumarDias, semanaDe, diaSemana, hora, ponerSemana1, lunesDeFecha, SEMANA_1_INICIAL } from './fechas.js';
 import { limpiarRepetidos } from './combinar.js';
 import { usarCuentaUso } from './uso.js';
+import { usarCuentaIA } from './ia-uso.js';
 import { quitarFichasVacias } from './deudas.js';
 
 const BASE = 'rutina_v1';
@@ -228,6 +229,7 @@ export function cargar() {
 export function esperarUsuario() {
   CLAVE = BASE; escribible = false;
   usarCuentaUso(null); // 📊 tampoco se cuenta el uso
+  usarCuentaIA(null); // 🤖 ni lo que gasta la IA
   estado = nuevo();
   ponerSemana1(estado.config.semana1);
   repintar();
@@ -242,6 +244,7 @@ export function usarUsuario(id) {
   }
   CLAVE = clave; escribible = true;
   usarCuentaUso(':' + id); // 📊 cada cuenta cuenta lo suyo (src/uso.js)
+  usarCuentaIA(':' + id); // 🤖 y su gasto de IA y respuestas guardadas (src/ia-uso.js)
   cargar();
   repintar();
 }

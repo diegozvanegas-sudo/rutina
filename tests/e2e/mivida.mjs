@@ -98,6 +98,10 @@ export default async (p) => {
   falla((await a.aviso()).includes('no parece una clave'), 'aceptó una clave rara: ' + await a.aviso());
   falla(!(await p.ev(`localStorage.getItem('rutina_ia_clave')`)), 'guardó una clave rara');
   falla(!JSON.stringify(await p.estado()).includes('sk-ant'), 'la clave quedó en los datos de la app');
+  // 🤖 Uso de IA: sin llamadas lo dice; con una anotada (src/ia-uso.js) muestra cuántas y cuánto costó (se mira tras recargar)
+  falla((await a.texto()).includes('Uso de IA') && (await a.texto()).includes('sin llamadas'), 'no está la fila 🤖 Uso de IA');
+  await p.ev(`(()=>{const k=Object.keys(localStorage).find(x=>x.startsWith('rutina.uso'));const suf=k?k.slice('rutina.uso'.length):'';
+    localStorage.setItem('rutina.ia'+suf,JSON.stringify({usos:[{f:new Date().toISOString(),t:'semana',m:'claude-opus-5-5',e:1000,s:3000,ms:20000,usd:0.064}],resp:{}}))})()`);
   await paso('mi vida lleno');
   falla(await p.sinDesborde(), 'Mi vida se desborda en el computador');
   await p.foto('mivida-pc');
@@ -107,6 +111,7 @@ export default async (p) => {
   await a.esperar('#vista h1');
   t = await a.texto();
   falla(t.includes('Aceptar el trabajo de medio tiempo') && t.includes('Rueda de la vida'), 'tras recargar no está lo guardado');
+  falla(t.includes('1 en 30 días · US$ 0,06'), 'Uso de IA no muestra la llamada anotada: ' + (t.match(/Uso de IA.{0,40}/) || [''])[0]);
 
   // Celular
   await p.celular();

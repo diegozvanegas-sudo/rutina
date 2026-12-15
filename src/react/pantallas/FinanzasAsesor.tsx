@@ -7,7 +7,7 @@ import { e, guardar } from '../../estado.js';
 import { iso } from '../../fechas.js';
 import { promptAsesor, opcionesAsesor, instruccionesAsesor, INSTRUCCIONES_ASESOR, TEMAS_ASESOR, RIESGOS } from '../../asesor.js';
 import { copiarTexto, toast } from '../../ui.js';
-import { claveIA, pedirRevisionIA } from '../../ia';
+import { claveIA, pedirRevisionIA, vinoGuardada, AVISO_GUARDADA } from '../../ia';
 import { tokens } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Desplegable } from '../ui/Desplegable';
@@ -50,7 +50,7 @@ function Asesor({ f }: { f: Fin }) {
   };
   const preguntar = async () => {
     ponerError(''); ponerPidiendo(true);
-    try { poner('ultima', { tema: op.tema, fecha: hoy, texto: await pedirRevisionIA(r.texto, clave, SISTEMA) }); toast('✓ Respuesta lista'); } catch (err: Fin) { ponerError(err.message || String(err)); }
+    try { poner('ultima', { tema: op.tema, fecha: hoy, texto: await pedirRevisionIA(r.texto, clave, SISTEMA, 'asesor') }); toast(vinoGuardada() ? AVISO_GUARDADA : '✓ Respuesta lista'); } catch (err: Fin) { ponerError(err.message || String(err)); }
     ponerPidiendo(false);
   };
   return (

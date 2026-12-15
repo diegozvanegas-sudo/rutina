@@ -6,7 +6,7 @@ import { registrar, toast } from '../ui.js';
 import { AREAS, IDEAS_AREA, ruedaDeHoy, decisiones, nuevaDecision } from '../mivida.js';
 import { experimentoActivo, nuevoExperimento } from '../mejora.js';
 import { promptSemanal } from '../prediccion.js';
-import { ponerClaveIA, pareceClave, pedirRevisionIA } from '../ia.ts';
+import { ponerClaveIA, pareceClave, pedirRevisionIA, vinoGuardada, AVISO_GUARDADA } from '../ia.ts';
 
 // Mientras se espera la respuesta de la IA (y el último error), mientras la app esté abierta
 const ia = { pidiendo: false, error: '' };
@@ -103,11 +103,13 @@ registrar({
     ia.pidiendo = true; ia.error = '';
     repintar();
     try {
-      const texto = await pedirRevisionIA(promptSemanal());
+      const texto = await pedirRevisionIA(promptSemanal(), undefined, undefined, 'semana');
+      ia.pidiendo = false;
+      // ♻️ Si es la misma pregunta de hace un rato, la respuesta ya está en la lista: no se repite
+      if (vinoGuardada()) { repintar(); toast(AVISO_GUARDADA); return; }
       const l = revisionesIA();
       l.push({ fecha: iso(), texto });
       if (l.length > 12) l.splice(0, l.length - 12);
-      ia.pidiendo = false;
       guardar();
       toast('🤖 Revisión lista');
     } catch (err) {

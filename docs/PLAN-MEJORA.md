@@ -66,6 +66,21 @@ No hecho y por qué: **A1** (partir el archivo de entrada) se deja: leerlo cuest
 acción no esté cargada es alto; el arranque sin caché (3,5 s) solo pasa después de cada versión nueva, porque la app
 queda guardada en el equipo. **A3** (Supabase después del primer dibujo) toca `nube.js`: propuesta para Diego.
 
+## Fase 3 · Guardado y nube (2026-12-15)
+
+Revisado: `guardar()` escribe una vez (2 ms con 58 KB), la copia del día se hace una sola vez por día (IndexedDB, 7 días),
+la nube sube a los 3 s, solo la diferencia, y al salir de la app. Ajustes ya avisa si el espacio se llena.
+
+- **Arreglado (main.js, no la nube):** lo que escribías en un campo que se guarda solo (`data-cambio`) se guardaba al salir
+  del campo; si cambiabas de app sin tocar afuera, el celular podía cerrar la app y perderlo. Ahora al salir de la app se
+  guarda el campo activo, antes de que la nube suba lo pendiente. Prueba en tests/e2e/guardado.mjs.
+
+**Propuestas para la nube (solo con el sí de Diego):**
+- **N1 · cargar Supabase después del primer dibujo** (`nube.js` importaría `@supabase/supabase-js` con `import()`): 223 KB
+  menos en el archivo de entrada, ~70 ms menos al abrir (estimado, no medido). Riesgo: bajo-medio (la primera
+  sincronización arranca ~0,5 s después). Probar con tests/e2e/nube.mjs.
+- Nada más urgente: la protección, el historial y la combinación de cambios de dos equipos están bien.
+
 ## Próximas fases
 2. Carga: A1 y A2. · 3. Guardado: A4 (y propuesta A3). · 4. Facilidad: A5, A6. · 5. Vida: plata, rendimiento físico, visión
 y metas, tiempo y agenda.

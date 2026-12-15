@@ -64,7 +64,16 @@ export default async (p) => {
   falla(await p.cuantos('#vista [data-t=sin-errores]'), 'no borró la lista de errores');
   console.log('✓ un error queda anotado (2 veces en una fila), se ve en Ajustes y se borra');
 
-  // Una pantalla que se cae no deja la página en blanco: dice qué hacer y queda anotado
+  // 💾 Escribir y salir de la app sin salir del campo (main.js guardarCampoActivo): lo escrito queda guardado
   await p.computador();
+  await p.ir('ajustes'); await a.esperar('#vista [data-plegable*="Perfil"]');
+  if (await p.cuantos('#vista [data-plegable*="Perfil"][data-estado=cerrada]')) await p.tocar('#vista [data-plegable*="Perfil"] [data-t=plegar]');
+  await a.esperar('#vista [data-cambio=conf-nombre]');
+  await p.ev(`(()=>{const c=document.querySelector('#vista [data-cambio=conf-nombre]');c.focus();c.value='Salgo sin tocar afuera';c.dispatchEvent(new Event('input',{bubbles:true}))})()`);
+  falla(((await p.estado()).config || {}).nombre !== 'Salgo sin tocar afuera', 'se guardó antes de salir (la prueba no prueba nada)');
+  await p.ev(`window.dispatchEvent(new Event('pagehide'))`);
+  await a.dormir(200);
+  falla(((await p.estado()).config || {}).nombre === 'Salgo sin tocar afuera', 'al salir de la app no se guardó lo que estabas escribiendo: ' + ((await p.estado()).config || {}).nombre);
+  console.log('✓ lo que estabas escribiendo se guarda al salir de la app, aunque no salgas del campo');
   console.log('✓ Guardado');
 };

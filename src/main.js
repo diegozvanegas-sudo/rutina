@@ -79,6 +79,9 @@ setTimeout(() => espacio().then(({ aviso }) => {
   try { if (localStorage.getItem('rutina-aviso-espacio') === hoy) return; localStorage.setItem('rutina-aviso-espacio', hoy); } catch (err) {}
   toast(aviso === 'local' ? '⚠️ El espacio de la app en este equipo se está llenando: mira Ajustes → Copia de seguridad.' : '⚠️ Este equipo casi no tiene espacio: si se llena, la app no podrá guardar. Mira Ajustes → Copia de seguridad.');
 }).catch(() => {}), 6000);
+// 💾 Antes que la nube: al salir, primero se guarda el campo en el que estás escribiendo (guardarCampoActivo, más abajo)
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') guardarCampoActivo(); });
+window.addEventListener('pagehide', guardarCampoActivo);
 iniciarNube();
 iniciarHoja();
 iniciarAvisos();
@@ -341,6 +344,12 @@ document.addEventListener('change', (ev) => {
   const el = ev.target.closest('[data-cambio]');
   if (el) ejecutar(el.dataset.cambio, el, ev);
 });
+// 💾 Lo que estás escribiendo se guarda también si sales de la app sin salir del campo (el «change» llega al salir del
+// campo, y el celular puede cerrar la app en segundo plano antes). Se escucha antes de iniciarNube: así sube en el mismo momento
+function guardarCampoActivo() {
+  const el = document.activeElement;
+  if (el && el.matches && el.matches('input[data-cambio], textarea[data-cambio], select[data-cambio]')) el.dispatchEvent(new Event('change', { bubbles: true }));
+}
 // Campos de dinero: los puntos de miles se ponen mientras se escribe ("100000" → "100.000").
 // Con "k", "M" o coma decimal ("1,5M") se deja como está.
 document.addEventListener('input', (ev) => {

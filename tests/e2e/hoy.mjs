@@ -36,6 +36,13 @@ export default async (p) => {
     await paso('todo el día');
   }
 
+  // 💸 Cuánto gastar hoy (en 💰 Plata del mes): sin saldo de las cuentas, pide ponerlo
+  if (await hay('[data-carta=plata]')) {
+    const g = await p.ev(`(document.querySelector('#vista [data-t=gasto-hoy]') || {}).textContent || ''`);
+    falla(g.includes('gastar hoy'), 'Plata del mes no muestra cuánto gastar hoy');
+    await paso('gasto de hoy');
+  }
+
   // La mañana: marcar el primer hábito
   if (await hay('[data-accion=marcar]')) {
     const id = await p.ev(`document.querySelector('#vista [data-accion=marcar]').dataset.id`);

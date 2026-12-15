@@ -16,6 +16,7 @@ import { disposicion, unicoMejorar, textoCarga } from '../../entrenador.js';
 import { resumenSemana, metaSesion, opcEj, ultimoRegistro, varianteActual, nombreConVariante } from '../../gym.js';
 import { rutinaDe } from '../../descarga.js';
 import { deseosDelMes, pesos } from '../../finanzas.js';
+import { cupoDeHoy } from '../../gasto-hoy.js';
 import { cumplimientoEstandares, IDEAS_POR_TEMA } from '../../vida.js';
 import { editandoLosEstandares } from '../../vistas/vida.js';
 import { Flecha } from '../ui/Flecha';
@@ -317,6 +318,7 @@ export function PlataHoy({ e }: { e: Fin }) {
   const d = deseosDelMes(e.finanzas) as Fin;
   return (
     <Tarjeta titulo="💰 Plata del mes" lado={<Link href="#finanzas/registrar" sx={{ fontSize: 14, color: 'text.secondary' }}>＋ Gasto</Link>}>
+      <GastoDeHoy e={e} />
       {d ? <>
         {d.quedan >= 0
           ? <p>Te quedan <Box component="b" sx={{ color: 'success.main' }}>{pesos(d.quedan)}</Box> para deseos este mes: unos <b>{pesos(d.porDia)} por día</b> ({d.dias}{d.dias === 1 ? ' día' : ' días'}).</p>
@@ -325,6 +327,26 @@ export function PlataHoy({ e }: { e: Fin }) {
         <Nota sx={{ m: 0 }}>{pesos(d.gastado)} de {pesos(d.tope)}{d.presupuestado ? ' presupuestados' : ' (30 % de lo que entra)'}</Nota>
       </> : <Nota sx={{ m: 0 }}><Link href="#finanzas/fijos">Agrega tu salario</Link> o registra un ingreso y aquí verás cuánto te queda para deseos.</Nota>}
     </Tarjeta>
+  );
+}
+
+// 💸 Cuánto puedes gastar hoy en el día a día sin quedarte corto antes del pago (src/gasto-hoy.js)
+function GastoDeHoy({ e }: { e: Fin }) {
+  const c = cupoDeHoy(e.finanzas) as Fin;
+  if (!c) return null;
+  if (c.sinSaldo) return <Box data-t="gasto-hoy"><Nota sx={{ m: 0 }}>💸 Pon cuánto tienes en tus cuentas (<Link href="#finanzas/viene">📅 Lo que viene</Link>) y aquí verás cuánto puedes gastar hoy.</Nota></Box>;
+  const hasta = c.pago ? 'hasta ' + (c.pago.nombre || 'el pago') + ' del ' + fechaCorta(c.pago.fecha) : 'en los próximos ' + c.dias + ' días';
+  const color = c.estado === 'pasado' ? 'error.main' : c.estado === 'cerca' ? 'warning.main' : 'success.main';
+  return (
+    <Box data-t="gasto-hoy" sx={{ display: 'grid', gap: '6px', pb: '10px', mb: '4px', borderBottom: 1, borderColor: 'divider' }}>
+      {c.sinLibre
+        ? <p>💸 Lo de tus cuentas ya está comprometido en pagos {hasta}: hoy, <b>solo lo necesario</b>.</p>
+        : c.estado === 'pasado'
+          ? <p>💸 Hoy te pasaste <Box component="b" sx={{ color }}>{pesos(-c.quedan)}</Box> de los {pesos(c.cupo)} del día. Mañana, más suave.</p>
+          : <p>💸 Hoy puedes gastar <Box component="b" sx={{ color }}>{pesos(c.quedan)}</Box>{c.gastado ? <> más (llevas {pesos(c.gastado)} de {pesos(c.cupo)})</> : null}.</p>}
+      {c.cupo ? <Avance parte={c.gastado / c.cupo} rojo={c.estado === 'pasado'} /> : null}
+      <Nota sx={{ m: 0 }}>{pesos(c.cupo)} por día {hasta}{c.pago ? ' (' + c.dias + (c.dias === 1 ? ' día)' : ' días)') : ''}{c.apretado ? '. Sueles gastar ' + pesos(c.normal) + ': toca apretarse' : ''}. Sin tarjetas ni lo que te deben.</Nota>
+    </Box>
   );
 }
 

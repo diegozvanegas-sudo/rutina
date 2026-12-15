@@ -79,6 +79,10 @@ la nube sube a los 3 s, solo la diferencia, y al salir de la app. Ajustes ya avi
 - **N1 · cargar Supabase después del primer dibujo** (`nube.js` importaría `@supabase/supabase-js` con `import()`): 223 KB
   menos en el archivo de entrada, ~70 ms menos al abrir (estimado, no medido). Riesgo: bajo-medio (la primera
   sincronización arranca ~0,5 s después). Probar con tests/e2e/nube.mjs.
+- **N1 descartada** (Diego dijo sí, pero al revisarla): con la nube puesta, tus datos se pintan solo cuando Supabase
+  confirma la sesión (`esperarUsuario`); cargarlo después haría que tus datos aparezcan **más tarde**, no antes. Mejor no tocarla.
+- Por revisar con Diego: si al abrir ves la app vacía un momento (es esa espera de la sesión), y que `.env.production`
+  solo tenga las claves públicas VITE_ (A7).
 - Nada más urgente: la protección, el historial y la combinación de cambios de dos equipos están bien.
 
 ## Fase 4 · Facilidad de uso (2026-12-15)
@@ -95,6 +99,8 @@ la nube sube a los 3 s, solo la diferencia, y al salir de la app. Ajustes ya avi
 
 No hecho: asas de arrastre de Editar (34 px de alto por la tabla) y enlaces dentro del texto (pueden ser chicos): P3.
 
-## Próximas fases
-2. Carga: A1 y A2. · 3. Guardado: A4 (y propuesta A3). · 4. Facilidad: A5, A6. · 5. Vida: plata, rendimiento físico, visión
-y metas, tiempo y agenda.
+## Fase 5 · Para tu vida (2026-12-15)
+
+- **💸 Cuánto gastar hoy** (`src/gasto-hoy.js`, arriba de 💰 Plata del mes en Hoy): lo libre hasta el próximo pago
+  (de 📅 Lo que viene) entre los días que faltan, con lo que ya gastaste hoy en el día a día y una barra. El cupo se calcula
+  con el saldo de como empezó el día, para que cada gasto no lo baje dos veces. Sin saldo en las cuentas, pide ponerlo.

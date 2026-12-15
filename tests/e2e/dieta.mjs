@@ -44,6 +44,13 @@ export default async (p) => {
   await a.dormir(600);
   const imagen = await p.ev('window.__imagen') || '';
   falla(imagen.startsWith('data:image/png') && (await p.ev('window.__alto')) > 600, 'no creó la imagen');
+  // 🖼️ Primero la vista previa (armazon/VistaPrevia.tsx): la imagen en grande y «📤 Compartir»
+  falla(await p.cuantos('[data-t=vista-previa] img') === 1, 'no salió la vista previa de la imagen');
+  falla(!(await p.ev('window.__compartido')), 'compartió sin pasar por la vista previa');
+  await p.foto('dieta-vista-previa');
+  await tocarTexto('📤 Compartir');
+  await a.dormir(400);
+  falla(await p.cuantos('[data-t=vista-previa]') === 0, 'la vista previa no se cerró al compartir');
   const compartido = await p.ev('window.__compartido') || '';
   falla(/^plan-de-comida-\d{4}-\d\d-\d\d\.png image\/png$/.test(compartido), 'no compartió la imagen: ' + compartido);
   const { writeFileSync } = await import('node:fs'), { join } = await import('node:path');

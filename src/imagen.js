@@ -1,6 +1,7 @@
 // Resumen del día del gym como imagen (PNG) para compartir por WhatsApp: los mismos datos que el texto, con los colores del registro
 import { lunesDe, sumarDias, fechaCorta } from './fechas.js';
 import { estadoFila, repsDe, resumenSemana, textoCardio, claveCardio, tiemposDia, lineaTiempos } from './gym.js';
+import { hayVistaPrevia, pedirVistaPrevia } from './vista-previa.js';
 
 const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const COLORES = { vacio: '#4a5866', falta: '#f5c542', completo: '#3dd68c', sube: '#5aa9ff' };
@@ -92,9 +93,21 @@ export async function entregarImagen(canvas, base, titulo) {
   const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));
   const nombre = base.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-') + '.png';
   const archivo = new File([blob], nombre, { type: 'image/png' });
-  if (navigator.canShare && navigator.canShare({ files: [archivo] })) {
+  const puede = !!(navigator.canShare && navigator.canShare({ files: [archivo] }));
+  // 🖼️ Primero la vista previa (src/vista-previa.js): la ves antes de mandarla
+  if (hayVistaPrevia()) {
+    const url = URL.createObjectURL(blob);
+    const r = await pedirVistaPrevia({ url, titulo, puedeCompartir: puede });
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    if (r === 'cerrar') return 'cancelada';
+    if (r === 'descargar') return descargar(blob, nombre);
+  }
+  if (puede) {
     try { await navigator.share({ files: [archivo], title: titulo }); return 'compartida'; } catch (err) { if (err.name === 'AbortError') return 'cancelada'; }
   }
+  return descargar(blob, nombre);
+}
+function descargar(blob, nombre) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);

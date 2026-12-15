@@ -7,15 +7,24 @@ import { iso, sumarDias } from '../../src/fechas.js';
 export default async (p) => {
   const a = ayudas(p, 'Motor'), { paso, falla, tocarTexto } = a;
   const hoy = iso();
-  // 5 noches de 5,5 h y dos molestias en Press francés (codo) en los últimos días
-  await p.ev(`(()=>{
-    const k=Object.keys(localStorage).find(k=>k.startsWith('rutina_v1')), s=JSON.parse(localStorage[k]);
-    const d=(f)=>(s.dias[f] ??= {});
-    ${JSON.stringify([0, 1, 2, 3, 4].map((i) => sumarDias(hoy, -i)))}.forEach((f)=>{d(f).sueno={acoste:'00:30',levante:'06:00'}});
-    d(${JSON.stringify(sumarDias(hoy, -1))}).molestias={'Press francés':2}; d(${JSON.stringify(sumarDias(hoy, -1))}).molestiaZona={'Press francés':'codo'};
-    d(${JSON.stringify(sumarDias(hoy, -3))}).molestias={'Press francés':1}; d(${JSON.stringify(sumarDias(hoy, -3))}).molestiaZona={'Press francés':'codo'};
-    delete s.motor; localStorage[k]=JSON.stringify(s); localStorage.removeItem('rutina.motor')})()`);
-  await p.recargar();
+  // 5 noches de 5,5 h y dos molestias en Press francés (codo) en los últimos días. Si la app guardaba justo en ese
+  // momento, pisaba lo sembrado (pasó en GitHub, máquina lenta): se comprueba después de recargar y se repite
+  const sembrar = async () => {
+    await p.ev(`(()=>{
+      const k=Object.keys(localStorage).find(k=>k.startsWith('rutina_v1')), s=JSON.parse(localStorage[k]);
+      const d=(f)=>(s.dias[f] ??= {});
+      ${JSON.stringify([0, 1, 2, 3, 4].map((i) => sumarDias(hoy, -i)))}.forEach((f)=>{d(f).sueno={acoste:'00:30',levante:'06:00'}});
+      d(${JSON.stringify(sumarDias(hoy, -1))}).molestias={'Press francés':2}; d(${JSON.stringify(sumarDias(hoy, -1))}).molestiaZona={'Press francés':'codo'};
+      d(${JSON.stringify(sumarDias(hoy, -3))}).molestias={'Press francés':1}; d(${JSON.stringify(sumarDias(hoy, -3))}).molestiaZona={'Press francés':'codo'};
+      delete s.motor; localStorage[k]=JSON.stringify(s); localStorage.removeItem('rutina.motor')})()`);
+    await p.recargar();
+  };
+  for (let k = 0; k < 3; k++) {
+    await sembrar();
+    await a.dormir(300);
+    const s0 = await p.ev(`(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('rutina_v1'));return !!JSON.parse(localStorage[k]).dias[${JSON.stringify(hoy)}]?.sueno})()`);
+    if (s0) break;
+  }
   await p.computador();
   await p.ir('progreso');
   await a.esperar('#vista [data-t=motor]');

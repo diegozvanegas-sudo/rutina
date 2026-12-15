@@ -112,3 +112,12 @@ No hecho: asas de arrastre de Editar (34 px de alto por la tabla) y enlaces dent
   sueño, partido de ayer, molestias, carga del fútbol, partido hoy) ahora también cuenta el dolor 0-10 que anotas (al
   despertar: −10 con 3-4, −25 con 5, −35 con 6 o más; lo de ayer entrenando ≥5: −15) y el partido de mañana (−5, y si
   hoy toca pierna: «pierna liviana, sin llegar al fallo»). El número sale arriba a la derecha de «🧑‍🏫 Tu entrenador hoy».
+- **🗓️ Mi día por horas** (`src/dia-horas.js`, `DiaHoras.tsx`, tarjeta de Hoy): el día en bloques (levantarte, comidas,
+  trabajo profundo entre semana, gym o fútbol, estudio, cierre y cama) más los avisos y recordatorios con hora. Lo que la
+  app sabe sale de ahí (la pastilla marca el despertar; el partido y la cama son las horas de sus avisos); lo demás tiene una
+  hora de partida que mueves (−/＋ 15 min) o quitas del día (`config.dia`). Avisa si dos bloques se cruzan. Se ve lo de
+  ahora y lo que sigue (4); «Todo mi día» muestra el resto.
+
+### Fase 5: lo que falta saber de Diego
+- Las horas de partida (desayuno 7:00, trabajo 8:00, almuerzo 12:30, gym 17:30, cena 19:30, estudio 20:30) son un
+  supuesto: muévelas una vez a tus horas reales y quedan.

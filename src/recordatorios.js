@@ -173,6 +173,12 @@ export function recordatoriosParaAvisar(rec, ahora = new Date()) {
   });
 }
 
+// 🗓️ Los que tienen hora y tocan hoy, aunque su hora no haya pasado (para Mi día por horas, src/dia-horas.js)
+export function recordatoriosConHoraHoy(rec, hoy = iso()) {
+  return ((rec || {}).lista || []).filter((x) => /^\d{2}:\d{2}$/.test(x.hora || '') && !x.pausado && tocaYa(x, estadoRecordatorio(x, vehiculoDe(rec, x.vehiculo), hoy)))
+    .map((x) => ({ id: x.id, hora: x.hora, icono: x.icono || '🔔', nombre: x.nombre }));
+}
+
 // ---------- Categoría, frecuencia y duplicados ----------
 export const GRUPOS = { ...GRUPOS_PLANTILLA, otros: '❓ Por asignar' };
 const grupoPorNombre = new Map(PLANTILLAS_RECORDATORIO.map((p) => [llano(p.nombre), p.grupo]));

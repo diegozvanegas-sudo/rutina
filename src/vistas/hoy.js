@@ -2,7 +2,8 @@
 // src/react/pantallas/Hoy.tsx (y sus tarjetas en HoyTarjetas.tsx); aquí quedan el saludo, el reparto en columnas, lo
 // plegado y las acciones (plantilla, organizar, acomodar solas, plegar y guardar el orden arrastrado)
 import { e, avanceMetas, elegirPlantilla, guardar, repintar } from '../estado.js';
-import { esc, registrar } from '../ui.js';
+import { esc, registrar, toast } from '../ui.js';
+import { aMin, aHora, BLOQUES } from '../dia-horas.js';
 import { diaDeHoy } from './gym.js';
 import { pendienteSuplementos } from './suplementos.js';
 
@@ -74,6 +75,28 @@ registrar({
   'hoy-todo'() {
     e().config.hoyTodo = !e().config.hoyTodo;
     guardar();
+  },
+  // 🗓️ Mi día por horas (src/dia-horas.js): mover un bloque; el partido y la cama cambian la hora de sus avisos
+  'dia-hora'({ k }, el) {
+    const v = /^\d{1,2}:\d{2}$/.test(el.value || '') ? el.value : '', c = e().config;
+    if (k === 'futbol' || k === 'cama') {
+      const horas = ((c.avisos ??= {}).horas ??= {});
+      if (!v) return;
+      if (k === 'futbol') horas.partido = v; else horas.dormir = aHora(aMin(v) - 30);
+    } else {
+      const horas = ((c.dia ??= {}).horas ??= {});
+      if (v) horas[k] = v; else delete horas[k];
+    }
+    guardar();
+  },
+  'dia-quitar'({ k }) {
+    const o = ((e().config.dia ??= {}).ocultos ??= {});
+    o[k] = true; guardar();
+    toast((BLOQUES[k] || [])[1] + ': fuera de tu día', () => { delete o[k]; guardar(); });
+  },
+  'dia-poner'({ k }) {
+    const o = (e().config.dia || {}).ocultos || {};
+    delete o[k]; guardar();
   },
   'hoy-organizar'() { organizando = !organizando; repintar(); },
   'hoy-reordenar'() {

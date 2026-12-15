@@ -36,6 +36,7 @@ import { RevisionGymHoy } from './GymRevision';
 import { tocaRevision, controlDia, gymDelDia } from '../../control.js';
 import { repartirAhora } from '../../hoy-ahora.js';
 import { MetasGrandesHoy } from './MetasGrandes';
+import { DiaHoras } from './DiaHoras';
 import { pasosDeHoy } from '../../metas-grandes.js';
 import { DiaMalo } from './DiaMalo';
 
@@ -144,6 +145,7 @@ function tarjetas(e: Fin, compacta: boolean): Record<string, () => ReactNode> {
     dieta: () => <Tarjeta titulo="🥗 Comidas" lado={<Link href="#dieta" sx={{ fontSize: 14, color: 'text.secondary' }}>Ver plan →</Link>}>{comidasHoy(e, true)}</Tarjeta>,
     plata: () => PlataHoy({ e }),
     metasGrandes: () => <MetasGrandesHoy e={e} Tarjeta={Tarjeta} />,
+    dia: () => <DiaHoras e={e} />,
     suplementos: () => {
       const S = (e.suplementos || { lista: [] }) as Fin, p = pendienteSuplementos() as [number, number] | null;
       if (!S.lista.length) return (

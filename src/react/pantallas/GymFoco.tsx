@@ -108,8 +108,18 @@ function Entrenando({ d, sem, grupos, p }: { d: Fin; sem: number; grupos: Fin[][
   const nombre = (x: Fin[]) => x.map((ej) => ej.nombre).join(' + ');
   return (
     <>
+      {/* ‹ › Fija arriba al bajar: pasar de ejercicio sin buscar los botones al final de la tarjeta */}
+      <Box data-t="foco-barra" sx={{ position: 'sticky', top: { xs: 'calc(72px + env(safe-area-inset-top))', md: 8 }, zIndex: 3, display: 'grid', gridTemplateColumns: grupos.length > 1 ? '48px 1fr 48px' : '1fr', alignItems: 'center', gap: '6px',
+        m: '0 -4px 6px', p: '4px', borderRadius: '12px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', boxShadow: '0 4px 12px rgba(0,0,0,.18)' }}>
+        {grupos.length > 1 ? <Button color="secondary" aria-label="Ir al ejercicio anterior" onClick={() => ir(moverPaso(grupos, i, -1))} sx={{ minWidth: 0, minHeight: 48, fontSize: 24, p: 0 }}>‹</Button> : null}
+        <Box sx={{ textAlign: 'center', minWidth: 0, lineHeight: 1.25 }}>
+          <Box component="b" data-t="foco-posicion" sx={{ display: 'block', fontSize: 14 }}>Ejercicio {pos.n} de {pos.total}</Box>
+          <Box component="span" sx={{ display: 'block', fontSize: 13, color: 'text.secondary', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nombre(g)}</Box>
+        </Box>
+        {grupos.length > 1 ? <Button color="secondary" aria-label="Ir al ejercicio siguiente" onClick={() => ir(moverPaso(grupos, i, 1))} sx={{ minWidth: 0, minHeight: 48, fontSize: 24, p: 0 }}>›</Button> : null}
+      </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', m: '0 0 6px', fontSize: 14 }}>
-        <span><b data-t="foco-posicion">Ejercicio {pos.n} de {pos.total}</b> <Box component="span" sx={{ color: 'text.secondary' }}>· {p.hechas} / {p.plan} series</Box></span>
+        <Box component="span" sx={{ color: 'text.secondary' }}>{p.hechas} / {p.plan} series{grupos.length > 1 ? ' · desliza la tarjeta o usa ‹ ›' : ''}</Box>
         <Button color="secondary" size="small" onClick={() => accion('gym-foco-ver-todo')} sx={{ minHeight: 40 }}>☰ Ver todo</Button>
       </Box>
       <Avance parte={p.plan ? p.hechas / p.plan : 0} />

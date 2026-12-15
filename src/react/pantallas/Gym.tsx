@@ -22,6 +22,7 @@ import { origenDescarga, sugerirDescarga, rutinaDe, seriesDescarga, RIR_DESCARGA
 import { dia, modoDia, HistorialEjercicio, ChequeoMensual } from './GymDia';
 import { VolumenPlan } from './GymExtras';
 import { RevisionSemana } from './GymRevision';
+import { ResumenSemanaGym } from './GymResumenSemana';
 import { NIVELES, rangoNivel, baseDe, nivelDe } from '../../revision-gym.js';
 import { DescansosSemana } from './GymDescanso';
 import { descansaEl, movidoDe } from '../../estado.js';
@@ -301,6 +302,7 @@ function resumen(estado: Fin, sem: number, semActual: number, ver: Fin) {
     <>
       {/* 🧭 La revisión de la semana va primero: es lo que dice qué hacer */}
       <RevisionSemana estado={estado} sem={sem} />
+      <ResumenSemanaGym estado={estado} sem={sem} />
       {sem === semActual ? <ChequeoMensual /> : null}
       <Button fullWidth onClick={() => accion('gym-imagen-rutina')} sx={{ mb: '14px' }}>🖼️ Crear imagen de mi rutina semanal</Button>
       <Card component="section" sx={{ mb: '14px' }}>{semana(estado, sem, ver.editandoObjetivos)}</Card>

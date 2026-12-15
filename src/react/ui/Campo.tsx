@@ -46,12 +46,14 @@ export function CampoSolo({ referencia, sx, noVaciar = false, ...input }: { refe
   return <OutlinedInput fullWidth inputRef={ref} sx={sx} inputProps={{ type: 'text', autoComplete: 'off', ...input }} />;
 }
 
+// ⚡ inputComponent="textarea": con alto fijo no hace falta el TextareaAutosize de MUI, que medía la página entera en cada
+// repintado (118 ms en Gym con 2 campos, perfil 2026-12-15)
 export function CampoLargo({ etiqueta, filas = 3, ...area }: { etiqueta: ReactNode; filas?: number } & TextareaHTMLAttributes<HTMLTextAreaElement> & Datos) {
   const propio = useId(), id = area.id || propio, ref = usarValorGuardado<HTMLTextAreaElement>(area);
   return (
     <FormControl fullWidth sx={CAJA}>
       <FormLabel htmlFor={id}>{etiqueta}</FormLabel>
-      <OutlinedInput fullWidth multiline rows={filas} inputRef={ref} inputProps={{ ...area, id }} />
+      <OutlinedInput fullWidth multiline inputComponent="textarea" inputRef={ref} inputProps={{ rows: filas, ...area, id }} />
     </FormControl>
   );
 }
@@ -59,7 +61,7 @@ export function CampoLargo({ etiqueta, filas = 3, ...area }: { etiqueta: ReactNo
 /** Texto largo sin etiqueta a la vista (lleva aria-label): cuando el título va aparte, con algo más al lado */
 export function CampoLargoSolo({ filas = 2, ...area }: { filas?: number; 'aria-label': string } & TextareaHTMLAttributes<HTMLTextAreaElement> & Datos) {
   const ref = usarValorGuardado<HTMLTextAreaElement>(area);
-  return <OutlinedInput fullWidth multiline rows={filas} inputRef={ref} inputProps={area} />;
+  return <OutlinedInput fullWidth multiline inputComponent="textarea" inputRef={ref} inputProps={{ rows: filas, ...area }} />;
 }
 
 export function CampoLista({ etiqueta, opciones, referencia, ...select }: {

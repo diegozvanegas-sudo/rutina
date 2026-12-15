@@ -4,8 +4,8 @@ import { Accordion, AccordionDetails, AccordionSummary } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { Flecha } from './Flecha';
 
-/** perezoso: lo de adentro se dibuja la primera vez que se abre (un gráfico o un texto largo que casi nunca se mira) */
-export function Desplegable({ titulo, children, sx, abiertoAlInicio = false, perezoso = false }: { titulo: ReactNode; children: ReactNode; sx?: SxProps<Theme>; abiertoAlInicio?: boolean; perezoso?: boolean }) {
+/** perezoso (por defecto desde 2026-12-15): lo de adentro se dibuja la primera vez que se abre y luego queda. false: siempre */
+export function Desplegable({ titulo, children, sx, abiertoAlInicio = false, perezoso = true }: { titulo: ReactNode; children: ReactNode; sx?: SxProps<Theme>; abiertoAlInicio?: boolean; perezoso?: boolean }) {
   const [abierto, poner] = useState(abiertoAlInicio), [visto, ponerVisto] = useState(abiertoAlInicio);
   if (abierto && !visto) ponerVisto(true);
   return (

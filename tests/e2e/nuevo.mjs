@@ -34,6 +34,8 @@ export default async (p) => {
     await p.ir(ruta);
     await a.dormir(900);
     await sinAjenos(ruta);
+    // La explicación de la semana 1 está en 👤 Perfil, que empieza cerrada (lo cerrado no se pinta hasta abrirlo)
+    if (ruta === 'ajustes') { await p.tocar('#vista [data-plegable*="Perfil"] [data-t=plegar]'); await a.dormir(300); }
     if (pista) falla((await a.texto()).toLowerCase().includes(pista.toLowerCase()), ruta + ': no explica cómo empezar (' + pista + ')');
     await paso(ruta);
     falla(await p.sinDesborde(), ruta + ': se sale de la pantalla');

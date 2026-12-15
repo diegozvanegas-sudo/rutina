@@ -9,3 +9,5 @@
 - 2026-12-12 · En GitHub falló voz.mjs («Audio a texto no está en el menú») sin tocar Voz: el grupo 🌱 del menú aún no abría · al abrir un grupo del menú en un e2e, reintentar hasta 3 veces con espera; en el equipo pasaba siempre
 - 2026-12-12 · En gymdolor.mjs, «¿existe el botón?» decía que sí aunque el Desplegable estaba cerrado (deja el contenido en la página) · en e2e no usar cuantos() ni offsetParent para saber si se ve: tocar el título del desplegable o medir getBoundingClientRect
 - 2026-12-14 · «Press plano (barra/máquina)» tomaba el salto de máquina (5 kg) · en `pasoDe` la palabra barra manda; revisar nombres con dos equipos al deducir por nombre.
+- 2026-12-15 · motor.mjs falló 2 veces en GitHub (sin «dormir más») y en el equipo pasaba: lo sembrado en localStorage se podía pisar con un guardado de la app · al sembrar con p.ev, recargar y comprobar que quedó antes de seguir
+- 2026-12-15 · Desde que tarjetas y desplegables pintan lo de adentro al abrirlos, lo cerrado no está en la página · en e2e, abrir la tarjeta (tocar [data-t=plegar]) antes de buscar algo de adentro; contar tarjetas con [data-t=tarjeta]

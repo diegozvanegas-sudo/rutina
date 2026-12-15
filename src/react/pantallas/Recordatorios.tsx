@@ -514,14 +514,14 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
           {arriba.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}
           {conFiltro && !visibles.length ? <Corta>Nada con esos filtros.</Corta> : null}
           {sinEmpezar.length ? (
-            <TarjetaPlegable vista={VISTA} clave="🕓 Sin empezar" cerradaAlInicio titulo={'🕓 Sin empezar (' + sinEmpezar.length + ')'} sx={{ mt: '6px' }}>
+            <TarjetaPlegable vista={VISTA} clave="🕓 Sin empezar" cerradaAlInicio abierta={sinEmpezar.some(({ x }) => x.id === ver.abierto.id)} titulo={'🕓 Sin empezar (' + sinEmpezar.length + ')'} sx={{ mt: '6px' }}>
               <Corta>Nunca los has marcado, así que no saben cuándo toca. Márcalos cuando los hagas{programables ? ', o deja que la app reparta el primer día de cada uno' : ''}.</Corta>
               {programables ? <Button fullWidth data-accion="rec-programar" sx={{ my: '8px' }}>📅 Programar {programables === 1 ? 'el' : 'los ' + programables}</Button> : null}
               <Box sx={{ display: 'grid', gap: '6px' }}>{sinEmpezar.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}</Box>
             </TarjetaPlegable>
           ) : null}
           {pausados.length ? (
-            <TarjetaPlegable vista={VISTA} clave="⏸️ En pausa" cerradaAlInicio titulo={'⏸️ En pausa (' + pausados.length + ')'} sx={{ mt: '6px' }}>
+            <TarjetaPlegable vista={VISTA} clave="⏸️ En pausa" cerradaAlInicio abierta={pausados.some(({ x }) => x.id === ver.abierto.id)} titulo={'⏸️ En pausa (' + pausados.length + ')'} sx={{ mt: '6px' }}>
               <Box sx={{ display: 'grid', gap: '6px' }}>{pausados.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}</Box>
             </TarjetaPlegable>
           ) : null}

@@ -31,7 +31,7 @@ export default async (p) => {
   await p.tocar('#vista [data-t=tema][data-id=energia]');
   falla(await p.cuantos('#vista [data-t=pomodoro]') === 1, 'no cambió a Sin agotarte');
   await p.ir('adulto/compras');
-  await a.esperar('#vista [data-t=bloque][data-id=pb]');
+  await a.esperar('#vista [data-plegable*="pb "]'); // la tarjeta (lo de adentro se pinta al abrirla)
   await p.tocar('#vista [data-plegable*="pb "] [data-t=plegar]');
   await p.tocar('#vista [data-t=item][data-id=pb2]');
   await p.tocar('#vista [data-t=al-mercado]');
@@ -60,7 +60,8 @@ export default async (p) => {
 
   // 💡 Trucos
   await p.tocar('#vista [data-t=tema][data-id=trucos]');
-  falla(await p.cuantos('#vista [data-t=bloque]') === 7, 'no salen los 7 grupos de trucos');
+  // Cada grupo es una tarjeta (cerrada de inicio: lo de adentro se pinta al abrirla)
+  falla(await p.cuantos('#vista [data-t=tarjeta]') === 7, 'no salen los 7 grupos de trucos: ' + (await p.cuantos('#vista [data-t=tarjeta]')));
   await p.foto('adulto-trucos-pc');
 
   falla(await p.sinDesborde(), 'se sale de la pantalla en el computador');

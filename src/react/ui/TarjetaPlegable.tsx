@@ -17,14 +17,20 @@ type Props = {
   children: ReactNode;
   /** De inicio cerrada (una fila por tema): se recuerda cuando el usuario la abre */
   cerradaAlInicio?: boolean;
+  /** Abierta a la fuerza mientras sea true (lo que acabas de abrir o agregar está adentro); no cambia lo recordado */
+  abierta?: boolean;
 };
 
-export function TarjetaPlegable({ vista, clave, titulo, lado, sx, children, cerradaAlInicio = false }: Props) {
+export function TarjetaPlegable({ vista, clave, titulo, lado, sx, children, cerradaAlInicio = false, abierta = false }: Props) {
   const k = basePlegable(vista, clave), [, repintar] = useState(0);
   // Las cerradas de inicio guardan al revés: '+clave' = la abrió
   const marca = cerradaAlInicio ? '+' + k : k, marcada = leerPlegadas().has(marca);
-  const cerrada = cerradaAlInicio ? !marcada : marcada;
+  const cerrada = !abierta && (cerradaAlInicio ? !marcada : marcada);
   const alternar = () => { alternarPlegada(marca); repintar((n) => n + 1); };
+  // ⚡ Lo de adentro se pinta la primera vez que se abre y luego queda (en Progreso el 89 % de la página estaba en
+  // tarjetas cerradas, medido 2026-12-15)
+  const [vista_, ponerVista] = useState(!cerrada);
+  if (!cerrada && !vista_) ponerVista(true);
   return (
     <Card component="section" data-t="tarjeta" data-plegable={k} data-estado={cerrada ? 'cerrada' : 'abierta'} sx={[{ mb: '14px' }, ...(Array.isArray(sx) ? sx : [sx])]}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
@@ -39,7 +45,7 @@ export function TarjetaPlegable({ vista, clave, titulo, lado, sx, children, cerr
         {lado}
       </Box>
       <Collapse in={!cerrada} timeout={150}>
-        <Box sx={{ pt: '6px' }}>{children}</Box>
+        <Box sx={{ pt: '6px' }}>{vista_ ? children : null}</Box>
       </Collapse>
     </Card>
   );

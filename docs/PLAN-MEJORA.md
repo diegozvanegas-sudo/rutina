@@ -1,0 +1,71 @@
+# Plan de mejora completa (desde 2026-12-15)
+
+Acordado con Diego: 5 fases en automático; cada fase se publica sola si pasan `npm test`, `npm run humo` y el e2e de
+GitHub. La nube (`src/nube.js`, `supabase/esquema.sql`) solo se revisa y se propone: se cambia con su sí.
+
+## Fase 1 · Auditoría (2026-12-15) — hecha, sin cambiar código
+
+Medido en la versión armada (sin nube), celular simulado: CPU 4× más lenta, red 4G (150 ms, 9 Mbps), datos de ejemplo.
+
+| Qué | Medida |
+|---|---|
+| Abrir la app la primera vez (Hoy listo) | 3,6 s · primer dibujo 1,5 s · 1.006 KB de JS en 81 archivos |
+| Abrir con caché (lo normal a diario) | 1,6-1,7 s · primer dibujo 0,9-1,0 s |
+| Archivo de entrada | 878 KB (301 KB comprimido): 626 KB de código propio + 223 KB de Supabase |
+| Cambiar de sección | 80-290 ms; **Progreso 670-690 ms** (la más lenta) |
+| Guardar (datos de ejemplo, 58 KB) | 2 ms leer + escribir |
+| Pantallas más largas en el celular | Gym 6,2 pantallas (169 botones) · Lugares 5,8 · Hoy 5 · Progreso 5 · Editar 3,2 (8 botones < 40 px) |
+| Dependencias | 0 vulnerabilidades (`npm audit`); 11 con versión nueva, ninguna urgente |
+| Claves | Ninguna clave privada en `dist/` ni en el repo. `.env.production` está en git (lo usa el build de GitHub) |
+
+### Hallazgos
+
+- **A1 · Rendimiento · P1 · verificado.** El archivo de entrada trae las acciones de *todas* las secciones (21 `vistas/*.js`
+  importadas en `src/main.js`) y la lógica que usan (datos_finanzas 36 KB, figuras 26 KB, datos_iniciales 19 KB, banco 19 KB,
+  extracto 13 KB…), aunque abras solo Hoy. Es el 87 % del JS que baja al abrir. Arreglo: cargar las acciones y datos de
+  cada sección cuando se usan. Esfuerzo M-L, riesgo medio (una acción que no esté cargada no respondería): necesita una
+  prueba que toque una acción de cada sección. Criterio: entrada < 450 KB y abrir con caché < 1,2 s en la misma medición.
+- **A2 · Rendimiento · P2 · verificado.** Cambiar a 📈 Progreso tarda ~0,7 s (motor, predicciones, tablero y mapa calculados
+  al pintar). Arreglo: medir qué tarjeta pesa y calcularla después del primer dibujo o guardarla. Criterio: < 300 ms.
+- **A3 · Rendimiento · P2 · inferido.** Supabase (223 KB) se carga al abrir aunque la nube se usa a los 3 s. Bajarlo después del
+  primer dibujo exige tocar `src/nube.js`: **requiere a Diego** (solo se propone).
+- **A4 · Guardado · ya resuelto · verificado.** Cada guardado escribe todo el estado y su copia base en localStorage (límite
+  ~5 MB). Con el ejemplo pesa 58 KB y tarda 2 ms. Ajustes ya muestra cuánto ocupa y avisa desde el 70 %
+  (`espacio()` en src/copias-locales.js). Tus datos reales no los vi: mira Ajustes → Copia de seguridad.
+- **A5 · Facilidad · P2 · verificado.** Gym (6,2 pantallas, 169 botones), Lugares (5,8), Hoy (5) y Progreso (5) son largas
+  en el celular. Arreglo: plegar lo secundario y dejar arriba lo de ahora. Criterio: < 3,5 pantallas sin perder nada.
+- **A6 · Facilidad · P3 · verificado.** Editar tiene 8 botones de menos de 40 px; Hoy, Gym y Mi vida 4 cada una.
+- **A7 · Datos · P2 · requiere a Diego.** `.env.production` está en el repo. Debe tener solo `VITE_SUPABASE_URL` y
+  `VITE_SUPABASE_ANON_KEY` (públicas por diseño: viajan dentro de la app). Si tuviera `DATABASE_URL` o una clave
+  `service_role`, sería P0: rotarla en Supabase. No lo abrí (los .env no se leen).
+- **A8 · Nube · bien.** Sube a los 3 s del último cambio, primero pregunta solo la versión, sube solo la diferencia, sube al
+  salir de la app, revisa cada 20 s y tiene protección e historial. Nada urgente que proponer.
+
+### Fortalezas
+768 pruebas unitarias + e2e por sección en 4 máquinas; funciona sin internet; la nube combina cambios de dos equipos y no
+deja borrar de más.
+
+## Fase 2 · Carga y rendimiento (2026-12-15)
+
+Perfil de CPU antes de tocar nada: nuestro código pesa < 20 ms por pantalla; el tiempo se iba en React/MUI pintando
+elementos escondidos y en `TextareaAutosize` midiendo la página entera en cada repintado.
+
+- **Tarjetas y desplegables pintan lo de adentro al abrirlos** (TarjetaPlegable y Desplegable, luego queda pintado).
+  Progreso: 1.810 → 396 elementos; Gym: 1.207 → 538.
+- **Campos de texto largos sin autoajuste** (`Campo.tsx`, alto fijo igual que antes): Gym perdía 118 ms por repintado.
+- **Recordatorios:** «Sin empezar» y «En pausa» se abren solos si adentro está el que acabas de abrir o agregar (antes
+  el SOAT nuevo quedaba escondido en una tarjeta cerrada).
+
+| Medida (celular simulado) | Antes | Después |
+|---|---|---|
+| Cambiar a 📈 Progreso | 670-690 ms | **146 ms** |
+| Cambiar a 🏋️ Gym | 170-260 ms | 70-160 ms |
+| Abrir con caché | 1,3-1,7 s | 1,2-1,4 s |
+
+No hecho y por qué: **A1** (partir el archivo de entrada) se deja: leerlo cuesta ~0,28 s de los 1,2 s y el riesgo de que una
+acción no esté cargada es alto; el arranque sin caché (3,5 s) solo pasa después de cada versión nueva, porque la app
+queda guardada en el equipo. **A3** (Supabase después del primer dibujo) toca `nube.js`: propuesta para Diego.
+
+## Próximas fases
+2. Carga: A1 y A2. · 3. Guardado: A4 (y propuesta A3). · 4. Facilidad: A5, A6. · 5. Vida: plata, rendimiento físico, visión
+y metas, tiempo y agenda.

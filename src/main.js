@@ -287,7 +287,7 @@ function pintar() {
   marcaArriba();
   // ＋ Anotar rápido: en todas las pantallas menos en Notas, si puede abrir algo de lo que anota
   const v0 = actual();
-  if ($('boton-notas')) $('boton-notas').hidden = v0 === 'notas' || !['notas', 'dieta', 'metas', 'finanzas'].some(permitida);
+  if ($('boton-notas')) $('boton-notas').hidden = v0 === 'notas' || !['notas', 'dieta', 'metas', 'finanzas', 'recordatorios'].some(permitida);
   const v = v0, y = window.scrollY, ancla = v === ultimaVista ? anclaDe() : null;
   $('vista').dataset.vista = v; // el CSS da más ancho a Hoy en pantallas grandes
   // La pantalla se monta una vez y se repinta sola (con sus avisos de arriba)

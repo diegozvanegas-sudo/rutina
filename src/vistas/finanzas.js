@@ -10,6 +10,7 @@ import './extracto.js'; // las acciones de 🏦 Extracto
 import { valorCalculadora } from './calculadora.js';
 import { crearDeuda, eaAMensual, ajustarConExtracto } from '../deudas.js';
 import { moduloPlanB } from './desempleo.js';
+import { gastoRapido } from '../anotar-rapido.js';
 
 let pestana = 'registrar', mesVista = null, filtroCat = null;
 const form = { tipo: 'gasto', categoria: null, sub: null, metodo: null, destino: null, monto: '', nota: '', fecha: null, editando: null, deuda: null, cuotas: 1 };
@@ -121,6 +122,15 @@ const verElegida = () => setTimeout(() => document.querySelector('.subcats, .fin
 const limpiar = () => Object.assign(form, { monto: '', nota: '', fecha: null, categoria: null, sub: null, editando: null, deuda: null, cuotas: 1 });
 
 registrar({
+  // 💸 ＋ Anotar rápido: «15.000 almuerzo» y listo (categoría y cuenta las pone la app; se corrige en Movimientos)
+  'fin-rapido'({ texto }) {
+    const m = gastoRapido(texto, f());
+    if (!m) { toast('Escribe el monto, por ejemplo: 15.000 almuerzo'); return false; }
+    const mov = agregarMovimiento(f(), m, m.fecha), c = cat('gasto', m.categoria);
+    guardar();
+    toast('✓ ' + pesos(m.monto) + ' · ' + c.icono + ' ' + c.nombre + ' · ' + metodo(m.metodo).nombre, () => { quitarMovimiento(f(), mov.id); guardar(); });
+    return true;
+  },
   'abrir-finanzas'({ p }) { if (PESTANAS_FINANZAS[p]) pestana = p; },
   'fin-pestana'({ p }) { pestana = p; repintar(); window.scrollTo(0, 0); if (p === 'registrar') enfocarMonto(); },
   // Lo que dio la calculadora pasa como monto al formulario de Registrar

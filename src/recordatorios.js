@@ -33,6 +33,14 @@ function estadoBase(rec, vehiculo, hoy) {
     const hecho = !!ultimo && ultimo.fecha === hoy;
     return { estado: hecho ? 'al-dia' : 'pendiente', ultimo, proxFecha: hecho ? sumarDias(hoy, 1) : hoy, faltaDias: hecho ? 1 : 0 };
   }
+  // Una sola vez (＋ Anotar rápido): con fecha avisa ese día; sin fecha es una ✅ tarea, pendiente hasta marcarla.
+  // Hecha u omitida queda terminada: sale de la lista y queda en el historial
+  if (rec.unaVez) {
+    if (ultimo) return { estado: 'al-dia', terminado: true, ultimo };
+    if (!rec.fecha) return { estado: 'pendiente', tarea: true };
+    const faltaDias = diasEntre(hoy, rec.fecha);
+    return { estado: faltaDias < 0 ? 'vencido' : faltaDias <= conAviso(1) ? 'pronto' : 'programado', proxFecha: rec.fecha, faltaDias };
+  }
   if (!ultimo && rec.empieza) {
     // Algo que aún no empieza (una hipoteca a futuro): no pide nada hasta 14 días antes del primer pago
     // (en lo de cada semana o menos, un cuarto del intervalo: si no, todo lo programado saldría ya)
@@ -189,9 +197,10 @@ export function grupoDe(x) {
   if (g) return g;
   return x.vehiculo || x.cadaKm ? 'moto' : 'otros';
 }
-export const FRECUENCIAS = { diario: 'Diario', semanal: 'Semanal', mensual: 'Mensual', meses: 'Cada pocos meses', anual: 'Anual', km: 'Por km', 'sin-fecha': 'Sin fecha' };
+export const FRECUENCIAS = { diario: 'Diario', semanal: 'Semanal', mensual: 'Mensual', meses: 'Cada pocos meses', anual: 'Anual', km: 'Por km', 'una-vez': 'Una vez', 'sin-fecha': 'Sin fecha' };
 export function frecuenciaDe(x) {
   if (x.diario) return 'diario';
+  if (x.unaVez) return 'una-vez';
   if (x.cadaKm) return 'km';
   if (x.fechaAnual || x.cadaMeses >= 12 || x.cadaDias >= 360) return 'anual';
   if (x.diaMes || x.cadaMeses === 1 || (x.cadaDias >= 28 && x.cadaDias <= 31)) return 'mensual';

@@ -1,9 +1,14 @@
 // ＋ Anotar rápido: desde cualquier pantalla, el botón redondo de abajo abre esta hoja con lo que más se anota en el día
-// (peso, pasos, agua, comida del plan, un gasto, una nota) sin buscar la sección. Cada cosa usa la misma acción de su
+// (💸 un gasto escrito de una, 🔔 un recordatorio o ✅ una tarea, peso, pasos, agua, comida del plan) sin buscar la sección.
+// El gasto y el recordatorio usan fin-rapido y rec-rapido (reglas en src/anotar-rapido.js). Cada cosa usa la misma acción de su
 // sección (dieta-peso, meta, dieta-comer-todo), así que se guarda igual que allá. main.js la abre con "rutina:anotar".
 import { useEffect, useState, type ReactNode } from 'react';
 import { Box, Button, Drawer } from '@mui/material';
-import { iso } from '../../fechas.js';
+import { iso, sumarDias } from '../../fechas.js';
+import { gastoRapido } from '../../anotar-rapido.js';
+import { pesos } from '../../finanzas.js';
+import { accion } from '../acciones';
+import { Campo } from '../ui/Campo';
 import { ve } from '../../permisos.js';
 import { comidasDelDia } from '../../control.js';
 import { usarEstado } from '../usarEstado';
@@ -19,6 +24,55 @@ function Fila({ titulo, children }: { titulo: string; children: ReactNode }) {
       <Box component="b" sx={{ fontSize: 16 }}>{titulo}</Box>
       {children}
     </Box>
+  );
+}
+
+const FILA_BOTONES = { display: 'flex', flexWrap: 'wrap', gap: '8px' };
+
+// 💸 «15.000 almuerzo» → Guardar. Abajo se ve cómo va a quedar (monto, categoría y cuenta) antes de guardarlo
+function GastoRapido({ est }: { est: Fin }) {
+  const [texto, poner] = useState('');
+  const m = gastoRapido(texto, est.finanzas) as Fin;
+  const c = m ? ((est.finanzas.categorias.gasto as Fin[]).find((x) => x.id === m.categoria) || { icono: '🧾', nombre: 'Otros' }) : null;
+  const cuenta = m ? ((est.finanzas.metodos as Fin[]).find((x) => x.id === m.metodo) || { nombre: m.metodo }).nombre : '';
+  const guardar = () => { accion('fin-rapido', { texto }); if (m) poner(''); };
+  return (
+    <Fila titulo="💸 Un gasto">
+      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px', alignItems: 'end' }}>
+        <Campo etiqueta="Cuánto y en qué" id="anotar-gasto-texto" placeholder="Ej.: 15.000 almuerzo" value={texto} enterKeyHint="done"
+          onChange={(ev) => poner(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); guardar(); } }} />
+        <Button data-t="anotar-gasto-guardar" onClick={guardar} sx={{ minHeight: 44 }}>Guardar</Button>
+      </Box>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '4px 12px', fontSize: 14, color: 'text.secondary' }}>
+        <span data-t="anotar-gasto-previa">{m ? pesos(m.monto) + ' · ' + c.icono + ' ' + c.nombre + ' · ' + cuenta : 'La categoría y la cuenta las pongo yo; las cambias en Movimientos.'}</span>
+        <Box component="a" href="#finanzas/registrar" data-teclado="#fin-monto" sx={{ color: 'primary.main' }}>Con más detalle →</Box>
+      </Box>
+    </Fila>
+  );
+}
+
+// 🔔 Recordatorio de una vez o ✅ tarea: escribes y tocas cuándo (sin fecha = tarea)
+function RecordatorioRapido() {
+  const [texto, poner] = useState(''), [otra, ponerOtra] = useState(false), [fecha, ponerFecha] = useState('');
+  const hoy = iso();
+  const guardar = (f: string) => { accion('rec-rapido', { texto, fecha: f }); if (texto.trim()) { poner(''); ponerOtra(false); ponerFecha(''); } };
+  const cuando: [string, string, string][] = [['✅ Tarea, sin fecha', '', 'tarea'], ['Hoy', hoy, 'hoy'], ['Mañana', sumarDias(hoy, 1), 'manana'], ['En 3 días', sumarDias(hoy, 3), '3dias']];
+  return (
+    <Fila titulo="🔔 Recordatorio o ✅ tarea">
+      <Campo etiqueta="Qué tienes que hacer" id="anotar-rec-texto" placeholder="Ej.: llamar al banco" value={texto} enterKeyHint="done"
+        onChange={(ev) => poner(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); guardar(''); } }} />
+      <Box sx={FILA_BOTONES}>
+        {cuando.map(([t, f, k]) => <Button key={k} color="secondary" data-t={'anotar-rec-' + k} onClick={() => guardar(f)} sx={{ minHeight: 44 }}>{t}</Button>)}
+        <Button color="secondary" data-t="anotar-rec-otra" aria-expanded={otra} onClick={() => ponerOtra(!otra)} sx={{ minHeight: 44 }}>📅 Otro día</Button>
+      </Box>
+      {otra ? (
+        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px', alignItems: 'end' }}>
+          <Campo etiqueta="Qué día" type="date" min={hoy} value={fecha} onChange={(ev) => ponerFecha(ev.target.value)} />
+          <Button onClick={() => guardar(fecha || hoy)} sx={{ minHeight: 44 }}>Guardar</Button>
+        </Box>
+      ) : null}
+      <Box component="small" sx={{ color: 'text.secondary' }}>Con fecha te sale arriba ese día; la tarea queda en 🔔 Recordatorios hasta que la marques. Si escribes «cada mes», se repite.</Box>
+    </Fila>
   );
 }
 
@@ -41,6 +95,8 @@ export default function Anotar() {
         <Box component="h2" sx={{ m: 0, fontSize: 20 }}>＋ Anotar rápido</Box>
         <Button color="secondary" aria-label="Cerrar" onClick={() => poner(false)} sx={{ minWidth: 44 }}>✕</Button>
       </Box>
+      {ve('seccion', 'finanzas') ? <GastoRapido est={est} /> : null}
+      {ve('seccion', 'recordatorios') ? <RecordatorioRapido /> : null}
       {ve('seccion', 'dieta') ? (
         <Fila titulo={d.peso ? '⚖️ Peso de hoy: ' + f1(d.peso) + ' kg' : '⚖️ Peso de hoy'}>
           <Ajustar etiqueta="Peso de hoy" valor={d.peso || null} base={ultimoPeso || ((est.dieta || {}).config || {}).pesoBase} paso={0.1} decimales={1} min={20} max={300} unidad="kg" accion="dieta-peso"
@@ -68,7 +124,7 @@ export default function Anotar() {
         </>
       ) : null}
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', pt: '12px' }}>
-        {ve('seccion', 'finanzas') ? <Button color="secondary" href="#finanzas/registrar" data-t="anotar-gasto" data-teclado="#fin-monto">💸 Un gasto</Button> : null}
+        {ve('seccion', 'recordatorios') ? <Button color="secondary" href="#recordatorios" data-t="anotar-recordatorios">🔔 Recordatorios</Button> : null}
         {ve('seccion', 'notas') ? <Button color="secondary" href="#notas" data-t="anotar-nota">📝 Notas</Button> : null}
       </Box>
     </Drawer>

@@ -5,6 +5,7 @@
 import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta, sumarDias } from '../fechas.js';
 import { yaExiste, adivinarRecordatorio, GRUPOS } from '../recordatorios.js';
+import { recordatorioRapido } from '../anotar-rapido.js';
 import { eventosCerca, cuandoFalta } from '../eventos.js';
 import { estadoRecordatorio, proximoRecordatorio, tocaYa, recordatoriosAutomaticos, kmActual, leerMonto, agregarMovimiento, quitarMovimiento, repartirInicios } from '../finanzas.js';
 import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
@@ -34,6 +35,7 @@ export function alertas(hoy = iso()) {
 
 function regla(x) {
   if (x.diario) return 'Todos los días: sale arriba en toda la app hasta que lo marques';
+  if (x.unaVez) return x.fecha ? 'Una sola vez: el ' + fechaCorta(x.fecha) + ' sale arriba en toda la app hasta que lo marques' : 'Tarea sin fecha: márcala cuando la hagas';
   if (x.diaMes && !x.cadaKm) return 'El día ' + x.diaMes + ' de cada mes';
   const partes = [];
   if (x.cadaKm) partes.push('cada ' + km(x.cadaKm));
@@ -58,6 +60,7 @@ let sugTodas = false;
 function cuandoCorto(x, s, actual) {
   // Sin registro (ya lo dice la etiqueta): mejor cada cuánto toca
   if (s.estado === 'sin-dato') { const t = x.diario ? 'todos los días' : regla(x); return t[0].toUpperCase() + t.slice(1); }
+  if (s.tarea) return '✅ Por hacer';
   const p =proximoRecordatorio(x, s, actual);
   if (s.empieza) return p.titulo + ' · ' + fechaCorta(s.empieza);
   if (!p) return s.ultimo ? 'Último: ' + fechaCorta(s.ultimo.fecha) : 'Sin fecha fija';
@@ -135,6 +138,17 @@ export function diariosDeHoy() {
 }
 
 registrar({
+  // 🔔 ✅ ＋ Anotar rápido: un recordatorio de una vez (con fecha) o una tarea (sin fecha), con solo el texto
+  'rec-rapido'({ texto, fecha, hora }) {
+    const x = recordatorioRapido(texto, { fecha, hora });
+    if (!x) { toast('Escribe qué tienes que hacer'); return false; }
+    const nuevo = { id: 'r' + uid(), ...x };
+    r().lista.push(nuevo);
+    guardar();
+    const cuando = nuevo.unaVez ? (nuevo.fecha ? (nuevo.fecha === iso() ? 'hoy' : nuevo.fecha === sumarDias(iso(), 1) ? 'mañana' : fechaCorta(nuevo.fecha)) : 'por hacer') : 'se repite';
+    toast((nuevo.unaVez && !nuevo.fecha ? '✅ ' : '🔔 ') + nuevo.nombre + ' · ' + cuando + (nuevo.hora ? ' ' + nuevo.hora : ''), () => { r().lista.splice(r().lista.indexOf(nuevo), 1); guardar(); });
+    return true;
+  },
   'evento-agregar'() {
     const val = (id) => document.getElementById(id), nombre = val('evento-nombre').value.trim();
     if (!nombre) { toast('Escribe qué evento es'); return; }
@@ -325,6 +339,8 @@ registrar({
     const n = Math.max(0, Math.round(Number(caja.querySelector('[name="cada"]').value)) || 0), dias = caja.querySelector('[name="unidad"]').value === 'dias';
     x.cadaDias = dias ? n : 0;
     x.cadaMeses = dias ? 0 : n;
+    // Uno de una vez con frecuencia pasa a repetirse, desde su fecha
+    if (x.unaVez && n) { delete x.unaVez; if (x.fecha && !x.hechos.length) x.empieza = x.fecha; delete x.fecha; }
     guardar();
   },
   // 🧽 Toda la rutina del hogar de un toque: agrega las que aún no tienes (por nombre) y se puede deshacer

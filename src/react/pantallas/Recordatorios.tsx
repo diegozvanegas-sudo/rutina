@@ -40,6 +40,7 @@ const ENLACE = { p: 0, border: 0, bgcolor: 'transparent', color: 'info.main', fo
 function principal(x: Fin, s: Fin, actual: number | null) {
   if (s.estado === 'pausado') return <><Titulo>⏸️ En pausa</Titulo><Corta>No te avisa hasta que lo reanudes (⋯ → ▶️ Reanudar).</Corta></>;
   if (s.estado === 'pospuesto') return <><Titulo>⏭️ Pospuesto hasta el {fechaCorta(s.hasta)}</Titulo><Corta>Ese día vuelve a salir. {R.regla(x)}.</Corta></>;
+  if (s.tarea) return <><Titulo>✅ Por hacer</Titulo><Corta>Márcala con ✓ cuando la hagas: sale de la lista y queda en 🕘 Historial. Para que te avise un día, ponle fecha en ✏️ Editar.</Corta></>;
   if (s.estado === 'sin-dato') return <><Titulo>Aún sin registro</Titulo><Corta>{R.regla(x)}. Márcalo la próxima vez o anota cuándo fue el último.{x.cadaKm ? '' : ' ¿Aún no empieza? Pon la fecha en ✏️ Editar.'}</Corta></>;
   const p = proximoRecordatorio(x, s, actual) as Fin;
   if (s.empieza) return <><Titulo>{p.titulo} <small>{fechaCorta(s.empieza)}</small></Titulo><Corta>Después, {R.regla(x)}. {s.estado === 'programado' ? 'Te avisa antes de que llegue.' : 'Márcalo cuando lo hagas.'}</Corta></>;
@@ -87,7 +88,8 @@ function panelEditar(estado: Fin, x: Fin, i: number) {
         <CampoLista etiqueta="Unidad" name="unidad" data-cambio="rec-frecuencia" data-id={x.id} defaultValue={enDias ? 'dias' : 'meses'} opciones={[['dias', 'Días'], ['meses', 'Meses']]} />
         {x.cadaKm ? null : <Campo etiqueta="O un día fijo del mes (1 a 31)" type="number" inputMode="numeric" min={0} max={31} data-cambio="ed" data-tipo="num" data-ruta={ruta + '.diaMes'} defaultValue={x.diaMes || ''} placeholder="Ej.: 15" />}
         {x.cadaKm ? null : <Campo etiqueta="O una fecha cada año" type="date" data-cambio="rec-fecha-anual" data-id={x.id} defaultValue={anual} />}
-        {x.hechos.length ? null : <Campo etiqueta="Empieza el (opcional)" type="date" data-cambio="ed" data-ruta={ruta + '.empieza'} defaultValue={x.empieza || ''} />}
+        {x.unaVez ? <Campo etiqueta="Fecha (vacía = tarea sin fecha)" type="date" data-cambio="ed" data-ruta={ruta + '.fecha'} defaultValue={x.fecha || ''} />
+          : x.hechos.length ? null : <Campo etiqueta="Empieza el (opcional)" type="date" data-cambio="ed" data-ruta={ruta + '.empieza'} defaultValue={x.empieza || ''} />}
         {x.vehiculo || x.cadaKm ? <>
           <Campo etiqueta="Cada cuántos km (0 = no)" type="number" inputMode="numeric" min={0} data-cambio="ed" data-tipo="num" data-ruta={ruta + '.cadaKm'} defaultValue={x.cadaKm || 0} />
           <CampoLista etiqueta="Vehículo" data-cambio="ed" data-ruta={ruta + '.vehiculo'} defaultValue={x.vehiculo || ''} opciones={[['', 'Ninguno'], ...(estado.recordatorios.vehiculos as Fin[]).map((w) => [w.id, w.nombre] as [string, string])]} />
@@ -124,7 +126,7 @@ function miRecordatorio(estado: Fin, x: Fin, i: number, abierto: Fin) {
     { texto: '✏️ Editar', datos: { 'data-accion': 'rec-panel', 'data-q': 'editar', ...id } },
     { texto: '🗑 Borrar', datos: { 'data-accion': 'ed-borrar', 'data-lista': 'recordatorios.lista', 'data-i': i, 'data-nombre': x.nombre } },
   ]} />;
-  const ok = s.estado === 'programado' || s.estado === 'pausado' ? <Box component="span" sx={OK} />
+  const ok = (s.estado === 'programado' && !x.unaVez) || s.estado === 'pausado' ? <Box component="span" sx={OK} />
     : hoyYa ? <Box component="span" title="Hecho hoy" sx={{ ...OK, color: 'primary.main' }}><span aria-hidden="true">✓</span><TextoOk>Hecho hoy</TextoOk></Box>
     : <Button color={urge ? 'primary' : 'secondary'} data-accion="rec-hoy" data-id={x.id} title={conKm} aria-label={x.nombre + ': ' + conKm} sx={OK}><span aria-hidden="true">✓</span><TextoOk>{textoOk}</TextoOk></Button>;
   // Lo que toca, más la hora, el valor y la racha
@@ -440,7 +442,8 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
   useState(() => { if (inicial) ponerPestana(inicial); return true; });
   const estado = usarEstado() as Fin, ver = R.ver(), r = estado.recordatorios;
   const auto = recordatoriosAutomaticos(estado.finanzas) as Fin[];
-  const lista = ordenarRecordatorios((r.lista as Fin[]).map((x, i) => ({ x, i, s: estadoRecordatorio(x, R.vehiculo(x.vehiculo)) as Fin }))) as Fin[];
+  // Lo de una vez ya hecho (✅ tareas y recordatorios de un día) no se lista: queda en 🕘 Historial
+  const lista = ordenarRecordatorios((r.lista as Fin[]).map((x, i) => ({ x, i, s: estadoRecordatorio(x, R.vehiculo(x.vehiculo)) as Fin })).filter(({ s }) => !s.terminado)) as Fin[];
   const cuenta = (g: string) => lista.filter(({ s }) => grupoEstado(s.estado) === g).length;
   const porLlamar = (pendientesCirculo(estado.circulo || []) as Fin[]).length, circuloVacio = !(estado.circulo || []).length;
   const conHora = (r.lista as Fin[]).filter((x) => x.hora && !x.pausado).length;

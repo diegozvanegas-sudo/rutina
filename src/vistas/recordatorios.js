@@ -60,7 +60,7 @@ let sugTodas = false;
 function cuandoCorto(x, s, actual) {
   // Sin registro (ya lo dice la etiqueta): mejor cada cuánto toca
   if (s.estado === 'sin-dato') { const t = x.diario ? 'todos los días' : regla(x); return t[0].toUpperCase() + t.slice(1); }
-  if (s.tarea) return '✅ Por hacer';
+  if (s.tarea) return 'Sin fecha';
   const p =proximoRecordatorio(x, s, actual);
   if (s.empieza) return p.titulo + ' · ' + fechaCorta(s.empieza);
   if (!p) return s.ultimo ? 'Último: ' + fechaCorta(s.ultimo.fecha) : 'Sin fecha fija';

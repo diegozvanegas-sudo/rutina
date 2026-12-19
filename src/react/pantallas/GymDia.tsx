@@ -16,7 +16,7 @@ import { zonaPlanDe } from '../../dolor.js';
 import { DescansoDia } from './GymDescanso';
 import { juegaEl } from '../../futbol.js';
 import { estadoFila, ultimoRegistro, sugerencia, aproximacion, resumenSemana, numero, formatoPeso, historial, records, ultimaSubida, estancamiento, logroSemana, seriesRaras, metaSesion,
-  consejoRir, esCorporal, pasoDe, rirDeSerie, gruposDia, nombresBiserie, bajonReps, tieneVariantes, varianteEn, nombreConVariante, repsDe, CAMPOS_CARDIO, claveCardio, hayCardio, textoCardio, tiemposDia, duracion, ENTRENO_RARO, tiemposEjercicios, minutosTexto, mmss, numerosDia } from '../../gym.js';
+  consejoRir, esCorporal, pasoDe, rirDeSerie, gruposDia, nombresBiserie, bajonReps, tieneVariantes, varianteEn, nombreConVariante, repsDe, CAMPOS_CARDIO, claveCardio, hayCardio, textoCardio, tiemposDia, duracion, ENTRENO_RARO, tiemposEjercicios, minutosTexto, mmss, numerosDia, textoCaminada, caminadaPuesta } from '../../gym.js';
 import { resumenEjercicios, promptEntreno, ICONO_ESTADO, TEXTO_ESTADO, ICONO_SEMAFORO, cuidadoDe, fechaDelDia } from '../../analisis.js';
 import { ARTICULACIONES, resumenArticulaciones, textoArticulacion } from '../../articulaciones.js';
 import { piezasGym, textoDia, sesionCalentamiento, extrasCalentamiento, entrenoHoy, minutosEntreno, entrenoQuieto, molestiaHoy, molestiaReciente, zonaMolestiaHoy, articulacionesDe, veredictoFila } from '../../vistas/gym.js';
@@ -31,6 +31,7 @@ import { Avance, Cifras, Opciones } from '../ui/Varios';
 import { Linea, TablaDatos } from '../ui/Graficos';
 import { rutinaDeSemana, diaDelEjercicio } from '../../rutina-versiones.js';
 import { EditorEjercicios } from './Editar';
+import { esquemaDe } from '../../vistas/editar.js';
 import { GymDecision, SiguienteSerie } from './GymDecision';
 import { FASES } from '../../progresion.js';
 import { modoFoco, cuantosPendientes } from '../../gym-foco.js';
@@ -415,11 +416,11 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
         <NativeSelect key={unidad} defaultValue={unidad} input={<OutlinedInput />} inputProps={{ 'aria-label': 'Unidad', 'data-cambio': 'unidad', 'data-fila': clave } as object}>
           <option>kg</option><option>discos</option>
         </NativeSelect>
-        <CampoSolo noVaciar aria-label="Repeticiones de cada serie, separadas por espacio" data-solo="reps" enterKeyHint="done" data-cambio="reps" data-fila={clave} defaultValue={reg.reps || ''} placeholder="Reps: 10 9 8" sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
+        <CampoSolo noVaciar aria-label="Repeticiones de cada serie, separadas por espacio" data-solo="reps" enterKeyHint="done" data-cambio="reps" data-fila={clave} defaultValue={reg.reps || ''} placeholder={'Reps: ' + repsDelPlan(f)} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
       </Box>
       {est.hechas < est.plan && !sinRapida ? (
         <Box data-ancla={'serie-' + clave} sx={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: '8px', '& input': { minHeight: 44, minWidth: 0, boxSizing: 'border-box' } }}>
-          <input type="text" inputMode="numeric" data-solo="reps" enterKeyHint="send" autoComplete="off" placeholder={f.unidad === 's' ? 'seg' : 'reps'} aria-label="Repeticiones de esta serie" title="Una serie (12) o varias de una vez (15 15)" data-serie={clave} />
+          <input type="text" inputMode="numeric" data-solo="reps" enterKeyHint="send" autoComplete="off" placeholder={repsDelPlan(f)} aria-label="Repeticiones de esta serie" title={'El plan es ' + repsDelPlan(f) + '. Vacío anota ' + f.min + '. Varias de una vez: 15 15'} data-serie={clave} />
           <Button data-accion="serie" data-fila={clave} sx={{ minHeight: 44 }}>＋ Serie {est.hechas + 1} y descanso</Button>
         </Box>
       ) : null}
@@ -787,6 +788,47 @@ function analisis(d: Fin, sem: number) {
   );
 }
 
+// Lo que muestra la casilla de la serie: el rango de la tentativa (8-12) o un solo número
+const repsDelPlan = (f: Fin) => f.unidad === 's'
+  ? (f.min === f.max ? f.min + ' s' : f.min + '-' + f.max + ' s')
+  : (f.min === f.max ? String(f.min) : f.min + '-' + f.max);
+
+// 📋 Antes de empezar: la rutina del día (se puede cambiar; vale desde esta semana) y la caminada a la vista
+function PlanDelDia({ d, sem }: { d: Fin; sem: number }) {
+  const [abierto, poner] = useState(false);
+  if (sem !== semanaActual() || d.id === 'core') return null;
+  const est = e() as Fin, i = est.rutina.indexOf(d);
+  if (i < 0) return null;
+  const puesta = caminadaPuesta(regs(sem)[claveCardio(d)]);
+  return (
+    <Box data-t="plan-dia" sx={{ mb: '12px', display: 'grid', gap: '8px' }}>
+      <Button fullWidth color="secondary" aria-expanded={abierto} data-t="plan-dia-ver" onClick={() => poner(!abierto)} sx={{ minHeight: 44, justifyContent: 'flex-start' }}>
+        {abierto ? '▾' : '▸'} Rutina de hoy · {d.ejercicios.length} {d.ejercicios.length === 1 ? 'ejercicio' : 'ejercicios'}
+      </Button>
+      {abierto ? (
+        <Card sx={{ p: '10px 12px', display: 'grid', gap: '10px' }}>
+          <Box sx={{ fontSize: 14, color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>Tentativa de esta semana. Si la cambias, al anotar la serie partes de estos números. Vacío guarda el mínimo del rango. Las semanas pasadas quedan como las hiciste.</Box>
+          {(d.ejercicios as Fin[]).map((ej, j) => (
+            <Box key={ej.id} data-t="plan-ej" sx={{ display: 'grid', gap: '4px', minWidth: 0 }}>
+              <Box sx={{ minWidth: 0, overflowWrap: 'anywhere', fontWeight: 700 }}>{j + 1}. {ej.nombre}{ej.musculo ? <Box component="span" sx={{ fontWeight: 400, color: 'text.secondary' }}> · {ej.musculo}</Box> : null}</Box>
+              <Box component="input" key={esquemaDe(ej)} aria-label={'Series y reps de ' + ej.nombre} data-cambio="ed-esquema" data-ruta={'rutina.' + i + '.ejercicios.' + j} defaultValue={esquemaDe(ej)} autoComplete="off" />
+            </Box>
+          ))}
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 1fr) auto' }, gap: '8px', alignItems: 'end' }}>
+            <Campo dePaso id="plan-linea" etiqueta="Agregar en un renglón" placeholder="press banca 4×6-8 pecho" aria-label="Agregar ejercicio en un renglón" data-enter="gym-ej-linea" autoComplete="off" />
+            <Button data-accion="gym-ej-linea" data-dia={d.id} sx={{ minHeight: 44 }}>Agregar</Button>
+          </Box>
+        </Card>
+      ) : null}
+      <Box data-t="caminada" sx={{ display: 'grid', gap: '6px', p: '10px 12px', borderRadius: '10px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.default', minWidth: 0 }}>
+        <b>🚶 Caminada</b>
+        <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{textoCaminada()}</Box>
+        <Button data-accion="gym-caminada" data-dia={d.id} color={puesta ? 'secondary' : 'primary'} sx={{ minHeight: 44, justifySelf: 'start', maxWidth: '100%', whiteSpace: 'normal', textAlign: 'left' }}>{puesta ? '✓ Ya está en el cardio de hoy' : 'Agregar esta caminada'}</Button>
+      </Box>
+    </Box>
+  );
+}
+
 // ⏱ Cuánto llevas de entreno hoy. Arranca solo con la primera serie (o con el botón); Terminar lo deja guardado
 const hora = (ts: number) => new Date(ts).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
 const hhmm = (ts: number) => { const f = new Date(ts); return String(f.getHours()).padStart(2, '0') + ':' + String(f.getMinutes()).padStart(2, '0'); };
@@ -927,6 +969,7 @@ export function dia(d: Fin, sem: number) {
       {calentamiento(d, sem)}
       <Box sx={{ ...FILA, mt: '4px', mb: '6px' }}><b>{d.nombre}</b><span>{r.hechas} / {r.plan} series</span></Box>
       <Avance parte={r.plan ? r.hechas / r.plan : 0} />
+      <PlanDelDia d={d} sem={sem} />
       <ContadorEntreno d={d} sem={sem} />
       {volver}
       <TiemposPorEjercicio d={d} sem={sem} />

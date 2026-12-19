@@ -50,7 +50,8 @@ export function pitido(veces = 1) {
     }
   } catch (err) {}
 }
-// El navegador solo deja sonar después de un toque: se "despierta" el audio con el primer toque
+// El navegador solo deja sonar después de un toque. Se llama al empezar un descanso o una sesión guiada,
+// no en cada toque: en algunos celulares despertar el audio al abrir la app reanuda la música que estaba sonando.
 export function prepararAudio() {
   try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (err) {}
 }

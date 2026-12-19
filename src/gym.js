@@ -153,6 +153,27 @@ export const CAMPOS_CARDIO = [
 ];
 export const claveCardio = (d) => 'cardio@' + d.id;
 export const hayCardio = (c) => c && CAMPOS_CARDIO.some(([k]) => c[k] != null && c[k] !== '');
+// Atajo del día: caminar 30 min entre 3,5 y 4, inclinación 15. La velocidad guardada es el inicio del rango (3,5);
+// el hasta 4 queda en la nota, porque el campo de velocidad es un solo número.
+export const CAMINADA = { min: 30, vel: 3.5, velHasta: 4, incl: 15, nombre: 'Caminada 30 min', nota: 'velocidad 3,5–4' };
+const numTexto = (v) => String(v).replace('.', ',');
+export function textoCaminada(c = CAMINADA) {
+  const vel = c.velHasta != null && c.velHasta !== c.vel ? numTexto(c.vel) + '–' + numTexto(c.velHasta) : numTexto(c.vel);
+  return c.min + ' min · velocidad ' + vel + ' · inclinación ' + numTexto(c.incl);
+}
+export const caminadaPuesta = (reg) => !!reg && Number(reg.min) === CAMINADA.min && Number(reg.vel) === CAMINADA.vel && Number(reg.incl) === CAMINADA.incl;
+
+// "press banca 4×6-8 pecho" → nombre, esquema y músculo. Sin esquema reconocible, null.
+const TROZO_ESQUEMA = '(?:(?:top|back-?off)\\s+)?\\d+\\s*[×x]\\s*\\d+(?:\\s*-\\s*\\d+)?(?:\\s*(?:min|s))?(?:\\s*(?:\\+|al)\\s+fallo)?';
+const RE_LINEA = new RegExp('^(.+?)\\s+(' + TROZO_ESQUEMA + '(?:\\s*·\\s*' + TROZO_ESQUEMA + ')*)\\s*(.*)$', 'i');
+export function lineaDeEjercicio(texto) {
+  const t = String(texto || '').trim().replace(/\s+/g, ' ');
+  const m = t.match(RE_LINEA);
+  if (!m || !m[1].trim()) return null;
+  const esquema = m[2].replace(/x/gi, '×').replace(/\s*×\s*/g, '×').replace(/\s*-\s*/g, '-').replace(/\s*·\s*/g, ' · ').replace(/\s+/g, ' ').trim();
+  return { nombre: m[1].trim(), esquema, musculo: m[3].trim() };
+}
+
 export function textoCardio(c) {
   if (!hayCardio(c)) return '';
   const n = (v) => String(v).replace('.', ',');

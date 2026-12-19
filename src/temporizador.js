@@ -1,10 +1,11 @@
 // Un temporizador a la vez (descanso del gym, colgarse 60 s). Se guarda la hora de fin: sigue bien aunque se cierre la app.
 import { e, guardar, guardarAqui, dia } from './estado.js';
-import { pitido } from './ui.js';
+import { pitido, prepararAudio } from './ui.js';
 import { iso } from './fechas.js';
 import { avisar, avisosActivos } from './avisos.js';
 
 export function iniciar(tipo, segundos, nombre, datos = {}) {
+  prepararAudio();
   e().activo = { tipo, nombre, total: segundos, fin: Date.now() + segundos * 1000, ...datos };
   guardarAqui();
 }

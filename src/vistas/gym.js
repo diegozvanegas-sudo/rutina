@@ -7,8 +7,8 @@ export { semanaActual };
 import { tiemposDia, lineaTiempos, anotarEnEntreno, gruposDia, anotarHoras } from '../gym.js';
 import { planCorto, videoValido } from '../entreno-hoy.js';
 import { esDescarga, filaDe, ejDe, sinDescargas, metaDescarga, rutinaDe, metaLiviana, pesoLiviano, origenDescarga } from '../descarga.js';
-import { claveCardio, hayCardio, textoCardio, estadoFila, repsDe, registrosDeFila, ultimoRegistro, sugerencia, resumenSemana, numero, formatoPeso, PIERNAS, historial, records, consejoEstancado, metaSesion, enBiserie, nombresBiserie, tieneVariantes, varianteDe, varianteActual, varianteEn, nombreConVariante } from '../gym.js';
-import { filasDeEsquema } from '../datos_iniciales.js';
+import { claveCardio, hayCardio, textoCardio, estadoFila, repsDe, registrosDeFila, ultimoRegistro, sugerencia, resumenSemana, numero, formatoPeso, PIERNAS, historial, records, consejoEstancado, metaSesion, enBiserie, nombresBiserie, tieneVariantes, varianteDe, varianteActual, varianteEn, nombreConVariante, CAMINADA, textoCaminada, lineaDeEjercicio } from '../gym.js';
+import { filasDeEsquema, DESCANSOS } from '../datos_iniciales.js';
 import { partidos } from '../registro.js';
 import { pesos as pesosCorporales } from '../dieta.js';
 import { promptEntreno, cuidadoDe, faseDe } from '../analisis.js';
@@ -606,8 +606,11 @@ registrar({
   unidad({ fila: id }, el) { marcarVariante(id); (registros(semanaVista)[id] ??= {}).unidad = el.value; guardar(); },
   reps({ fila: id }, el) { cambiarReps(id, el.value); },
   serie({ fila: id }, el) {
-    // Una serie ("12") o varias de una vez ("15 15")
-    const campo = el.parentNode.querySelector('[data-serie]'), n = campo.value.replace(/\s+/g, ' ').trim(), conTeclado = document.activeElement === campo;
+    // Una serie ("12") o varias de una vez ("15 15"). Vacío: parte del mínimo de la tentativa (8 si el plan es 8-12).
+    const campo = el.parentNode.querySelector('[data-serie]');
+    let n = campo.value.replace(/\s+/g, ' ').trim();
+    if (!n) { const f = buscarFila(id).f; if (f && f.min) n = String(f.min); }
+    const conTeclado = document.activeElement === campo;
     if (!/^\d+([.,]\d+)?( \d+([.,]\d+)?)*$/.test(n)) { toast('Escribe las reps de la serie'); campo.focus(); return; }
     campo.value = '';
     const reg = registros(semanaVista)[id] || {};
@@ -637,6 +640,34 @@ registrar({
     toast('✓ Fuerza: ' + minutosEntreno({ ...x, fin: x.fin || x.ultimo || ts }) + ' min');
   },
   'gym-entreno-empezar'({ dia: d }) { verTodo = false; elegido = null; diaDe().entreno = { dia: d, inicio: Date.now() }; guardar(); toast('⏱ Entreno en marcha'); },
+  // Un renglón: "press banca 4×6-8 pecho". Vale desde esta semana; las pasadas siguen como las hiciste.
+  'gym-ej-linea'({ dia }) {
+    const d = e().rutina.find((x) => x.id === dia);
+    const el = document.getElementById('plan-linea');
+    const linea = lineaDeEjercicio(el && el.value);
+    if (!d || !linea) { toast('Escríbelo así: press banca 4×6-8 pecho'); if (el) el.focus(); return; }
+    const conocido = e().rutina.flatMap((x) => x.ejercicios.map((ej) => ej.musculo)).find((m) => m && linea.musculo && m.toLowerCase() === linea.musculo.toLowerCase());
+    const musculo = conocido || (linea.musculo ? linea.musculo.charAt(0).toUpperCase() + linea.musculo.slice(1) : '');
+    let filas;
+    try { filas = filasDeEsquema(linea.esquema, musculo === 'Core' ? DESCANSOS.Core : DESCANSOS.Series); } catch (err) { toast('No entendí las series. Ej.: 4×6-8 o Top 1×4-7 · Back-off 2×8-12'); if (el) el.focus(); return; }
+    congelarAntesDe(e(), semanaActual());
+    const id = d.id + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    d.ejercicios.push({ id, nombre: linea.nombre, musculo, nota: '', filas: filas.map((f, k) => ({ ...f, id: id + '-' + (k + 1) })) });
+    if (el) el.value = '';
+    guardar();
+    toast('＋ ' + linea.nombre + ' en ' + d.nombre);
+  },
+  // 🚶 La caminada de siempre, en el cardio de este día y de esta semana
+  'gym-caminada'({ dia }) {
+    const d = e().rutina.find((x) => x.id === dia);
+    if (!d) return;
+    if (!d.cardio) { congelarAntesDe(e(), semanaActual()); d.cardio = CAMINADA.nombre; }
+    const c = (registros(semanaVista)[claveCardio(d)] ??= {});
+    c.min = CAMINADA.min; c.vel = CAMINADA.vel; c.incl = CAMINADA.incl;
+    if (!c.nota) c.nota = CAMINADA.nota;
+    guardar();
+    toast('🚶 Caminada en el día: ' + textoCaminada());
+  },
   // en: la hora de cierre cuando se cierra solo (sin aviso)
   'gym-entreno-terminar'({ en }) {
     const x = entrenoHoy();

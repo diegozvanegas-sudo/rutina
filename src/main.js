@@ -7,7 +7,7 @@ import fuenteBanderas from 'country-flag-emoji-polyfill/dist/TwemojiCountryFlags
 polyfillCountryFlagEmojis('Twemoji Country Flags', fuenteBanderas);
 import { e, cargar, esperarUsuario, alCambiar, guardar, empezarDePrueba, habitosDe, hechosManana, fraccionManana, avanceMetas, segundosCrono } from './estado.js';
 import { reloj } from './fechas.js';
-import { ejecutar, registrar, prepararAudio, pct, toast } from './ui.js';
+import { ejecutar, registrar, pct, toast } from './ui.js';
 import { anotarUso, pocoUsadas, ordenaPorUso, fotoUso, ordenarPorUso, masUsadasDe, pestanasPorUso } from './uso.js';
 import { revisar, sumar, detener } from './temporizador.js';
 import { resumenSemana } from './gym.js';
@@ -329,7 +329,7 @@ function pedirPintar() {
   setTimeout(() => { programado = false; pintar(); }, 0);
 }
 function vaciar() { dedoAbajo = false; if (pendiente) { pendiente = false; pintar(); } }
-document.addEventListener('pointerdown', () => { dedoAbajo = true; clearTimeout(soltar); prepararAudio(); }, true);
+document.addEventListener('pointerdown', () => { dedoAbajo = true; clearTimeout(soltar); }, true);
 document.addEventListener('pointerup', () => { clearTimeout(soltar); soltar = setTimeout(vaciar, 400); }, true);
 document.addEventListener('pointercancel', () => { clearTimeout(soltar); soltar = setTimeout(vaciar, 400); }, true);
 

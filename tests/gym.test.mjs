@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { repsDe, estadoFila, sugerencia, ultimoRegistro, aproximacion, resumenSemana } from '../src/gym.js';
+import { repsDe, estadoFila, sugerencia, ultimoRegistro, aproximacion, resumenSemana, lineaDeEjercicio, textoCaminada, caminadaPuesta, CAMINADA } from '../src/gym.js';
 import { filasDeEsquema, RUTINA, PIERNA } from '../src/datos_iniciales.js';
 import { semanaDe, lunesDe, diaSemana } from '../src/fechas.js';
 import { fases } from '../src/vistas/sesiones.js';
@@ -252,4 +252,25 @@ test('calentamiento con peso corporal: paralelas en empuje, dominadas en tirón 
   const propio = { rutina: [{ id: 'x', calentamiento: 'empuje', ejercicios: [{ id: 'x-1', nombre: 'Fondos en paralelas', musculo: 'Pecho', filas: [] }] }] };
   calentamientoPeso(propio);
   assert.equal(propio.rutina[0].ejercicios.length, 1);
+});
+
+test('un renglón arma el ejercicio: nombre, series y músculo', () => {
+  const a = lineaDeEjercicio('press banca 4×6-8 pecho');
+  assert.deepEqual(a, { nombre: 'press banca', esquema: '4×6-8', musculo: 'pecho' });
+  assert.equal(filasDeEsquema(a.esquema)[0].series, 4);
+  assert.equal(filasDeEsquema(a.esquema)[0].min, 6);
+  const b = lineaDeEjercicio('Jalón al pecho Top 1x4-7 · Back-off 2×8-12 Espalda');
+  assert.equal(b.nombre, 'Jalón al pecho');
+  assert.equal(b.esquema, 'Top 1×4-7 · Back-off 2×8-12');
+  assert.equal(b.musculo, 'Espalda');
+  assert.equal(filasDeEsquema(b.esquema).length, 2);
+  assert.equal(lineaDeEjercicio('Laterales 4×10 + fallo Hombro').esquema, '4×10 + fallo');
+  assert.equal(lineaDeEjercicio('solo el nombre'), null);
+  assert.equal(lineaDeEjercicio(''), null);
+});
+
+test('la caminada es 30 min, velocidad 3,5–4 e inclinación 15', () => {
+  assert.equal(textoCaminada(), '30 min · velocidad 3,5–4 · inclinación 15');
+  assert.equal(caminadaPuesta({ min: 30, vel: 3.5, incl: 15 }), true);
+  assert.equal(caminadaPuesta({ min: 20, vel: CAMINADA.vel, incl: CAMINADA.incl }), false);
 });

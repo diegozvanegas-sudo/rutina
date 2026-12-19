@@ -2,7 +2,7 @@
 // Las de tipo checklist (antes de salir, maletín del partido) no tienen tiempo: cada punto se marca con ✓.
 import { e, dia, guardar, repintar } from '../estado.js';
 import { iso } from '../fechas.js';
-import { registrar, pitido, toast } from '../ui.js';
+import { registrar, pitido, prepararAudio, toast } from '../ui.js';
 import { BANCO, ZONAS, pasoDeBanco } from '../banco.js';
 
 const PREPARAR = 5, CAMBIO_LADO = 5;
@@ -83,6 +83,7 @@ export function abrirSesion(id, alTerminar = null) {
     pintar();
     return;
   }
+  prepararAudio();
   rep = { sesion, lista: fases(sesion), k: 0, alTerminar, reloj: setInterval(tic, 250) };
   // Que la pantalla no se apague durante la sesión
   try { navigator.wakeLock && navigator.wakeLock.request('screen').then((b) => { if (rep) rep.bloqueo = b; }, () => {}); } catch (err) {}

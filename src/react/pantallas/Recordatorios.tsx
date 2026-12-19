@@ -29,6 +29,8 @@ import {
   ListaSimple, fila, Pestana, Pestanas, MenuMas, type Fin,
 } from './recordatoriosPiezas';
 import { PanelNuevo } from './recordatoriosNuevo';
+import { Tareas } from './RecordatoriosTareas';
+import { esTarea, resumenTareas } from '../../tareas.js';
 
 const DIAS = ['', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const etiquetaDe = (estado: string) => (estado === 'pronto' || estado === 'vencido' || estado === 'al-dia' ? estado : estado === 'pendiente' ? 'pronto' : 'gris');
@@ -40,7 +42,6 @@ const ENLACE = { p: 0, border: 0, bgcolor: 'transparent', color: 'info.main', fo
 function principal(x: Fin, s: Fin, actual: number | null) {
   if (s.estado === 'pausado') return <><Titulo>⏸️ En pausa</Titulo><Corta>No te avisa hasta que lo reanudes (⋯ → ▶️ Reanudar).</Corta></>;
   if (s.estado === 'pospuesto') return <><Titulo>⏭️ Pospuesto hasta el {fechaCorta(s.hasta)}</Titulo><Corta>Ese día vuelve a salir. {R.regla(x)}.</Corta></>;
-  if (s.tarea) return <><Titulo>✅ Por hacer</Titulo><Corta>Márcala con ✓ cuando la hagas: sale de la lista y queda en 🕘 Historial. Para que te avise un día, ponle fecha en ✏️ Editar.</Corta></>;
   if (s.estado === 'sin-dato') return <><Titulo>Aún sin registro</Titulo><Corta>{R.regla(x)}. Márcalo la próxima vez o anota cuándo fue el último.{x.cadaKm ? '' : ' ¿Aún no empieza? Pon la fecha en ✏️ Editar.'}</Corta></>;
   const p = proximoRecordatorio(x, s, actual) as Fin;
   if (s.empieza) return <><Titulo>{p.titulo} <small>{fechaCorta(s.empieza)}</small></Titulo><Corta>Después, {R.regla(x)}. {s.estado === 'programado' ? 'Te avisa antes de que llegue.' : 'Márcalo cuando lo hagas.'}</Corta></>;
@@ -436,21 +437,16 @@ function historial(estado: Fin, ver: Fin) {
   );
 }
 
-// ---------- ✅ Por hacer: las tareas sin fecha (de aquí o de ＋ Anotar rápido), con su campo para agregar otra ----------
-function PorHacer({ estado, tareas, abierto }: { estado: Fin; tareas: Fin[]; abierto: Fin }) {
-  const [texto, poner] = useState('');
-  const agregar = () => { accion('rec-rapido', { texto, fecha: '' }); if (texto.trim()) poner(''); };
+// ---------- ✅ Acceso a la pestaña Tareas desde el Resumen: cuántas hay por hacer, vencidas y para hoy ----------
+function AccesoTareas({ lista }: { lista: Fin[] }) {
+  const t = resumenTareas(lista) as Fin;
+  const extra = [t.vencidas ? t.vencidas + (t.vencidas === 1 ? ' vencida' : ' vencidas') : '', t.hoy ? t.hoy + ' para hoy' : ''].filter(Boolean).join(' · ');
   return (
-    <Box id="rec-por-hacer" sx={{ mb: '14px' }}>
-      <TituloGrupo>✅ Por hacer{tareas.length ? ' (' + tareas.length + ')' : ''}</TituloGrupo>
-      <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px', alignItems: 'end', mb: '8px' }}>
-        <Campo etiqueta="Nueva tarea" id="rec-tarea-texto" placeholder="Ej.: comprar pilas" value={texto} enterKeyHint="done"
-          onChange={(ev) => poner(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); agregar(); } }} />
-        <Button data-t="rec-tarea-agregar" onClick={agregar} sx={{ minHeight: 44 }}>Agregar</Button>
-      </Box>
-      {tareas.length ? <Box sx={{ display: 'grid', gap: '6px' }}>{tareas.map(({ x, i }) => miRecordatorio(estado, x, i, abierto))}</Box>
-        : <Corta>Sin tareas pendientes. Escríbelas aquí o desde ＋ Anotar rápido; al marcarlas con ✓ pasan al 🕘 Historial.</Corta>}
-    </Box>
+    <ButtonBase data-accion="rec-pestana" data-v="tareas" data-t="acceso-tareas" aria-label={'Tareas: ' + t.pendientes + ' por hacer. Abrir'}
+      sx={{ ...FILA, width: '100%', minHeight: 52, p: '8px 12px', mb: '14px', borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', font: 'inherit', color: 'text.primary', textAlign: 'left', '&:hover': { borderColor: 'primary.main' } }}>
+      <span><b>✅ Tareas</b> · {t.pendientes ? t.pendientes + ' por hacer' : 'nada por hacer'}{extra ? <Box component="span" sx={{ color: t.vencidas ? tokens.rojo : tokens.amarillo }}> · {extra}</Box> : null}</span>
+      <Box component="span" sx={{ color: 'primary.main', whiteSpace: 'nowrap' }}>Ver →</Box>
+    </ButtonBase>
   );
 }
 
@@ -461,8 +457,9 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
   const estado = usarEstado() as Fin, ver = R.ver(), r = estado.recordatorios;
   const auto = recordatoriosAutomaticos(estado.finanzas) as Fin[];
   // Lo de una vez ya hecho (✅ tareas y recordatorios de un día) no se lista: queda en 🕘 Historial
-  const lista = ordenarRecordatorios((r.lista as Fin[]).map((x, i) => ({ x, i, s: estadoRecordatorio(x, R.vehiculo(x.vehiculo)) as Fin })).filter(({ s }) => !s.terminado)) as Fin[];
-  const tareas = lista.filter(({ s }) => s.tarea), sinTareas = lista.filter(({ s }) => !s.tarea);
+  // ✅ Las tareas van en su pestaña
+  const lista = ordenarRecordatorios((r.lista as Fin[]).map((x, i) => ({ x, i, s: estadoRecordatorio(x, R.vehiculo(x.vehiculo)) as Fin })).filter(({ x, s }) => !s.terminado && !esTarea(x))) as Fin[];
+  const sinTareas = lista, nTareas = (resumenTareas(r.lista) as Fin).pendientes as number;
   const cuenta = (g: string) => sinTareas.filter(({ s }) => grupoEstado(s.estado) === g).length;
   const porLlamar = (pendientesCirculo(estado.circulo || []) as Fin[]).length, circuloVacio = !(estado.circulo || []).length;
   const conHora = (r.lista as Fin[]).filter((x) => x.hora && !x.pausado).length;
@@ -486,7 +483,7 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
     <>
       {cifras}
       <Proximos7 estado={estado} />
-      <PorHacer estado={estado} tareas={tareas} abierto={ver.abierto} />
+      <AccesoTareas lista={r.lista} />
       <TituloGrupo>⚡ Lo que toca</TituloGrupo>
       {urgentes.length ? <Box sx={{ display: 'grid', gap: '6px', mb: '14px' }}>{urgentes.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}</Box>
         : <Vacio icono="✅">{lista.length ? 'Todo al día. Lo que se acerque saldrá aquí.' : 'Aún no tienes recordatorios: toca ＋ Nuevo para agregar el primero.'}</Vacio>}
@@ -556,7 +553,7 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
     </>
   );
 
-  const pestanas: [string, ReactNode][] = [['resumen', '📋 Resumen'], ['todos', '🔧 Todos (' + lista.length + ')'], ['historial', '🕘 Historial']];
+  const pestanas: [string, ReactNode][] = [['resumen', '📋 Resumen'], ['todos', '🔧 Todos (' + lista.length + ')'], ['historial', '🕘 Historial'], ['tareas', '✅ Tareas' + (nTareas ? ' (' + nTareas + ')' : '')]];
   return (
     <>
       <Box sx={{ ...FILA, mb: '6px' }}>
@@ -564,7 +561,7 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
         <Button data-accion="rec-abrir-agregar" data-teclado="#rec-buscar" sx={{ flexShrink: 0, minHeight: 44 }}>＋ Nuevo</Button>
       </Box>
       <Opciones nombre="Pestañas de Recordatorios" activa={ver.pestana} opciones={pestanas} datos={(k) => ({ 'data-accion': 'rec-pestana', 'data-v': k })} sx={{ mb: '12px' }} />
-      {ver.pestana === 'todos' ? todos : ver.pestana === 'historial' ? historial(estado, ver) : resumen}
+      {ver.pestana === 'todos' ? todos : ver.pestana === 'historial' ? historial(estado, ver) : ver.pestana === 'tareas' ? <Tareas estado={estado} /> : resumen}
       <PanelNuevo estado={estado} ver={ver} />
     </>
   );

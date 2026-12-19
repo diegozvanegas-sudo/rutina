@@ -6,6 +6,7 @@ import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta, sumarDias } from '../fechas.js';
 import { yaExiste, adivinarRecordatorio, GRUPOS } from '../recordatorios.js';
 import { recordatorioRapido } from '../anotar-rapido.js';
+import { nuevaTarea, esTarea } from '../tareas.js';
 import { eventosCerca, cuandoFalta } from '../eventos.js';
 import { estadoRecordatorio, proximoRecordatorio, tocaYa, recordatoriosAutomaticos, kmActual, leerMonto, agregarMovimiento, quitarMovimiento, repartirInicios } from '../finanzas.js';
 import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
@@ -23,7 +24,7 @@ const ESTADOS = { vencido: 'Vencido', pronto: 'Pronto', 'al-dia': 'Al día', 'si
 
 // Lo que necesita atención: para el menú y para el tablero de Hoy
 export function alertas(hoy = iso()) {
-  const propios = r().lista.map((x) => ({ x, s: estadoRecordatorio(x, vehiculo(x.vehiculo), hoy) })).filter(({ s }) => ['vencido', 'pronto', 'pendiente'].includes(s.estado))
+  const propios = r().lista.map((x) => ({ x, s: estadoRecordatorio(x, vehiculo(x.vehiculo), hoy) })).filter(({ s }) => !s.tarea && ['vencido', 'pronto', 'pendiente'].includes(s.estado)) // ✅ las tareas sin fecha no avisan: están en su pestaña
     .map(({ x, s }) => ({ nombre: x.nombre, icono: x.icono, estado: s.estado }));
   const auto = recordatoriosAutomaticos(e().finanzas, hoy).filter((a) => a.estado === 'vencido' || a.estado === 'pronto')
     .map((a) => ({ nombre: a.nombre, icono: a.tipo === 'corte' ? '✂️' : '💸', estado: a.estado, monto: a.monto }));
@@ -52,7 +53,7 @@ const hace = (n) => (n <= 0 ? 'hoy' : n === 1 ? 'ayer' : 'hace ' + n + ' días')
 let abierto = { id: null, que: null }, filtroEstado = '';
 // Pestaña (📋 Resumen, 🔧 Todos, 🕘 Historial) y los filtros de Todos (categoría y frecuencia) y del Historial
 let pestana = 'resumen', filtroGrupo = '', filtroFrec = '', verFiltros = false, histGrupo = '';
-export function ponerPestana(p) { if (['resumen', 'todos', 'historial'].includes(p)) pestana = p; }
+export function ponerPestana(p) { if (['resumen', 'todos', 'historial', 'tareas'].includes(p)) pestana = p; }
 // 💡 Posibles: solo 3 del grupo hasta tocar «Ver las N»
 let sugTodas = false;
 
@@ -148,6 +149,54 @@ registrar({
     const cuando = nuevo.unaVez ? (nuevo.fecha ? (nuevo.fecha === iso() ? 'hoy' : nuevo.fecha === sumarDias(iso(), 1) ? 'mañana' : fechaCorta(nuevo.fecha)) : 'por hacer') : 'se repite';
     toast((nuevo.unaVez && !nuevo.fecha ? '✅ ' : '🔔 ') + nuevo.nombre + ' · ' + cuando + (nuevo.hora ? ' ' + nuevo.hora : ''), () => { r().lista.splice(r().lista.indexOf(nuevo), 1); guardar(); });
     return true;
+  },
+  // ✅ Tareas (pestaña ✅ Tareas): crear, marcar, reabrir y borrar. Editar nombre, fecha y nota va con «ed» (ruta de la lista)
+  'tarea-crear'({ texto, fecha }) {
+    const x = nuevaTarea(texto, fecha, 'r' + uid());
+    if (!x) { toast('Escribe la tarea'); return; }
+    r().lista.push(x);
+    guardar();
+    toast('✅ ' + x.nombre + (x.fecha ? ' · para el ' + fechaCorta(x.fecha) : ''), () => { r().lista.splice(r().lista.indexOf(x), 1); guardar(); });
+  },
+  'tarea-hecha'({ id }) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x || x.hechos.length) return;
+    x.tarea = true;
+    const h = { fecha: iso() };
+    x.hechos.push(h);
+    guardar();
+    toast('✓ ' + x.nombre, () => { x.hechos.splice(x.hechos.indexOf(h), 1); guardar(); });
+  },
+  // Para cuándo (vacío = sin fecha). La marca tarea: true hace que con fecha siga siendo tarea y no un recordatorio
+  'tarea-fecha'({ id }, el) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x) return;
+    x.tarea = true;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(el.value || '')) x.fecha = el.value; else delete x.fecha;
+    guardar();
+  },
+  'tarea-reabrir'({ id }) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x) return;
+    const antes = x.hechos;
+    x.tarea = true;
+    x.hechos = [];
+    guardar();
+    toast('↩ ' + x.nombre + ' vuelve a Por hacer', () => { x.hechos = antes; guardar(); });
+  },
+  'tarea-borrar'({ id }) {
+    const k = r().lista.findIndex((y) => y.id === id);
+    if (k < 0) return;
+    const [x] = r().lista.splice(k, 1);
+    guardar();
+    toast('🗑 ' + x.nombre + ' borrada', () => { r().lista.splice(k, 0, x); guardar(); });
+  },
+  'tarea-borrar-hechas'() {
+    const antes = [...r().lista], hechas = antes.filter((x) => esTarea(x) && x.hechos.length);
+    if (!hechas.length) return;
+    r().lista = antes.filter((x) => !hechas.includes(x));
+    guardar();
+    toast('🗑 ' + hechas.length + (hechas.length === 1 ? ' tarea hecha borrada' : ' tareas hechas borradas'), () => { r().lista = antes; guardar(); });
   },
   'evento-agregar'() {
     const val = (id) => document.getElementById(id), nombre = val('evento-nombre').value.trim();

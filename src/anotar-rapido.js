@@ -78,5 +78,5 @@ export function recordatorioRapido(texto, { fecha = '', hora = '' } = {}, hoy = 
   const { porAsignar, porQue, frecuenciaDicha, ...datos } = a;
   const conHora = /^\d{2}:\d{2}$/.test(hora) ? { hora } : {};
   if (frecuenciaDicha) return { ...datos, ...conHora, empieza: fecha || hoy, hechos: [] };
-  return { ...datos, ...conHora, icono: fecha ? datos.icono : '✅', cadaDias: 0, cadaMeses: 0, unaVez: true, ...(fecha ? { fecha } : {}), hechos: [] };
+  return { ...datos, ...conHora, icono: fecha ? datos.icono : '✅', ...(fecha ? {} : { tarea: true }), cadaDias: 0, cadaMeses: 0, unaVez: true, ...(fecha ? { fecha } : {}), hechos: [] };
 }

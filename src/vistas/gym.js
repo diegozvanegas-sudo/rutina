@@ -28,6 +28,7 @@ import { rangoNivel, baseDe } from '../revision-gym.js';
 import { rutinaDeSemana, congelarAntesDe } from '../rutina-versiones.js';
 import { elegirSubidas, metaSinSubir, pesoConTope, FASES, alternarCuidado } from '../progresion.js';
 import { ultimaSubida, opcEj, esCorporal, pasoDe, alSalto, ponerRir, recortarRirs, rirDeSerie } from '../gym.js';
+import { interpretarGym } from '../gym-rapido.js';
 
 
 let semanaVista = null, diaVista = null, editandoObjetivos = false, fuerzaEj = null;
@@ -52,6 +53,26 @@ if (typeof window !== 'undefined') window.addEventListener('hashchange', () => {
 // La sesión de hoy: la del día (si no descansas) o la que pasaste para hoy (estado.js sesionesDeFecha)
 export function diaDeHoy() {
   return sesionesDeFecha(iso())[0] || null;
+}
+// Lo que ＋ Anotar rápido necesita del día de hoy, ya plano (sin crear la semana si todavía no hay nada anotado)
+export function gymRapidoDeHoy() {
+  const d = diaDeHoy();
+  if (!d || d.id === 'core') return null;
+  const sem = semanaActual(), regs = (e().semanas || {})[sem] || {}, rut = rutinaDeSemana(e(), sem);
+  return {
+    id: d.id, nombre: d.nombre,
+    ejercicios: (d.ejercicios || []).map((ej) => {
+      const filtro = tieneVariantes(ej) ? { ej, v: varianteEn(ej, regs, '') } : null;
+      return {
+        id: ej.id, nombre: nombreConVariante(ej, filtro && filtro.v), biserie: enBiserie(d.ejercicios, ej), corporal: !!(ej.calentamiento || esCorporal(ej)),
+        filas: ej.filas.map((f0) => {
+          const f = filaDe(f0, sem, e()), reg = regs[f0.id] || {};
+          const ult = ultimoRegistro(e().semanas, f0, sem, filtro, rut), sug = sugerir(f, ult, ej);
+          return { id: f0.id, series: f.series, unidad: f.unidad || f0.unidad || '', reps: reg.reps || '', pesoSugerido: sug && sug.peso != null ? sug.peso : null };
+        }),
+      };
+    }),
+  };
 }
 const registros = (sem) => (e().semanas[sem] ??= {});
 // 🤸⚖️ Sugerencia y meta con el salto del equipo y el peso corporal del ejercicio de la fila (src/gym.js opcEj)
@@ -364,7 +385,7 @@ export function molestiaReciente(nombre, hoy = iso()) {
 }
 export const estaSaltado = (id) => saltados.has(id);
 
-function cambiarReps(id, texto) {
+function cambiarReps(id, texto, silencio = false) {
   marcarVariante(id);
   const info = buscarFila(id), reg = (registros(semanaVista)[id] ??= {}), i = info.ej.filas.indexOf(info.f), filtro = filtroEn(info.ej, semanaVista, sufijoDe(id));
   const esRecord = () => records(historial(e().semanas, e().rutina, info.ej, i, semanaVista, filtro ? filtro.v : null)).some((p) => p.semana === semanaVista);
@@ -385,7 +406,8 @@ function cambiarReps(id, texto) {
   }
   if (!ahora) delete reg.meta;
   // ⏱ La hora de cada serie nueva (solo en vivo, en la semana actual): con ella se sabe cuánto tomó cada ejercicio
-  const horas = anotarHoras(reg.horas, antes, ahora, semanaVista === semanaActual() ? Date.now() : null);
+  // En el anotar rápido (silencio) no se inventa la hora: fue un entreno que ya pasó, no uno que empieza ahora
+  const horas = anotarHoras(reg.horas, antes, ahora, !silencio && semanaVista === semanaActual() ? Date.now() : null);
   if (horas) reg.horas = horas; else delete reg.horas;
   if (!reg.unidad) { const u = ultimoRegistro(e().semanas, info.f, semanaVista, filtro, e().rutina); reg.unidad = (u && u.unidad) || 'kg'; }
   // Descanso automático al sumar una serie (si aún faltan). En una biserie lo arranca la ronda, después de los dos
@@ -395,18 +417,18 @@ function cambiarReps(id, texto) {
     // El contador del entreno arranca solo con la primera serie de hoy (en la semana actual); una anotación suelta
     // horas antes no lo estira (gym.js anotarEnEntreno)
     // (el core se anota al final del entreno del día: suma a ese contador)
-    if (semanaVista === semanaActual()) {
+    if (!silencio && semanaVista === semanaActual()) {
       const x = entrenoHoy(), dia = x && info.d.id === 'core' ? x.dia : info.d.id;
       if (!x || x.dia === dia) diaDe().entreno = anotarEnEntreno(x, dia);
     }
     // Al cerrar el plan pasa al siguiente. Una serie de más se queda en este ejercicio.
-    if (ahora <= series && !avanceEj(info.ej, semanaVista).fila) { enfocar = true; elegido = null; }
+    if (!silencio && ahora <= series && !avanceEj(info.ej, semanaVista).fila) { enfocar = true; elegido = null; }
   }
   const descarga = esDescarga(semanaVista, e());
-  if (ahora > antes && ahora !== series && !enBiserie(info.d.ejercicios, info.ej)) iniciar('descanso', info.f.descanso, info.ej.nombre);
-  if (ahora > antes && !eraRecord && esRecord()) toast('🏆 ¡Récord en ' + nombreConVariante(info.ej, filtro && filtro.v) + '! Tu mejor 1RM estimado');
-  else if (ahora > series && ahora > antes) toast('＋ Serie de más: entra en el volumen y en la decisión');
-  else if (ahora >= series && ahora > antes) toast(descarga ? '🔻 ' + info.ej.nombre + ' listo: en descarga, con esto basta' : estadoFila(info.f, reg).color === 'sube' && !info.ej.calentamiento ? '⬆ ¡Tope del rango! Sube peso la próxima semana' : '✓ ' + info.ej.nombre + ' completo');
+  if (!silencio && ahora > antes && ahora !== series && !enBiserie(info.d.ejercicios, info.ej)) iniciar('descanso', info.f.descanso, info.ej.nombre);
+  if (!silencio && ahora > antes && !eraRecord && esRecord()) toast('🏆 ¡Récord en ' + nombreConVariante(info.ej, filtro && filtro.v) + '! Tu mejor 1RM estimado');
+  else if (!silencio && ahora > series && ahora > antes) toast('＋ Serie de más: entra en el volumen y en la decisión');
+  else if (!silencio && ahora >= series && ahora > antes) toast(descarga ? '🔻 ' + info.ej.nombre + ' listo: en descarga, con esto basta' : estadoFila(info.f, reg).color === 'sube' && !info.ej.calentamiento ? '⬆ ¡Tope del rango! Sube peso la próxima semana' : '✓ ' + info.ej.nombre + ' completo');
   guardar();
 }
 
@@ -663,6 +685,32 @@ registrar({
       const tarjeta = [...document.querySelectorAll('[data-ancla^="ej-"]')].find((t) => t.dataset.ancla === 'ej-' + ejId), sig = tarjeta && tarjeta.querySelector('[data-serie]');
       if (sig) { sig.focus({ preventScroll: true }); sig.scrollIntoView({ block: 'nearest' }); }
     }, 80);
+  },
+  // 🏋️ ＋ Anotar rápido: varios ejercicios del día de una vez. No arranca el reloj ni el descanso (el entreno ya pasó).
+  'gym-rapido'({ texto, rir }) {
+    const plan = gymRapidoDeHoy();
+    if (!plan) { toast('Hoy no toca gym'); return; }
+    const visto = interpretarGym(texto, plan.ejercicios);
+    if (!visto.listos.length) { toast(visto.quedan[0] ? visto.quedan[0].motivo : 'Escribe un ejercicio de hoy, por ejemplo: press 80 10 10 9'); return; }
+    const n = Number(rir);
+    if (!Number.isInteger(n) || n < 0 || n > 4) { toast('Elige cuántas te quedaban'); return; }
+    const semAntes = semanaVista;
+    semanaVista = semanaActual();
+    try {
+      for (const item of visto.listos) for (const fila of item.filas) {
+        const reg = (registros(semanaVista)[fila.id] ??= {});
+        if (!item.corporal && fila.peso != null && !String(reg.peso || '').trim()) {
+          reg.peso = String(fila.peso).replace('.', ',');
+          if (!reg.unidad) reg.unidad = 'kg';
+        }
+        const antesN = repsDe(reg.reps).length;
+        cambiarReps(fila.id, fila.reps.join(' '), true);
+        const guardado = registros(semanaVista)[fila.id];
+        for (let i = antesN; i < repsDe(guardado && guardado.reps).length; i++) ponerRir(guardado, n, i);
+      }
+      guardar();
+    } finally { semanaVista = semAntes; }
+    toast('✓ ' + (visto.listos.length === 1 ? visto.listos[0].nombre : visto.listos.length + ' ejercicios') + (visto.quedan.length ? '. Lo que no coincidió sigue en la caja' : ''));
   },
   // ✏️ Corregir la hora de inicio o de fin del entreno de fuerza de un día (k: inicio | fin, el valor "HH:MM")
   'entreno-hora'({ f, k }, el) {

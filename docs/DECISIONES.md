@@ -24,6 +24,11 @@
 - El círculo sigue marcando hecha de un toque. Pasar a Haciéndolo es un botón al abrir la tarea, para no cambiar ese toque.
 - No se agregó «Esperando» ni «Algún día»: en el celular tres pestañas ya se parten en dos renglones.
 
+## 2026-12-19 · Gym en Anotar rápido
+- Solo el día que toca entrenar, en la misma hoja. Un renglón por ejercicio (`press 80 10 10 9`). Lo que no coincide se queda en la caja.
+- «Te quedaban» se elige una vez y vale para esas series. El peso, si no se escribe, es el de la última vez. Un peso chico se escribe con kg o ×.
+- No arranca el reloj ni el descanso: es para anotar un entreno que ya pasó. La biserie y los segundos siguen en el día. No se pisa lo ya anotado.
+
 ## 2026-12-19 · Series de más y RIR obligatorio
 - Una serie anotada por encima del plan cuenta en el volumen, la lista y la decisión. El plan no crece: la próxima sesión sigue pidiendo las series de siempre.
 - Si esa serie de más quedó más floja que las del plan, esa es la que manda: no sube el peso y la meta baja la serie más floja.

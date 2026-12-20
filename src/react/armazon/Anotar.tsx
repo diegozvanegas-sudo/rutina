@@ -3,12 +3,14 @@
 // El gasto y el recordatorio usan fin-rapido y rec-rapido (reglas en src/anotar-rapido.js). Cada cosa usa la misma acción de su
 // sección (dieta-peso, meta, dieta-comer-todo), así que se guarda igual que allá. main.js la abre con "rutina:anotar".
 import { useEffect, useState, type ReactNode } from 'react';
-import { Box, Button, Drawer } from '@mui/material';
+import { Box, Button, Chip, Drawer } from '@mui/material';
 import { iso, sumarDias } from '../../fechas.js';
 import { gastoRapido } from '../../anotar-rapido.js';
+import { interpretarGym } from '../../gym-rapido.js';
 import { pesos } from '../../finanzas.js';
 import { accion } from '../acciones';
-import { Campo } from '../ui/Campo';
+import { Campo, CampoLargo } from '../ui/Campo';
+import { gymRapidoDeHoy } from '../../vistas/gym.js';
 import { ve } from '../../permisos.js';
 import { comidasDelDia } from '../../control.js';
 import { usarEstado } from '../usarEstado';
@@ -76,6 +78,38 @@ function RecordatorioRapido() {
   );
 }
 
+// 🏋️ Solo el día que toca entrenar. Un renglón por ejercicio; lo que no coincide se queda en la caja.
+function GymRapido() {
+  const [texto, poner] = useState(''), [rir, ponerRir] = useState<number | null>(null);
+  const plan = gymRapidoDeHoy() as Fin;
+  if (!plan) return null;
+  const visto = interpretarGym(texto, plan.ejercicios) as Fin;
+  const guardar = () => {
+    const antes = interpretarGym(texto, plan.ejercicios) as Fin;
+    accion('gym-rapido', { texto, rir });
+    if (rir != null && antes.listos.length) poner(antes.quedan.map((q: Fin) => q.cruda).join('\n'));
+  };
+  return (
+    <Fila titulo={'🏋️ Gym de hoy: ' + plan.nombre}>
+      <Box data-t="anotar-gym" sx={{ display: 'grid', gap: '8px', minWidth: 0 }}>
+        <CampoLargo etiqueta="Ejercicio, peso y reps" id="anotar-gym-texto" filas={4} value={texto} enterKeyHint="done"
+          placeholder={'press 80 10 10 9\ncurl 14kg 12 12'} onChange={(ev) => poner(ev.target.value)} />
+        <Box role="group" data-t="anotar-gym-rir" aria-label="¿Cuántas te quedaban?" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: 0, fontSize: 14, color: 'text.secondary' }}>
+          <span>¿Cuántas te quedaban?</span>
+          {[0, 1, 2, 3, 4].map((v) => { const si = rir === v; return <Chip key={v} clickable size="small" aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={v === 4 ? '4+' : v} onClick={() => ponerRir(v)} sx={{ minWidth: 44, minHeight: 44 }} />; })}
+        </Box>
+        {visto.listos.map((x: Fin) => <Box key={x.ejId} data-t="anotar-gym-lista" sx={{ fontSize: 14, minWidth: 0, overflowWrap: 'anywhere' }}>{x.texto}</Box>)}
+        {visto.quedan.map((x: Fin) => <Box key={x.cruda} data-t="anotar-gym-queda" sx={{ fontSize: 14, color: 'warning.main', minWidth: 0, overflowWrap: 'anywhere' }}>{x.cruda} · {x.motivo}</Box>)}
+        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          <Button data-t="anotar-gym-guardar" onClick={guardar} sx={{ minHeight: 44 }}>Guardar</Button>
+          <Button color="secondary" data-t="anotar-gym-dia" onClick={() => accion('ir-dia', { dia: plan.id })} sx={{ minHeight: 44 }}>Abrir el día →</Button>
+        </Box>
+        <Box component="small" sx={{ color: 'text.secondary' }}>Un renglón por ejercicio. Si no escribes el peso, uso el de la última vez. Con poco peso, pon kg: curl 14kg 12 12. «Te quedaban» vale para todas. La biserie y los segundos se anotan en el día.</Box>
+      </Box>
+    </Fila>
+  );
+}
+
 export default function Anotar() {
   const est = usarEstado() as Fin, [abierto, poner] = useState(false);
   useEffect(() => {
@@ -95,6 +129,7 @@ export default function Anotar() {
         <Box component="h2" sx={{ m: 0, fontSize: 20 }}>＋ Anotar rápido</Box>
         <Button color="secondary" aria-label="Cerrar" onClick={() => poner(false)} sx={{ minWidth: 44 }}>✕</Button>
       </Box>
+      {ve('seccion', 'gym') ? <GymRapido /> : null}
       {ve('seccion', 'finanzas') ? <GastoRapido est={est} /> : null}
       {ve('seccion', 'recordatorios') ? <RecordatorioRapido /> : null}
       {ve('seccion', 'dieta') ? (

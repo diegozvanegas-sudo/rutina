@@ -24,10 +24,15 @@
 - El círculo sigue marcando hecha de un toque. Pasar a Haciéndolo es un botón al abrir la tarea, para no cambiar ese toque.
 - No se agregó «Esperando» ni «Algún día»: en el celular tres pestañas ya se parten en dos renglones.
 
+## 2026-12-20 · Copiar la nota del aviso
+- En el aviso de arriba, «Copiar» lleva solo la nota (el enlace o el texto largo). «Toca hoy» no entra: eso no se pega en observaciones.
+- Una nota corta no muestra el botón. El mismo botón está al abrir el recordatorio, porque en esa pantalla el aviso de arriba no sale.
+
 ## 2026-12-19 · Tope de máquina
 - Si la meta quiere un peso que la máquina no tiene, no se inventa: se queda en el tope, el mismo rango de reps, y se avanza con 15 s menos de descanso (hasta 60 s). Si el descanso ya es corto, se baja en 3 segundos. El siguiente paso (otros 15 s, o otra forma) queda como plan B.
 - Los cuatro que ya se saben (pantorrilla y extensión 134 kg, laterales 91 kg, apertura pecho 134 kg) aplican solos. En el resto de máquinas se pregunta al querer subir. La barra no se pregunta. La respuesta vive en `config.topesMaquina`: un número es el tope, 0 es «sí hay más».
 - Si la tarjeta igual pide el kilo de más (porque se dijo que sí había más), el botón «La máquina no tiene más peso» guarda el último peso como tope, baja el peso ya escrito si todavía no hay reps y muestra el plan B.
+- El número se pone en la parametrización del ejercicio (Editar → ⋯) y también en la tarjeta del entreno. Vacío vuelve al de siempre. 0 = esta máquina no tiene tope. Pierna A y Pierna B, si se llaman igual, guardan el mismo número.
 
 ## 2026-12-19 · Gym en Anotar rápido
 - Solo el día que toca entrenar, en su propio botón redondo (🏋️), encima del ＋. No dentro de la hoja de Anotar: esa ya trae gasto, tarea, peso y comida.

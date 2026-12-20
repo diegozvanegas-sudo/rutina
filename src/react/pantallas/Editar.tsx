@@ -11,6 +11,7 @@ import { CATALOGO, FIJAS, SECCION_TARJETA, enOrden, oculto } from '../../orden.j
 import { ve } from '../../permisos.js';
 import { pausaEn } from '../../futbol.js';
 import { tieneVariantes, esCorporal, pasoDe } from '../../gym.js';
+import { textoTopeGuardado, topeConocido } from '../../maquinas-tope.js';
 import { extrasCalentamiento } from '../../vistas/gym.js';
 import { piezasEditar, esquemaDe } from '../../vistas/editar.js';
 import { seriesDelDia } from '../../revision-gym.js';
@@ -192,7 +193,7 @@ function GuiaSeries({ d }: { d: Fin }) {
 export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: { e: Fin; lista: string; i: number; propia?: boolean }) {
   const rutina = P.obtener(lista) as Fin[], d = rutina[i], base = lista + '.' + i, abierto = P.ver().itemAbierto;
   const musculos = [...new Set([...e.rutina, ...rutina].flatMap((x: Fin) => x.ejercicios.map((ej: Fin) => ej.musculo)).filter(Boolean))] as string[];
-  const nota = 'Cambia el nombre, el músculo o las series ahí mismo: se guarda al salir del campo' + (propia ? ' y lo ya anotado en el Gym se conserva. Vale desde esta semana: las semanas anteriores se ven como las hiciste' : '') + '. ⋯ abre lo demás (orden, nota, descansos, mover de día, duplicar, borrar). ' +
+  const nota = 'Cambia el nombre, el músculo o las series ahí mismo: se guarda al salir del campo' + (propia ? ' y lo ya anotado en el Gym se conserva. Vale desde esta semana: las semanas anteriores se ven como las hiciste' : '') + '. ⋯ abre lo demás (orden, nota, descansos, peso máximo de la máquina, mover de día, duplicar, borrar). ' +
     'Series × reps: "3×8-12", "4×10 + fallo", "1×1 min" o con top set y back-off separados por "·" (también vale "3x8-12").';
   return (
     <>
@@ -246,6 +247,11 @@ export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: {
                   {d.id !== 'core' && !ej.calentamiento && !esCorporal(ej) ? (
                     <Campo etiqueta={'⚖️ Salto de peso (kg) · ' + (ej.paso ? 'el tuyo' : 'por el nombre: ' + String(pasoDe(ej)).replace('.', ','))} type="text" inputMode="decimal"
                       data-cambio="ed" data-tipo="num" data-ruta={r + '.paso'} defaultValue={ej.paso ?? ''} placeholder={String(pasoDe(ej)).replace('.', ',') + ' (vacío = automático)'} />
+                  ) : null}
+                  {d.id !== 'core' && !ej.calentamiento && !esCorporal(ej) ? (
+                    <Campo etiqueta="Peso máximo de la máquina (kg)" type="text" inputMode="decimal" data-cambio="gym-tope-numero" data-ej={ej.id}
+                      defaultValue={textoTopeGuardado(ej, ((e.config || {}).topesMaquina) || {})}
+                      placeholder={(topeConocido(ej.nombre) != null && !textoTopeGuardado(ej, ((e.config || {}).topesMaquina) || {}) ? String(topeConocido(ej.nombre)).replace('.', ',') + ' (el de siempre). 0 = sin tope' : 'Vacío = el de siempre. 0 = sin tope')} />
                   ) : null}
                   <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                     {(ej.filas as Fin[]).map((f, k) => <Numero key={k} titulo={'Descanso ' + f.tipo + ' (s) · ' + reloj(f.descanso)} ruta={r + '.filas.' + k + '.descanso'} valor={f.descanso} />)}

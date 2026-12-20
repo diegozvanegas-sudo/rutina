@@ -10,6 +10,14 @@ import { ritmoKm, kmActual, fechaPago, sumarMeses, mesDe, recordatoriosAutomatic
 import { PLANTILLAS_RECORDATORIO, GRUPOS_PLANTILLA } from './datos_finanzas.js';
 import { estadoEvento } from './eventos.js';
 
+// La nota larga o un enlace es lo que se pega en observaciones. Una nota corta no pide botón de copiar.
+export function notaParaCopiar(nota) {
+  const s = String(nota || '').trim();
+  if (!s) return '';
+  if (s.length > 60 || /https?:\/\//.test(s)) return s;
+  return '';
+}
+
 const llano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 // Lo de cada semana o menos avisa un cuarto del intervalo antes (mínimo 1 día); lo demás, 14 días
 const ventanaCorta = (cadaDias) => Math.min(14, Math.max(1, Math.round(cadaDias / 4)));

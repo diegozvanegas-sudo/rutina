@@ -27,3 +27,4 @@
 - 2026-12-19 · El peso de la hoja no estaba en el día hasta guardar reps · al abrir la hoja el peso ya queda en el día; un peso sin reps no es la última sesión.
 - 2026-12-19 · En Gym de hoy cambié el peso, cerré y al abrir volvió el sugerido · la hoja muestra el peso que ya quedó en el día, y al cerrar guarda el que está escrito.
 - 2026-12-19 · En Gym de hoy todo decía kg aunque esa parte se anota en discos · la casilla usa la unidad de la última vez, y el kg que la hoja guardó sola (sin reps) no la pisa.
+- 2026-12-19 · El tope de una máquina en Pierna A no valía en Pierna B · el mismo nombre comparte el número, y se cambia en Editar → ⋯ o en la tarjeta del entreno.

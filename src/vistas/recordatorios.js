@@ -4,7 +4,7 @@
 // (menú y Hoy) y los pendientes de hoy de la franja de arriba (diariosDeHoy, los pinta react/armazon/Avisos.tsx).
 import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta, sumarDias } from '../fechas.js';
-import { yaExiste, adivinarRecordatorio, GRUPOS } from '../recordatorios.js';
+import { yaExiste, adivinarRecordatorio, GRUPOS, notaParaCopiar } from '../recordatorios.js';
 import { recordatorioRapido } from '../anotar-rapido.js';
 import { nuevaTarea, esTarea } from '../tareas.js';
 import { eventosCerca, cuandoFalta } from '../eventos.js';
@@ -134,7 +134,8 @@ export function diariosDeHoy() {
     if (!tocaYa(x, s)) return [];
     const p = x.diario ? null : proximoRecordatorio(x, s, v ? kmActual(v.km) : null);
     const cuando = p ? (p.titulo === 'Hoy' ? 'Toca hoy' : p.titulo.startsWith('Hace ') ? 'Tocaba h' + p.titulo.slice(1) : p.titulo) : '';
-    return [{ id: x.id, icono: x.icono || '📌', nombre: x.nombre, detalle: [cuando, x.nota || ''].filter(Boolean).join(' · ') }];
+    const nota = String(x.nota || '').trim(), copiar = notaParaCopiar(nota);
+    return [{ id: x.id, icono: x.icono || '📌', nombre: x.nombre, cuando, nota, copiar, detalle: [cuando, copiar ? '' : nota].filter(Boolean).join(' · ') }];
   });
 }
 

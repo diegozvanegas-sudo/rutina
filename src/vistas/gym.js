@@ -29,7 +29,7 @@ import { rutinaDeSemana, congelarAntesDe } from '../rutina-versiones.js';
 import { elegirSubidas, metaSinSubir, pesoConTope, FASES, alternarCuidado } from '../progresion.js';
 import { ultimaSubida, opcEj, esCorporal, pasoDe, alSalto, ponerRir, recortarRirs, rirDeSerie } from '../gym.js';
 import { interpretarGym, desdeFormulario, unidadParaHoja } from '../gym-rapido.js';
-import { aplicarTope, esMaquina, topeConocido, topeDe } from '../maquinas-tope.js';
+import { aplicarTope, esMaquina, topeConocido, topeDe, topePedido } from '../maquinas-tope.js';
 
 
 let semanaVista = null, diaVista = null, editandoObjetivos = false, fuerzaEj = null;
@@ -220,6 +220,25 @@ const sufijoDe = (clave) => (clave.includes('@') ? clave.slice(clave.indexOf('@'
 const filtroEn = (ej, sem, sufijo = '') => (tieneVariantes(ej) ? { ej, v: varianteEn(ej, registros(sem), sufijo) } : null);
 // Los ejercicios con el mismo nombre (pierna A y B) comparten variantes
 const mismos = (nombre) => e().rutina.flatMap((d) => d.ejercicios).filter((x) => x.nombre === nombre);
+// El tope es de la máquina: el mismo nombre (Pierna A y B) guarda el mismo número. Un peso sin reps que lo pase baja al tope.
+function guardarTopeEn(ej, valor) {
+  const cfg = (e().config.topesMaquina ??= {});
+  for (const x of mismos(ej.nombre)) {
+    if (valor == null) delete cfg[x.id];
+    else cfg[x.id] = valor;
+  }
+  if (!(valor > 0)) return;
+  const sem = registros(semanaVista);
+  for (const x of mismos(ej.nombre)) for (const f of x.filas || []) {
+    const reg = sem[f.id];
+    if (!reg || repsDe(reg.reps).length) continue;
+    const p = numero(reg.peso);
+    if (p != null && p > valor + 0.01) {
+      reg.peso = String(valor).replace('.', ',');
+      if (!reg.unidad) reg.unidad = 'kg';
+    }
+  }
+}
 // Al anotar, el registro queda con la variante elegida
 function marcarVariante(clave, sem = semanaVista) {
   const info = buscarFila(clave);
@@ -641,13 +660,14 @@ registrar({
     guardar();
   },
   // 🏋️ ¿La máquina tiene más peso? «sí» anula el tope (también el de las cuatro conocidas). «no» guarda el último peso.
+  // El mismo nombre (Pierna A y Pierna B) comparte el número.
   'gym-tope'({ fila: id, v, peso }) {
     const info = buscarFila(id);
     if (!info) return;
     const cfg = (e().config.topesMaquina ??= {});
     if (v === 'si') {
       if ((topeConocido(info.ej.nombre) != null || cfg[info.ej.id] > 0) && !confirm('¿Esta máquina sí tiene más peso?\n\nLa app volverá a pedir el kilo de más.')) return;
-      cfg[info.ej.id] = 0;
+      guardarTopeEn(info.ej, 0);
       guardar();
       toast('Listo: esta máquina sí tiene más peso');
       return;
@@ -655,18 +675,26 @@ registrar({
     if (v !== 'no') return;
     const n = numero(peso);
     if (!(n > 0)) { toast('No pude guardar el tope'); return; }
-    cfg[info.ej.id] = n;
-    // El peso de más que la hoja dejó en el día (sin reps) no existe en la máquina: se queda el tope.
-    const reg = registros(semanaVista)[id];
-    if (reg && !repsDe(reg.reps).length) {
-      const p = numero(reg.peso);
-      if (p != null && p > n + 0.01) {
-        reg.peso = String(n).replace('.', ',');
-        if (!reg.unidad) reg.unidad = 'kg';
-      }
-    }
+    guardarTopeEn(info.ej, n);
     guardar();
     toast('Tope en ' + formatoPeso(n) + ' kg: hoy el mismo peso y avanzas de otra forma');
+  },
+  // Casilla del peso máximo: en Editar (⋯) y en la tarjeta del entreno. Vacío vuelve al de siempre. 0 = sin tope.
+  'gym-tope-numero'({ ej: id }, el) {
+    const ej = e().rutina.flatMap((d) => d.ejercicios).find((x) => x.id === id);
+    if (!ej) return;
+    const pedido = topePedido(el && el.value);
+    if (!pedido.ok) { toast('Escribe el peso máximo en kg, vacío o 0'); repintar(); return; }
+    const antes = ((e().config && e().config.topesMaquina) || {})[ej.id];
+    const igual = (pedido.valor == null && antes == null) || antes === pedido.valor;
+    if (igual) return;
+    guardarTopeEn(ej, pedido.valor);
+    guardar();
+    const conocido = topeConocido(ej.nombre);
+    toast(pedido.valor > 0 ? 'Tope en ' + formatoPeso(pedido.valor) + ' kg'
+      : pedido.valor === 0 ? 'Esta máquina no tiene tope'
+      : conocido != null ? 'Volvió al tope de siempre (' + formatoPeso(conocido) + ' kg)'
+      : 'Sin tope de máquina');
   },
   // 🎯 «Usar este peso»: pone el peso recomendado en el campo (se puede cambiar a mano después)
   'gym-usar-meta'({ fila: id, peso, unidad }) {

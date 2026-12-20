@@ -10,13 +10,14 @@ import { ordenarEventos, AVISAR_DIAS } from '../../eventos.js';
 import { recordatoriosAutomaticos, ritmoKm, kmActual, pesos } from '../../finanzas.js';
 import {
   estadoRecordatorio, proximoRecordatorio, rachaRecordatorio, grupoDe, frecuenciaDe, ordenarRecordatorios, proximos7,
-  historialRecordatorios, estadisticasRecordatorios, GRUPOS, FRECUENCIAS,
+  historialRecordatorios, estadisticasRecordatorios, GRUPOS, FRECUENCIAS, notaParaCopiar,
 } from '../../recordatorios.js';
 import { RELACIONES, estadoContacto, pendientesCirculo, cumplesCerca } from '../../vida.js';
 import { ponerPestana } from '../../vistas/recordatorios.js';
 import { tokens } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { accion } from '../acciones';
+import { copiarTexto } from '../../ui.js';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista, CampoSolo, DOS } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
@@ -136,7 +137,14 @@ function miRecordatorio(estado: Fin, x: Fin, i: number, abierto: Fin) {
   const detalle = (
     <>
       {principal(x, s, actual)}
-      {x.nota ? <Corta>📝 {x.nota}</Corta> : null}
+      {x.nota ? (
+        notaParaCopiar(x.nota) ? (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+            <Box sx={{ minWidth: 0, flex: '1 1 160px', overflowWrap: 'anywhere' }}><Corta>📝 {x.nota}</Corta></Box>
+            <Button size="small" color="secondary" data-t="rec-copiar" onClick={() => copiarTexto(notaParaCopiar(x.nota), 'Copiado: pégalo en observaciones')} sx={{ minHeight: 40, flex: 'none' }}>Copiar</Button>
+          </Box>
+        ) : <Corta>📝 {x.nota}</Corta>
+      ) : null}
       {racha && racha.mejor ? <Corta>🔥 Racha: {racha.actual} {racha.actual === 1 ? 'día' : 'días'} · tu mejor: {racha.mejor}</Corta> : null}
       <Pestanas>
         {s.estado === 'programado' ? null : <Pestana id={x.id} q="hecho" que={que}>📅 Otra fecha</Pestana>}

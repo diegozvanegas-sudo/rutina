@@ -12,3 +12,5 @@ Ejemplo: elevaciones de pantorrilla, último 134 kg × 15 15 15. Antes la app pe
 | Apertura pecho máquina | 134 kg |
 
 Esos cuatro valen solos (`src/maquinas-tope.js`, al final de `metaDe`). En las demás máquinas (prensa, polea, smith…; la barra no), al querer subir pregunta si hay más peso. «La máquina no tiene más peso» guarda ese peso como tope. «Sí» queda en `e().config.topesMaquina[id]` como 0. Si aun así la tarjeta pide subir, el mismo botón vuelve a guardar el tope y muestra el plan B. «Sí tiene más peso» en la tarjeta deshace un tope.
+
+El mismo número se escribe en Editar → Rutina → ⋯ del ejercicio («Peso máximo de la máquina») y en la tarjeta del día («Máx. máquina»). Vacío vuelve al de siempre, si lo hay. 0 = sin tope. Si el ejercicio se llama igual en otro día, los dos quedan con ese número.

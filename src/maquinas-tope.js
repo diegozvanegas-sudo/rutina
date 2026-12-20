@@ -28,6 +28,23 @@ export function esMaquina(nombre) {
   return /maquina|polea|cable|jalon|prensa|smith|cruce|pec.?deck|contractor/.test(n);
 }
 
+// Lo que se escribió en la casilla: vacío borra (vuelve al conocido), 0 = sin tope, un número = ese máximo.
+export function topePedido(texto) {
+  const c = String(texto ?? '').trim().replace(',', '.');
+  if (!c) return { ok: true, valor: null };
+  const n = Number(c);
+  if (!Number.isFinite(n) || n < 0) return { ok: false, valor: null };
+  return { ok: true, valor: n === 0 ? 0 : n };
+}
+
+// Lo guardado para esa casilla. Vacío si sigue el conocido o no hay tope. "0" si dijeron que no tiene.
+export function textoTopeGuardado(ej, config) {
+  const g = config && ej ? config[ej.id] : undefined;
+  if (g === 0) return '0';
+  if (typeof g === 'number' && g > 0) return String(g).replace('.', ',');
+  return '';
+}
+
 // null = no hay tope (o dijeron que sí hay más). Un número = no pasar de ahí.
 export function topeDe(ej, config) {
   if (!ej) return null;

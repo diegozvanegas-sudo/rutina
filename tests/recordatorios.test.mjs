@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   estadoRecordatorio, tocaYa, rachaRecordatorio, proximaAnual, grupoDe, frecuenciaDe, yaExiste, ordenarRecordatorios,
-  proximos7, historialRecordatorios, estadisticasRecordatorios, avisosDeRecordatorios,
+  proximos7, historialRecordatorios, estadisticasRecordatorios, avisosDeRecordatorios, notaParaCopiar,
 } from '../src/recordatorios.js';
 import * as fin from '../src/finanzas.js';
 
@@ -144,4 +144,15 @@ test('estadísticas: con datos reales y solo «suficiente» con 2 semanas de reg
 test('pausados no van al calendario', () => {
   const av = avisosDeRecordatorios({ lista: [{ id: 'a', nombre: 'x', diario: true, hora: '09:00', pausado: true, hechos: [] }] }, HOY);
   assert.equal(av.length, 0);
+});
+
+test('se copia la nota larga o un enlace; una nota corta no', () => {
+  assert.equal(notaParaCopiar(''), '');
+  assert.equal(notaParaCopiar('   '), '');
+  assert.equal(notaParaCopiar('vaso'), '');
+  assert.equal(notaParaCopiar('x'.repeat(60)), '');
+  const larga = 'x'.repeat(61);
+  assert.equal(notaParaCopiar('  ' + larga + '  '), larga);
+  const url = 'https://docs.google.com/forms/d/e/abc/viewform?usp=pp_url';
+  assert.equal(notaParaCopiar(url), url);
 });

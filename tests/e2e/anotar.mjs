@@ -62,6 +62,8 @@ export default async (p) => {
   falla(abierto.includes(ej.nombre.split(' ')[0]), 'no mostró el ejercicio: ' + abierto.slice(0, 180));
   falla(abierto.includes(largo), 'no mostró el nombre largo');
   const sel = (aria) => '[data-fila="' + ej.fila + '"] input[aria-label^="' + aria + '"]';
+  const orden = await p.ev(`(() => { const fila = document.querySelector('[data-fila=' + JSON.stringify(${JSON.stringify(ej.fila)}) + ']'); if (!fila) return ''; const ins = [...fila.querySelectorAll('input')].map((el) => el.getAttribute('aria-label') || ''); return ins.findIndex((t) => t.startsWith('Reps serie')) + ',' + ins.findIndex((t) => t.startsWith('Peso de')); })()`);
+  falla(/^\d+,\d+$/.test(String(orden)) && Number(String(orden).split(',')[0]) < Number(String(orden).split(',')[1]), 'las reps no quedan delante del peso: ' + orden);
   const pesoAntes = await a.valor(sel('Peso de'));
   falla(pesoAntes != null && String(pesoAntes).trim() !== '', 'el peso de la última vez no vino puesto: ' + pesoAntes);
   let pasado = '';
@@ -141,6 +143,7 @@ export default async (p) => {
   await paso('guardado');
   await p.pantalla(320, 640, true);
   await a.dormir(300);
+  await p.foto('gym-cajas');
   falla(await seSale(), 'se sale en el celular chico');
   await paso('celular');
 };

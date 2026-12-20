@@ -191,24 +191,6 @@ function GymRapido({ plan }: { plan: Fin }) {
             return (
               <Box key={f.id} data-fila={f.id} sx={{ display: 'grid', gap: '6px', minWidth: 0 }}>
                 {detalle ? <Box sx={{ fontSize: 14, color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>{detalle}</Box> : null}
-                {ej.corporal ? <Box sx={{ fontSize: 14, color: 'text.secondary' }}>con tu peso</Box> : (
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                    <Box component="input" aria-label={'Peso de ' + ej.nombre + extra} inputMode="decimal" enterKeyHint="done" value={edit.peso}
-                      onChange={(ev) => cambiar(f, (e) => ({ ...e, peso: (ev.target as HTMLInputElement).value }))}
-                      onBlur={() => { const n = numCampo(edit.peso); if (n != null) accion('gym-rapido-peso', { fila: f.id, peso: String(n), unidad: edit.unidad, ...(edit.elegida ? { elegida: 1 } : {}) }); }} sx={{ ...CAJA_NUM, width: 88 }} />
-                    <Box component="select" aria-label={'Unidad de ' + ej.nombre + extra} value={edit.unidad}
-                      onChange={(ev) => {
-                        const u = (ev.target as HTMLSelectElement).value === 'discos' ? 'discos' : 'kg';
-                        cambiar(f, (e) => ({ ...e, unidad: u, elegida: true }));
-                        const n = numCampo(edit.peso);
-                        accion('gym-rapido-peso', { fila: f.id, peso: n != null ? String(n) : '', unidad: u, elegida: 1 });
-                      }}
-                      sx={{ ...CAJA_NUM, width: 'auto', minWidth: 72, maxWidth: 120, px: '6px' }}>
-                      <option value="kg">kg</option>
-                      <option value="discos">discos</option>
-                    </Box>
-                  </Box>
-                )}
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', minWidth: 0, alignItems: 'center' }}>
                   {edit.cajas.map((c, i) => (
                     <Box key={i} component="input" aria-label={'Reps serie ' + (i + 1) + ' de ' + ej.nombre + extra} inputMode="numeric" enterKeyHint="done" value={c.reps}
@@ -219,6 +201,24 @@ function GymRapido({ plan }: { plan: Fin }) {
                       onClick={() => cambiar(f, (e) => e.cajas.length >= 8 ? e : { ...e, cajas: [...e.cajas, { reps: '', rir: null }] })}
                       sx={{ minWidth: 44, minHeight: 44, fontSize: 22, lineHeight: 1, border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'transparent', color: 'text.primary', cursor: 'pointer' }}>＋</Box>
                   ) : null}
+                  {ej.corporal ? <Box sx={{ fontSize: 14, color: 'text.secondary', minWidth: 0 }}>con tu peso</Box> : (
+                    <>
+                      <Box component="input" aria-label={'Peso de ' + ej.nombre + extra} inputMode="decimal" enterKeyHint="done" value={edit.peso}
+                        onChange={(ev) => cambiar(f, (e) => ({ ...e, peso: (ev.target as HTMLInputElement).value }))}
+                        onBlur={() => { const n = numCampo(edit.peso); if (n != null) accion('gym-rapido-peso', { fila: f.id, peso: String(n), unidad: edit.unidad, ...(edit.elegida ? { elegida: 1 } : {}) }); }} sx={{ ...CAJA_NUM, width: 88 }} />
+                      <Box component="select" aria-label={'Unidad de ' + ej.nombre + extra} value={edit.unidad}
+                        onChange={(ev) => {
+                          const u = (ev.target as HTMLSelectElement).value === 'discos' ? 'discos' : 'kg';
+                          cambiar(f, (e) => ({ ...e, unidad: u, elegida: true }));
+                          const n = numCampo(edit.peso);
+                          accion('gym-rapido-peso', { fila: f.id, peso: n != null ? String(n) : '', unidad: u, elegida: 1 });
+                        }}
+                        sx={{ ...CAJA_NUM, width: 'auto', minWidth: 72, maxWidth: 120, px: '6px' }}>
+                        <option value="kg">kg</option>
+                        <option value="discos">discos</option>
+                      </Box>
+                    </>
+                  )}
                 </Box>
                 {edit.cajas.map((c, i) => {
                   const rep = numCampo(c.reps);

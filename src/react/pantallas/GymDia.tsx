@@ -34,7 +34,7 @@ import { EditorEjercicios } from './Editar';
 import { esquemaDe } from '../../vistas/editar.js';
 import { GymDecision, SiguienteSerie } from './GymDecision';
 import { FASES } from '../../progresion.js';
-import { topeDe } from '../../maquinas-tope.js';
+import { textoTopeGuardado, topeConocido, topeDe } from '../../maquinas-tope.js';
 import { unidadParaHoja } from '../../gym-rapido.js';
 import { modoFoco, cuantosPendientes } from '../../gym-foco.js';
 import GymFoco from './GymFoco';
@@ -519,6 +519,24 @@ function tecnica(ej: Fin) {
     </Box>
   );
 }
+function TopeMaquina({ ej }: { ej: Fin }) {
+  if (!ej || ej.calentamiento || esCorporal(ej)) return null;
+  const est = e() as Fin;
+  const dia = (est.rutina || []).find((d: Fin) => (d.ejercicios || []).includes(ej));
+  if (dia && dia.id === 'core') return null;
+  const cfg = ((est.config || {}).topesMaquina) || {};
+  const escrito = textoTopeGuardado(ej, cfg);
+  const conocido = topeConocido(ej.nombre);
+  return (
+    <Box data-t="tope-numero" sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, mb: '8px' }}>
+      <Box component="span" sx={{ fontSize: 13, color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>Máx. máquina</Box>
+      <Box sx={{ width: 120, flex: 'none', minWidth: 0 }}>
+        <CampoSolo aria-label={'Peso máximo de la máquina de ' + ej.nombre} inputMode="decimal" data-cambio="gym-tope-numero" data-ej={ej.id} defaultValue={escrito} placeholder={!escrito && conocido != null ? String(conocido).replace('.', ',') : 'sin tope'} />
+      </Box>
+      <Box component="span" sx={{ fontSize: 13, color: 'text.secondary' }}>kg</Box>
+    </Box>
+  );
+}
 const tecnicaEditar = (ej: Fin) => (
   <Desplegable titulo="🎯 Técnica" sx={{ mb: '6px' }}>
     <Box sx={{ display: 'grid', gap: '8px' }}>
@@ -629,6 +647,7 @@ function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false) {
       {nombres && !sufijo && d && d.id !== 'core' ? <Button variant="text" onClick={() => accion('gym-biserie', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', m: '2px 0 6px' }}>🔁 Separar en biserie: {nombres.join(' + ')}</Button> : null}
       {chipsVariante(ej, sem, sufijo)}
       {tecnica(ej)}
+      {sem === semanaActual() ? <TopeMaquina ej={ej} /> : null}
       {!sufijo ? <AproxEjercicio ej={ej} sem={sem} /> : null}
       {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id + sufijo, ej, i, i !== donde))}
       {!sufijo && d ? lineaTiempo(ej, d, sem) : null}
@@ -657,6 +676,7 @@ function biserie(a: Fin, b: Fin, sem: number, abierto = false) {
       </Box>
       {chipsVariante(ej, sem)}
       {tecnica(ej)}
+      {sem === semanaActual() ? <TopeMaquina ej={ej} /> : null}
       {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id, ej, i, true))}
       {historialPlegado(ej, sem, varianteEn(ej, regs(sem)))}
       {notas(ej)}

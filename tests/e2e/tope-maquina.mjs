@@ -50,6 +50,7 @@ export default async (p) => {
   falla(pan.includes('1:30') && pan.includes('antes 1:45'), 'no muestra el descanso más corto');
   falla(pan.includes('Sí tiene más peso'), 'falta el botón para corregir el tope');
   falla(!(await p.cuantos('[data-t=tope-maquina]')), 'preguntó en una máquina que ya tiene tope');
+  falla((await p.cuantos('[data-t=tope-numero]')) > 0, 'falta la casilla del tope en el entreno');
   await paso('pantorrilla');
   await p.foto('tope-pantorrilla');
   falla(await p.sinDesborde(), 'se sale en el computador');

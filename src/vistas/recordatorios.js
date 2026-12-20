@@ -162,10 +162,21 @@ registrar({
     const x = r().lista.find((y) => y.id === id);
     if (!x || x.hechos.length) return;
     x.tarea = true;
+    const estaba = x.haciendo === true;
+    delete x.haciendo;
     const h = { fecha: iso() };
     x.hechos.push(h);
     guardar();
-    toast('✓ ' + x.nombre, () => { x.hechos.splice(x.hechos.indexOf(h), 1); guardar(); });
+    toast('✓ ' + x.nombre, () => { x.hechos.splice(x.hechos.indexOf(h), 1); if (estaba) x.haciendo = true; guardar(); });
+  },
+  // Pasa de Por hacer a Haciéndolo. No toca una ya hecha.
+  'tarea-haciendo'({ id }) {
+    const x = r().lista.find((y) => y.id === id);
+    if (!x || x.hechos.length || x.haciendo === true) return;
+    x.tarea = true;
+    x.haciendo = true;
+    guardar();
+    toast('▶ ' + x.nombre + ' · la estás haciendo', () => { delete x.haciendo; guardar(); });
   },
   // Para cuándo (vacío = sin fecha). La marca tarea: true hace que con fecha siga siendo tarea y no un recordatorio
   'tarea-fecha'({ id }, el) {
@@ -178,11 +189,12 @@ registrar({
   'tarea-reabrir'({ id }) {
     const x = r().lista.find((y) => y.id === id);
     if (!x) return;
-    const antes = x.hechos;
+    const antes = x.hechos, estaba = x.haciendo === true;
     x.tarea = true;
     x.hechos = [];
+    delete x.haciendo;
     guardar();
-    toast('↩ ' + x.nombre + ' vuelve a Por hacer', () => { x.hechos = antes; guardar(); });
+    toast('↩ ' + x.nombre + ' vuelve a Por hacer', () => { x.hechos = antes; if (estaba) x.haciendo = true; guardar(); });
   },
   'tarea-borrar'({ id }) {
     const k = r().lista.findIndex((y) => y.id === id);

@@ -105,8 +105,8 @@ test('🔋 RIR serie por serie, compatible con el RIR viejo', () => {
   ponerRir(reg, 3, 0);
   assert.deepEqual(reg.rirs, [3, null, 2]);
   assert.equal(rirDeSerie(reg, 0), 3);
-  ponerRir(reg, 2, 2); // el mismo número lo quita
-  assert.deepEqual([reg.rirs, reg.rir], [[3, null, null], 3]);
+  ponerRir(reg, 2, 2); // el mismo número se queda: no puede quedar vacío
+  assert.deepEqual([reg.rirs, reg.rir], [[3, null, 2], 2]);
   reg.reps = '10'; recortarRirs(reg);
   assert.deepEqual(reg.rirs, [3]);
   assert.equal(rirDeSerie({ reps: '10 9', rir: 1 }, 1), 1); // registro viejo: vale para la última
@@ -114,6 +114,14 @@ test('🔋 RIR serie por serie, compatible con el RIR viejo', () => {
   // La meta usa la reserva de la serie más floja
   assert.equal(metaSesion(tres, { peso: '80', reps: '10 10 9', rirs: [1, 1, 3] }).texto, '80 kg × 10 10 11');
   assert.equal(metaSesion(tres, { peso: '80', reps: '10 10 9', rirs: [1, 1, 1] }).texto, '80 kg × 10 10 10');
+  // Serie de más más floja: la meta sigue en 3 series y usa la reserva de esa serie. Al tope en todas, sí sube; si una se quedó, no.
+  const deMas = metaSesion(tres, { peso: '80', reps: '10 10 10 9', rirs: [1, 1, 1, 3] });
+  assert.equal(deMas.texto, '80 kg × 10 10 11');
+  assert.equal(deMas.series.length, 3);
+  assert.equal(deMas.sube, false);
+  assert.equal(metaSesion(tres, { peso: '80', reps: '12 12 12 11' }).sube, false);
+  assert.equal(metaSesion(tres, { peso: '80', reps: '12 12 12 12' }).sube, true);
+  assert.equal(metaSesion(top, { peso: '100', reps: '7 5' }).texto, '100 kg × 6');
 });
 
 test('🎯 una sola voz: si la meta sube, el veredicto no baja', () => {
@@ -184,6 +192,7 @@ test('📸 lo recomendado contra lo hecho', () => {
   const foto = fotoDecision({ accion: 'reps', peso: 80, seriesMeta: [10, 10, 11] });
   assert.deepEqual(foto.reps, [10, 10, 11]);
   assert.equal(cumplimiento({ peso: '80', reps: '10 10 11', meta: foto }, tres).estado, 'cumplido');
+  assert.equal(cumplimiento({ peso: '80', reps: '10 10 11 8', meta: foto }, tres).estado, 'pasado');
   assert.equal(cumplimiento({ peso: '80', reps: '11 10 11', meta: foto }, tres).estado, 'pasado');
   assert.equal(cumplimiento({ peso: '80', reps: '10 9 9', meta: foto }, tres).estado, 'debajo');
   assert.equal(cumplimiento({ peso: '75', reps: '10 10 11', meta: foto }, tres).estado, 'otroPeso');

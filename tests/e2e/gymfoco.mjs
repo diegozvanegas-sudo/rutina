@@ -40,6 +40,7 @@ export default async (p) => {
   // El top set es de 1 serie (sin descanso al terminarlo); la primera del back-off sí arranca el descanso
   const serie = async (reps) => {
     await a.escribir('[data-t=foco-tarjeta] [data-serie]', reps);
+    await tocarTexto('2', '[data-t=foco-tarjeta] [data-rir-antes] button, [data-t=foco-tarjeta] [data-rir-antes] [role=button]');
     await p.ev(`document.querySelectorAll('[data-e2e]').forEach(x=>x.removeAttribute('data-e2e'));document.querySelector('[data-t=foco-tarjeta] [data-accion=serie]').setAttribute('data-e2e','1')`);
     await p.tocar('[data-e2e]');
     await a.dormir(400);

@@ -24,7 +24,9 @@ export default async (p) => {
   falla((await a.texto()).includes('Press plano (barra/máquina)'), 'no abrió el día');
   falla(await p.ev(`document.activeElement && document.activeElement.getAttribute('aria-label')==='Repeticiones de esta serie'`), 'el cursor no quedó en la serie del ejercicio en el que vas');
   await paso('día');
-  // Serie con el teclado: escribir y Enter
+  // Serie con el teclado: primero «Te quedaban», luego escribir y Enter
+  await tocarTexto('2', '[data-rir-antes="d3-1-1"] button, [data-rir-antes="d3-1-1"] [role=button]');
+  await p.ev(`document.querySelector('[data-serie="d3-1-1"]').focus()`);
   await p.cdp('Input.insertText', { text: '7' });
   await a.tecla('Enter', 13);
   await a.dormir(300);
@@ -52,6 +54,7 @@ export default async (p) => {
   // Una serie con el botón, en la fila que sigue
   falla(await marcarN('[aria-label="Repeticiones de esta serie"]', 0), 'no hay campo de serie');
   await a.escribir('[data-e2e-n]', '10');
+  await tocarTexto('2', '[data-rir-antes="d3-1-2"] button, [data-rir-antes="d3-1-2"] [role=button]');
   await tocarTexto('＋ Serie 2 y descanso', 'button', false);
   falla((await reg('d3-1-2')).reps === '12 10', 'el botón no anotó la serie: ' + JSON.stringify(await reg('d3-1-2')));
   await paso('ejercicio completo');
@@ -147,8 +150,9 @@ export default async (p) => {
   falla(await marcarN('[aria-label="Repeticiones de esta serie"]', 0), 'no hay campo de serie');
   const clave = await p.ev(`document.querySelector('[data-e2e-n]').dataset.serie`), antes = (await reg(clave)).reps || '';
   await a.escribir('[data-e2e-n]', '10 9');
-  await p.ev(`document.querySelectorAll('[data-e2e]').forEach(x=>x.removeAttribute('data-e2e'))`);
-  await p.ev(`document.querySelector('[data-e2e-n]').parentNode.querySelector('[data-accion=serie]').setAttribute('data-e2e','1')`);
+  const idSerie = await p.ev(`document.querySelector('[data-e2e-n]').dataset.serie`);
+  falla(await p.ev(`(()=>{const b=[...document.querySelectorAll('[data-rir-antes="${idSerie}"] button,[data-rir-antes="${idSerie}"] [role=button]')].find(x=>x.textContent.trim()==='2');if(!b)return false;b.click();return true})()`), 'no están los chips de Te quedaban');
+  await p.ev(`document.querySelectorAll('[data-e2e]').forEach(x=>x.removeAttribute('data-e2e'));document.querySelector('[data-accion=serie][data-fila="${idSerie}"]').setAttribute('data-e2e','1')`);
   await p.tocar('[data-e2e]');
   falla((await reg(clave)).reps === (antes + ' 10 9').trim(), 'no anotó las dos series: ' + JSON.stringify([clave, antes, await reg(clave), await a.aviso(), await p.ev('document.activeElement && document.activeElement.outerHTML.slice(0,200)')]));
   await paso('dos series de una vez');

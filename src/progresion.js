@@ -4,7 +4,7 @@
 // src/vistas/gym.js (metaDe), GymDia.tsx (TocaSubir), GymExtras.tsx (Cuida tus articulaciones) y GymRevision.tsx.
 // Guardado (se agrega a lo de antes): dias[fecha].cuidado = ['hombro', 'codo', …] (zonas del banco hechas ese día)
 import { sumarDias, lunesDe } from './fechas.js';
-import { formatoPeso, repsDe, numero } from './gym.js';
+import { formatoPeso, repsDe, numero, baseDelPlan } from './gym.js';
 import { articulacionesDe, necesitaRepsAltas, ARTICULACIONES } from './articulaciones.js';
 
 // ---------- Fase de la comida ----------
@@ -54,8 +54,8 @@ export function elegirSubidas(candidatos, tope) {
 export function metaSinSubir(meta, fila, ult, motivo) {
   const peso = numero(ult && ult.peso);
   if (!meta || !meta.sube || peso == null) return meta;
-  const u = (ult && ult.unidad) || meta.unidad || 'kg', reps = repsDe(ult.reps).filter((x) => x > 0).slice(0, (fila && fila.series) || 1);
-  while (reps.length && reps.length < ((fila && fila.series) || 1)) reps.push(reps[reps.length - 1]);
+  const u = (ult && ult.unidad) || meta.unidad || 'kg', todas = repsDe(ult.reps).filter((x) => x > 0);
+  const { base: reps } = baseDelPlan((fila && fila.series) || 1, todas);
   const metas = reps.map((r) => Math.min((fila && fila.max) || r + 1, r + 1));
   const texto = formatoPeso(peso) + ' ' + u + ' × ' + (metas.length ? metas.join(' ') : String((fila && fila.max) || ''));
   return { ...meta, peso, unidad: u, sube: false, esperaSubir: true, series: metas, reps: metas.length ? Math.max(...metas) : meta.reps, texto, motivo };

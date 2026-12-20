@@ -19,6 +19,16 @@
   carga con 10 − RIR; gasto real con ± kcal. Proyección del mes: mezcla el ritmo del mes con el de los 3 anteriores.
 - No se hizo: carga con promedios exponenciales ni ingresos variables (no aplica por ahora).
 
+## 2026-12-19 · Tareas: un estado en el medio
+- «Haciéndolo» vive en la misma tarea (`haciendo: true`), entre Por hacer y Hechas. No es otra lista.
+- El círculo sigue marcando hecha de un toque. Pasar a Haciéndolo es un botón al abrir la tarea, para no cambiar ese toque.
+- No se agregó «Esperando» ni «Algún día»: en el celular tres pestañas ya se parten en dos renglones.
+
+## 2026-12-19 · Series de más y RIR obligatorio
+- Una serie anotada por encima del plan cuenta en el volumen, la lista y la decisión. El plan no crece: la próxima sesión sigue pidiendo las series de siempre.
+- Si esa serie de más quedó más floja que las del plan, esa es la que manda: no sube el peso y la meta baja la serie más floja.
+- «＋ Serie» no guarda si no elegiste «Te quedaban». En segundos no se pide. La ronda de la biserie no se bloquea: el RIR se elige después, en los chips.
+
 ## 2026-12-19 · Plan del día y caminada
 - La tentativa es la rutina de esta semana, la misma de Editar. Cambiar series congela las semanas pasadas. No hay un segundo plan.
 - Si la casilla de la serie queda vacía, se anota el mínimo del rango (8 si el plan es 8-12). Si escribes un número, manda ese número.

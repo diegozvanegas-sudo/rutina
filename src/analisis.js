@@ -42,7 +42,7 @@ export function resumenEjercicios(d, sem, est = e()) {
     const fila = ej.filas[0], reg = fila ? registrosDeFila(regs, fila).at(-1) : null, v = varianteEn(ej, regs);
     const hist = historial(est.semanas, est.rutina, ej, 0, sem, v), hoy = hist.find((p) => p.semana === sem), antes = hist.filter((p) => p.semana !== sem);
     const previo = antes.at(-1), mejorAntes = antes.length ? Math.max(...antes.map((p) => p.rm)) : null, parado = estancamiento(hist);
-    const hechas = ej.filas.reduce((s, f) => s + Math.min(registrosDeFila(regs, f).reduce((n, r) => n + repsDe(r.reps).length, 0), f.series), 0);
+    const hechas = ej.filas.reduce((s, f) => s + registrosDeFila(regs, f).reduce((n, r) => n + repsDe(r.reps).length, 0), 0);
     const plan = ej.filas.reduce((s, f) => s + f.series, 0);
     let estado = 'sin-dato';
     if (hoy && mejorAntes == null) estado = 'primera';

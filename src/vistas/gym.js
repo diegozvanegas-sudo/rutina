@@ -27,7 +27,7 @@ import './plan12.js';
 import { rangoNivel, baseDe } from '../revision-gym.js';
 import { rutinaDeSemana, congelarAntesDe } from '../rutina-versiones.js';
 import { elegirSubidas, metaSinSubir, pesoConTope, FASES, alternarCuidado } from '../progresion.js';
-import { ultimaSubida, opcEj, esCorporal, pasoDe, alSalto, ponerRir, recortarRirs } from '../gym.js';
+import { ultimaSubida, opcEj, esCorporal, pasoDe, alSalto, ponerRir, recortarRirs, rirDeSerie } from '../gym.js';
 
 
 let semanaVista = null, diaVista = null, editandoObjetivos = false, fuerzaEj = null;
@@ -45,6 +45,8 @@ const estaAbierto = (clave, auto) => (clave in manual ? manual[clave] : auto);
 let verTodo = false, elegido = null;
 // La serie elegida para corregir su RIR, por fila (solo en esta visita)
 const rirSerie = {};
+// RIR elegido antes de tocar «＋ Serie», por fila. No se guarda hasta anotar la serie.
+const rirPorAnotar = {};
 if (typeof window !== 'undefined') window.addEventListener('hashchange', () => { if (location.hash.startsWith('#gym')) enfocar = true; });
 
 // La sesión de hoy: la del día (si no descansas) o la que pasaste para hoy (estado.js sesionesDeFecha)
@@ -233,7 +235,7 @@ function resumenEj(ej, sem, sufijo = '') {
   let hechas = 0, plan = 0;
   const partes = ej.filas.map((f) => {
     const reg = regs[f.id + sufijo] || {}, est = estadoFila(filaDe(f, sem, e()), reg), reps = repsDe(reg.reps), p = numero(reg.peso);
-    hechas += Math.min(est.hechas, est.plan); plan += est.plan;
+    hechas += est.hechas; plan += est.plan;
     return reps.length ? (p != null ? formatoPeso(p) + ' ' + (reg.unidad || 'kg') + ' × ' : '') + reps.join(' ') : '';
   }).filter(Boolean);
   if (partes.length) return { hechas, plan, texto: partes.join(' · ') };
@@ -245,7 +247,7 @@ function resumenEj(ej, sem, sufijo = '') {
 // Series hechas y planeadas de todo el ejercicio, y la fila donde va la próxima serie (top, back-off…)
 function avanceEj(ej, sem) {
   const regs = registros(sem), est = ej.filas.map((f) => estadoFila(filaDe(f, sem, e()), regs[f.id] || {}));
-  return { hechas: est.reduce((s, x) => s + Math.min(x.hechas, x.plan), 0), plan: est.reduce((s, x) => s + x.plan, 0),
+  return { hechas: est.reduce((s, x) => s + x.hechas, 0), plan: est.reduce((s, x) => s + x.plan, 0),
     fila: ej.filas[est.findIndex((x) => x.hechas < x.plan)] || null };
 }
 
@@ -339,7 +341,7 @@ export const piezasGym = {
   ver: () => ({ actual: prepararGym(), semana: semanaVista, dia: diaVista, editandoObjetivos, fuerzaEj }),
   DIAS_CORTOS, rirReciente, consejo, rm, porcentaje, datosHistorial,
   // El día: en qué ejercicio vas y qué está abierto (prepararDia dice si hay que bajar al ejercicio en el que vas)
-  prepararDia, irAlActual, estaAbierto, verDia: () => ({ ultimoEj, actualId }), verFoco: () => ({ verTodo, elegido }), filtroEn, sufijoDe, pesoDelDia, kgCorporal, sugerir, metaDeSesion, rirSerie: (id) => rirSerie[id], decisionFila, siguienteDeFila,
+  prepararDia, irAlActual, estaAbierto, verDia: () => ({ ultimoEj, actualId }), verFoco: () => ({ verTodo, elegido }), filtroEn, sufijoDe, pesoDelDia, kgCorporal, sugerir, metaDeSesion, rirSerie: (id) => rirSerie[id], rirPorAnotar: (id) => rirPorAnotar[id], decisionFila, siguienteDeFila,
   resumenEj, avanceEj, ultimoCardio, planCardio, pesoPlaneado, fueraHoy, cortoHoy, listoHoy, metaDe, livianoHoy, subidasDelDia, topeHoy,
 };
 
@@ -366,7 +368,7 @@ function cambiarReps(id, texto) {
   marcarVariante(id);
   const info = buscarFila(id), reg = (registros(semanaVista)[id] ??= {}), i = info.ej.filas.indexOf(info.f), filtro = filtroEn(info.ej, semanaVista, sufijoDe(id));
   const esRecord = () => records(historial(e().semanas, e().rutina, info.ej, i, semanaVista, filtro ? filtro.v : null)).some((p) => p.semana === semanaVista);
-  const antes = repsDe(reg.reps).length, eraRecord = esRecord();
+  const antes = repsDe(reg.reps).length, eraRecord = esRecord(), series = filaDe(info.f, semanaVista, e()).series;
   reg.reps = texto.replace(/\s+/g, ' ').trim(); // siempre texto
   if (reg.rirs) recortarRirs(reg);
   // Calentamiento con peso corporal: sin peso escrito, se anota el tuyo de ese día
@@ -397,13 +399,25 @@ function cambiarReps(id, texto) {
       const x = entrenoHoy(), dia = x && info.d.id === 'core' ? x.dia : info.d.id;
       if (!x || x.dia === dia) diaDe().entreno = anotarEnEntreno(x, dia);
     }
-    if (!avanceEj(info.ej, semanaVista).fila) { enfocar = true; elegido = null; } // terminó: pasa al siguiente
+    // Al cerrar el plan pasa al siguiente. Una serie de más se queda en este ejercicio.
+    if (ahora <= series && !avanceEj(info.ej, semanaVista).fila) { enfocar = true; elegido = null; }
   }
-  const series = filaDe(info.f, semanaVista, e()).series, descarga = esDescarga(semanaVista, e());
-  if (ahora > antes && ahora < series && !enBiserie(info.d.ejercicios, info.ej)) iniciar('descanso', info.f.descanso, info.ej.nombre);
+  const descarga = esDescarga(semanaVista, e());
+  if (ahora > antes && ahora !== series && !enBiserie(info.d.ejercicios, info.ej)) iniciar('descanso', info.f.descanso, info.ej.nombre);
   if (ahora > antes && !eraRecord && esRecord()) toast('🏆 ¡Récord en ' + nombreConVariante(info.ej, filtro && filtro.v) + '! Tu mejor 1RM estimado');
+  else if (ahora > series && ahora > antes) toast('＋ Serie de más: entra en el volumen y en la decisión');
   else if (ahora >= series && ahora > antes) toast(descarga ? '🔻 ' + info.ej.nombre + ' listo: en descarga, con esto basta' : estadoFila(info.f, reg).color === 'sube' && !info.ej.calentamiento ? '⬆ ¡Tope del rango! Sube peso la próxima semana' : '✓ ' + info.ej.nombre + ' completo');
   guardar();
+}
+
+// Si la serie nueva (escrita a mano o en una ronda) quedó sin reserva, se avisa. «＋ Serie» no llega aquí: la pide antes.
+function avisarRirVacio(id, antes) {
+  const info = buscarFila(id);
+  if (!info || info.f.unidad === 's') return;
+  const reg = registros(semanaVista)[id];
+  if (!reg) return;
+  const n = repsDe(reg.reps).length;
+  for (let i = antes; i < n; i++) if (rirDeSerie(reg, i) == null) { toast('Elige cuántas te quedaban'); return; }
 }
 
 function elegirVariante(id, v, sufijo = '') {
@@ -532,7 +546,7 @@ registrar({
     guardar();
     if (v === 'inc') toast('Listo: no cuenta en la comparación de fuerza');
   },
-  // Reps en reserva de una serie (por defecto la última hecha; tocar el mismo número lo quita). src/gym.js ponerRir
+  // Reps en reserva de una serie ya hecha (por defecto la última). Tocar el mismo número no lo quita. src/gym.js ponerRir
   'gym-rir'({ fila: id, v, serie = null }) {
     marcarVariante(id);
     ponerRir((registros(semanaVista)[id] ??= {}), v, serie == null || serie === '' ? null : Number(serie));
@@ -550,6 +564,13 @@ registrar({
   },
   // Elegir a qué serie van los chips de «Te quedaban» (para corregir una que no es la última)
   'gym-rir-serie'({ fila: id, k }) { rirSerie[id] = rirSerie[id] === Number(k) ? undefined : Number(k); repintar(); },
+  // «Te quedaban» de la serie que todavía no se anota. Elegir otro número lo cambia; no se puede dejar vacío.
+  'gym-rir-antes'({ fila: id, v }) {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 0 || n > 4) return;
+    rirPorAnotar[id] = n;
+    repintar();
+  },
   'fuerza-ej'(ds, el) { fuerzaEj = el.value; repintar(); },
   // Elegir la variante: en la semana actual también queda para la próxima vez; lo ya anotado esa semana pasa a esa variante
   'gym-variante'({ ej: id, v, sufijo = '' }) { elegirVariante(id, v, sufijo); },
@@ -580,7 +601,9 @@ registrar({
         const sug = sugerir(f, ultimoRegistro(e().semanas, f, semanaVista, filtroEn(ejs[k], semanaVista), e().rutina), ejs[k]);
         if (sug) reg.peso = String(sug.peso);
       }
+      const antes = repsDe(reg.reps).length;
       cambiarReps(f.id, ((reg.reps || '') + ' ' + valores[k]).trim());
+      avisarRirVacio(f.id, antes);
     });
     if (ejs.some((ej) => avanceEj(ej, semanaVista).fila)) iniciar('descanso', descanso, 'Biserie: ' + ejs.map((ej) => ej.nombre).join(' + '));
   },
@@ -604,9 +627,16 @@ registrar({
   },
   peso({ fila: id }, el) { marcarVariante(id); (registros(semanaVista)[id] ??= {}).peso = el.value.trim(); guardar(); },
   unidad({ fila: id }, el) { marcarVariante(id); (registros(semanaVista)[id] ??= {}).unidad = el.value; guardar(); },
-  reps({ fila: id }, el) { cambiarReps(id, el.value); },
+  reps({ fila: id }, el) {
+    const antes = repsDe((registros(semanaVista)[id] || {}).reps).length;
+    cambiarReps(id, el.value);
+    avisarRirVacio(id, antes);
+  },
   serie({ fila: id }, el) {
     // Una serie ("12") o varias de una vez ("15 15"). Vacío: parte del mínimo de la tentativa (8 si el plan es 8-12).
+    // En reps (no en segundos) hay que elegir «Te quedaban» antes: si no, no se guarda.
+    const infoSerie = buscarFila(id), pideRir = infoSerie && infoSerie.f && infoSerie.f.unidad !== 's';
+    if (pideRir && rirPorAnotar[id] == null) { toast('Elige cuántas te quedaban'); return; }
     const campo = el.parentNode.querySelector('[data-serie]');
     let n = campo.value.replace(/\s+/g, ' ').trim();
     if (!n) { const f = buscarFila(id).f; if (f && f.min) n = String(f.min); }
@@ -619,8 +649,14 @@ registrar({
       const info = buscarFila(id), sug = sugerir(info.f, ultimoRegistro(e().semanas, info.f, semanaVista, filtroEn(info.ej, semanaVista, sufijoDe(id)), e().rutina), info.ej);
       if (sug) (registros(semanaVista)[id] ??= {}).peso = String(sug.peso);
     }
-    const ejId = buscarFila(id).ej.id;
+    const ejId = buscarFila(id).ej.id, antesN = repsDe((registros(semanaVista)[id] || {}).reps).length, reserva = rirPorAnotar[id];
     cambiarReps(id, ((reg.reps || '') + ' ' + n).trim());
+    if (pideRir) {
+      const guardado = registros(semanaVista)[id];
+      for (let i = antesN; i < repsDe(guardado && guardado.reps).length; i++) ponerRir(guardado, reserva, i);
+      delete rirPorAnotar[id];
+      guardar();
+    }
     // Si la fila se terminó, el campo desaparece: el foco pasa a la siguiente serie del mismo ejercicio (si no hay, main.js lleva al siguiente)
     if (conTeclado) setTimeout(() => {
       if (document.activeElement && document.activeElement.matches('[data-serie]')) return;

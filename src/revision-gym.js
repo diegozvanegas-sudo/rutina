@@ -9,7 +9,7 @@ import { horasSueno } from './registro.js';
 import { suenoDeHoras } from './entreno-hoy.js';
 
 export const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-const hechasDe = (registros, f) => Math.min(registrosDeFila(registros, f).reduce((s, r) => s + repsDe(r.reps).length, 0), Number(f.series) || 0);
+const hechasDe = (registros, f) => registrosDeFila(registros, f).reduce((s, r) => s + repsDe(r.reps).length, 0);
 const nombreDia = (d) => (DIAS_CORTOS[d.diaSemana] ? DIAS_CORTOS[d.diaSemana] + ' · ' : '') + d.nombre;
 
 // Series efectivas de una sesión: menos de 15 corta, 15-25 bien, 26-30 alta, más de 30 mucha (decidido con Diego 2026-12-06)

@@ -187,11 +187,11 @@ export function repsDe(texto) {
   return (String(texto || '').match(/\d+(?:[.,]\d+)?/g) || []).map((n) => Number(n.replace(',', '.')));
 }
 
-// vacio (gris) · falta (amarillo) · completo (verde) · sube (azul: tope del rango en todas las series)
+// vacio (gris) · falta (amarillo) · completo (verde) · sube (azul: tope del rango en todas las series hechas, también las de más)
 export function estadoFila(fila, reg) {
   const reps = repsDe(reg && reg.reps), hechas = reps.length;
   let color = 'vacio';
-  if (hechas) color = hechas < fila.series ? 'falta' : reps.slice(0, fila.series).every((n) => n >= fila.max) ? 'sube' : 'completo';
+  if (hechas) color = hechas < fila.series ? 'falta' : reps.every((n) => n >= fila.max) ? 'sube' : 'completo';
   return { hechas, plan: fila.series, color };
 }
 
@@ -213,11 +213,11 @@ export function rirDeSerie(reg, k) {
   if (Array.isArray(reg.rirs)) return reg.rirs[k] ?? null;
   return k === n - 1 && reg.rir != null ? reg.rir : null;
 }
-// Pone (o quita, si es el mismo) el RIR de la serie k (por defecto la última hecha)
+// Pone el RIR de la serie k (por defecto la última hecha). Tocar el mismo número no lo borra: no puede quedar vacío.
 export function ponerRir(reg, v, k = null) {
   const n = repsDe(reg.reps).length, i = k == null ? Math.max(0, n - 1) : Number(k), x = Number(v);
   const rirs = Array.from({ length: Math.max(n, i + 1) }, (_, j) => rirDeSerie(reg, j));
-  rirs[i] = rirs[i] === x ? null : x;
+  if (rirs[i] !== x) rirs[i] = x;
   recortarRirs(reg, rirs);
   return reg;
 }
@@ -362,7 +362,7 @@ export function sugerencia(fila, ultimo, opc = {}) {
   const igual = { sube: false, peso, unidad, texto: formatoPeso(peso) + ' ' + unidad };
   if (opc.corporal || estadoFila(fila, ultimo).color !== 'sube') return igual;
   if (opc.paso > 0) {
-    const paso = unidad === 'discos' ? 0.5 : opc.paso, reps = repsDe(ultimo.reps).slice(0, fila.series);
+    const paso = unidad === 'discos' ? 0.5 : opc.paso, reps = repsDe(ultimo.reps);
     if (peso > 0 && paso / peso > SALTO_GRANDE && !reps.every((n) => n >= fila.max + 2)) return { ...igual, saltoGrande: paso };
     const n = Math.max(1, Math.floor((peso * 0.025) / paso + 1e-9)), nuevo = Math.round((Math.floor(peso / paso + 1e-9) + n) * paso * 100) / 100;
     return { sube: true, peso: nuevo, unidad, paso, texto: formatoPeso(nuevo) + ' ' + unidad };
@@ -379,7 +379,7 @@ export function aproximacion(peso, unidad = 'kg') {
   return [[0.5, 8], [0.7, 5], [0.85, 2]].map(([p, reps]) => ({ pct: p * 100, peso: Math.max(paso, redondear(peso * p, paso)), reps, unidad }));
 }
 
-// Series hechas (sin pasar de las planificadas) por día, total y por músculo en una semana
+// Series hechas (también las de más del plan) por día, total y por músculo en una semana
 // objetivos: { músculo: [mín, máx], _: [mín, máx] para los demás } (editables en el resumen del gym)
 export function resumenSemana(rutina, registros = {}, objetivos = OBJETIVOS) {
   const dias = [], musculos = {};
@@ -388,7 +388,7 @@ export function resumenSemana(rutina, registros = {}, objetivos = OBJETIVOS) {
     let dh = 0, dp = 0;
     for (const ej of d.ejercicios) {
       for (const f of ej.filas) {
-        const plan = f.series, h = Math.min(registrosDeFila(registros, f).reduce((s, r) => s + repsDe(r.reps).length, 0), plan);
+        const plan = f.series, h = registrosDeFila(registros, f).reduce((s, r) => s + repsDe(r.reps).length, 0);
         dh += h; dp += plan;
         const m = (musculos[ej.musculo] ??= { hechas: 0, plan: 0 });
         m.hechas += h; m.plan += plan;
@@ -581,6 +581,21 @@ export function registrosRaros(semanas, rutina, desde, hasta) {
   return out;
 }
 
+// El largo de la meta sigue siendo el del plan. Si una serie de más quedó por debajo de la más floja, esa baja a ese número.
+// kRir: índice real de esa serie de más (su reserva manda); null si no hubo que bajar nada.
+export function baseDelPlan(n, reps) {
+  const plan = n || 1, base = reps.slice(0, plan);
+  while (base.length && base.length < plan) base.push(base[base.length - 1]);
+  const deMas = reps.slice(plan);
+  let kRir = null;
+  if (base.length && deMas.length && Math.min(...deMas) < Math.min(...base)) {
+    const peor = Math.min(...deMas);
+    base[base.lastIndexOf(Math.min(...base))] = peor;
+    kRir = reps.lastIndexOf(peor);
+  }
+  return { base, kRir };
+}
+
 // Meta de la próxima sesión (doble progresión): con el tope del rango en todas las series sube el peso y vuelve al mínimo
 // de reps; si no, el mismo peso con 1 rep más (2 si te quedaban 3 o más en reserva), sin pasar del tope
 // opc: { paso, corporal } (ver sugerencia). 🤸 Con peso corporal las reps siguen subiendo sin tope (el peso no cambia);
@@ -601,16 +616,15 @@ export function metaSesion(fila, ultimo, opc = {}) {
   const pie = (alTope) => (corporal ? (alTope ? ' Peso corporal: si ya sale fácil, baja en 3 segundos.' : ' Peso corporal: el peso no cambia, se avanza con reps.')
     : grande ? ' El salto (' + formatoPeso(grande) + ' ' + u + ') es mucho para este peso: primero ' + techo + ' en todas.' : '');
   if ((fila.series || 1) <= 1) {
-    const mejor = Math.max(...reps), extra = extraDe(reps.length - 1), meta = tope(mejor + extra);
-    const motivo = mejor >= techo ? 'Llega a ' + fila.max + ' en todas las series y la próxima subes peso.'
-      : 'Supera ' + texto(sug.peso, mejor) + (extra === 2 ? ': te sobraban reps, busca 2 más.' : ' con 1 rep más.') + pie(mejor >= fila.max);
+    const peor = Math.min(...reps), extra = extraDe(reps.lastIndexOf(peor)), meta = tope(peor + extra);
+    const motivo = peor >= techo ? 'Llega a ' + fila.max + ' en todas las series y la próxima subes peso.'
+      : 'Supera ' + texto(sug.peso, peor) + (extra === 2 ? ': te sobraban reps, busca 2 más.' : ' con 1 rep más.') + pie(peor >= fila.max);
     return { peso: sug.peso, reps: meta, unidad: u, sube: false, texto: texto(sug.peso, meta), motivo, ...extras };
   }
   // Varias series: se sube la más floja (lo realista: subir la mejor obliga a repetirla en todas). Si faltó alguna, se
-  // completa con la última que hiciste
-  const antes = reps.slice(0, fila.series);
-  while (antes.length < fila.series) antes.push(antes[antes.length - 1]);
-  const metas = antes.map(tope), k = metas.lastIndexOf(Math.min(...metas)), de = metas[k], extra = extraDe(k);
+  // completa con la última que hiciste. Una serie de más más floja baja esa meta; el plan no crece.
+  const { base: antes, kRir } = baseDelPlan(fila.series, reps);
+  const metas = antes.map(tope), k = metas.lastIndexOf(Math.min(...metas)), de = metas[k], extra = extraDe(kRir == null ? k : kRir);
   metas[k] = tope(de + extra);
   const motivo = metas[k] === de ? 'Llega a ' + fila.max + ' en todas las series y la próxima subes peso.'
     : 'Sube la serie más floja: ' + de + ' → ' + metas[k] + (extra === 2 ? ' (te sobraban reps)' : '') + '; las demás, como la última vez.'

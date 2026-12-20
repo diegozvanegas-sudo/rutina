@@ -77,11 +77,11 @@ export function corePendiente(rutina, regs) {
   if (!c) return null;
   let hechas = 0, plan = 0, primero = null;
   for (const ej of c.ejercicios) for (const f of ej.filas) {
-    const h = Math.min(registrosDeFila(regs || {}, f).reduce((s, r) => s + repsDe(r.reps).length, 0), f.series);
+    const h = registrosDeFila(regs || {}, f).reduce((s, r) => s + repsDe(r.reps).length, 0);
     hechas += h; plan += f.series;
     if (!primero && h < f.series) primero = { ej, fila: f };
   }
-  return primero ? { ...primero, hechas, plan, faltan: plan - hechas } : null;
+  return primero ? { ...primero, hechas, plan, faltan: Math.max(0, plan - hechas) } : null;
 }
 
 // ---------- 5. 📊 Volumen que planea tu rutina ----------

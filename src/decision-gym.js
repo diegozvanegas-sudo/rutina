@@ -44,7 +44,7 @@ export function decisionEjercicio({ fila, ult = null, meta = null, ver = null, h
   let accion = meta.descarga || meta.liviano ? 'descarga' : meta.vuelta ? 'vuelta' : meta.plan || cuidado ? 'cuidado'
     : ver && ver.tipo === 'baja' && !meta.sube ? 'baja' : meta.sube ? 'sube' : ver && ver.tipo === 'igual' ? 'atencion' : null;
   if (!accion) {
-    const antes = repsDe(ult.reps).slice(0, fila.series || 1), metas = meta.series || [meta.reps];
+    const antes = repsDe(ult.reps), metas = meta.series || [meta.reps];
     const sumaAntes = antes.reduce((a, b) => a + b, 0), sumaMeta = metas.reduce((a, b) => a + b, 0);
     accion = sumaMeta > sumaAntes ? 'reps' : 'mantener';
   }
@@ -106,7 +106,7 @@ export const fotoDecision = (d) => (d && d.accion !== 'sinDatos' && d.peso != nu
 
 // ✓ Lo hecho contra lo recomendado: 'cumplido' (llegaste), 'pasado' (más reps o más peso), 'debajo' o 'otroPeso'
 export function cumplimiento(reg, fila) {
-  const m = reg && reg.meta, reps = repsDe(reg && reg.reps).slice(0, (fila && fila.series) || Infinity), peso = numero(reg && reg.peso);
+  const m = reg && reg.meta, reps = repsDe(reg && reg.reps), peso = numero(reg && reg.peso);
   if (!m || !reps.length || m.peso == null) return null;
   if (peso != null && peso < m.peso - 0.01) return { estado: 'otroPeso', texto: 'Usaste menos peso (' + formatoPeso(peso) + ' de ' + formatoPeso(m.peso) + ')' };
   const meta = m.reps && m.reps.length ? m.reps : null;

@@ -45,6 +45,9 @@ test('el que no sube hoy repite el peso con una rep más', () => {
   assert.equal(m.motivo, 'Hoy no');
   const m2 = metaSinSubir({ sube: true, peso: 62.5 }, { series: 3, min: 6, max: 12 }, { peso: '60', reps: '8 7' }, '');
   assert.deepEqual(m2.series, [9, 8, 8]);
+  const m3 = metaSinSubir({ sube: true, peso: 62.5, unidad: 'kg' }, { series: 2, min: 6, max: 10 }, { peso: '60', unidad: 'kg', reps: '10 10 6' }, 'Hoy no');
+  assert.equal(m3.texto, '60 kg × 10 7');
+  assert.equal(m3.series.length, 2);
 });
 
 test('plan de articulaciones: contar la semana y subir de nivel', () => {

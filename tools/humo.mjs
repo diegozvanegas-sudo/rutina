@@ -50,10 +50,17 @@ export default async (p) => {
     await p.ir('gym');
     await p.tocar('#vista [data-accion=ir-dia]');
     await p.dormir(700);
+    // «＋ Serie» no guarda sin «Te quedaban» (salvo segundos). El chip va antes: al tocarlo la pantalla se vuelve a dibujar.
+    // Si con esta serie el ejercicio se acaba, la app pasa al siguiente y ya no se ven los chips de «Te quedaban»:
+    // la prueba mira si las reps guardadas de esa fila crecieron.
+    const idSerie = await p.ev(`document.querySelector('[data-actual] [data-serie]')?.dataset.serie || ''`);
+    const repsGuardadas = async () => p.ev(`(()=>{const id=${JSON.stringify(idSerie)};const k=Object.keys(localStorage).find(k=>/^rutina_v1(:[^:]+)?$/.test(k)&&!/:(antes|base)$/.test(k));const sem=(k?JSON.parse(localStorage[k]):{}).semanas||{};return Object.keys(sem).map(n=>(sem[n][id]||{}).reps||'').join('|')})()`);
+    const antes = await repsGuardadas();
+    await p.ev(`(()=>{const b=[...document.querySelectorAll('[data-actual] [data-rir-antes] button,[data-actual] [data-rir-antes] [role=button]')].find(x=>x.textContent.trim()==='2');if(b)b.click()})()`);
     await p.ev(`(()=>{const c=document.querySelector('[data-actual] [data-serie]');c.focus({preventScroll:true});c.value='8'})()`);
     await p.tocar('[data-actual] [data-accion=serie]');
     await p.dormir(500);
-    if (!(await p.cuantos('[aria-label^="¿Cuántas reps te quedaban"]'))) fallas.push(donde + ' · gym: la serie no quedó anotada');
+    if ((await repsGuardadas()) === antes) fallas.push(donde + ' · gym: la serie no quedó anotada');
     await revisar(donde, 'gym (día)');
     for (const dia of ['resumen', 'plan12', 'casa']) {
       await p.tocar('[data-accion=ir-dia][data-dia=' + dia + ']');

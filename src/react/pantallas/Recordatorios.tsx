@@ -441,10 +441,11 @@ function historial(estado: Fin, ver: Fin) {
 function AccesoTareas({ lista }: { lista: Fin[] }) {
   const t = resumenTareas(lista) as Fin;
   const extra = [t.vencidas ? t.vencidas + (t.vencidas === 1 ? ' vencida' : ' vencidas') : '', t.hoy ? t.hoy + ' para hoy' : ''].filter(Boolean).join(' · ');
+  const cuanto = [t.pendientes ? t.pendientes + ' por hacer' : '', t.haciendo ? t.haciendo + ' haciéndose' : ''].filter(Boolean).join(' · ') || 'nada por hacer';
   return (
-    <ButtonBase data-accion="rec-pestana" data-v="tareas" data-t="acceso-tareas" aria-label={'Tareas: ' + t.pendientes + ' por hacer. Abrir'}
+    <ButtonBase data-accion="rec-pestana" data-v="tareas" data-t="acceso-tareas" aria-label={'Tareas: ' + cuanto + '. Abrir'}
       sx={{ ...FILA, width: '100%', minHeight: 52, p: '8px 12px', mb: '14px', borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', font: 'inherit', color: 'text.primary', textAlign: 'left', '&:hover': { borderColor: 'primary.main' } }}>
-      <span><b>✅ Tareas</b> · {t.pendientes ? t.pendientes + ' por hacer' : 'nada por hacer'}{extra ? <Box component="span" sx={{ color: t.vencidas ? tokens.rojo : tokens.amarillo }}> · {extra}</Box> : null}</span>
+      <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}><b>✅ Tareas</b> · {cuanto}{extra ? <Box component="span" sx={{ color: t.vencidas ? tokens.rojo : tokens.amarillo }}> · {extra}</Box> : null}</Box>
       <Box component="span" sx={{ color: 'primary.main', whiteSpace: 'nowrap' }}>Ver →</Box>
     </ButtonBase>
   );
@@ -459,7 +460,7 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
   // Lo de una vez ya hecho (✅ tareas y recordatorios de un día) no se lista: queda en 🕘 Historial
   // ✅ Las tareas van en su pestaña
   const lista = ordenarRecordatorios((r.lista as Fin[]).map((x, i) => ({ x, i, s: estadoRecordatorio(x, R.vehiculo(x.vehiculo)) as Fin })).filter(({ x, s }) => !s.terminado && !esTarea(x))) as Fin[];
-  const sinTareas = lista, nTareas = (resumenTareas(r.lista) as Fin).pendientes as number;
+  const rt = resumenTareas(r.lista) as Fin, sinTareas = lista, nTareas = (rt.pendientes + rt.haciendo) as number;
   const cuenta = (g: string) => sinTareas.filter(({ s }) => grupoEstado(s.estado) === g).length;
   const porLlamar = (pendientesCirculo(estado.circulo || []) as Fin[]).length, circuloVacio = !(estado.circulo || []).length;
   const conHora = (r.lista as Fin[]).filter((x) => x.hora && !x.pausado).length;

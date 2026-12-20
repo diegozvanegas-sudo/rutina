@@ -368,7 +368,18 @@ function RirSeries({ reg, clave }: { reg: Fin; clave: string }) {
   );
 }
 
-// sinRapida: en una biserie las series se anotan por ronda; en un ejercicio, el "＋ Serie" va solo en la fila que sigue
+// «Te quedaban» de la serie que vas a anotar. Sin esto, «＋ Serie» no guarda. En segundos no se pide.
+function RirAntes({ clave }: { clave: string }) {
+  const actual = G.rirPorAnotar(clave) as number | undefined;
+  return (
+    <Box role="group" data-rir-antes={clave} aria-label="¿Cuántas te quedaban en la serie que vas a anotar?" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: 0, fontSize: 13, color: 'text.secondary' }}>
+      <span>Te quedaban:</span>
+      {[0, 1, 2, 3, 4].map((v) => { const si = actual === v; return <Chip key={v} clickable size="small" aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={v === 4 ? '4+' : v} onClick={() => accion('gym-rir-antes', { fila: clave, v })} sx={{ minWidth: 44, minHeight: 44 }} />; })}
+    </Box>
+  );
+}
+
+// sinRapida: en una biserie las series se anotan por ronda. En un ejercicio el botón va en la fila que sigue, o en la última si el plan ya se cumplió («＋ Otra serie»).
 function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida: boolean) {
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
   const todo = e() as Fin, descarga = esDescarga(sem, todo), fd = filaDe(f, sem, todo) as Fin;
@@ -418,11 +429,14 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
         </NativeSelect>
         <CampoSolo noVaciar aria-label="Repeticiones de cada serie, separadas por espacio" data-solo="reps" enterKeyHint="done" data-cambio="reps" data-fila={clave} defaultValue={reg.reps || ''} placeholder={'Reps: ' + repsDelPlan(f)} sx={{ gridColumn: { xs: '1 / -1', sm: 'auto' } }} />
       </Box>
-      {est.hechas < est.plan && !sinRapida ? (
-        <Box data-ancla={'serie-' + clave} sx={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: '8px', '& input': { minHeight: 44, minWidth: 0, boxSizing: 'border-box' } }}>
-          <input type="text" inputMode="numeric" data-solo="reps" enterKeyHint="send" autoComplete="off" placeholder={repsDelPlan(f)} aria-label="Repeticiones de esta serie" title={'El plan es ' + repsDelPlan(f) + '. Vacío anota ' + f.min + '. Varias de una vez: 15 15'} data-serie={clave} />
-          <Button data-accion="serie" data-fila={clave} sx={{ minHeight: 44 }}>＋ Serie {est.hechas + 1} y descanso</Button>
-        </Box>
+      {!sinRapida ? (
+        <>
+          {f.unidad !== 's' ? <RirAntes clave={clave} /> : null}
+          <Box data-ancla={'serie-' + clave} sx={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: '8px', '& input': { minHeight: 44, minWidth: 0, boxSizing: 'border-box' } }}>
+            <input type="text" inputMode="numeric" data-solo="reps" enterKeyHint="send" autoComplete="off" placeholder={repsDelPlan(f)} aria-label="Repeticiones de esta serie" title={'El plan es ' + repsDelPlan(f) + '. Vacío anota ' + f.min + '. Varias de una vez: 15 15'} data-serie={clave} />
+            <Button data-accion="serie" data-fila={clave} sx={{ minHeight: 44, minWidth: 0, whiteSpace: 'normal', lineHeight: 1.2 }}>{est.hechas >= est.plan ? '＋ Otra serie' : '＋ Serie ' + (est.hechas + 1) + ' y descanso'}</Button>
+          </Box>
+        </>
       ) : null}
       {est.hechas && f.unidad !== 's' ? <RirSeries reg={reg} clave={clave} /> : null}
     </Box>
@@ -589,6 +603,7 @@ function molestia(ej: Fin, empezado: boolean) {
 function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false) {
   const est = e() as Fin, { ultimoEj, actualId } = G.verDia(), d = diaDe(ej), nombres = nombresBiserie(ej.nombre) as string[] | null, es = !sufijo && ej.id === actualId;
   const proxima = (ej.filas as Fin[]).findIndex((f) => { const x = estadoFila(filaDe(f, sem, est), regs(sem)[f.id + sufijo] || {}) as Fin; return x.hechas < x.plan; });
+  const donde = proxima >= 0 ? proxima : (ej.filas as Fin[]).length - 1;
   const clave = ej.id + sufijo, v = varianteEn(ej, regs(sem), sufijo), fuera = !sufijo && d && (G.fueraHoy(d, sem) as Set<string>).has(ej.id);
   if (!abierto && !G.estaAbierto(clave, !fuera && (es || (!sufijo && ej.id === ultimoEj && sem === semanaActual())))) { const t = d && !sufijo ? tiemposDe(d, sem)[ej.id] : null; return plegado(clave, nombreConVariante(ej, v), ej.musculo, G.resumenEj(ej, sem, sufijo), fuera, conTiempo(t) ? minutosTexto(t.ms) : ''); }
   return (
@@ -600,7 +615,7 @@ function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false) {
       {chipsVariante(ej, sem, sufijo)}
       {tecnica(ej)}
       {!sufijo ? <AproxEjercicio ej={ej} sem={sem} /> : null}
-      {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id + sufijo, ej, i, i !== proxima))}
+      {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id + sufijo, ej, i, i !== donde))}
       {!sufijo && d ? lineaTiempo(ej, d, sem) : null}
       {!sufijo && sem === semanaActual() ? molestia(ej, G.avanceEj(ej, sem).hechas > 0) : null}
       {es && !sufijo ? <Button variant="text" onClick={() => accion('gym-ocupada', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', mb: '4px' }}>⏭ Máquina ocupada: hago otro primero</Button> : null}

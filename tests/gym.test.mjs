@@ -22,6 +22,9 @@ test('colores: vacío, faltan, completo y sube peso', () => {
   assert.equal(estadoFila(back, { reps: '12 10' }).color, 'completo');
   assert.equal(estadoFila(back, { reps: '12 12' }).color, 'sube');
   assert.deepEqual([estadoFila(back, { reps: '12 10' }).hechas, estadoFila(back, { reps: '12 10' }).plan], [2, 2]);
+  assert.equal(estadoFila(back, { reps: '12 12 10' }).color, 'completo');
+  assert.equal(estadoFila(back, { reps: '12 12 12' }).color, 'sube');
+  assert.equal(estadoFila(back, { reps: '12 12 12' }).hechas, 3);
 });
 
 test('peso sugerido: sube 2,5–5 % solo si hizo el tope', () => {
@@ -71,12 +74,13 @@ test('sesión guiada: lados, series y descansos', () => {
   assert.deepEqual(f.map((x) => x.fase), ['prep', 'tiempo', 'cambio', 'tiempo', 'prep', 'reps', 'descanso', 'reps']);
 });
 
-test('core anotado en varios días suma para la semana sin pasar de lo planificado', async () => {
+test('core anotado en varios días suma para la semana, también las series de más', async () => {
   const { RUTINA } = await import('../src/datos_iniciales.js');
   const core = RUTINA.find((d) => d.id === 'core'), crunch = core.ejercicios[0].filas[0];
   const regs = { [crunch.id + '@d1']: { reps: '15' }, [crunch.id + '@d3']: { reps: '15 15' } };
   const r = resumenSemana([core], regs);
-  assert.equal(r.hechas, 2); // 3 hechas, 2 planificadas
+  assert.equal(r.hechas, 3); // 3 anotadas en un crunch de 2: la de más cuenta
+  assert.equal(r.plan, 9);
   assert.equal(ultimoRegistro({ 1: regs }, crunch, 2).reps, '15 15');
 });
 

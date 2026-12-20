@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { esTarea, cuandoTarea, tareasDe, resumenTareas, nuevaTarea } from '../src/tareas.js';
+import { esTarea, estaHaciendo, cuandoTarea, tareasDe, resumenTareas, nuevaTarea } from '../src/tareas.js';
 import { estadoRecordatorio, tocaYa } from '../src/recordatorios.js';
 
 const HOY = '2026-12-19';
@@ -40,7 +40,23 @@ test('orden: ⭐ primero, luego con fecha (la más cercana), luego sin fecha de 
   assert.deepEqual(pendientes.map((p) => p.x.nombre), ['Clave', 'Vencida', 'Viernes', 'Nueva', 'Vieja']);
   assert.deepEqual(hechas.map((p) => p.x.nombre), ['Otra lista', 'Lista']);
   assert.equal(pendientes[1].i, 3);
-  assert.deepEqual(resumenTareas(lista, HOY), { pendientes: 5, vencidas: 1, hoy: 0, hechasSemana: 2, hechas: 2 });
+  assert.deepEqual(resumenTareas(lista, HOY), { pendientes: 5, haciendo: 0, vencidas: 1, hoy: 0, hechasSemana: 2, hechas: 2 });
+});
+
+test('haciéndolo va en el medio: no está por hacer ni hecha; si además está hecha, manda hecha', () => {
+  const lista = [
+    t('Quieta'), t('A medias', { haciendo: true }), t('Para hoy', { fecha: HOY, haciendo: true }),
+    t('Ya', { haciendo: true, hechos: [{ fecha: HOY }] }),
+  ];
+  const { pendientes, haciendo, hechas } = tareasDe(lista, HOY);
+  assert.equal(estaHaciendo(lista[1]), true);
+  assert.equal(estaHaciendo(lista[3]), false);
+  assert.deepEqual(pendientes.map((p) => p.x.nombre), ['Quieta']);
+  assert.deepEqual(haciendo.map((p) => p.x.nombre), ['Para hoy', 'A medias']);
+  assert.deepEqual(hechas.map((p) => p.x.nombre), ['Ya']);
+  assert.equal(resumenTareas(lista, HOY).haciendo, 2);
+  assert.equal(resumenTareas(lista, HOY).hoy, 1);
+  assert.equal(resumenTareas(lista, HOY).pendientes, 1);
 });
 
 test('una tarea con fecha avisa ese día como recordatorio; sin fecha no avisa', () => {

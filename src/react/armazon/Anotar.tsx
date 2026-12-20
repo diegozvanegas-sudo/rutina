@@ -1,5 +1,6 @@
 // ＋ Anotar rápido: desde cualquier pantalla, el botón redondo de abajo abre esta hoja con lo que más se anota en el día
 // (💸 un gasto escrito de una, 🔔 un recordatorio o ✅ una tarea, peso, pasos, agua, comida del plan) sin buscar la sección.
+// El gym de hoy no va aquí: es el otro botón redondo (🏋️), encima del ＋, y solo el día que toca entrenar.
 // El gasto y el recordatorio usan fin-rapido y rec-rapido (reglas en src/anotar-rapido.js). Cada cosa usa la misma acción de su
 // sección (dieta-peso, meta, dieta-comer-todo), así que se guarda igual que allá. main.js la abre con "rutina:anotar".
 import { useEffect, useState, type ReactNode } from 'react';
@@ -79,10 +80,8 @@ function RecordatorioRapido() {
 }
 
 // 🏋️ Solo el día que toca entrenar. Un renglón por ejercicio; lo que no coincide se queda en la caja.
-function GymRapido() {
+function GymRapido({ plan }: { plan: Fin }) {
   const [texto, poner] = useState(''), [rir, ponerRir] = useState<number | null>(null);
-  const plan = gymRapidoDeHoy() as Fin;
-  if (!plan) return null;
   const visto = interpretarGym(texto, plan.ejercicios) as Fin;
   const guardar = () => {
     const antes = interpretarGym(texto, plan.ejercicios) as Fin;
@@ -90,8 +89,7 @@ function GymRapido() {
     if (rir != null && antes.listos.length) poner(antes.quedan.map((q: Fin) => q.cruda).join('\n'));
   };
   return (
-    <Fila titulo={'🏋️ Gym de hoy: ' + plan.nombre}>
-      <Box data-t="anotar-gym" sx={{ display: 'grid', gap: '8px', minWidth: 0 }}>
+    <Box data-t="anotar-gym" sx={{ display: 'grid', gap: '8px', minWidth: 0, py: '10px' }}>
         <CampoLargo etiqueta="Ejercicio, peso y reps" id="anotar-gym-texto" filas={4} value={texto} enterKeyHint="done"
           placeholder={'press 80 10 10 9\ncurl 14kg 12 12'} onChange={(ev) => poner(ev.target.value)} />
         <Box role="group" data-t="anotar-gym-rir" aria-label="¿Cuántas te quedaban?" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: 0, fontSize: 14, color: 'text.secondary' }}>
@@ -104,32 +102,35 @@ function GymRapido() {
           <Button data-t="anotar-gym-guardar" onClick={guardar} sx={{ minHeight: 44 }}>Guardar</Button>
           <Button color="secondary" data-t="anotar-gym-dia" onClick={() => accion('ir-dia', { dia: plan.id })} sx={{ minHeight: 44 }}>Abrir el día →</Button>
         </Box>
-        <Box component="small" sx={{ color: 'text.secondary' }}>Un renglón por ejercicio. Si no escribes el peso, uso el de la última vez. Con poco peso, pon kg: curl 14kg 12 12. «Te quedaban» vale para todas. La biserie y los segundos se anotan en el día.</Box>
-      </Box>
-    </Fila>
+      <Box component="small" sx={{ color: 'text.secondary' }}>Un renglón por ejercicio. Si no escribes el peso, uso el de la última vez. Con poco peso, pon kg: curl 14kg 12 12. «Te quedaban» vale para todas. La biserie y los segundos se anotan en el día.</Box>
+    </Box>
   );
 }
 
+const HOJA = { maxWidth: 560, mx: 'auto', borderRadius: '18px 18px 0 0', p: '6px 16px calc(16px + env(safe-area-inset-bottom))', maxHeight: '88vh' };
+
 export default function Anotar() {
-  const est = usarEstado() as Fin, [abierto, poner] = useState(false);
+  const est = usarEstado() as Fin, [abierto, poner] = useState(false), [gymAbierto, ponerGym] = useState(false);
   useEffect(() => {
-    const abrir = () => poner(true), cerrar = () => poner(false);
+    const abrir = () => { ponerGym(false); poner(true); }, cerrar = () => { poner(false); ponerGym(false); };
     window.addEventListener('rutina:anotar', abrir);
     window.addEventListener('hashchange', cerrar);
     return () => { window.removeEventListener('rutina:anotar', abrir); window.removeEventListener('hashchange', cerrar); };
   }, []);
+  const plan = ve('seccion', 'gym') ? gymRapidoDeHoy() as Fin : null;
   const hoy = iso(), d = (est.dias || {})[hoy] || {}, m = d.metas || {}, metas = est.config.metas || {};
   const ultimoPeso = Object.keys(est.dias || {}).filter((f) => f < hoy).sort().reverse().map((f) => est.dias[f].peso).find((p: number) => p > 0) as number | undefined;
   const comidas = ve('seccion', 'dieta') ? comidasDelDia(hoy, est) as Fin : null;
   const pasos = Number(m.pasos) || 0, agua = Number(m.agua) || 0;
   return (
+    <>
+    {plan ? <button type="button" id="boton-gym" className="boton-notas boton-gym" aria-label="Gym de hoy" title="Anotar el gym de hoy" onClick={() => { poner(false); ponerGym(true); }}>🏋️</button> : null}
     <Drawer anchor="bottom" open={abierto} onClose={() => poner(false)}
-      slotProps={{ paper: { 'aria-label': 'Anotar rápido', sx: { maxWidth: 560, mx: 'auto', borderRadius: '18px 18px 0 0', p: '6px 16px calc(16px + env(safe-area-inset-bottom))', maxHeight: '88vh' } } as object }}>
+      slotProps={{ paper: { 'aria-label': 'Anotar rápido', sx: HOJA } as object }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', pt: '6px' }}>
         <Box component="h2" sx={{ m: 0, fontSize: 20 }}>＋ Anotar rápido</Box>
         <Button color="secondary" aria-label="Cerrar" onClick={() => poner(false)} sx={{ minWidth: 44 }}>✕</Button>
       </Box>
-      {ve('seccion', 'gym') ? <GymRapido /> : null}
       {ve('seccion', 'finanzas') ? <GastoRapido est={est} /> : null}
       {ve('seccion', 'recordatorios') ? <RecordatorioRapido /> : null}
       {ve('seccion', 'dieta') ? (
@@ -163,5 +164,14 @@ export default function Anotar() {
         {ve('seccion', 'notas') ? <Button color="secondary" href="#notas" data-t="anotar-nota">📝 Notas</Button> : null}
       </Box>
     </Drawer>
+    <Drawer anchor="bottom" open={!!plan && gymAbierto} onClose={() => ponerGym(false)}
+      slotProps={{ paper: { 'aria-label': 'Gym de hoy', sx: HOJA } as object }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', pt: '6px', minWidth: 0 }}>
+        <Box component="h2" sx={{ m: 0, fontSize: 20, minWidth: 0, overflowWrap: 'anywhere' }}>{'🏋️ Gym de hoy: ' + (plan ? plan.nombre : '')}</Box>
+        <Button color="secondary" aria-label="Cerrar" onClick={() => ponerGym(false)} sx={{ minWidth: 44 }}>✕</Button>
+      </Box>
+      {plan && gymAbierto ? <GymRapido plan={plan} /> : null}
+    </Drawer>
+    </>
   );
 }

@@ -1,10 +1,10 @@
-// ＋ Anotar rápido: el gym de hoy (un renglón por ejercicio, «Te quedaban» una vez, lo que no coincide se queda).
+// 🏋️ Gym de hoy: botón aparte del ＋ (un renglón por ejercicio, «Te quedaban» una vez, lo que no coincide se queda).
 //   node .claude/skills/probar-rutina/scripts/probar.mjs tests/e2e/anotar.mjs <carpeta>
 import { ayudas } from './ayudas.mjs';
 
 export default async (p) => {
   const a = ayudas(p, 'Anotar'), { paso, falla } = a;
-  const hoja = () => p.ev(`[...document.querySelectorAll('[aria-label="Anotar rápido"]')].map(x=>x.innerText).join(' ')`);
+  const hoja = () => p.ev(`[...document.querySelectorAll('[aria-label="Gym de hoy"]')].map(x=>x.innerText).join(' ')`);
   await p.computador();
   await p.ir('hoy');
   await a.esperar('#vista h1');
@@ -31,8 +31,9 @@ export default async (p) => {
   })()`);
   await p.recargar();
   await p.ir('hoy');
-  await a.esperar('#boton-notas');
-  await p.tocar('#boton-notas');
+  await a.esperar('#boton-gym');
+  falla(!(await p.ev(`!!document.querySelector('#anotar-gym-texto')`)), 'el gym sigue dentro de Anotar rápido');
+  await p.tocar('#boton-gym');
   await a.esperar('#anotar-gym-texto');
   await paso('hoja');
   const ej = await p.ev(`(async()=>{

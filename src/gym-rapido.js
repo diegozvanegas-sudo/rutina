@@ -1,4 +1,4 @@
-// 🏋️ Anotar el gym de hoy en ＋ Anotar rápido: un renglón por ejercicio («press 80 10 10 9»).
+// 🏋️ Anotar el gym de hoy (botón aparte, encima del ＋): un renglón por ejercicio («press 80 10 10 9»).
 // Sin pantalla. Lo guarda la acción gym-rapido (vistas/gym.js) con la misma serie de siempre.
 import { formatoPeso, repsDe } from './gym.js';
 

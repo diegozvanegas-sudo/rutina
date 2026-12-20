@@ -18,3 +18,4 @@
 - 2026-12-19 · Una serie de más se guardaba pero el volumen, la lista (2/2) y la decisión la cortaban al plan · contar todas las hechas; la meta sigue con el largo del plan y una de más más floja baja la más floja. «＋ Serie» no guarda sin «Te quedaban».
 - 2026-12-19 · El humo anotaba la serie del gym sin «Te quedaban» y, al volverlo obligatorio, no guardaba. En el celular chico, al cerrar el ejercicio, esos chips desaparecen porque el RIR ya iba elegido · elegir el chip antes de «＋ Serie» y comprobar que las reps guardadas crecieron, no que sigan los chips.
 - 2026-12-19 · En el anotar rápido del gym, «curl 12 12 12» no se sabe si 12 es el peso o las reps · el peso es el primer número solo si pasa de 30, lleva decimal, kg o ×; si no, es una rep y el peso sale de la última vez.
+- 2026-12-19 · El gym rápido se metió en la hoja de Anotar y la alargó · va en su propio botón, encima del ＋, solo el día que toca entrenar.

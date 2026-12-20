@@ -54,7 +54,7 @@ if (typeof window !== 'undefined') window.addEventListener('hashchange', () => {
 export function diaDeHoy() {
   return sesionesDeFecha(iso())[0] || null;
 }
-// Lo que ＋ Anotar rápido necesita del día de hoy, ya plano (sin crear la semana si todavía no hay nada anotado)
+// Lo que el botón 🏋️ Gym de hoy necesita, ya plano (sin crear la semana si todavía no hay nada anotado)
 export function gymRapidoDeHoy() {
   const d = diaDeHoy();
   if (!d || d.id === 'core') return null;
@@ -686,7 +686,7 @@ registrar({
       if (sig) { sig.focus({ preventScroll: true }); sig.scrollIntoView({ block: 'nearest' }); }
     }, 80);
   },
-  // 🏋️ ＋ Anotar rápido: varios ejercicios del día de una vez. No arranca el reloj ni el descanso (el entreno ya pasó).
+  // 🏋️ Botón Gym de hoy: varios ejercicios del día de una vez. No arranca el reloj ni el descanso (el entreno ya pasó).
   'gym-rapido'({ texto, rir }) {
     const plan = gymRapidoDeHoy();
     if (!plan) { toast('Hoy no toca gym'); return; }

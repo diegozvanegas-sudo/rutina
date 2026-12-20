@@ -122,6 +122,9 @@ details summary { cursor: pointer; color: ${t.muted}; padding: 6px 0; }
 .boton-notas:hover { background: ${t.brandSoft}; }
 .boton-notas:focus-visible { outline: 3px solid ${t.brand}; outline-offset: 2px; }
 .boton-notas[hidden], .sin-sesion .boton-notas { display: none; }
+/* 🏋️ Gym de hoy: el mismo botón, un puesto más arriba. Si el ＋ no está (Notas), ocupa su lugar */
+.boton-gym { transform: translateY(-68px); font-size: 26px; }
+body:has(#boton-notas[hidden]) .boton-gym { transform: none; }
 body:has(#flotante:not([hidden])) .boton-notas { bottom: calc(96px + var(--abajo, 0px) + env(safe-area-inset-bottom)); }
 @media (max-width: 899px) {
   .una-mano .boton-notas { bottom: calc(88px + env(safe-area-inset-bottom)); }

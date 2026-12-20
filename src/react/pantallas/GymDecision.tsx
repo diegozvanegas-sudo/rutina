@@ -33,11 +33,33 @@ export function GymDecision({ d, clave, pesoAnotado, corta = false, usar = true 
         {d.texto ? <Box component="b" sx={{ color: 'text.primary' }}>Hoy: {d.texto}</Box> : null}
         {dif ? <Box component="span" sx={{ color: 'text.secondary', fontSize: 13 }}>{dif}</Box> : null}
       </Box>
-      {d.porque ? <Box component="small" sx={{ color: 'text.secondary', display: 'block' }}>{d.porque}</Box> : null}
+      {d.topeMaquina ? (
+        <Box data-t="plan-b" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
+          <Box component="b" sx={{ display: 'block' }}>Plan B</Box>
+          <Box component="span" sx={{ display: 'block' }}>{d.porque}</Box>
+          {d.planB ? <Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{d.planB}</Box> : null}
+        </Box>
+      ) : d.porque ? <Box component="small" sx={{ color: 'text.secondary', display: 'block', overflowWrap: 'anywhere', minWidth: 0 }}>{d.porque}</Box> : null}
+      {d.preguntaTope != null ? (
+        <Box role="group" data-t="tope-maquina" aria-label="¿La máquina tiene más peso?" sx={{ display: 'grid', gap: '6px', minWidth: 0 }}>
+          <Box component="span" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>¿La máquina tiene más de {formatoPeso(d.preguntaTope)} {u}?</Box>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <Button size="small" variant="outlined" data-t="tope-si" onClick={() => accion('gym-tope', { fila: clave, v: 'si' })} sx={{ minHeight: 44 }}>Sí, hay más</Button>
+            <Button size="small" variant="contained" data-t="tope-no" onClick={() => accion('gym-tope', { fila: clave, v: 'no', peso: d.preguntaTope })} sx={{ minHeight: 44, whiteSpace: 'normal', lineHeight: 1.2, overflowWrap: 'anywhere' }}>La máquina no tiene más peso</Button>
+          </Box>
+        </Box>
+      ) : null}
+      {d.opcionTope != null ? (
+        <Button fullWidth data-t="tope-opcion" variant="contained" onClick={() => accion('gym-tope', { fila: clave, v: 'no', peso: d.opcionTope })}
+          sx={{ minHeight: 44, whiteSpace: 'normal', lineHeight: 1.2, overflowWrap: 'anywhere' }}>La máquina no tiene más peso</Button>
+      ) : null}
       {!corta && d.sinDolor ? <Box component="small" data-t="sin-dolor" sx={{ display: 'block', color: 'success.main' }}>🩹 Último peso sin dolor: <b>{formatoPeso(d.sinDolor.peso)} {u} × {d.sinDolor.reps}</b></Box> : null}
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 10px' }}>
-        {usar && d.peso != null && !yaPuesto && !d.corporal ? (
-          <Button size="small" variant="outlined" data-t="usar-meta" onClick={() => accion('gym-usar-meta', { fila: clave, peso: d.peso, unidad: u })} sx={{ minHeight: 40 }}>Usar {formatoPeso(d.peso)} {u}</Button>
+        {usar && d.peso != null && !yaPuesto && !d.corporal && d.preguntaTope == null ? (
+          <Button size="small" variant="outlined" data-t="usar-meta" onClick={() => accion('gym-usar-meta', { fila: clave, peso: d.peso, unidad: u })} sx={{ minHeight: 44 }}>Usar {formatoPeso(d.peso)} {u}</Button>
+        ) : null}
+        {d.topeMaquina ? (
+          <Button size="small" variant="text" data-t="tope-si" onClick={() => accion('gym-tope', { fila: clave, v: 'si' })} sx={{ minHeight: 44, justifyContent: 'flex-start', overflowWrap: 'anywhere' }}>Sí tiene más peso</Button>
         ) : null}
         {!corta ? (
           <ButtonBase aria-expanded={abierto} onClick={() => abrir(!abierto)} sx={{ minHeight: 40, px: '4px', color: 'primary.main', fontSize: 13, fontWeight: 700 }}>{abierto ? '▾' : '▸'} Ver por qué</ButtonBase>

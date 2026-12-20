@@ -34,6 +34,8 @@ import { EditorEjercicios } from './Editar';
 import { esquemaDe } from '../../vistas/editar.js';
 import { GymDecision, SiguienteSerie } from './GymDecision';
 import { FASES } from '../../progresion.js';
+import { topeDe } from '../../maquinas-tope.js';
+import { unidadParaHoja } from '../../gym-rapido.js';
 import { modoFoco, cuantosPendientes } from '../../gym-foco.js';
 import GymFoco from './GymFoco';
 
@@ -379,17 +381,30 @@ function RirAntes({ clave }: { clave: string }) {
   );
 }
 
+// Si el peso escrito (sin reps) pasa el tope de la máquina, el campo muestra el tope. Al anotar la serie se guarda ese.
+function pesoDelCampo(reg: Fin, meta: Fin) {
+  const escrito = numero(reg.peso);
+  const tope = meta && meta.topeMaquina ? numero(meta.peso) : null;
+  if (tope != null && !repsDe(reg.reps).length && escrito != null && escrito > tope + 0.01) return String(tope).replace('.', ',');
+  return reg.peso || '';
+}
+
 // sinRapida: en una biserie las series se anotan por ronda. En un ejercicio el botón va en la fila que sigue, o en la última si el plan ya se cumplió («＋ Otra serie»).
 function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida: boolean) {
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
   const todo = e() as Fin, descarga = esDescarga(sem, todo), fd = filaDe(f, sem, todo) as Fin;
   const reg = regs(sem)[clave] || {}, est = estadoFila(fd, reg) as Fin, filtro = ej && G.filtroEn(ej, sem, G.sufijoDe(clave));
   const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaDeSemana(todo, sem)), sug0 = G.sugerir(f, ult, ej) as Fin, meta = G.metaDe(f, ult, sem) as Fin;
-  const sug = meta && (meta.liviano || (meta.cuidado && meta.cuidado.accion !== 'normal')) ? { sube: false, peso: meta.peso, texto: formatoPeso(meta.peso) + ' ' + meta.unidad }
+  const sug = meta && meta.topeMaquina ? { sube: false, peso: meta.peso, unidad: meta.unidad, texto: meta.texto }
+    : meta && (meta.liviano || (meta.cuidado && meta.cuidado.accion !== 'normal')) ? { sube: false, peso: meta.peso, texto: formatoPeso(meta.peso) + ' ' + meta.unidad }
     : descarga && sug0 && sug0.sube ? { sube: false, peso: numero(ult.peso), texto: formatoPeso(numero(ult.peso) as number) + ' ' + sug0.unidad } : sug0;
-  const unidad = reg.unidad || (ult && ult.unidad) || 'kg', calent = !!(ej && ej.calentamiento), conCuerpo = calent || esCorporal(ej), corporal = conCuerpo ? G.pesoDelDia(clave, sem) : null;
-  // ⬆ Sube la próxima: solo si con lo de hoy de verdad tocaría subir (nunca con peso corporal; con un salto grande, al tope + 2)
-  const subeProxima = est.color === 'sube' && !conCuerpo && !!(G.sugerir(f, { ...reg, unidad }, ej) as Fin)?.sube;
+  const unidad = unidadParaHoja(reg, ult, sug), calent = !!(ej && ej.calentamiento), conCuerpo = calent || esCorporal(ej), corporal = conCuerpo ? G.pesoDelDia(clave, sem) : null;
+  // ⬆ Sube la próxima: solo si con lo de hoy de verdad tocaría subir (nunca con peso corporal, ni si la máquina ya no tiene más peso)
+  const pesoHoy = numero(reg.peso) ?? numero(ult && ult.peso);
+  const topeEj = ej ? topeDe(ej, ((todo.config || {}).topesMaquina) || {}) : null;
+  const sinMasPeso = !!(meta && meta.topeMaquina) || (topeEj != null && pesoHoy != null && pesoHoy + pasoDe(ej, unidad) > topeEj + 0.01);
+  const subeProxima = est.color === 'sube' && !conCuerpo && !sinMasPeso && !!(G.sugerir(f, { ...reg, unidad }, ej) as Fin)?.sube;
+  const descansoNuevo = meta && meta.topeMaquina && meta.topeMaquina.metodo === 'descanso' && meta.topeMaquina.descanso < f.descanso ? meta.topeMaquina.descanso : null;
   const tipo = f.tipo.toLowerCase();
   return (
     <Box component="section" key={clave} sx={{ borderLeft: '5px solid', borderLeftColor: BORDE[est.color] || tokens.line, bgcolor: est.color === 'sube' ? tokens.subeFondo : 'background.default', borderRadius: '10px', p: '10px', mb: '8px', display: 'grid', gap: '8px' }}>
@@ -398,10 +413,10 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
         <Box component="span" sx={{ fontWeight: 700 }}>{f.esquema}{f.unidad === 's' ? ' (seg)' : ''}</Box>
         {descarga && fd.series < f.series ? <Box component="span" data-t="series-descarga" sx={{ fontSize: 12, fontWeight: 800, p: '2px 8px', borderRadius: 999, bgcolor: tokens.moradoFondo, color: tokens.moradoInk }}>🔻 {fd.series} de {f.series}</Box> : null}
         {(() => { const c = ej && sem === semanaActual() ? menosHoy(ej, sem) : 0, n = seriesCortas(fd.series, c); return c && n < fd.series ? <Box component="span" data-t="series-hoy" sx={{ fontSize: 12, fontWeight: 800, p: '2px 8px', borderRadius: 999, bgcolor: tokens.amarilloFondo, color: 'warning.main' }}>⏱ hoy {n}</Box> : null; })()}
-        <Box component="span" title="Descanso" sx={{ color: 'text.secondary' }}>⏱ {reloj(f.descanso)}</Box>
+        <Box component="span" title="Descanso" sx={{ color: 'text.secondary' }}>⏱ {reloj(descansoNuevo || f.descanso)}{descansoNuevo ? ' (antes ' + reloj(f.descanso) + ')' : ''}</Box>
         <Contador color={est.color} sx={{ ml: 'auto' }}>{est.hechas} / {est.plan}</Contador>
       </Box>
-      {subeProxima && !descarga && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') && !(meta && meta.plan) ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: 14 }}>⬆ SUBE PESO la próxima semana <span>(+{formatoPeso(pasoDe(ej, unidad))} {unidad === 'discos' ? 'disco' : 'kg'})</span></Box> : null}
+      {subeProxima && !descarga && !sinMasPeso && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') && !(meta && meta.plan) ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: 14 }}>⬆ SUBE PESO la próxima semana <span>(+{formatoPeso(pasoDe(ej, unidad))} {unidad === 'discos' ? 'disco' : 'kg'})</span></Box> : null}
       {(() => {
         // 🎯 Semana actual: una sola tarjeta con la decisión (src/decision-gym.js); antes y en el calentamiento, lo de siempre
         const dec = G.decisionFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin;
@@ -422,7 +437,7 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
         </Box>) : null; })()}
       <SiguienteSerie s={G.siguienteDeFila(ej, f, reg, sem)} />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 96px', sm: '90px 96px 1fr' }, gap: '8px', '& input::placeholder': { fontSize: 14 } }}>
-        <CampoSolo key={'peso|' + clave + '|' + (reg.peso || '')} noVaciar aria-label="Peso" inputMode="decimal" enterKeyHint="next" data-sig="[data-serie]" data-cambio="peso" data-fila={clave} defaultValue={reg.peso || ''}
+        <CampoSolo key={'peso|' + clave + '|' + (reg.peso || '')} noVaciar aria-label="Peso" inputMode="decimal" enterKeyHint="next" data-sig="[data-serie]" data-cambio="peso" data-fila={clave} defaultValue={pesoDelCampo(reg, meta)}
           placeholder={corporal ? G.kgCorporal(corporal) : calent ? 'Tu peso' : sug ? formatoPeso(sug.peso) : 'Peso'} />
         <NativeSelect key={unidad} defaultValue={unidad} input={<OutlinedInput />} inputProps={{ 'aria-label': 'Unidad', 'data-cambio': 'unidad', 'data-fila': clave } as object}>
           <option>kg</option><option>discos</option>

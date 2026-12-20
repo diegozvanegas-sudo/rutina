@@ -285,6 +285,8 @@ export function lineasFuerza(rutina) {
 // rutina: el mismo ejercicio en otro día (pierna A y B) cuenta como la misma sesión: vale lo más reciente de cualquiera,
 // incluso de un día anterior de la misma semana
 export function ultimoRegistro(semanas, fila, semana, filtro = null, rutina = null) {
+  // Un peso sin reps es el que la hoja de hoy dejó en el día: no es una sesión hecha.
+  const hecho = (r) => r && repsDe(r.reps).length;
   const sirve = (r) => !filtro || !tieneVariantes(filtro.ej) || filtro.v == null || varianteDe(r, filtro.ej) === filtro.v;
   const gem = rutina ? gemelas(rutina, fila) : null;
   if (gem && gem.otras.length) {
@@ -293,14 +295,14 @@ export function ultimoRegistro(semanas, fila, semana, filtro = null, rutina = nu
       // En la semana vista solo los días anteriores; en las pasadas, del último día al primero
       const filas = gem.todas.filter((g) => n < semana || g.dia < gem.dia).sort((a, b) => b.dia - a.dia);
       for (const g of filas) {
-        const reg = registrosDeFila(semanas[n], g.f).filter(conDatos).filter(sirve).pop();
+        const reg = registrosDeFila(semanas[n], g.f).filter(hecho).filter(sirve).pop();
         if (reg) return { ...reg, semana: n };
       }
     }
   } else {
     const previas = Object.keys(semanas || {}).map(Number).filter((n) => n < semana).sort((a, b) => b - a);
     for (const n of previas) {
-      const reg = registrosDeFila(semanas[n], fila).filter(conDatos).filter(sirve).pop();
+      const reg = registrosDeFila(semanas[n], fila).filter(hecho).filter(sirve).pop();
       if (reg) return { ...reg, semana: n };
     }
   }

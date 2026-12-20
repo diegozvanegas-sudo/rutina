@@ -28,7 +28,8 @@ import { rangoNivel, baseDe } from '../revision-gym.js';
 import { rutinaDeSemana, congelarAntesDe } from '../rutina-versiones.js';
 import { elegirSubidas, metaSinSubir, pesoConTope, FASES, alternarCuidado } from '../progresion.js';
 import { ultimaSubida, opcEj, esCorporal, pasoDe, alSalto, ponerRir, recortarRirs, rirDeSerie } from '../gym.js';
-import { interpretarGym } from '../gym-rapido.js';
+import { interpretarGym, desdeFormulario, unidadParaHoja } from '../gym-rapido.js';
+import { aplicarTope, esMaquina, topeConocido, topeDe } from '../maquinas-tope.js';
 
 
 let semanaVista = null, diaVista = null, editandoObjetivos = false, fuerzaEj = null;
@@ -67,8 +68,11 @@ export function gymRapidoDeHoy() {
         id: ej.id, nombre: nombreConVariante(ej, filtro && filtro.v), biserie: enBiserie(d.ejercicios, ej), corporal: !!(ej.calentamiento || esCorporal(ej)),
         filas: ej.filas.map((f0) => {
           const f = filaDe(f0, sem, e()), reg = regs[f0.id] || {};
-          const ult = ultimoRegistro(e().semanas, f0, sem, filtro, rut), sug = sugerir(f, ult, ej);
-          return { id: f0.id, series: f.series, unidad: f.unidad || f0.unidad || '', reps: reg.reps || '', pesoSugerido: sug && sug.peso != null ? sug.peso : null };
+          const ult = ultimoRegistro(e().semanas, f0, sem, filtro, rut), sug = pesoParaAnotar(f, ult, ej, sem);
+          // Si hoy ya escribiste un peso (aunque no haya reps), la hoja muestra ese, no otra vez el sugerido.
+          const escrito = numero(reg.peso);
+          const pesoHoja = escrito != null ? escrito : (sug && sug.peso != null ? sug.peso : null);
+          return { id: f0.id, series: f.series, min: f.min, max: f.max, tipo: f.tipo || f0.tipo || '', unidad: f.unidad || f0.unidad || '', reps: reg.reps || '', pesoSugerido: pesoHoja, unidadPeso: unidadParaHoja(reg, ult, sug) };
         }),
       };
     }),
@@ -93,8 +97,15 @@ export const livianoHoy = (sem) => sem === semanaActual() && !!listoHoy().descar
 const metaCruda = (f, ult, sem) => (esDescarga(sem, e()) ? metaDescarga(f, ult) : livianoHoy(sem) ? metaLiviana(f, ult) : metaCuidada(f, ult, sem));
 export const metaDe = (f, ult, sem) => {
   const m = metaCruda(f, ult, sem), ej = ejDeFila(f);
-  return !m || !ej || esCorporal(ej) || ej.calentamiento ? m : alSalto(m, ult, pasoDe(ej, m.unidad));
+  if (!m || !ej || esCorporal(ej) || ej.calentamiento) return m;
+  return aplicarTope(alSalto(m, ult, pasoDe(ej, m.unidad)), ej, (e().config && e().config.topesMaquina) || {}, f);
 };
+// Peso para anotar cuando el campo está vacío. En una máquina al tope es ese tope, no el kilo de más que no existe.
+function pesoParaAnotar(f, ult, ej, sem) {
+  const meta = metaDe(f, ult, sem);
+  if (meta && meta.topeMaquina && meta.peso != null) return { peso: meta.peso, unidad: meta.unidad || 'kg' };
+  return sugerir(f, ult, ej);
+}
 function metaSemaforo(f, ult, sem) {
   const m = metaDeSesion(f, ult);
   if (!m || sem !== semanaActual()) return m;
@@ -143,7 +154,16 @@ export function decisionFila(ej, f, i, sem, v, meta, ult) {
   const ver = veredictoFila(ej, f, i, sem, v, meta, ult), u = (ult && ult.unidad) || 'kg', paso = pasoDe(ej, u), corporal = esCorporal(ej);
   const verAl = ver && ver.tipo === 'baja' && !corporal ? { ...ver, peso: alSalto({ peso: ver.peso, unidad: u, texto: '' }, ult, paso).peso } : ver;
   const d = decisionEjercicio({ fila: f, ult: ult && numero(ult.peso) != null ? ult : null, meta, ver: verAl, hist, paso, corporal });
-  return d ? { ...d, sinDolor: ver ? ver.sinDolor : null } : null;
+  if (!d) return null;
+  // Máquina sin tope conocido: al querer subir se pregunta. 0 en la config es «sí hay más» y no se vuelve a preguntar.
+  const cfg = (e().config && e().config.topesMaquina) || {};
+  const ultimoPeso = numero(ult && ult.peso);
+  const maquina = esMaquina(ej.nombre);
+  // Primera vez en una máquina sin tope: se pregunta. Si igual pide subir (dijeron que sí había más, o el tope no se aplicó),
+  // queda la opción de decir que no hay más peso.
+  const preguntaTope = d.accion === 'sube' && maquina && topeDe(ej, cfg) == null && cfg[ej.id] !== 0 && ultimoPeso > 0 ? ultimoPeso : null;
+  const opcionTope = d.accion === 'sube' && maquina && !d.topeMaquina && preguntaTope == null && ultimoPeso > 0 ? ultimoPeso : null;
+  return { ...d, sinDolor: ver ? ver.sinDolor : null, ...(preguntaTope != null ? { preguntaTope } : {}), ...(opcionTope != null ? { opcionTope } : {}) };
 }
 // 🔁 Qué hacer en la siguiente serie de hoy (src/decision-gym.js siguienteSerie)
 export function siguienteDeFila(ej, f, reg, sem) {
@@ -261,7 +281,14 @@ function resumenEj(ej, sem, sufijo = '') {
   }).filter(Boolean);
   if (partes.length) return { hechas, plan, texto: partes.join(' · ') };
   const f = ej.filas[0], meta = f && metaDe(f, ultimoRegistro(sinDescargas(e().semanas, e()), f, sem, filtroEn(ej, sem, sufijo), e().rutina), sem);
-  return { hechas, plan, sube: !!(meta && meta.sube && !ej.calentamiento), texto: ej.filas.map((x) => x.esquema + (x.unidad === 's' ? ' seg' : '')).join(' · ') + (meta ? ' · hoy ' + meta.texto + (meta.sube ? ' ⬆' : '') : '') };
+  const puestos = ej.filas.map((x) => {
+    const reg = regs[x.id + sufijo] || {}, p = numero(reg.peso);
+    if (p == null || repsDe(reg.reps).length) return '';
+    const ultX = ultimoRegistro(e().semanas, x, sem, filtroEn(ej, sem, sufijo), e().rutina);
+    return formatoPeso(p) + ' ' + unidadParaHoja(reg, ultX, null);
+  }).filter(Boolean);
+  const hoy = puestos.length ? puestos.join(' · ') : (meta ? 'hoy ' + meta.texto + (meta.sube ? ' ⬆' : '') : '');
+  return { hechas, plan, sube: !!(meta && meta.sube && !ej.calentamiento), texto: ej.filas.map((x) => x.esquema + (x.unidad === 's' ? ' seg' : '')).join(' · ') + (hoy ? ' · ' + hoy : '') };
 }
 
 // Biserie: los dos ejercicios en una tarjeta (A1 y A2), cada uno con su peso, y una ronda que anota los dos y arranca el descanso
@@ -276,9 +303,9 @@ function avanceEj(ej, sem) {
 function pesoPlaneado(d, sem) {
   const ej = d.ejercicios.find((x) => !x.calentamiento), f = ej && ej.filas[0];
   if (!f) return null;
-  const reg = registros(sem)[f.id], ult = ultimoRegistro(sinDescargas(e().semanas, e()), f, sem, filtroEn(ej, sem), e().rutina), sug = sinSubir(sugerir(f, ult, ej), ult, sem);
+  const reg = registros(sem)[f.id], ult = ultimoRegistro(sinDescargas(e().semanas, e()), f, sem, filtroEn(ej, sem), e().rutina), sug = sinSubir(pesoParaAnotar(f, ult, ej, sem), ult, sem);
   const peso = numero(reg && reg.peso) ?? (sug && sug.peso);
-  return peso ? { peso, unidad: (reg && reg.unidad) || (sug && sug.unidad) || 'kg', nombre: ej.nombre } : null;
+  return peso ? { peso, unidad: unidadParaHoja(reg || {}, ult, sug), nombre: ej.nombre } : null;
 }
 
 // "pierna" abre "calentamiento-pierna"; también vale el id de cualquier sesión
@@ -409,7 +436,14 @@ function cambiarReps(id, texto, silencio = false) {
   // En el anotar rápido (silencio) no se inventa la hora: fue un entreno que ya pasó, no uno que empieza ahora
   const horas = anotarHoras(reg.horas, antes, ahora, !silencio && semanaVista === semanaActual() ? Date.now() : null);
   if (horas) reg.horas = horas; else delete reg.horas;
-  if (!reg.unidad) { const u = ultimoRegistro(e().semanas, info.f, semanaVista, filtro, e().rutina); reg.unidad = (u && u.unidad) || 'kg'; }
+  // La primera serie hereda discos de la última vez. Un kg dejado por la hoja, sin reps, no lo pisa.
+  if (!reg.unidadElegida && !antes) {
+    const uUlt = ultimoRegistro(e().semanas, info.f, semanaVista, filtro, e().rutina);
+    reg.unidad = unidadParaHoja({ peso: reg.peso, unidad: reg.unidad, reps: '' }, uUlt, null);
+  } else if (!reg.unidad) {
+    const uUlt = ultimoRegistro(e().semanas, info.f, semanaVista, filtro, e().rutina);
+    reg.unidad = (uUlt && uUlt.unidad) || 'kg';
+  }
   // Descanso automático al sumar una serie (si aún faltan). En una biserie lo arranca la ronda, después de los dos
   if (ahora > antes) {
     ultimoEj = info.ej.id;
@@ -425,10 +459,21 @@ function cambiarReps(id, texto, silencio = false) {
     if (!silencio && ahora <= series && !avanceEj(info.ej, semanaVista).fila) { enfocar = true; elegido = null; }
   }
   const descarga = esDescarga(semanaVista, e());
-  if (!silencio && ahora > antes && ahora !== series && !enBiserie(info.d.ejercicios, info.ej)) iniciar('descanso', info.f.descanso, info.ej.nombre);
+  // 🏋️ Al tope de la máquina el reloj usa el descanso del plan B (15 s menos). El anotar rápido no arranca el reloj.
+  let descanso = info.f.descanso, enTopeMaquina = false;
+  if (!silencio && semanaVista === semanaActual() && !info.ej.calentamiento) {
+    try {
+      const uTop = ultimoRegistro(sinDescargas(e().semanas, e()), info.f, semanaVista, filtro, rutinaDeSemana(e(), semanaVista));
+      const metaTop = metaDe(info.f, uTop, semanaVista);
+      if (metaTop && metaTop.topeMaquina && metaTop.topeMaquina.descanso) descanso = metaTop.topeMaquina.descanso;
+      const tope = topeDe(info.ej, (e().config && e().config.topesMaquina) || {}), pTop = numero(reg.peso);
+      enTopeMaquina = tope != null && pTop != null && pTop + 0.01 >= tope;
+    } catch { /* sigue el descanso de la fila */ }
+  }
+  if (!silencio && ahora > antes && ahora !== series && !enBiserie(info.d.ejercicios, info.ej)) iniciar('descanso', descanso, info.ej.nombre);
   if (!silencio && ahora > antes && !eraRecord && esRecord()) toast('🏆 ¡Récord en ' + nombreConVariante(info.ej, filtro && filtro.v) + '! Tu mejor 1RM estimado');
   else if (!silencio && ahora > series && ahora > antes) toast('＋ Serie de más: entra en el volumen y en la decisión');
-  else if (!silencio && ahora >= series && ahora > antes) toast(descarga ? '🔻 ' + info.ej.nombre + ' listo: en descarga, con esto basta' : estadoFila(info.f, reg).color === 'sube' && !info.ej.calentamiento ? '⬆ ¡Tope del rango! Sube peso la próxima semana' : '✓ ' + info.ej.nombre + ' completo');
+  else if (!silencio && ahora >= series && ahora > antes) toast(descarga ? '🔻 ' + info.ej.nombre + ' listo: en descarga, con esto basta' : enTopeMaquina ? '🏋️ Tope de la máquina: la próxima, el mismo peso y otra forma de avanzar' : estadoFila(info.f, reg).color === 'sube' && !info.ej.calentamiento ? '⬆ ¡Tope del rango! Sube peso la próxima semana' : '✓ ' + info.ej.nombre + ' completo');
   guardar();
 }
 
@@ -454,6 +499,26 @@ function elegirVariante(id, v, sufijo = '') {
   }
   guardar();
   if (movidos) toast('Lo anotado en la semana ' + semanaVista + ' quedó como ' + v);
+}
+
+const unidadPedida = (v) => (v === 'discos' ? 'discos' : v === 'kg' ? 'kg' : '');
+const elegidaDe = (v) => v === true || v === 1 || v === '1';
+// Escribe kg o discos. Si la elegiste a mano, se queda. Si no, la hoja puede corregir el kg que dejó sola.
+function ponerUnidad(reg, unidad, elegida) {
+  const u = unidadPedida(unidad);
+  if (!u) {
+    if (!reg.unidad) { reg.unidad = 'kg'; return true; }
+    return false;
+  }
+  if (elegidaDe(elegida)) {
+    const cambio = reg.unidad !== u || !reg.unidadElegida;
+    reg.unidad = u;
+    reg.unidadElegida = 1;
+    return cambio;
+  }
+  if (reg.unidadElegida || reg.unidad === u) return false;
+  reg.unidad = u;
+  return true;
 }
 
 registrar({
@@ -575,12 +640,40 @@ registrar({
     delete rirSerie[id];
     guardar();
   },
+  // 🏋️ ¿La máquina tiene más peso? «sí» anula el tope (también el de las cuatro conocidas). «no» guarda el último peso.
+  'gym-tope'({ fila: id, v, peso }) {
+    const info = buscarFila(id);
+    if (!info) return;
+    const cfg = (e().config.topesMaquina ??= {});
+    if (v === 'si') {
+      if ((topeConocido(info.ej.nombre) != null || cfg[info.ej.id] > 0) && !confirm('¿Esta máquina sí tiene más peso?\n\nLa app volverá a pedir el kilo de más.')) return;
+      cfg[info.ej.id] = 0;
+      guardar();
+      toast('Listo: esta máquina sí tiene más peso');
+      return;
+    }
+    if (v !== 'no') return;
+    const n = numero(peso);
+    if (!(n > 0)) { toast('No pude guardar el tope'); return; }
+    cfg[info.ej.id] = n;
+    // El peso de más que la hoja dejó en el día (sin reps) no existe en la máquina: se queda el tope.
+    const reg = registros(semanaVista)[id];
+    if (reg && !repsDe(reg.reps).length) {
+      const p = numero(reg.peso);
+      if (p != null && p > n + 0.01) {
+        reg.peso = String(n).replace('.', ',');
+        if (!reg.unidad) reg.unidad = 'kg';
+      }
+    }
+    guardar();
+    toast('Tope en ' + formatoPeso(n) + ' kg: hoy el mismo peso y avanzas de otra forma');
+  },
   // 🎯 «Usar este peso»: pone el peso recomendado en el campo (se puede cambiar a mano después)
   'gym-usar-meta'({ fila: id, peso, unidad }) {
     marcarVariante(id);
     const reg = (registros(semanaVista)[id] ??= {});
     reg.peso = String(peso).replace('.', ',');
-    if (unidad) reg.unidad = unidad;
+    if (unidad) { reg.unidad = unidad === 'discos' ? 'discos' : 'kg'; reg.unidadElegida = 1; }
     guardar();
     toast('Listo: ' + reg.peso + ' ' + (reg.unidad || 'kg'));
   },
@@ -620,7 +713,8 @@ registrar({
       if (!f || !valido(valores[k])) return;
       const reg = (registros(semanaVista)[f.id] ??= {});
       if (!reg.peso && !esCorporal(ejs[k])) {
-        const sug = sugerir(f, ultimoRegistro(e().semanas, f, semanaVista, filtroEn(ejs[k], semanaVista), e().rutina), ejs[k]);
+        const ultR = ultimoRegistro(e().semanas, f, semanaVista, filtroEn(ejs[k], semanaVista), e().rutina);
+        const sug = pesoParaAnotar(f, ultR, ejs[k], semanaVista);
         if (sug) reg.peso = String(sug.peso);
       }
       const antes = repsDe(reg.reps).length;
@@ -648,7 +742,13 @@ registrar({
     guardar();
   },
   peso({ fila: id }, el) { marcarVariante(id); (registros(semanaVista)[id] ??= {}).peso = el.value.trim(); guardar(); },
-  unidad({ fila: id }, el) { marcarVariante(id); (registros(semanaVista)[id] ??= {}).unidad = el.value; guardar(); },
+  unidad({ fila: id }, el) {
+    marcarVariante(id);
+    const reg = (registros(semanaVista)[id] ??= {});
+    reg.unidad = el.value === 'discos' ? 'discos' : 'kg';
+    reg.unidadElegida = 1;
+    guardar();
+  },
   reps({ fila: id }, el) {
     const antes = repsDe((registros(semanaVista)[id] || {}).reps).length;
     cambiarReps(id, el.value);
@@ -666,10 +766,18 @@ registrar({
     if (!/^\d+([.,]\d+)?( \d+([.,]\d+)?)*$/.test(n)) { toast('Escribe las reps de la serie'); campo.focus(); return; }
     campo.value = '';
     const reg = registros(semanaVista)[id] || {};
-    if (!reg.peso && !buscarFila(id).ej.calentamiento && !esCorporal(buscarFila(id).ej)) {
-      // Sin peso escrito: se usa el sugerido para no tener que escribirlo en cada serie (en el calentamiento, el corporal: cambiarReps)
-      const info = buscarFila(id), sug = sugerir(info.f, ultimoRegistro(e().semanas, info.f, semanaVista, filtroEn(info.ej, semanaVista, sufijoDe(id)), e().rutina), info.ej);
-      if (sug) (registros(semanaVista)[id] ??= {}).peso = String(sug.peso);
+    const infoPeso = buscarFila(id);
+    if (infoPeso && !infoPeso.ej.calentamiento && !esCorporal(infoPeso.ej) && !repsDe(reg.reps).length) {
+      const ultP = ultimoRegistro(e().semanas, infoPeso.f, semanaVista, filtroEn(infoPeso.ej, semanaVista, sufijoDe(id)), e().rutina);
+      const metaP = metaDe(infoPeso.f, ultP, semanaVista);
+      const topeP = metaP && metaP.topeMaquina ? numero(metaP.peso) : null;
+      const escrito = numero(reg.peso);
+      if (topeP != null && (escrito == null || escrito > topeP + 0.01)) {
+        (registros(semanaVista)[id] ??= {}).peso = String(topeP).replace('.', ',');
+      } else if (!reg.peso) {
+        const sug = pesoParaAnotar(infoPeso.f, ultP, infoPeso.ej, semanaVista);
+        if (sug) (registros(semanaVista)[id] ??= {}).peso = String(sug.peso);
+      }
     }
     const ejId = buscarFila(id).ej.id, antesN = repsDe((registros(semanaVista)[id] || {}).reps).length, reserva = rirPorAnotar[id];
     cambiarReps(id, ((reg.reps || '') + ' ' + n).trim());
@@ -687,30 +795,96 @@ registrar({
     }, 80);
   },
   // 🏋️ Botón Gym de hoy: varios ejercicios del día de una vez. No arranca el reloj ni el descanso (el entreno ya pasó).
-  'gym-rapido'({ texto, rir }) {
+  // filas: JSON [{ id, reps, peso }] de las casillas. texto: el renglón de antes, por si llega uno viejo.
+  // rirs: JSON { idFila: [rir de cada serie nueva] }. Cada serie pide el suyo.
+  'gym-rapido'({ texto, rirs, filas }) {
     const plan = gymRapidoDeHoy();
     if (!plan) { toast('Hoy no toca gym'); return; }
-    const visto = interpretarGym(texto, plan.ejercicios);
-    if (!visto.listos.length) { toast(visto.quedan[0] ? visto.quedan[0].motivo : 'Escribe un ejercicio de hoy, por ejemplo: press 80 10 10 9'); return; }
-    const n = Number(rir);
-    if (!Number.isInteger(n) || n < 0 || n > 4) { toast('Elige cuántas te quedaban'); return; }
+    let items = null;
+    if (filas) { try { items = JSON.parse(filas); } catch { items = null; } }
+    const visto = Array.isArray(items) ? desdeFormulario(items, plan.ejercicios) : interpretarGym(texto, plan.ejercicios);
+    if (!visto.listos.length) { toast(visto.quedan[0] ? visto.quedan[0].motivo : 'Escribe las reps de al menos un ejercicio'); return; }
+    let mapa = null;
+    try { mapa = JSON.parse(rirs || 'null'); } catch { mapa = null; }
+    const rirOk = (v) => { const n = Number(v); return v != null && v !== '' && Number.isInteger(n) && n >= 0 && n <= 4; };
+    const completo = mapa && visto.listos.every((item) => item.filas.every((fila) => Array.isArray(mapa[fila.id]) && fila.reps.every((_, i) => rirOk(mapa[fila.id][i]))));
+    if (!completo) { toast('Elige cuántas te quedaban en cada serie'); return; }
     const semAntes = semanaVista;
     semanaVista = semanaActual();
     try {
       for (const item of visto.listos) for (const fila of item.filas) {
         const reg = (registros(semanaVista)[fila.id] ??= {});
-        if (!item.corporal && fila.peso != null && !String(reg.peso || '').trim()) {
+        if (!item.corporal && fila.peso != null) {
           reg.peso = String(fila.peso).replace('.', ',');
-          if (!reg.unidad) reg.unidad = 'kg';
+          if (!reg.unidad) reg.unidad = unidadPedida(fila.unidad) || 'kg';
         }
         const antesN = repsDe(reg.reps).length;
         cambiarReps(fila.id, fila.reps.join(' '), true);
         const guardado = registros(semanaVista)[fila.id];
-        for (let i = antesN; i < repsDe(guardado && guardado.reps).length; i++) ponerRir(guardado, n, i);
+        const lista = mapa[fila.id];
+        for (let i = antesN; i < repsDe(guardado && guardado.reps).length; i++) ponerRir(guardado, Number(lista[i - antesN]), i);
       }
       guardar();
     } finally { semanaVista = semAntes; }
-    toast('✓ ' + (visto.listos.length === 1 ? visto.listos[0].nombre : visto.listos.length + ' ejercicios') + (visto.quedan.length ? '. Lo que no coincidió sigue en la caja' : ''));
+    toast('✓ ' + (visto.listos.length === 1 ? visto.listos[0].nombre : visto.listos.length + ' ejercicios') + (visto.quedan.length ? '. Lo demás no se guardó' : ''));
+  },
+  // El peso que muestra la hoja pasa al día, aunque todavía no haya reps. No pisa una sesión ya anotada.
+  'gym-rapido-pesos'({ filas, pisar }) {
+    const plan = gymRapidoDeHoy();
+    if (!plan) return;
+    let items = [];
+    try { items = JSON.parse(filas || '[]'); } catch { return; }
+    if (!Array.isArray(items) || !items.length) return;
+    const porId = new Map();
+    for (const ej of plan.ejercicios) for (const f of ej.filas) porId.set(f.id, { ej, f });
+    const semAntes = semanaVista;
+    semanaVista = semanaActual();
+    let cambio = false;
+    try {
+      for (const item of items) {
+        const hit = porId.get(item && item.id);
+        if (!hit || hit.ej.corporal || hit.ej.biserie || hit.f.unidad === 's' || repsDe(hit.f.reps).length) continue;
+        const n = Number(item.peso);
+        if (!Number.isFinite(n)) continue;
+        const reg = (registros(semanaVista)[item.id] ??= {});
+        if (repsDe(reg.reps).length) continue;
+        const texto = String(n).replace('.', ',');
+        const u = unidadPedida(item.unidad) || hit.f.unidadPeso || 'kg';
+        // Al abrir no se pisa un peso ya puesto. Sí se corrige la unidad (el kg que dejó sola la hoja).
+        if (!pisar && String(reg.peso || '').trim()) {
+          if (ponerUnidad(reg, u, item.elegida)) cambio = true;
+          continue;
+        }
+        const pesoNuevo = reg.peso !== texto;
+        const unidadNueva = ponerUnidad(reg, u, item.elegida);
+        if (!pesoNuevo && !unidadNueva) continue;
+        reg.peso = texto;
+        cambio = true;
+      }
+      if (cambio) guardar();
+    } finally { semanaVista = semAntes; }
+  },
+  'gym-rapido-peso'({ fila: id, peso, unidad, elegida }) {
+    const plan = gymRapidoDeHoy();
+    const hit = plan && plan.ejercicios.flatMap((ej) => ej.filas.map((f) => ({ ej, f }))).find((x) => x.f.id === id);
+    const crudo = String(peso ?? '').trim();
+    const n = Number(crudo.replace(',', '.'));
+    const tienePeso = crudo !== '' && Number.isFinite(n);
+    const u = unidadPedida(unidad) || (hit && hit.f.unidadPeso) || '';
+    if (!hit || hit.ej.corporal || hit.f.unidad === 's' || repsDe(hit.f.reps).length || (!tienePeso && !u)) return;
+    const semAntes = semanaVista;
+    semanaVista = semanaActual();
+    try {
+      const reg = (registros(semanaVista)[id] ??= {});
+      if (repsDe(reg.reps).length) return;
+      let cambio = false;
+      if (tienePeso) {
+        const texto = String(n).replace('.', ',');
+        if (reg.peso !== texto) { reg.peso = texto; cambio = true; }
+      }
+      if (ponerUnidad(reg, u, elegida)) cambio = true;
+      if (cambio) guardar();
+    } finally { semanaVista = semAntes; }
   },
   // ✏️ Corregir la hora de inicio o de fin del entreno de fuerza de un día (k: inicio | fin, el valor "HH:MM")
   'entreno-hora'({ f, k }, el) {

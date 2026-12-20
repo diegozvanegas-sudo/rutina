@@ -19,3 +19,11 @@
 - 2026-12-19 · El humo anotaba la serie del gym sin «Te quedaban» y, al volverlo obligatorio, no guardaba. En el celular chico, al cerrar el ejercicio, esos chips desaparecen porque el RIR ya iba elegido · elegir el chip antes de «＋ Serie» y comprobar que las reps guardadas crecieron, no que sigan los chips.
 - 2026-12-19 · En el anotar rápido del gym, «curl 12 12 12» no se sabe si 12 es el peso o las reps · el peso es el primer número solo si pasa de 30, lleva decimal, kg o ×; si no, es una rep y el peso sale de la última vez.
 - 2026-12-19 · El gym rápido se metió en la hoja de Anotar y la alargó · va en su propio botón, encima del ＋, solo el día que toca entrenar.
+- 2026-12-19 · La caja del gym de hoy abría vacía y había que copiar cada ejercicio · abre con los nombres del día; solo se agregan las reps.
+- 2026-12-19 · En el gym de hoy, «Te quedaban» valía para todas las series del renglón · es de cada serie, como en el día; si falta una, no guarda.
+- 2026-12-19 · Pantorrilla en 134 kg y la app pedía 136,5 · si la meta pasa el tope, se queda ahí y avanza con menos descanso (o bajando en 3 s). En otras máquinas se pregunta. La respuesta va en config.topesMaquina.
+- 2026-12-19 · En la tarjeta de pantorrilla seguía el aviso de subir a 136,5 y no había cómo decir que la máquina no da más · si pide subir, el botón «La máquina no tiene más peso» guarda el tope y muestra el plan B.
+- 2026-12-19 · Gym de hoy era un texto con los nombres y había que escribir las reps al final de cada línea · una casilla por serie, con el peso de la última vez ya puesto.
+- 2026-12-19 · El peso de la hoja no estaba en el día hasta guardar reps · al abrir la hoja el peso ya queda en el día; un peso sin reps no es la última sesión.
+- 2026-12-19 · En Gym de hoy cambié el peso, cerré y al abrir volvió el sugerido · la hoja muestra el peso que ya quedó en el día, y al cerrar guarda el que está escrito.
+- 2026-12-19 · En Gym de hoy todo decía kg aunque esa parte se anota en discos · la casilla usa la unidad de la última vez, y el kg que la hoja guardó sola (sin reps) no la pisa.

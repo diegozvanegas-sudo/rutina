@@ -4,6 +4,7 @@
 // Sin DOM, para probarlo. Lo pinta GymDecision.tsx en cada fila del Gym. El motor es de reglas: no necesita la IA.
 // También: qué hacer en la siguiente serie (siguienteSerie) y si cumpliste lo recomendado (cumplimiento).
 import { numero, formatoPeso, repsDe, nivelEstancamiento, rirDeSerie } from './gym.js';
+import { planBSiguiente } from './maquinas-tope.js';
 
 export const VERSION_DECISION = 1;
 // accion → icono y título. No depende solo del color: cada una lleva icono y texto
@@ -70,13 +71,20 @@ export function decisionEjercicio({ fila, ult = null, meta = null, ver = null, h
   if (/🎚️/.test(porque)) factores.push('🎚️ Tope de subidas por la fase de la comida');
   // Confianza: cuántos entrenos comparables hay y si se sabe la reserva
   const n = (hist || []).length, confianza = n >= 3 && conRir ? 'alta' : n >= 2 || (n >= 1 && conRir) ? 'media' : 'baja';
-  const planB = accion === 'sube' ? 'Si con ' + formatoPeso(peso) + ' ' + u + ' no llegas a ' + fila.min + ', vuelve a ' + formatoPeso(pesoAntes) + ' y suma 1 rep.'
+  let planB = accion === 'sube' ? 'Si con ' + formatoPeso(peso) + ' ' + u + ' no llegas a ' + fila.min + ', vuelve a ' + formatoPeso(pesoAntes) + ' y suma 1 rep.'
     : accion === 'baja' ? 'Si te sale fácil (3 o más en reserva), la próxima vuelves a ' + formatoPeso(pesoAntes) + '.'
     : corporal ? 'Si ya sale fácil, baja en 3 segundos o haz 1 segundo de pausa abajo: el peso no cambia.'
     : meta.saltoGrande ? 'Con discos chicos o una placa de media, sube antes con un salto menor.'
     : accion === 'reps' || accion === 'mantener' ? 'Si hoy no llegas, repite lo de la última vez: también cuenta.' : '';
+  // 🏋️ La máquina no da más: el peso de hoy ya es el tope. El avance es menos descanso o bajar lento, y el plan B es el paso de después.
+  const topeMaquina = meta.topeMaquina || null;
+  if (topeMaquina) {
+    if (topeMaquina.descanso) base.descanso = topeMaquina.descanso;
+    planB = planBSiguiente(topeMaquina);
+    factores.push('🏋️ La máquina no da más peso');
+  }
   return { ...base, accion, ...ACCIONES[accion], peso, pesoAntes, unidad: u, texto, porque, factores, nivel: nivel ? nivel.nivel : null,
-    sinAvanzar: nivel ? nivel.semanas : 0, confianza, planB, rir: rango(RIR[accion]), diferencia, pct, seriesMeta: meta.series || null, repsMeta: meta.reps || null };
+    sinAvanzar: nivel ? nivel.semanas : 0, confianza, planB, topeMaquina, rir: rango(RIR[accion]), diferencia, pct, seriesMeta: meta.series || null, repsMeta: meta.reps || null };
 }
 const rango = ([min, max]) => ({ min, max });
 

@@ -1,11 +1,28 @@
-// 🏋️ Anotar el gym de hoy (botón aparte, encima del ＋): un renglón por ejercicio («press 80 10 10 9»).
+// 🏋️ Anotar el gym de hoy (botón aparte, encima del ＋). La hoja manda casillas (desdeFormulario).
+// El renglón «press 80 10 10 9» sigue valiendo por si llega un guardado viejo.
 // Sin pantalla. Lo guarda la acción gym-rapido (vistas/gym.js) con la misma serie de siempre.
 import { formatoPeso, repsDe } from './gym.js';
 
 const llano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const palabras = (t) => llano(t).split(/[^a-z0-9]+/).filter(Boolean);
 const num = (t) => Number(String(t).replace(',', '.'));
+const numCampo = (v) => {
+  if (v == null || v === '') return null;
+  const n = Number(String(v).replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+};
 const nums = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).map(num);
+const esUnidad = (x) => (x === 'kg' || x === 'discos' ? x : '');
+
+// kg o discos de la casilla. Con reps, manda lo de esta semana. Sin reps, la última vez:
+// el kg que la hoja guardó sola no pisa unos discos. Si lo elegiste a mano (unidadElegida), manda eso.
+export function unidadParaHoja(reg, ult, sug) {
+  const deReg = esUnidad(reg && reg.unidad);
+  const deUlt = esUnidad(ult && ult.unidad) || esUnidad(sug && sug.unidad);
+  if (repsDe(reg && reg.reps).length || (reg && reg.unidadElegida)) return deReg || deUlt || 'kg';
+  if (deReg === 'discos') return 'discos';
+  return deUlt || deReg || 'kg';
+}
 
 // 3 = el mismo nombre, 2 = empieza por lo escrito, 1 = cada palabra es el principio de una del ejercicio, en orden
 function encaja(consulta, nombre) {
@@ -65,6 +82,15 @@ function textoVista(nombre, corporal, filas) {
   return nombre + ' · ' + partes.join(' · ') + cola;
 }
 
+// La caja abre con los nombres del día. La biserie, los segundos y lo que ya tiene series se anotan en el día.
+export function borradorGym(ejercicios) {
+  return (ejercicios || []).filter((ej) => {
+    if (ej.biserie) return false;
+    const filas = (ej.filas || []).filter((f) => f.unidad !== 's');
+    return filas.length > 0 && filas.every((f) => !repsDe(f.reps).length);
+  }).map((ej) => ej.nombre).join('\n');
+}
+
 // ejercicios: los del día, ya planos. { id, nombre, biserie, corporal, filas: [{ id, series, unidad, reps, pesoSugerido }] }
 // listos se pueden guardar. quedan se quedan en la caja, con el motivo.
 export function interpretarGym(texto, ejercicios) {
@@ -99,5 +125,28 @@ export function interpretarGym(texto, ejercicios) {
     usados.add(ej.id);
     listos.push({ cruda: linea.cruda, ejId: ej.id, nombre: ej.nombre, corporal: !!ej.corporal, filas, texto: textoVista(ej.nombre, ej.corporal, filas) });
   }
+  return { listos, quedan };
+}
+
+// Lo que arma la hoja de casillas: [{ id, reps: number[], peso }]. Cada fila lleva su peso (el de la última vez, o el que cambiaste).
+export function desdeFormulario(items, ejercicios) {
+  const porId = new Map();
+  for (const ej of ejercicios || []) for (const f of ej.filas || []) porId.set(f.id, { ej, f });
+  const grupos = new Map(), quedan = [];
+  for (const item of items || []) {
+    const hit = porId.get(item && item.id);
+    if (!hit) { quedan.push({ cruda: String((item && item.id) || ''), motivo: 'no está en el día de hoy' }); continue; }
+    const { ej, f } = hit;
+    if (ej.biserie || f.unidad === 's') { quedan.push({ cruda: ej.nombre, motivo: ej.biserie ? 'la biserie se anota en el día' : 'lo de segundos se anota en el día' }); continue; }
+    if (repsDe(f.reps).length) { quedan.push({ cruda: ej.nombre, motivo: 'ya tiene series; corrígelo en el día' }); continue; }
+    const reps = (Array.isArray(item.reps) ? item.reps : []).map(numCampo).filter((n) => n != null && n >= 0);
+    if (!reps.length) continue;
+    const escrito = numCampo(item.peso);
+    const peso = ej.corporal ? null : (Number.isFinite(escrito) ? escrito : (f.pesoSugerido ?? null));
+    const fila = { id: f.id, reps, peso: peso != null && Number.isFinite(Number(peso)) ? Number(peso) : null, deLaApp: !Number.isFinite(escrito) && !ej.corporal };
+    if (!grupos.has(ej.id)) grupos.set(ej.id, { cruda: ej.nombre, ejId: ej.id, nombre: ej.nombre, corporal: !!ej.corporal, filas: [] });
+    grupos.get(ej.id).filas.push(fila);
+  }
+  const listos = [...grupos.values()].map((g) => ({ ...g, texto: textoVista(g.nombre, g.corporal, g.filas) }));
   return { listos, quedan };
 }

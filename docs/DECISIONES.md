@@ -24,10 +24,19 @@
 - El círculo sigue marcando hecha de un toque. Pasar a Haciéndolo es un botón al abrir la tarea, para no cambiar ese toque.
 - No se agregó «Esperando» ni «Algún día»: en el celular tres pestañas ya se parten en dos renglones.
 
+## 2026-12-19 · Tope de máquina
+- Si la meta quiere un peso que la máquina no tiene, no se inventa: se queda en el tope, el mismo rango de reps, y se avanza con 15 s menos de descanso (hasta 60 s). Si el descanso ya es corto, se baja en 3 segundos. El siguiente paso (otros 15 s, o otra forma) queda como plan B.
+- Los cuatro que ya se saben (pantorrilla y extensión 134 kg, laterales 91 kg, apertura pecho 134 kg) aplican solos. En el resto de máquinas se pregunta al querer subir. La barra no se pregunta. La respuesta vive en `config.topesMaquina`: un número es el tope, 0 es «sí hay más».
+- Si la tarjeta igual pide el kilo de más (porque se dijo que sí había más), el botón «La máquina no tiene más peso» guarda el último peso como tope, baja el peso ya escrito si todavía no hay reps y muestra el plan B.
+
 ## 2026-12-19 · Gym en Anotar rápido
-- Solo el día que toca entrenar, en su propio botón redondo (🏋️), encima del ＋. No dentro de la hoja de Anotar: esa ya trae gasto, tarea, peso y comida. Un renglón por ejercicio (`press 80 10 10 9`). Lo que no coincide se queda en la caja.
-- «Te quedaban» se elige una vez y vale para esas series. El peso, si no se escribe, es el de la última vez. Un peso chico se escribe con kg o ×.
+- Solo el día que toca entrenar, en su propio botón redondo (🏋️), encima del ＋. No dentro de la hoja de Anotar: esa ya trae gasto, tarea, peso y comida.
+- La hoja ya no es un texto. Cada ejercicio trae el peso de la última vez y una casilla por serie del plan. ＋ agrega otra serie (hasta 8). Cada fila guarda su propio peso.
+- El peso pasa solo al día al abrir la hoja. Si lo cambias, al cerrar y volver a abrir sigue ese, no el sugerido. Las reps pasan al guardar, al cerrar o al abrir el día. Un peso sin reps no cuenta como sesión hecha.
+- La unidad (kg o discos) es la de la última vez. Un kg que la hoja guardó sola, sin reps, no pisa los discos. Si la cambias en la casilla, se queda.
+- «Te quedaban» se elige en cada serie que llenes, no una vez para todas. Si dejas el peso vacío, se usa el de la última vez.
 - No arranca el reloj ni el descanso: es para anotar un entreno que ya pasó. La biserie y los segundos siguen en el día. No se pisa lo ya anotado.
+- Lo guardado es el mismo registro que «＋ Serie». Si llenaste todo lo que se ve, se abre el día.
 
 ## 2026-12-19 · Series de más y RIR obligatorio
 - Una serie anotada por encima del plan cuenta en el volumen, la lista y la decisión. El plan no crece: la próxima sesión sigue pidiendo las series de siempre.

@@ -4,6 +4,7 @@ import { sugerencia, metaSesion, esCorporal, pasoDe, alSalto, estancamiento, niv
 import { veredicto, pesoBajado } from '../src/veredicto.js';
 import { pesoConTope } from '../src/progresion.js';
 import { decisionEjercicio, siguienteSerie, cumplimiento, resumenCumplimiento, fotoDecision } from '../src/decision-gym.js';
+import { aplicarTope } from '../src/maquinas-tope.js';
 
 const tres = { tipo: 'Series', series: 3, min: 8, max: 12, descanso: 120 };
 const top = { tipo: 'Top', series: 1, min: 6, max: 8, descanso: 180 };
@@ -200,6 +201,28 @@ test('📸 lo recomendado contra lo hecho', () => {
   assert.equal(fotoDecision({ accion: 'sinDatos', peso: null }), null);
   const r = resumenCumplimiento([{ c: { estado: 'cumplido' } }, { c: { estado: 'pasado' } }, { c: { estado: 'debajo' } }, { c: null }]);
   assert.deepEqual([r.total, r.cumplidos, r.pasados, r.debajo], [3, 2, 1, 1]);
+});
+
+test('🏋️ al tope de la máquina no pide más peso: menos descanso y un plan B', () => {
+  const fila = { tipo: 'Series', series: 3, min: 10, max: 15, descanso: 105 };
+  const meta = aplicarTope(
+    { sube: true, peso: 136.5, unidad: 'kg', reps: 10, texto: '136,5 kg × 10', motivo: 'sube' },
+    { id: 'p', nombre: 'Elevaciones de pantorrilla' },
+    {},
+    fila,
+  );
+  const ult = { peso: '134', unidad: 'kg', reps: '15 15 15', rir: 2, rirs: [2, 2, 2] };
+  const d = decisionEjercicio({ fila, ult, meta, hist: [] });
+  assert.notEqual(d.accion, 'sube');
+  assert.equal(d.peso, 134);
+  assert.equal(d.descanso, 90);
+  assert.match(d.porque, /1:30/);
+  assert.match(d.planB, /1:15/);
+  assert.equal(d.topeMaquina.metodo, 'descanso');
+  // Sin tope, la subida de siempre no cambia
+  const sube = decisionEjercicio({ fila: tres, ult: { peso: '80', unidad: 'kg', reps: '12 12 12', rir: 2 }, meta: metaSesion(tres, { peso: '80', unidad: 'kg', reps: '12 12 12', rir: 2 }, { paso: 2.5 }), hist: [] });
+  assert.equal(sube.topeMaquina, null);
+  assert.equal(sube.descanso, 120);
 });
 
 test('⚡ rápido con historiales largos', () => {

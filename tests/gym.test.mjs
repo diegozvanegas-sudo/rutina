@@ -39,6 +39,7 @@ test('el último registro es el de la semana anterior con datos', () => {
   assert.equal(ultimoRegistro(semanas, top, 3).peso, '40');
   assert.equal(ultimoRegistro(semanas, top, 4).peso, '45');
   assert.equal(ultimoRegistro(semanas, top, 1), null);
+  assert.equal(ultimoRegistro({ 1: { x: { peso: '40', reps: '6' } }, 2: { x: { peso: '50', reps: '' } } }, top, 3).peso, '40');
 });
 
 test('esquemas de la hoja', () => {

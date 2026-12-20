@@ -1,10 +1,11 @@
-// 🏋️ Gym de hoy: botón aparte del ＋ (un renglón por ejercicio, «Te quedaban» una vez, lo que no coincide se queda).
+// 🏋️ Gym de hoy: botón aparte. Casillas de peso y de cada serie. «Te quedaban» por serie.
 //   node .claude/skills/probar-rutina/scripts/probar.mjs tests/e2e/anotar.mjs <carpeta>
 import { ayudas } from './ayudas.mjs';
 
 export default async (p) => {
   const a = ayudas(p, 'Anotar'), { paso, falla } = a;
   const hoja = () => p.ev(`[...document.querySelectorAll('[aria-label="Gym de hoy"]')].map(x=>x.innerText).join(' ')`);
+  const largo = 'https://ejemplo.com/enlace-larguisimo-sin-espacios-que-no-puede-salirse-de-la-hoja';
   await p.computador();
   await p.ir('hoy');
   await a.esperar('#vista h1');
@@ -32,41 +33,114 @@ export default async (p) => {
   await p.recargar();
   await p.ir('hoy');
   await a.esperar('#boton-gym');
-  falla(!(await p.ev(`!!document.querySelector('#anotar-gym-texto')`)), 'el gym sigue dentro de Anotar rápido');
-  await p.tocar('#boton-gym');
-  await a.esperar('#anotar-gym-texto');
-  await paso('hoja');
+  falla((await p.cuantos('[data-t=anotar-gym]')) === 0, 'la hoja del gym está abierta antes de tocarlo');
+  falla(!(await p.ev(`!!document.querySelector('#anotar-gym-texto')`)), 'sigue la caja de texto');
   const ej = await p.ev(`(async()=>{
+    const { e, guardar, semanaActual } = await import('/src/estado.js');
     const { gymRapidoDeHoy } = await import('/src/vistas/gym.js');
     const plan = gymRapidoDeHoy();
-    const x = plan.ejercicios.find((e) => !e.biserie && e.filas.some((f) => f.unidad !== 's'));
-    return { nombre: x.nombre, filas: x.filas.filter((f) => f.unidad !== 's').map((f) => f.id) };
+    const x = plan.ejercicios.find((z) => !z.biserie && !z.corporal && z.filas.some((f) => f.unidad !== 's' && (f.series || 1) >= 2));
+    const fila = x.filas.find((f) => f.unidad !== 's' && (f.series || 1) >= 2);
+    const otro = plan.ejercicios.find((z) => z.id !== x.id && !z.biserie && !z.corporal && z.filas.some((f) => f.unidad !== 's'));
+    const real = e().rutina.flatMap((d) => d.ejercicios).find((z) => z.id === otro.id);
+    real.nombre = ${JSON.stringify(largo)};
+    const otraId = otro.filas.find((f) => f.unidad !== 's').id;
+    const previa = ((e().semanas ??= {})[semanaActual() - 1] ??= {});
+    previa[fila.id] = { ...(previa[fila.id] || {}), reps: '8 8', peso: '50', unidad: 'kg' };
+    const iguales = e().rutina.flatMap((d) => d.ejercicios).filter((z) => z.nombre === real.nombre);
+    for (const w of Object.values(e().semanas)) for (const z of iguales) for (const f of z.filas) delete w[f.id];
+    previa[otraId] = { peso: '5', unidad: 'discos', reps: '8' };
+    ((e().semanas[semanaActual()] ??= {})[otraId] = { peso: '5', unidad: 'kg' });
+    guardar();
+    return { nombre: x.nombre, fila: fila.id, otra: otraId };
   })()`);
-  const largo = 'https://ejemplo.com/enlace-larguisimo-sin-espacios-que-no-puede-salirse-de-la-hoja';
-  await a.escribir('#anotar-gym-texto', ej.nombre + ' 40 8 8\nnoexiste ' + largo + ' 10 10');
-  await a.dormir(200);
-  const visto = await hoja();
-  falla(visto.includes(ej.nombre.split(' ')[0]), 'no mostró cómo entendió el renglón: ' + visto.slice(0, 180));
-  falla(visto.includes('no está en el día de hoy'), 'el renglón desconocido no avisó');
-  await p.ev(`(()=>{const b=[...document.querySelectorAll('[data-t=anotar-gym-rir] button,[data-t=anotar-gym-rir] [role=button]')].find(x=>x.textContent.trim()==='2'); if(!b) return false; b.click(); return true})()`);
-  await p.tocar('[data-t=anotar-gym-guardar]');
+  await p.tocar('#boton-gym');
+  await a.esperar('[data-t=anotar-gym]');
+  await paso('hoja');
+  falla(!(await p.ev(`!!document.querySelector('#anotar-gym-texto')`)), 'la hoja sigue siendo una caja de texto');
+  const abierto = await hoja();
+  falla(abierto.includes(ej.nombre.split(' ')[0]), 'no mostró el ejercicio: ' + abierto.slice(0, 180));
+  falla(abierto.includes(largo), 'no mostró el nombre largo');
+  const sel = (aria) => '[data-fila="' + ej.fila + '"] input[aria-label^="' + aria + '"]';
+  const pesoAntes = await a.valor(sel('Peso de'));
+  falla(pesoAntes != null && String(pesoAntes).trim() !== '', 'el peso de la última vez no vino puesto: ' + pesoAntes);
+  let pasado = '';
+  for (let i = 0; i < 20 && !String(pasado).trim(); i++) {
+    pasado = await p.ev(`(async()=>{ const { e, semanaActual } = await import('/src/estado.js'); const sem = (e().semanas || {})[semanaActual()] || {}; return (sem[${JSON.stringify(ej.fila)}] || {}).peso || ''; })()`);
+    if (!String(pasado).trim()) await a.dormir(100);
+  }
+  falla(String(pasado).replace(',', '.') === String(pesoAntes).replace(',', '.'), 'el peso no pasó al día: hoja ' + pesoAntes + ' día ' + pasado);
+  const selOtra = '[data-fila="' + ej.otra + '"] input[aria-label^="Peso de"]';
+  const selUnidad = '[data-fila="' + ej.otra + '"] select[aria-label^="Unidad de"]';
+  const unidadGuardada = async () => p.ev(`(async()=>{ const { e, semanaActual } = await import('/src/estado.js'); const sem = (e().semanas || {})[semanaActual()] || {}; return (sem[${JSON.stringify(ej.otra)}] || {}).unidad || ''; })()`);
+  let uHoja = '';
+  for (let i = 0; i < 20 && uHoja !== 'discos'; i++) { uHoja = await a.valor(selUnidad); if (uHoja !== 'discos') await a.dormir(100); }
+  falla(uHoja === 'discos', 'la fila en discos salió en ' + uHoja);
+  let uDia = '';
+  for (let i = 0; i < 20 && uDia !== 'discos'; i++) { uDia = await unidadGuardada(); if (uDia !== 'discos') await a.dormir(100); }
+  falla(uDia === 'discos', 'el día se quedó en kg: ' + uDia);
+  await a.escribir(selOtra, '33');
+  await p.tocar('[aria-label="Gym de hoy"] button[aria-label="Cerrar"]');
   await a.dormir(400);
+  falla((await p.cuantos('[data-t=anotar-gym]')) === 0, 'la hoja no se cerró');
+  await p.tocar('#boton-gym');
+  await a.esperar('[data-fila="' + ej.otra + '"]');
+  const otraVez = await a.valor(selOtra);
+  await p.ev(`document.querySelector(${JSON.stringify(selOtra)})?.scrollIntoView({block:'center'})`);
+  await p.foto('gym-reabierto');
+  falla(String(otraVez).replace(',', '.') === '33', 'al cerrar y abrir el peso no siguió: ' + otraVez);
+  falla((await a.valor(selUnidad)) === 'discos', 'al cerrar y abrir la unidad no siguió en discos');
+  await p.poner(selUnidad, 'kg');
+  await a.dormir(300);
+  falla((await unidadGuardada()) === 'kg', 'no guardó el cambio a kg');
+  await p.tocar('[aria-label="Gym de hoy"] button[aria-label="Cerrar"]');
+  await a.dormir(400);
+  await p.tocar('#boton-gym');
+  await a.esperar(selUnidad);
+  falla((await a.valor(selUnidad)) === 'kg', 'al elegir kg, al cerrar y abrir volvió a discos');
+  await a.escribir(sel('Peso de'), '40');
+  await a.escribir(sel('Reps serie 1'), '8');
+  await a.escribir(sel('Reps serie 2'), '8');
+  await a.dormir(200);
+  const eligio = await p.ev(`(()=>{
+    const caja = document.querySelector('[data-fila="${ej.fila}"]');
+    const grupos = [...caja.querySelectorAll('[data-t=anotar-gym-rir]')];
+    if (grupos.length < 2) return 'grupos=' + grupos.length;
+    for (const g of grupos) {
+      const b = [...g.querySelectorAll('button,[role=button]')].find((x) => x.textContent.trim() === '2');
+      if (!b) return 'sin 2';
+      b.click();
+    }
+    return 'ok';
+  })()`);
+  falla(eligio === 'ok', 'no salió una reserva por serie: ' + eligio);
+  const seSale = async () => {
+    const mal = await p.ev(`(()=>{
+      const tope = innerWidth + 1;
+      return [...document.querySelectorAll('[data-t=anotar-gym-ej], [aria-label="Gym de hoy"]')].filter((el) => {
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && (r.right > tope || r.left < -1);
+      }).length;
+    })()`);
+    return (await p.sinDesborde()) && mal === 0;
+  };
+  falla(await seSale(), 'se sale en el computador');
+  await p.tocar('[data-t=anotar-gym-guardar]');
+  await a.dormir(500);
+  falla((await p.cuantos('[aria-label="Gym de hoy"]')) > 0, 'se cerró la hoja y quedaban ejercicios');
+  falla(!(await p.ev(`!!document.querySelector('[data-fila="${ej.fila}"]')`)), 'el ejercicio guardado siguió en la hoja');
+  falla((await hoja()).includes(largo), 'se fue el nombre largo');
   const regs = await p.ev(`(async()=>{
     const { e, semanaActual } = await import('/src/estado.js');
     const sem = (e().semanas || {})[semanaActual()] || {};
-    const ids = ${JSON.stringify(ej.filas)};
-    return ids.map((id) => sem[id] || null);
+    return sem[${JSON.stringify(ej.fila)}] || null;
   })()`);
-  const reps = regs.map((r) => (r && r.reps) || '').join(' ').trim();
-  falla(reps === '8 8', 'no guardó las reps: ' + reps);
-  falla(regs.some((r) => r && r.rir === 2), 'no guardó cuántas te quedaban');
-  const caja = await p.ev(`document.querySelector('#anotar-gym-texto').value`);
-  falla(caja.includes('noexiste') && caja.includes(largo), 'borró el renglón que no coincidía');
-  falla(!caja.includes(' 40 '), 'el renglón guardado siguió en la caja');
+  falla(regs && String(regs.reps).trim() === '8 8', 'no guardó las reps: ' + JSON.stringify(regs && regs.reps));
+  falla(String(regs.peso).replace(',', '.') === '40', 'no guardó el peso: ' + JSON.stringify(regs.peso));
+  falla(regs.rir === 2 && Array.isArray(regs.rirs) && regs.rirs.length === 2 && regs.rirs.every((x) => x === 2), 'la reserva no quedó en cada serie: ' + JSON.stringify(regs.rirs));
   await paso('guardado');
-  falla(await p.sinDesborde(), 'se sale en el computador');
   await p.pantalla(320, 640, true);
   await a.dormir(300);
-  falla(await p.sinDesborde(), 'se sale en el celular chico');
+  falla(await seSale(), 'se sale en el celular chico');
   await paso('celular');
 };

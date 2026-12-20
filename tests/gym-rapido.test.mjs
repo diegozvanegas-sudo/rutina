@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leerLineaGym, interpretarGym } from '../src/gym-rapido.js';
+import { borradorGym, desdeFormulario, leerLineaGym, interpretarGym, unidadParaHoja } from '../src/gym-rapido.js';
 
 const dia = [
   { id: 'a', nombre: 'Press plano (barra/máquina)', biserie: false, corporal: false, filas: [
@@ -70,4 +70,57 @@ test('🏋️ no pisa lo ya anotado, ni repite el ejercicio, y el corporal no ll
   assert.equal(cor.listos[0].corporal, true);
   assert.equal(cor.listos[0].filas[0].peso, null);
   assert.match(cor.listos[0].texto, /con tu peso/);
+});
+
+test('🏋️ las casillas guardan el peso de cada fila; uno chico sigue siendo peso', () => {
+  const r = desdeFormulario([
+    { id: 'a1', reps: [6], peso: 80 },
+    { id: 'a2', reps: [10, 10], peso: 14 },
+    { id: 'b1', reps: [], peso: 28 },
+    { id: 'e1', reps: [8, 8], peso: 20 },
+  ], dia);
+  assert.equal(r.listos.length, 2);
+  assert.deepEqual(r.listos[0].filas.map((f) => f.peso), [80, 14]);
+  assert.equal(r.listos[0].filas[1].deLaApp, false);
+  assert.equal(r.listos[1].corporal, true);
+  assert.equal(r.listos[1].filas[0].peso, null);
+  assert.equal(r.quedan.length, 0);
+
+  const coma = desdeFormulario([{ id: 'b1', reps: ['12', '12,5'], peso: '28,5' }], dia);
+  assert.deepEqual(coma.listos[0].filas[0].reps, [12, 12.5]);
+  assert.equal(coma.listos[0].filas[0].peso, 28.5);
+
+  const app = desdeFormulario([{ id: 'b1', reps: [12] }], dia);
+  assert.equal(app.listos[0].filas[0].peso, 28);
+  assert.equal(app.listos[0].filas[0].deLaApp, true);
+
+  const mal = desdeFormulario([
+    { id: 'no', reps: [8] },
+    { id: 'c1', reps: [60] },
+    { id: 'd1', reps: [8] },
+    { id: 'a1', reps: [8] },
+  ], [{ ...dia[0], filas: [{ ...dia[0].filas[0], reps: '6' }, dia[0].filas[1]] }, dia[2], dia[3]]);
+  assert.equal(mal.listos.length, 0);
+  assert.deepEqual(mal.quedan.map((q) => q.motivo), [
+    'no está en el día de hoy',
+    'lo de segundos se anota en el día',
+    'la biserie se anota en el día',
+    'ya tiene series; corrígelo en el día',
+  ]);
+});
+
+test('🏋️ la caja abre con los nombres del día, sin biserie, sin segundos y sin lo ya anotado', () => {
+  assert.equal(borradorGym(dia), 'Press plano (barra/máquina)\nPress inclinado mancuerna\nDominadas');
+  const con = dia.map((ej) => ej.id === 'b' ? { ...ej, filas: ej.filas.map((f) => ({ ...f, reps: '8' })) } : ej);
+  assert.equal(borradorGym(con), 'Press plano (barra/máquina)\nDominadas');
+});
+
+test('🏋️ la hoja usa discos si la última vez fue en discos; un kg sin reps no lo pisa', () => {
+  const ult = { peso: '5', unidad: 'discos', reps: '8' };
+  assert.equal(unidadParaHoja({ peso: '5', unidad: 'kg' }, ult, { unidad: 'discos' }), 'discos');
+  assert.equal(unidadParaHoja({}, ult, null), 'discos');
+  assert.equal(unidadParaHoja({ peso: '5', unidad: 'kg', reps: '8' }, ult, null), 'kg');
+  assert.equal(unidadParaHoja({ peso: '5', unidad: 'kg', unidadElegida: 1 }, ult, null), 'kg');
+  assert.equal(unidadParaHoja({ unidad: 'discos' }, { unidad: 'kg', reps: '8' }, null), 'discos');
+  assert.equal(unidadParaHoja({}, null, null), 'kg');
 });

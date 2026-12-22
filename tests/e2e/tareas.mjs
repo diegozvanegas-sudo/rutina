@@ -21,9 +21,15 @@ export default async (p) => {
   await a.dormir(400);
   const creada = await tarea();
   falla(!!creada && creada.haciendo !== true && !(creada.hechos || []).length, 'no quedó en Por hacer: ' + JSON.stringify(creada && { nombre: creada.nombre, haciendo: creada.haciendo }));
-  await p.tocar('[data-tarea-id="' + creada.id + '"] [aria-label^="Editar"]');
-  await a.esperar('[data-t=tarea-editor]');
-  await p.tocar('[data-accion=tarea-haciendo][data-id="' + creada.id + '"]');
+  await a.esperar('[data-t=tarea-empezar][data-id="' + creada.id + '"]');
+  await medir('Por hacer en el computador');
+  await p.celular();
+  await a.dormir(250);
+  await medir('Por hacer en el celular');
+  await p.pantalla(320, 700, true);
+  await a.dormir(250);
+  await medir('Por hacer en el celular chico');
+  await p.tocar('[data-t=tarea-empezar][data-id="' + creada.id + '"]');
   await a.dormir(400);
   falla((await tarea()).haciendo === true, 'no pasó a Haciéndolo');
   falla(await p.cuantos('[data-tarea-id="' + creada.id + '"]') === 0, 'siguió en la lista de Por hacer');

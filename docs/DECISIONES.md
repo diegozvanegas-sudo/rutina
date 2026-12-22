@@ -21,8 +21,11 @@
 
 ## 2026-12-19 · Tareas: un estado en el medio
 - «Haciéndolo» vive en la misma tarea (`haciendo: true`), entre Por hacer y Hechas. No es otra lista.
-- El círculo sigue marcando hecha de un toque. Pasar a Haciéndolo es un botón al abrir la tarea, para no cambiar ese toque.
+- El círculo sigue marcando hecha de un toque. Pasar a Haciéndolo no usa ese círculo.
 - No se agregó «Esperando» ni «Algún día»: en el celular tres pestañas ya se parten en dos renglones.
+
+## 2026-12-22 · Tareas: ▶ en la fila
+- En Por hacer, ▶ pasa la tarea a Haciéndolo sin abrirla. El círculo sigue dando la tarea por hecha.
 
 ## 2026-12-20 · Copiar la nota del aviso
 - En el aviso de arriba, «Copiar» lleva solo la nota (el enlace o el texto largo). «Toca hoy» no entra: eso no se pega en observaciones.

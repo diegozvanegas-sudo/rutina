@@ -57,6 +57,10 @@ function FilaTarea({ x, i, c, h, abierta, abrir }: { x: Fin; i: number; c?: Fin;
           </Box>
           <Box component="small" sx={{ maxWidth: '100%', fontSize: 13, color: hecha ? 'text.secondary' : COLOR[c.tipo] || 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linea}</Box>
         </ButtonBase>
+        {!hecha && !haciendo ? (
+          <Button color="primary" data-accion="tarea-haciendo" data-id={x.id} data-t="tarea-empezar"
+            aria-label={'La estoy haciendo: ' + x.nombre} title="La estoy haciendo" sx={REDONDO}>▶</Button>
+        ) : null}
         <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary', fontSize: 12, flex: 'none' }}>{abierta ? '▾' : '▸'}</Box>
       </Box>
       {abierta ? <Editor x={x} i={i} /> : null}
@@ -94,10 +98,10 @@ export function Tareas({ estado }: { estado: Fin }) {
       ) : vista === 'hechas'
         ? <Vacio icono="🗂️">Aún no has terminado ninguna. Las que marques con ○ quedan aquí.</Vacio>
         : vista === 'haciendo'
-          ? <Vacio icono="🔨">Nada a medias. Abre una de Por hacer y toca «La estoy haciendo».</Vacio>
+          ? <Vacio icono="🔨">Nada a medias. En Por hacer, toca ▶ en la tarea.</Vacio>
           : <Vacio icono="🎉">Nada por hacer. Escribe arriba o desde ＋ Anotar rápido.</Vacio>}
       {vista === 'hechas' && hechas.length ? <Box sx={{ mt: '12px' }}><BotonBorrar data-accion="tarea-borrar-hechas">🗑 Borrar las hechas ({hechas.length})</BotonBorrar></Box> : null}
-      <Corta><Box component="span" sx={{ display: 'block', mt: '12px', overflowWrap: 'anywhere' }}>Toca una tarea para cambiarle el nombre, la fecha o la nota, o para marcar que la estás haciendo. Con fecha, ese día te sale arriba en toda la app. El círculo la da por hecha.</Box></Corta>
+      <Corta><Box component="span" sx={{ display: 'block', mt: '12px', overflowWrap: 'anywhere' }}>Toca ▶ para marcar que la estás haciendo. Toca el nombre para cambiar el nombre, la fecha o la nota. Con fecha, ese día te sale arriba en toda la app. El círculo la da por hecha.</Box></Corta>
     </Box>
   );
 }

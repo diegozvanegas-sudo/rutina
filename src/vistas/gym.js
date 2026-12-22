@@ -846,8 +846,9 @@ registrar({
           reg.peso = String(fila.peso).replace('.', ',');
           if (!reg.unidad) reg.unidad = unidadPedida(fila.unidad) || 'kg';
         }
-        const antesN = repsDe(reg.reps).length;
-        cambiarReps(fila.id, fila.reps.join(' '), true);
+        // Con la hoja las series se completan: las nuevas van después de las que ya estaban
+        const antesN = Array.isArray(items) ? repsDe(reg.reps).length : 0;
+        cambiarReps(fila.id, ((antesN ? String(reg.reps).trim() + ' ' : '') + fila.reps.join(' ')).trim(), true);
         const guardado = registros(semanaVista)[fila.id];
         const lista = mapa[fila.id];
         for (let i = antesN; i < repsDe(guardado && guardado.reps).length; i++) ponerRir(guardado, Number(lista[i - antesN]), i);

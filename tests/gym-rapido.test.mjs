@@ -100,13 +100,14 @@ test('🏋️ las casillas guardan el peso de cada fila; uno chico sigue siendo 
     { id: 'd1', reps: [8] },
     { id: 'a1', reps: [8] },
   ], [{ ...dia[0], filas: [{ ...dia[0].filas[0], reps: '6' }, dia[0].filas[1]] }, dia[2], dia[3]]);
-  assert.equal(mal.listos.length, 0);
   assert.deepEqual(mal.quedan.map((q) => q.motivo), [
     'no está en el día de hoy',
     'lo de segundos se anota en el día',
     'la biserie se anota en el día',
-    'ya tiene series; corrígelo en el día',
   ]);
+  // Una fila a medias (ya tiene 1 serie) se completa desde la hoja: pasa con las reps nuevas
+  assert.equal(mal.listos.length, 1);
+  assert.deepEqual(mal.listos[0].filas[0].reps, [8]);
 });
 
 test('🏋️ la caja abre con los nombres del día, sin biserie, sin segundos y sin lo ya anotado', () => {

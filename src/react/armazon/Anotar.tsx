@@ -80,12 +80,15 @@ function RecordatorioRapido() {
 }
 
 // 🏋️ Solo el día que toca entrenar. Cada ejercicio trae el peso de la última vez y una casilla por serie.
+// Un ejercicio a medias (2 de 3) sigue en la hoja con las series que faltan; se va cuando todas sus filas están completas.
+const hechasDe = (f: Fin) => repsDe(f.reps).length;
+const seriesDe = (f: Fin) => Math.min(8, Math.max(1, Number(f.series) || 1));
 function pendientesGym(plan: Fin) {
   const out: { ej: Fin; filas: Fin[] }[] = [];
   for (const ej of plan.ejercicios || []) {
     if (ej.biserie) continue;
     const filas = (ej.filas || []).filter((f: Fin) => f.unidad !== 's');
-    if (!filas.length || filas.some((f: Fin) => repsDe(f.reps).length)) continue;
+    if (!filas.length || filas.every((f: Fin) => hechasDe(f) >= seriesDe(f))) continue;
     out.push({ ej, filas });
   }
   return out;
@@ -94,7 +97,7 @@ type CajaGym = { reps: string; rir: number | null };
 type EditGym = { peso: string; unidad: 'kg' | 'discos'; elegida?: boolean; cajas: CajaGym[] };
 const unidadDe = (f: Fin): 'kg' | 'discos' => (f.unidadPeso === 'discos' ? 'discos' : 'kg');
 function baseGym(f: Fin): EditGym {
-  const n = Math.min(8, Math.max(1, Number(f.series) || 1));
+  const n = Math.max(0, seriesDe(f) - hechasDe(f));
   return {
     peso: f.pesoSugerido != null && f.pesoSugerido !== '' ? formatoPeso(Number(f.pesoSugerido)) : '',
     unidad: unidadDe(f),
@@ -138,9 +141,11 @@ function GymRapido({ plan }: { plan: Fin }) {
       items.push({ id: f.id, reps: con.map((c) => c.rep as number), peso: ej.corporal ? null : numCampo(editDe(f).peso) });
       mapa[f.id] = con.map((c) => c.rir);
     }
-    const total = visibles.reduce((n, x) => n + x.filas.length, 0);
+    const total = visibles.reduce((n, x) => n + x.filas.filter((f) => hechasDe(f) < seriesDe(f)).length, 0);
+    // Series del plan que siguen vacías después de este guardado (las de más no cuentan)
+    const faltan = visibles.reduce((n, x) => n + x.filas.reduce((m, f) => m + Math.max(0, seriesDe(f) - hechasDe(f) - (items.find((it) => it.id === f.id)?.reps.length || 0)), 0), 0);
     const incompleto = items.some((it) => (mapa[it.id] || []).some((v) => !rirOk(v)));
-    return { items, mapa, llenas, total, incompleto };
+    return { items, mapa, llenas, total, faltan, incompleto };
   };
   const volcar = (ir: boolean, alCerrar = false) => {
     const pesos: { id: string; peso: number; unidad: string; elegida?: boolean }[] = [];
@@ -153,7 +158,7 @@ function GymRapido({ plan }: { plan: Fin }) {
       }
     }
     if (pesos.length) accion('gym-rapido-pesos', { filas: JSON.stringify(pesos), pisar: 1 });
-    const { items, mapa, llenas, total, incompleto } = armar();
+    const { items, mapa, llenas, total, faltan, incompleto } = armar();
     if (!items.length) {
       if (ir) accion('ir-dia', { dia: plan.id });
       else if (!alCerrar) accion('gym-rapido', { filas: '[]', rirs: '{}' });
@@ -161,7 +166,9 @@ function GymRapido({ plan }: { plan: Fin }) {
     }
     accion('gym-rapido', { filas: JSON.stringify(items), rirs: JSON.stringify(mapa) });
     if (incompleto) return false;
-    if (ir || (total > 0 && llenas === total)) accion('ir-dia', { dia: plan.id });
+    // Lo guardado ya está en el día: sus casillas se vacían y la hoja muestra solo lo que falta
+    setEdits((prev) => { const out = { ...prev }; for (const it of items) delete out[it.id]; return out; });
+    if (ir || (total > 0 && llenas === total && !faltan)) accion('ir-dia', { dia: plan.id });
     return true;
   };
   const volcarRef = useRef(volcar);
@@ -191,9 +198,14 @@ function GymRapido({ plan }: { plan: Fin }) {
             return (
               <Box key={f.id} data-fila={f.id} sx={{ display: 'grid', gap: '6px', minWidth: 0 }}>
                 {detalle ? <Box sx={{ fontSize: 14, color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>{detalle}</Box> : null}
+                {hechasDe(f) ? (
+                  <Box data-t="anotar-gym-hechas" sx={{ fontSize: 14, color: 'success.main', minWidth: 0, overflowWrap: 'anywhere' }}>
+                    {'✓ ' + hechasDe(f) + ' de ' + seriesDe(f) + ' hechas (' + repsDe(f.reps).join(' · ') + ')' + (hechasDe(f) < seriesDe(f) ? ' · falta' + (seriesDe(f) - hechasDe(f) > 1 ? 'n ' : ' ') + (seriesDe(f) - hechasDe(f)) : '')}
+                  </Box>
+                ) : null}
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', minWidth: 0, alignItems: 'center' }}>
                   {edit.cajas.map((c, i) => (
-                    <Box key={i} component="input" aria-label={'Reps serie ' + (i + 1) + ' de ' + ej.nombre + extra} inputMode="numeric" enterKeyHint="done" value={c.reps}
+                    <Box key={i} component="input" aria-label={'Reps serie ' + (hechasDe(f) + i + 1) + ' de ' + ej.nombre + extra} inputMode="numeric" enterKeyHint="done" value={c.reps}
                       onChange={(ev) => cambiar(f, (e) => ({ ...e, cajas: e.cajas.map((x, k) => k === i ? { ...x, reps: (ev.target as HTMLInputElement).value } : x) }))} sx={CAJA_NUM} />
                   ))}
                   {edit.cajas.length < 8 ? (
@@ -224,9 +236,9 @@ function GymRapido({ plan }: { plan: Fin }) {
                   const rep = numCampo(c.reps);
                   if (rep == null || rep < 0) return null;
                   return (
-                    <Box key={'r' + i} role="group" data-t="anotar-gym-rir" aria-label={'¿Cuántas te quedaban? Serie ' + (i + 1) + ' de ' + ej.nombre + extra}
+                    <Box key={'r' + i} role="group" data-t="anotar-gym-rir" aria-label={'¿Cuántas te quedaban? Serie ' + (hechasDe(f) + i + 1) + ' de ' + ej.nombre + extra}
                       sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: 0, fontSize: 14, color: 'text.secondary' }}>
-                      <Box component="span" sx={{ minWidth: 0 }}>{'Serie ' + (i + 1) + ' · te quedaban'}</Box>
+                      <Box component="span" sx={{ minWidth: 0 }}>{'Serie ' + (hechasDe(f) + i + 1) + ' · te quedaban'}</Box>
                       {[0, 1, 2, 3, 4].map((v) => {
                         const si = c.rir === v;
                         return <Chip key={v} clickable size="small" aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={v === 4 ? '4+' : v}

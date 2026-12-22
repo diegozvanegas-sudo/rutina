@@ -52,7 +52,7 @@ export default async (p) => {
     previa[otraId] = { peso: '5', unidad: 'discos', reps: '8' };
     ((e().semanas[semanaActual()] ??= {})[otraId] = { peso: '5', unidad: 'kg' });
     guardar();
-    return { nombre: x.nombre, fila: fila.id, otra: otraId };
+    return { nombre: x.nombre, fila: fila.id, otra: otraId, series: Math.min(8, fila.series || 1) };
   })()`);
   await p.tocar('#boton-gym');
   await a.esperar('[data-t=anotar-gym]');
@@ -130,7 +130,16 @@ export default async (p) => {
   await p.tocar('[data-t=anotar-gym-guardar]');
   await a.dormir(500);
   falla((await p.cuantos('[aria-label="Gym de hoy"]')) > 0, 'se cerró la hoja y quedaban ejercicios');
-  falla(!(await p.ev(`!!document.querySelector('[data-fila="${ej.fila}"]')`)), 'el ejercicio guardado siguió en la hoja');
+  // Guardadas 2 series: si el plan pide más, la fila sigue con ✓ 2 de N y solo las casillas que faltan; si no, sin casillas
+  const tras = await p.ev(`(()=>{
+    const caja = document.querySelector('[data-fila="${ej.fila}"]');
+    if (!caja) return { hay: false };
+    return { hay: true, hechas: (caja.querySelector('[data-t=anotar-gym-hechas]') || {}).textContent || '', vacias: [...caja.querySelectorAll('input[aria-label^="Reps serie"]')].filter((x) => !x.value).length };
+  })()`);
+  if (tras.hay) {
+    falla(tras.hechas.includes('2 de ' + ej.series), 'la fila guardada no dice las series hechas: ' + JSON.stringify(tras));
+    falla(tras.vacias === Math.max(0, ej.series - 2), 'no quedaron solo las casillas que faltan: ' + JSON.stringify(tras));
+  } else falla(ej.series <= 2, 'el ejercicio a medias se fue de la hoja');
   falla((await hoja()).includes(largo), 'se fue el nombre largo');
   const regs = await p.ev(`(async()=>{
     const { e, semanaActual } = await import('/src/estado.js');

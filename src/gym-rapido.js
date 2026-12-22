@@ -138,7 +138,7 @@ export function desdeFormulario(items, ejercicios) {
     if (!hit) { quedan.push({ cruda: String((item && item.id) || ''), motivo: 'no está en el día de hoy' }); continue; }
     const { ej, f } = hit;
     if (ej.biserie || f.unidad === 's') { quedan.push({ cruda: ej.nombre, motivo: ej.biserie ? 'la biserie se anota en el día' : 'lo de segundos se anota en el día' }); continue; }
-    if (repsDe(f.reps).length) { quedan.push({ cruda: ej.nombre, motivo: 'ya tiene series; corrígelo en el día' }); continue; }
+    // Una fila a medias (2 de 3) se completa desde la hoja: las reps nuevas se suman a las que ya están
     const reps = (Array.isArray(item.reps) ? item.reps : []).map(numCampo).filter((n) => n != null && n >= 0);
     if (!reps.length) continue;
     const escrito = numCampo(item.peso);

@@ -4,7 +4,7 @@ import { FINANZAS, PLANTILLAS_RECORDATORIO, GRUPOS_PLANTILLA } from '../src/dato
 import {
   leerMonto, pesos, resumenMes, gastoPromedio, aportado, objetivoMeta, estadoFijo, mesesParaPagar, sumarMeses,
   estadoRecordatorio, proximoRecordatorio, tocaYa, ritmoKm, recordatoriosAutomaticos, agregarMovimiento, quitarMovimiento, cambiarMovimiento, pagoDeuda,
-  planMeta, planPago, saldoCuenta, patrimonio, anotarPatrimonio, deseosDelMes, fijosPorRevisar, cobroPrestamo, prestarMas, interesPrestamo, estadoCobro, pagosSinDeuda, convertirEnPagoDeuda,
+  planMeta, planPago, saldoCuenta, patrimonio, anotarPatrimonio, deseosDelMes, fijosPorRevisar, cobroPrestamo, prestarMas, interesPrestamo, estadoCobro, pagosSinDeuda, convertirEnPagoDeuda, subsALaVista,
 } from '../src/finanzas.js';
 
 const mov = (fecha, tipo, monto, extra = {}) => ({ id: fecha + tipo + monto, fecha, tipo, monto, metodo: 'efectivo', ...extra });
@@ -348,4 +348,17 @@ test('tocaYa: avisa desde el día que toca (o al cumplir los km) hasta marcarlo'
   // Lo de todos los días sigue igual
   assert.equal(ya({ diario: true, hechos: [] }, null, '2026-11-13'), true);
   assert.equal(ya({ diario: true, hechos: [{ fecha: '2026-11-13' }] }, null, '2026-11-13'), false);
+});
+
+test('subsALaVista: las más usadas primero, el resto detrás de «Ver todas», la elegida siempre a la vista', () => {
+  const subs = 'a b c d e f g h i j'.split(' ').map((id) => ({ id, nombre: id }));
+  const mov = (sub, fecha = '2026-12-01') => ({ tipo: 'gasto', categoria: 'comida', sub, fecha, monto: 1 });
+  const fin = { movimientos: [mov('j'), mov('j'), mov('h'), mov('b', '2026-01-01'), mov('b', '2026-01-01'), mov('b', '2026-01-01')] };
+  const r = subsALaVista(fin, 'gasto', 'comida', subs, null, '2026-12-22');
+  assert.deepEqual(r.visibles.map((x) => x.id), ['j', 'h', 'a', 'b', 'c', 'd']); // b es de hace casi un año: no cuenta
+  assert.equal(r.ocultas.length, 4);
+  // La elegida, aunque esté entre las ocultas, se ve
+  assert.ok(subsALaVista(fin, 'gasto', 'comida', subs, 'g', '2026-12-22').visibles.some((x) => x.id === 'g'));
+  // Con pocas no esconde nada
+  assert.equal(subsALaVista(fin, 'gasto', 'comida', subs.slice(0, 8), null, '2026-12-22').ocultas.length, 0);
 });

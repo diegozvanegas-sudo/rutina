@@ -100,6 +100,7 @@ export default async (p) => {
   falla(await a.valor('#fin-monto') === '25.000', 'el monto no se formateó');
   await tocarTexto(c0.icono + c0.nombre);
   await paso('categoría elegida');
+  await p.tocar('[data-t=ver-detalles]'); // nota y fecha van plegadas en «＋ Nota, fecha»
   await escribirCampo('Nota', 'almuerzo');
   await tocarTexto(m1.nombre);
   await tocarTexto('Guardar gasto');

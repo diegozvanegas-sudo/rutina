@@ -408,6 +408,18 @@ export function notasFrecuentes(fin, tipo, categoria, hoy = iso(), max = 8) {
   return [...grupos.values()].filter((g) => g.n >= 2).sort((a, b) => b.n - a.n).slice(0, max)
     .map(({ nota, n, monto, subs }) => ({ nota, n, monto, sub: Object.entries(subs).sort((a, b) => b[1] - a[1])[0]?.[0] || null }));
 }
+// Subcategorías a la vista en ➕ Registrar: las que más usas (180 días) y, si hay muchas, el resto detrás de «Ver todas».
+// La elegida siempre se ve. Con pocas de más (≤ 2) se muestran todas: esconder 1 o 2 no ahorra nada.
+/** @param {string | null} [elegida] */
+export function subsALaVista(fin, tipo, categoria, subs, elegida = null, hoy = iso(), max = 6) {
+  const desde = sumarDias(hoy, -180), usos = {};
+  for (const m of fin.movimientos) if (m.tipo === tipo && m.categoria === categoria && m.sub && m.fecha >= desde) usos[m.sub] = (usos[m.sub] || 0) + 1;
+  const orden = subs.map((x, i) => ({ x, i, n: usos[x.id] || 0 })).sort((a, b) => b.n - a.n || a.i - b.i).map((o) => o.x);
+  if (orden.length <= max + 2) return { visibles: orden, ocultas: [] };
+  const visibles = orden.slice(0, max), sel = orden.find((x) => x.id === elegida);
+  if (sel && !visibles.includes(sel)) visibles.push(sel);
+  return { visibles, ocultas: orden.filter((x) => !visibles.includes(x)) };
+}
 // ¿Ya anotaste lo mismo ese día? (mismo tipo, monto, categoría y fecha)
 export function posibleDuplicado(fin, m) {
   return fin.movimientos.find((x) => x.tipo === m.tipo && x.monto === Math.round(m.monto) && x.fecha === m.fecha && (x.categoria || null) === (m.categoria || null)

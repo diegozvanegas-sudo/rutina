@@ -6,7 +6,7 @@ import { Box, Button, ButtonBase, Card, Chip, IconButton, Link, OutlinedInput, T
 import { Vacio } from '../ui/Vacio';
 import { iso, fechaCorta, fechaLarga, sumarDias } from '../../fechas.js';
 import {
-  mesDe, sumarMeses, pesos, gastoDe, resumenMes, estadoFijo, tarjetaDe, subsDe, subDe, buscarCategorias, frecuentes, notasFrecuentes, pagosSinDeuda,
+  mesDe, sumarMeses, pesos, gastoDe, resumenMes, estadoFijo, tarjetaDe, subsDe, subDe, buscarCategorias, frecuentes, notasFrecuentes, subsALaVista, pagosSinDeuda,
 } from '../../finanzas.js';
 import { piezasFinanzas } from '../../vistas/finanzas.js';
 import { NombreMetodo } from '../ui/IconoMetodo';
@@ -221,12 +221,16 @@ const BOTON_CAT = { display: 'grid', justifyItems: 'center', gap: '4px', p: '10p
 export function Registrar({ f }: { f: Fin }) {
   // El buscador de categorías muestra resultados mientras se escribe
   const [busca, ponerBusca] = useState(''), [ordenando, ponerOrdenando] = useState(false);
+  // «Ver todas» vale para la categoría donde se tocó; «＋ Nota, fecha» se abre solo si ya hay algo distinto de lo normal
+  const [todasDe, ponerTodasDe] = useState(''), [detalles, ponerDetalles] = useState(false);
   useEffect(() => { if (form.categoria || !conSubs()) ponerBusca(''); });
 
   const cats: Par[] = form.tipo === 'ahorro' ? f.metas.map((m: Fin) => ({ id: m.id, nombre: m.nombre, icono: m.icono || '🐷' })) : f.categorias[form.tipo === 'ingreso' ? 'ingreso' : 'gasto'];
   if (!cats.some((c) => c.id === form.categoria)) form.categoria = null;
   const subs: Par[] = conSubs() && form.categoria ? subsDe(f, form.categoria) : [];
   if (!subs.some((x) => x.id === form.sub)) form.sub = null;
+  const vista = subsALaVista(f, form.tipo, form.categoria, subs, form.sub) as { visibles: Par[]; ocultas: Par[] };
+  const subsVer = todasDe === form.categoria ? [...vista.visibles, ...vista.ocultas] : vista.visibles;
   // 📌 Los atajos fijados primero (en su orden) y después lo que más anotas
   const sugeridos: { categoria: string; sub?: string }[] = conSubs() ? frecuentes(f, form.tipo) : [];
   const existe = (c: string, s: string | null) => cats.some((x) => x.id === c) && (!s || !!subDe(f, c, s));
@@ -244,6 +248,7 @@ export function Registrar({ f }: { f: Fin }) {
   const nombreDe = (x: { categoria: string; sub?: string }) => (subDe(f, x.categoria, x.sub) || cat(form.tipo, x.categoria)) as Par;
   const resultados = busca.trim() ? buscarCategorias(f, form.tipo, busca) as { categoria: string; sub?: string; icono: string; nombre: string; cat?: string }[] : [];
   const mes = nombreMes(mesDe(iso())), actual = filtro();
+  const abiertos = detalles || !!form.editando || !!String(form.nota || '').trim() || (!!form.fecha && form.fecha !== iso());
 
   return (
     <>
@@ -253,7 +258,8 @@ export function Registrar({ f }: { f: Fin }) {
           <b>{cat('ingreso', x.categoria).icono} ¿Llegó {x.nombre}?</b><Box component="span" sx={{ color: 'text.secondary', fontSize: 14 }}>Toca para registrar {pesos(x.monto)}</Box>
         </Card>
       ))}
-      <Card component="section" sx={{ mb: '14px', borderColor: form.editando ? 'primary.main' : undefined }}>
+      {/* overflow visible: con hidden, Guardar (sticky) se pegaría al borde de la tarjeta y no al de la pantalla */}
+      <Card component="section" sx={{ mb: '14px', overflow: 'visible', borderColor: form.editando ? 'primary.main' : undefined }}>
         {form.editando && (
           <Box sx={FILA}><Typography component="h2" variant="h2" sx={{ m: 0 }}>✏️ Corrigiendo movimiento</Typography><Button color="secondary" onClick={() => accion('fin-cancelar-edicion')}>Cancelar</Button></Box>
         )}
@@ -308,7 +314,8 @@ export function Registrar({ f }: { f: Fin }) {
                 </ButtonBase>
                 <Titulo>¿En qué? <Box component="small" sx={{ fontWeight: 400 }}>(opcional)</Box></Titulo>
                 <Box sx={CHIPS}>
-                  {subs.map((x) => <Chip key={x.id} clickable color={x.id === form.sub ? 'primary' : 'default'} variant={x.id === form.sub ? 'filled' : 'outlined'} aria-pressed={x.id === form.sub} label={x.icono + ' ' + x.nombre} onClick={() => accion('fin-sub', { id: x.id })} />)}
+                  {subsVer.map((x) => <Chip key={x.id} clickable color={x.id === form.sub ? 'primary' : 'default'} variant={x.id === form.sub ? 'filled' : 'outlined'} aria-pressed={x.id === form.sub} label={x.icono + ' ' + x.nombre} onClick={() => accion('fin-sub', { id: x.id })} />)}
+                  {vista.ocultas.length > 0 && todasDe !== form.categoria && <Chip variant="outlined" clickable data-t="subs-todas" label={'Ver las ' + vista.ocultas.length + ' más'} onClick={() => ponerTodasDe(form.categoria || '')} />}
                   <Chip variant="outlined" clickable label="＋ Otra" onClick={() => accion('fin-sub-nueva')} />
                 </Box>
                 {notasDeCategoria(f)}
@@ -320,17 +327,30 @@ export function Registrar({ f }: { f: Fin }) {
           </>
         )}
         {tarjeta && <Nota>💳 Suma al saldo de <b>{tarjeta.nombre}</b> ({pesos(Math.max(0, tarjeta.saldo))} hoy).</Nota>}
+        {/* Con tarjeta las cuotas siguen a la vista: escondidas, la compra quedaría a 1 cuota sin darse cuenta */}
         {tarjeta && !transf && (
           <>
             {elegir('¿A cuántas cuotas?', CUOTAS.map((n) => [String(n), n === 1 ? '1 cuota' : n + ' cuotas'] as [string, ReactNode]), String(form.cuotas || 1), 'fin-cuotas', true)}
             <Nota sx={{ mt: 0 }}>{(form.cuotas || 1) > 1 ? 'Cada mes pagas una parte más los intereses: lo ves en 💳 Deudas.' : 'A 1 cuota no pagas intereses si pagas el total antes del día de pago.'}</Nota>
           </>
         )}
+        {abiertos ? (
+          <Box data-t="mas-detalles">
         <Box sx={DOS}>
           <Campo etiqueta="Nota" data-cambio="fin-form" data-k="nota" defaultValue={form.nota} placeholder="Opcional" />
           <Campo etiqueta="Fecha" type="date" data-cambio="fin-form" data-k="fecha" defaultValue={form.fecha || iso()} max={iso()} />
         </Box>
-        <Button fullWidth sx={{ minHeight: 56, fontSize: 17, mt: '8px' }} onClick={() => accion('fin-guardar')}>{form.editando ? 'Guardar cambios' : BOTON[form.tipo]}</Button>
+          </Box>
+        ) : (
+          <ButtonBase data-t="ver-detalles" aria-expanded={false} onClick={() => ponerDetalles(true)}
+            sx={{ width: '100%', minHeight: 44, justifyContent: 'space-between', gap: '8px', p: '8px 12px', mb: '4px', borderRadius: '10px', border: '1px dashed', borderColor: 'divider', font: 'inherit', fontSize: 14, color: 'text.secondary' }}>
+            <span>＋ Nota, fecha</span><Box component="span" sx={{ minWidth: 0 }}>Hoy</Box>
+          </ButtonBase>
+        )}
+        {/* Guardar queda a la vista abajo mientras se baja; a la derecha deja sitio al botón redondo ＋ del celular */}
+        <Box sx={{ position: 'sticky', bottom: 'calc(8px + var(--abajo, 0px) + env(safe-area-inset-bottom))', zIndex: 3, pr: { xs: '68px', md: 0 }, mt: '8px' }}>
+          <Button fullWidth sx={{ minHeight: 56, fontSize: 17, boxShadow: 3 }} onClick={() => accion('fin-guardar')}>{form.editando ? 'Guardar cambios' : BOTON[form.tipo]}</Button>
+        </Box>
       </Card>
       <TarjetaPlegable vista={VISTA} clave={mes} titulo={mes} lado={<span>Gastado <b>{pesos(r.gastos)}</b></span>}>
         {resumenCategorias(r)}

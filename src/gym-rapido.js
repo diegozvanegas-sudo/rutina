@@ -1,4 +1,4 @@
-// 🏋️ Anotar el gym de hoy (botón aparte, encima del ＋). La hoja manda casillas (desdeFormulario).
+// 🏋️ Anotar el gym de hoy (botón aparte, al lado del ＋). La hoja manda casillas (desdeFormulario).
 // El renglón «press 80 10 10 9» sigue valiendo por si llega un guardado viejo.
 // Sin pantalla. Lo guarda la acción gym-rapido (vistas/gym.js) con la misma serie de siempre.
 import { formatoPeso, repsDe } from './gym.js';

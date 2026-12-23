@@ -39,7 +39,7 @@
 - El número se pone en la parametrización del ejercicio (Editar → ⋯) y también en la tarjeta del entreno. Vacío vuelve al de siempre. 0 = esta máquina no tiene tope. Pierna A y Pierna B, si se llaman igual, guardan el mismo número.
 
 ## 2026-12-19 · Gym en Anotar rápido
-- Solo el día que toca entrenar, en su propio botón redondo (🏋️), encima del ＋. No dentro de la hoja de Anotar: esa ya trae gasto, tarea, peso y comida.
+- Solo el día que toca entrenar, en su propio botón redondo (🏋️), al lado del ＋ (antes iba encima y tapaba dos filas). No dentro de la hoja de Anotar: esa ya trae gasto, tarea, peso y comida.
 - La hoja ya no es un texto. Cada ejercicio trae el peso de la última vez y una casilla por serie del plan. ＋ agrega otra serie (hasta 8). Cada fila guarda su propio peso.
 - El peso pasa solo al día al abrir la hoja. Si lo cambias, al cerrar y volver a abrir sigue ese, no el sugerido. Las reps pasan al guardar, al cerrar o al abrir el día. Un peso sin reps no cuenta como sesión hecha.
 - La unidad (kg o discos) es la de la última vez. Un kg que la hoja guardó sola, sin reps, no pisa los discos. Si la cambias en la casilla, se queda.

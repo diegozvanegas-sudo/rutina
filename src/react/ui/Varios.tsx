@@ -6,6 +6,17 @@ import { tokens } from '../tema';
 import { accion } from '../acciones';
 import { pestanasDe } from '../../orden-manual.js';
 
+// El lado que se corta lleva un degradado, para que se note que la fila sigue. El elegido no se centra: si cabe, se ve entero
+const MASCARA: Record<string, { maskImage: string; WebkitMaskImage: string }> = {
+  der: { maskImage: 'linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent)', WebkitMaskImage: 'linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent)' },
+  izq: { maskImage: 'linear-gradient(to right, transparent, #000 28px, #000 100%)', WebkitMaskImage: 'linear-gradient(to right, transparent, #000 28px, #000 100%)' },
+  ambos: { maskImage: 'linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent)', WebkitMaskImage: 'linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent)' },
+};
+function corteDe(c: HTMLElement) {
+  const izq = c.scrollLeft > 4, der = c.scrollLeft + c.clientWidth < c.scrollWidth - 4;
+  return izq && der ? 'ambos' : izq ? 'izq' : der ? 'der' : '';
+}
+
 /** Fila de pestañas o de opciones: una sola activa (en verde). envolver: pasan al renglón de abajo en vez de deslizarse.
  *  Al tocar una: alElegir(id), o los data-* de datos(id) cuando la acción es de las de siempre (data-accion, las despacha main.js) */
 export function Opciones<T extends string>({ opciones, activa, alElegir, datos, nombre, chica = false, envolver = false, marcada, sx }: {
@@ -13,17 +24,28 @@ export function Opciones<T extends string>({ opciones, activa, alElegir, datos, 
   /** Una opción con borde verde aunque no esté elegida (por ejemplo, el día de hoy) y su título al pasar encima */
   marcada?: { id: T; titulo: string } | null; sx?: SxProps<Theme>;
 }) {
-  // En el celular la fila se desliza: la activa queda a la vista
+  // En el celular la fila se desliza: la activa queda entera, sin partir la de al lado al centrarla
   const fila = useRef<HTMLDivElement>(null);
+  const [corte, ponerCorte] = useState('');
   useEffect(() => {
-    const c = fila.current, el = c && c.querySelector<HTMLElement>('[aria-pressed=true]');
-    if (!c || !el || c.scrollWidth <= c.clientWidth + 2) return;
-    const r = el.getBoundingClientRect(), rc = c.getBoundingClientRect();
-    if (r.right > rc.right || r.left < rc.left) c.scrollLeft += r.left - rc.left - (rc.width - r.width) / 2;
-  }, [activa]);
+    const c = fila.current;
+    if (!c || envolver) { ponerCorte(''); return undefined; }
+    const el = c.querySelector<HTMLElement>('[aria-pressed=true]');
+    if (el && c.scrollWidth > c.clientWidth + 2) {
+      const r = el.getBoundingClientRect(), rc = c.getBoundingClientRect();
+      // Si no cabe entero, se pega al borde izquierdo. Así no queda media palabra del chip de al lado
+      if (r.left < rc.left + 4 || r.right > rc.right - 4) c.scrollLeft += r.left - rc.left;
+    }
+    const medir = () => ponerCorte(corteDe(c));
+    medir();
+    c.addEventListener('scroll', medir, { passive: true });
+    const ro = new ResizeObserver(medir);
+    ro.observe(c);
+    return () => { c.removeEventListener('scroll', medir); ro.disconnect(); };
+  }, [activa, envolver]);
   return (
     <Box ref={fila} role="group" aria-label={nombre}
-      sx={[{ display: 'flex', gap: chica ? '6px' : '8px', p: '2px 0 12px' }, envolver ? { flexWrap: 'wrap' } : { overflowX: 'auto', scrollbarWidth: 'none' }, ...(Array.isArray(sx) ? sx : [sx])]}>
+      sx={[{ display: 'flex', gap: chica ? '6px' : '8px', p: '2px 0 12px' }, envolver ? { flexWrap: 'wrap' } : { overflowX: 'auto', scrollbarWidth: 'none', scrollSnapType: 'x mandatory', '& .MuiChip-root': { scrollSnapAlign: 'start' }, ...(MASCARA[corte] || {}) }, ...(Array.isArray(sx) ? sx : [sx])]}>
       {opciones.map(([id, t]) => (
         <Chip key={id} clickable size={chica ? 'small' : 'medium'} aria-pressed={activa === id} color={activa === id ? 'primary' : 'default'} variant={activa === id ? 'filled' : 'outlined'}
           label={t} onClick={alElegir ? () => alElegir(id) : undefined} {...(datos ? datos(id) : null)} title={marcada && marcada.id === id ? marcada.titulo : undefined}

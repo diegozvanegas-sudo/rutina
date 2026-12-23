@@ -85,7 +85,7 @@ small { color: ${t.muted}; }
   .barra-compacta .ocultable, .barra-compacta .marca b, .barra-compacta .marca .logo, .barra-compacta .barra-organizar, .barra-compacta .resumen-lateral, .barra-compacta .asa-barra { display: none; }
   .top-movil, .velo { display: none; }
   #vista { padding: 24px 32px 120px; max-width: 1100px; width: 100%; }
-  #lateral { position: sticky; right: auto; bottom: auto; z-index: auto; width: auto; height: 100dvh; padding: 20px 16px; transform: none; visibility: visible; transition: none; box-shadow: none; }
+  #lateral { position: sticky; right: auto; bottom: auto; z-index: auto; width: auto; height: 100dvh; padding: 20px 16px; transform: none; visibility: visible; transition: none; box-shadow: none; background: ${t.bg}; }
 }
 @media (min-width: 1400px) {
   #vista[data-vista="hoy"] { max-width: 1640px; }
@@ -122,9 +122,8 @@ details summary { cursor: pointer; color: ${t.muted}; padding: 6px 0; }
 .boton-notas:hover { background: ${t.brandSoft}; }
 .boton-notas:focus-visible { outline: 3px solid ${t.brand}; outline-offset: 2px; }
 .boton-notas[hidden], .sin-sesion .boton-notas { display: none; }
-/* 🏋️ Gym de hoy: el mismo botón, un puesto más arriba. Si el ＋ no está (Notas), ocupa su lugar */
-.boton-gym { transform: translateY(-68px); font-size: 26px; }
-body:has(#boton-notas[hidden]) .boton-gym { transform: none; }
+/* 🏋️ Gym de hoy: a la izquierda del ＋, a la misma altura, para no tapar dos filas. Si el ＋ no está (Notas), ocupa su lugar */
+.boton-gym { font-size: 26px; }
 body:has(#flotante:not([hidden])) .boton-notas { bottom: calc(96px + var(--abajo, 0px) + env(safe-area-inset-bottom)); }
 @media (max-width: 899px) {
   .una-mano .boton-notas { bottom: calc(88px + env(safe-area-inset-bottom)); }
@@ -138,6 +137,19 @@ body:has(#flotante:not([hidden])) .boton-notas { bottom: calc(96px + var(--abajo
   .barra-izquierda .boton-notas { right: 24px; }
   body:has(#flotante:not([hidden])) .boton-notas { bottom: 112px; }
 }
+/* El puesto del 🏋️ va después de las reglas de .boton-notas: si no, el right de esa clase lo pisa */
+.boton-gym { right: calc(16px + 68px); }
+body:has(#boton-notas[hidden]) .boton-gym { right: 16px; }
+@media (max-width: 899px) {
+  .una-mano.mano-izquierda .boton-gym { left: calc(18px + 68px); right: auto; }
+  body.una-mano.mano-izquierda:has(#boton-notas[hidden]) .boton-gym { left: 18px; }
+}
+@media (min-width: 900px) {
+  .boton-gym { right: calc(var(--ancho-barra, 260px) + 24px + 68px); }
+  body.barra-izquierda .boton-gym { right: calc(24px + 68px); }
+  body:has(#boton-notas[hidden]) .boton-gym { right: calc(var(--ancho-barra, 260px) + 24px); }
+  body.barra-izquierda:has(#boton-notas[hidden]) .boton-gym { right: 24px; }
+}
 /* Que el 📝 nunca tape lo último de la pantalla: el espacio de abajo crece cuando el botón sube (cronómetro, ☰ de una mano).
    En el computador, además, el contenido deja libre la columna del botón a la derecha */
 body:has(.boton-notas:not([hidden])):has(#flotante:not([hidden])) #vista { padding-bottom: calc(170px + var(--abajo, 0px) + env(safe-area-inset-bottom)); }
@@ -147,6 +159,7 @@ body:has(.boton-notas:not([hidden])):has(#flotante:not([hidden])) #vista { paddi
 }
 @media (min-width: 900px) {
   body:has(.boton-notas:not([hidden])) #vista { padding-right: 96px; }
+  body:has(#boton-gym):has(#boton-notas:not([hidden])) #vista { padding-right: 168px; }
   body:has(.boton-notas:not([hidden])):has(#flotante:not([hidden])) #vista { padding-bottom: 184px; }
 }
 .reproductor { position: fixed; inset: 0; z-index: 50; background: ${t.bg}; display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }

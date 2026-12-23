@@ -96,8 +96,8 @@ export function comidasHoy(e: Fin, compacta = false) {
           return (
             <Box key={i} data-tip={detalle} sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', p: compacta ? '6px 8px' : '10px', borderRadius: '12px', bgcolor: 'background.default', ...(compacta ? { '& .MuiIconButton-root': { width: 44, height: 44 } } : null) }}>
               <IconButton data-accion="dieta-comer" data-i={i} aria-pressed={!!marca} aria-label={c.nombre}
-                sx={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', border: '2px solid', fontSize: 20, fontWeight: 800, ...(marca ? { bgcolor: 'primary.main', borderColor: 'primary.main', color: 'primary.contrastText', '&:hover': { bgcolor: 'primary.main' } } : { bgcolor: tokens.surface2, borderColor: 'divider' }) }}>
-                {marca ? '✓' : '🍽'}
+                sx={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', border: '2px solid', fontSize: 18, fontWeight: 800, ...(marca ? { bgcolor: 'primary.main', borderColor: 'primary.main', color: 'primary.contrastText', '&:hover': { bgcolor: 'primary.main' } } : { bgcolor: 'transparent', borderColor: 'divider' }) }}>
+                {marca ? '✓' : ''}
               </IconButton>
               <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: '4px', pt: '2px' }}>
                 <Box sx={FILA}><Box component="b" sx={marca ? { color: 'text.secondary' } : null}>{c.nombre}</Box><Corta>{miles(t.kcal)} kcal · P {r0(t.p)}</Corta></Box>
@@ -106,7 +106,7 @@ export function comidasHoy(e: Fin, compacta = false) {
                 {compacta ? null : (
                   <Box sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
                     {c.cambiada ? <><Corta sx={{ color: 'primary.main' }}>🔄 Cambiada solo hoy</Corta><Button size="small" color="secondary" data-accion="dieta-equiv-deshacer" data-clave={tipo + ':' + i}>Deshacer</Button></> : null}
-                    <Button size="small" color="secondary" data-accion="dieta-equiv-abrir" data-tipo={tipo} data-i={i} data-origen="hoy" aria-label={'Cambiar un alimento de ' + c.nombre}>🔄 Cambiar un alimento</Button>
+                    <Button variant="text" size="small" data-accion="dieta-equiv-abrir" data-tipo={tipo} data-i={i} data-origen="hoy" aria-label={'Cambiar un alimento de ' + c.nombre} sx={{ minHeight: 40, px: '4px', color: 'text.secondary', fontWeight: 600 }}>Cambiar un alimento</Button>
                   </Box>
                 )}
               </Box>

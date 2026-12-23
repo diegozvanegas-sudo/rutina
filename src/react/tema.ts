@@ -160,6 +160,8 @@ export const tema = createTheme({
           variants: [
             { props: { size: 'small' }, style: { height: 40, fontSize: 13, '& .MuiChip-label': { paddingLeft: 10, paddingRight: 10 } } },
             { props: { variant: 'outlined' }, style: { borderColor: tokens.line, backgroundColor: tokens.surface, color: tokens.ink } },
+            // Elegido: verde suave. El verde lleno queda para el botón de la acción (Guardar, Empezar)
+            { props: { variant: 'filled', color: 'primary' }, style: { backgroundColor: tokens.brandSoft, color: tokens.brand, border: '1px solid ' + tokens.brand, '&:hover': { backgroundColor: tokens.brandSoft } } },
           ],
         },
         label: { paddingLeft: 14, paddingRight: 14 },

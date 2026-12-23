@@ -279,6 +279,19 @@ function Hechas({ ids, abrir }: { ids: string[]; abrir: (k: string) => void }) {
   );
 }
 
+function AnilloHoy({ n }: { n: number }) {
+  const v = Math.max(0, Math.min(100, Math.round(n)));
+  return (
+    <Box component="a" href="#progreso" title="Puntaje del día: mañana, metas, gym y dieta" aria-label={'Puntaje del día: ' + v + ' de 100'}
+      sx={{ width: 76, height: 76, flex: 'none', borderRadius: '50%', display: 'grid', placeItems: 'center', textDecoration: 'none', color: 'text.primary', background: 'conic-gradient(from -90deg, ' + tokens.brand + ' ' + (v * 3.6) + 'deg, ' + tokens.surface2 + ' 0)' }}>
+      <Box sx={{ width: 60, height: 60, borderRadius: '50%', bgcolor: 'background.default', display: 'grid', placeItems: 'center', lineHeight: 1.05 }}>
+        <Box component="b" sx={{ fontSize: 18 }}>{v}</Box>
+        <Box component="small" sx={{ color: 'text.secondary', fontSize: 11 }}>/100</Box>
+      </Box>
+    </Box>
+  );
+}
+
 export default function Hoy() {
   const e = usarEstado() as Fin, ver = H.ver(), p = puntajeDia() as Fin;
   const [abiertasAhora, ponerAbiertas] = useState<string[]>([]);
@@ -302,9 +315,7 @@ export default function Hoy() {
           <Box component="h1" sx={{ m: '4px 0 4px', fontSize: 26, fontWeight: 700, lineHeight: 1.25 }}>{H.saludo()}</Box>
           <Box component="p" sx={{ color: 'text.secondary', m: 0 }}>{fechaLarga(iso())} · semana {semanaActual()}</Box>
         </div>
-        <Box component="a" href="#progreso" title="Puntaje del día: mañana, metas, gym y dieta" sx={{ display: 'grid', justifyItems: 'center', minWidth: 82, p: '8px 12px', borderRadius: '12px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', color: 'text.primary', textDecoration: 'none', '& b': { fontSize: 22 }, '& small': { color: 'text.secondary', fontSize: 12 } }}>
-          <b>{p ? p.total : 0}</b><small>/100 hoy</small>
-        </Box>
+        <AnilloHoy n={p ? p.total : 0} />
       </Box>
       {bienvenida ? (
         <Tarjeta titulo="👋 Bienvenido">

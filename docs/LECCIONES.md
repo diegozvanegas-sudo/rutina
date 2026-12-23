@@ -29,3 +29,4 @@
 - 2026-12-19 · En Gym de hoy todo decía kg aunque esa parte se anota en discos · la casilla usa la unidad de la última vez, y el kg que la hoja guardó sola (sin reps) no la pisa.
 - 2026-12-19 · El tope de una máquina en Pierna A no valía en Pierna B · el mismo nombre comparte el número, y se cambia en Editar → ⋯ o en la tarjeta del entreno.
 - 2026-12-22 · Un botón sticky dentro de una Card de MUI se pegaba al borde de la tarjeta y tapaba lo de arriba · la Card trae overflow: hidden; ponerle overflow: 'visible' (o sacar el sticky de la Card).
+- 2026-12-23 · El 🏋️ encima del ＋ tapaba tarjetas a media pantalla · va a la misma altura, a la izquierda del ＋; el right del gym se declara después del de .boton-notas porque si no lo pisa.

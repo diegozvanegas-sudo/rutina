@@ -148,9 +148,9 @@ function Enlace({ d, x, chica }: { d: Fin; x: Fin; chica: boolean }) {
   const acento = d.marca && d.marca.color ? d.marca.color : null;
   return (
         <Box component="a" href={'#' + x.k} title={x.nombre} aria-current={x.actual ? 'page' : undefined}
-          sx={[{ display: 'flex', alignItems: 'center', gap: '14px', minHeight: { xs: 56, md: 0 }, p: '12px 14px', borderRadius: '12px', color: 'text.primary', textDecoration: 'none', fontWeight: 600, fontSize: { xs: 18, md: 16 },
-            '&:hover': { bgcolor: tokens.surface2 }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } },
-            x.actual ? { bgcolor: tokens.brandSoft, color: 'primary.main', '&:hover': { bgcolor: tokens.brandSoft } } : null,
+          sx={[{ display: 'flex', alignItems: 'center', gap: '14px', minHeight: { xs: 56, md: 0 }, p: '12px 14px', borderRadius: '12px', color: 'text.secondary', textDecoration: 'none', fontWeight: 600, fontSize: { xs: 18, md: 16 },
+            '&:hover': { bgcolor: tokens.surface2, color: 'text.primary' }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } },
+            x.actual ? { bgcolor: tokens.brandSoft, color: 'primary.main', fontWeight: 700, '&:hover': { bgcolor: tokens.brandSoft, color: 'primary.main' } } : null,
             x.actual && acento ? { bgcolor: tokens.surface2, color: 'text.primary', boxShadow: 'inset 4px 0 0 ' + acento, '&:hover': { bgcolor: tokens.surface2 } } : null,
             chica ? { position: 'relative', justifyContent: 'center', p: '10px', gap: 0 } : null]}>
           <Box component="span" aria-hidden="true" sx={{ fontSize: 22, width: 28, textAlign: 'center' }}>{x.icono}</Box>
@@ -172,6 +172,7 @@ function Grupos({ d, chica }: { d: Fin; chica: boolean }) {
         return (
           <Box key={gr.g} data-grupo={gr.g} sx={{ display: 'grid', gap: '2px' }}>
             <ButtonBase data-accion="barra-grupo" data-g={gr.g} aria-expanded={abierto} disabled={aqui}
+              title={gr.items.length + ' secciones' + (pendientes ? ', ' + pendientes + (pendientes === 1 ? ' pendiente' : ' pendientes') : '')}
               sx={{ ...SUAVE, minHeight: 40, p: '10px 8px 4px', fontSize: 12, fontWeight: 800, letterSpacing: '.06em', textTransform: 'uppercase', gap: '6px', '&.Mui-disabled': { color: 'text.secondary' } }}>
               <Box component="span" aria-hidden="true" sx={{ width: 12 }}>{aqui ? '' : abierto ? '▾' : '▸'}</Box>
               <span aria-hidden="true">{gr.icono}</span>{gr.nombre}

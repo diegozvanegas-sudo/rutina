@@ -1,6 +1,6 @@
 // ＋ Anotar rápido: desde cualquier pantalla, el botón redondo de abajo abre esta hoja con lo que más se anota en el día
 // (💸 un gasto escrito de una, 🔔 un recordatorio o ✅ una tarea, peso, pasos, agua, comida del plan) sin buscar la sección.
-// El gym de hoy no va aquí: es el otro botón redondo (🏋️), encima del ＋, y solo el día que toca entrenar.
+// El gym de hoy no va aquí: es el otro botón redondo (🏋️), al lado del ＋, y solo el día que toca entrenar.
 // El gasto y el recordatorio usan fin-rapido y rec-rapido (reglas en src/anotar-rapido.js). Cada cosa usa la misma acción de su
 // sección (dieta-peso, meta, dieta-comer-todo), así que se guarda igual que allá. main.js la abre con "rutina:anotar".
 import { useEffect, useRef, useState, type ReactNode } from 'react';

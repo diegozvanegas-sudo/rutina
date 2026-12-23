@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Chip } from '@mui/material';
 import { e } from '../../estado.js';
 import { modoGym } from '../../gym-modo.js';
-import { miRol } from '../../permisos.js';
+import { esCuentaCliente, miRol } from '../../permisos.js';
 import { nube } from '../../nube.js';
 import { reloj } from '../../fechas.js';
 import { restante } from '../../temporizador.js';
@@ -181,12 +181,12 @@ function Listo({ d, sem, p }: { d: Fin; sem: number; p: PiezasFoco }) {
         <Button color="secondary" size="small" onClick={() => accion('gym-foco-ver-todo')} sx={{ minHeight: 40 }}>☰ Ver todo el día</Button>
       </Box>
       {p.informe}
-      <ComoTeFue d={d} sem={sem} />
+      {esCuentaCliente() ? null : <ComoTeFue d={d} sem={sem} />}
       {p.core}
       {p.cardio}
-      <Desplegable titulo="Más: análisis, hoy contra la última y copiar" sx={{ mb: '12px' }}>
+      <Desplegable titulo={esCuentaCliente() ? 'Más' : 'Más: análisis, hoy contra la última y copiar'} sx={{ mb: '12px' }}>
         {p.analisis}
-        <HoyVsUltima d={d} sem={sem} />
+        {esCuentaCliente() ? null : <HoyVsUltima d={d} sem={sem} />}
         {p.copiar}
       </Desplegable>
     </Box>

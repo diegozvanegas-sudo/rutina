@@ -1,13 +1,17 @@
-// 🎯 Modo «Entrenando» del Gym: mientras el entreno de hoy corre, la pantalla muestra solo el ejercicio en el que vas.
+// 🎯 Modo «Entrenando» del Gym: un ejercicio a la vez. Entra con el reloj del entreno, o al abrir el día si la cuenta es cliente.
 // Aquí las reglas, sin DOM (las pinta src/react/pantallas/GymFoco.tsx; el estado de la vista vive en src/vistas/gym.js).
 // grupos: los pasos del día en orden (gruposDia: un ejercicio o una biserie de dos); falta(ej) = le quedan series.
 
 // Qué se ve: 'entrenando' (un ejercicio), 'listo' (🏁 ya hiciste todo) o null (el día completo, como siempre).
-// Solo hoy, en la semana actual, en el día que se está entrenando y sin haber tocado «Ver todo».
-export function modoFoco({ entreno, diaId, sem, actual, verTodo, pendientes }) {
-  if (verTodo || sem !== actual || !entreno || entreno.dia !== diaId || diaId === 'core') return null;
+// Solo la semana actual, sin haber tocado «Ver todo» y nunca en el core.
+// Sin reloj: el día completo, salvo una cuenta cliente, que entra directo a un ejercicio.
+// Con reloj: solo el día que se está entrenando. Si ya se terminó a medias, vuelve la lista.
+export function modoFoco({ entreno, diaId, sem, actual, verTodo, pendientes, cliente }) {
+  if (verTodo || sem !== actual || diaId === 'core') return null;
+  if (!cliente && (!entreno || entreno.dia !== diaId)) return null;
   if (!pendientes) return 'listo';
-  return entreno.fin ? null : 'entrenando';
+  if (!cliente && entreno.fin) return null;
+  return 'entrenando';
 }
 
 const indiceDe = (grupos, id) => (id ? grupos.findIndex((g) => g.some((ej) => ej.id === id)) : -1);

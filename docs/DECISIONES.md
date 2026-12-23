@@ -3,6 +3,7 @@
 ## 2026-12-23 · Cuenta cliente: solo el gym
 - El rol `cliente` abre Gym, Mi entrenador (ahí usa el plan) y Ajustes (para salir). El resto del menú no se abre ni por enlace. «Ver como» no le esconde el menú al admin: se mira el rol real.
 - El día de esa cuenta no trae el texto para aprender (calentamiento largo, articulaciones, análisis). Siguen el peso, las series y lo que cambia el peso de hoy (sueño, energía, descarga, dolor).
+- Al abrir un día de la semana actual ve un solo ejercicio, con el botón Listo y el descanso en grande. Historial, técnica, notas y «máquina ocupada» están en Más. «Ver todo» sigue mostrando el día entero. No hace falta poner el reloj en marcha.
 - No se hizo un segundo ambiente ni un proxy de la clave de IA. La cuenta cliente no ve el formulario de la clave.
 - El servidor guarda del resumen solo series, peso, fuerza, sueño y check-ins. Un código nuevo tiene 12 caracteres; los de 6 que ya se mandaron siguen sirviendo. Ocho intentos fallidos en 15 minutos piden esperar. El error vuelve en el resultado: un `raise` desharía el conteo.
 

@@ -368,7 +368,7 @@ function pesoDelCampo(reg: Fin, meta: Fin) {
 }
 
 // sinRapida: en una biserie las series se anotan por ronda. En un ejercicio el botón va en la fila que sigue, o en la última si el plan ya se cumplió («＋ Otra serie»).
-function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida: boolean) {
+function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida: boolean, simple = false) {
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
   const todo = e() as Fin, descarga = esDescarga(sem, todo), fd = filaDe(f, sem, todo) as Fin;
   const reg = regs(sem)[clave] || {}, est = estadoFila(fd, reg) as Fin, filtro = ej && G.filtroEn(ej, sem, G.sufijoDe(clave));
@@ -427,7 +427,7 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
           {f.unidad !== 's' ? <RirAntes clave={clave} /> : null}
           <Box data-ancla={'serie-' + clave} sx={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: '8px', '& input': { minHeight: 44, minWidth: 0, boxSizing: 'border-box' } }}>
             <input type="text" inputMode="numeric" data-solo="reps" enterKeyHint="send" autoComplete="off" placeholder={repsDelPlan(f)} aria-label="Repeticiones de esta serie" title={'El plan es ' + repsDelPlan(f) + '. Vacío anota ' + f.min + '. Varias de una vez: 15 15'} data-serie={clave} />
-            <Button data-accion="serie" data-fila={clave} sx={{ minHeight: 44, minWidth: 0, whiteSpace: 'normal', lineHeight: 1.2 }}>{est.hechas >= est.plan ? '＋ Otra serie' : '＋ Serie ' + (est.hechas + 1) + ' y descanso'}</Button>
+            <Button data-accion="serie" data-fila={clave} data-t={simple && est.hechas < est.plan ? 'listo-serie' : undefined} sx={{ minHeight: simple ? 56 : 44, minWidth: 0, whiteSpace: 'normal', lineHeight: 1.2, fontSize: simple ? 17 : undefined, fontWeight: simple ? 800 : undefined }}>{est.hechas >= est.plan ? '＋ Otra serie' : simple ? 'Listo' : '＋ Serie ' + (est.hechas + 1) + ' y descanso'}</Button>
           </Box>
         </>
       ) : null}
@@ -611,7 +611,7 @@ function molestia(ej: Fin, empezado: boolean) {
 }
 
 // abierto: siempre abierto (🎯 modo Entrenando: la única tarjeta que se ve)
-function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false) {
+function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false, simple = false) {
   const est = e() as Fin, { ultimoEj, actualId } = G.verDia(), d = diaDe(ej), nombres = nombresBiserie(ej.nombre) as string[] | null, es = !sufijo && ej.id === actualId;
   const proxima = (ej.filas as Fin[]).findIndex((f) => { const x = estadoFila(filaDe(f, sem, est), regs(sem)[f.id + sufijo] || {}) as Fin; return x.hechas < x.plan; });
   const donde = proxima >= 0 ? proxima : (ej.filas as Fin[]).length - 1;
@@ -622,23 +622,35 @@ function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false) {
       <Box component="header" sx={CABECERA}>
         {es ? <Ahora /> : null}<h3>{ej.nombre}</h3><Musculo>{ej.calentamiento ? '🔥 ' : ''}{ej.musculo}</Musculo>{moverEj(ej)}<BotonPlegar clave={clave} nombre={ej.nombre} />
       </Box>
-      {nombres && !sufijo && d && d.id !== 'core' ? <Button variant="text" onClick={() => accion('gym-biserie', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', m: '2px 0 6px' }}>🔁 Separar en biserie: {nombres.join(' + ')}</Button> : null}
-      {chipsVariante(ej, sem, sufijo)}
-      {tecnica(ej)}
-      {sem === semanaActual() ? <TopeMaquina ej={ej} /> : null}
+      {simple || !(nombres && !sufijo && d && d.id !== 'core') ? null : <Button variant="text" onClick={() => accion('gym-biserie', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', m: '2px 0 6px' }}>🔁 Separar en biserie: {nombres.join(' + ')}</Button>}
+      {simple ? null : chipsVariante(ej, sem, sufijo)}
+      {simple ? null : tecnica(ej)}
+      {simple || sem !== semanaActual() ? null : <TopeMaquina ej={ej} />}
       {!sufijo ? <AproxEjercicio ej={ej} sem={sem} /> : null}
-      {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id + sufijo, ej, i, i !== donde))}
-      {!sufijo && d ? lineaTiempo(ej, d, sem) : null}
+      {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id + sufijo, ej, i, i !== donde, simple))}
+      {simple || !(!sufijo && d) ? null : lineaTiempo(ej, d, sem)}
       {!sufijo && sem === semanaActual() ? molestia(ej, G.avanceEj(ej, sem).hechas > 0) : null}
-      {es && !sufijo ? <Button variant="text" onClick={() => accion('gym-ocupada', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', mb: '4px' }}>⏭ Máquina ocupada: hago otro primero</Button> : null}
-      {historialPlegado(ej, sem, v)}
-      {notas(ej)}
+      {simple || !(es && !sufijo) ? null : <Button variant="text" onClick={() => accion('gym-ocupada', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', mb: '4px' }}>⏭ Máquina ocupada: hago otro primero</Button>}
+      {simple ? null : historialPlegado(ej, sem, v)}
+      {simple ? null : notas(ej)}
+      {simple ? (
+        <Box data-t="mas-ejercicio"><Desplegable titulo="Más" sx={{ mt: '8px' }}>
+          {nombres && !sufijo && d && d.id !== 'core' ? <Button variant="text" onClick={() => accion('gym-biserie', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', m: '2px 0 6px' }}>🔁 Separar en biserie: {nombres.join(' + ')}</Button> : null}
+          {chipsVariante(ej, sem, sufijo)}
+          {tecnica(ej)}
+          {sem === semanaActual() ? <TopeMaquina ej={ej} /> : null}
+          {!sufijo && d ? lineaTiempo(ej, d, sem) : null}
+          {es && !sufijo ? <Button variant="text" onClick={() => accion('gym-ocupada', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', mb: '4px' }}>⏭ Máquina ocupada: hago otro primero</Button> : null}
+          {historialPlegado(ej, sem, v)}
+          {notas(ej)}
+        </Desplegable></Box>
+      ) : null}
     </Card>
   );
 }
 
 // Biserie: los dos ejercicios en una tarjeta (A1 y A2), cada uno con su peso, y una ronda que anota los dos y arranca el descanso
-function biserie(a: Fin, b: Fin, sem: number, abierto = false) {
+function biserie(a: Fin, b: Fin, sem: number, abierto = false, simple = false) {
   const { ultimoEj, actualId } = G.verDia(), ea = G.avanceEj(a, sem), eb = G.avanceEj(b, sem), fa = ea.fila, fb = eb.fila;
   const plan = Math.max(ea.plan, eb.plan), ronda = Math.min(ea.hechas, eb.hechas) + 1;
   const descanso = Math.max(...[fa, fb, a.filas[0], b.filas[0]].filter(Boolean).map((f: Fin) => f.descanso));
@@ -652,12 +664,23 @@ function biserie(a: Fin, b: Fin, sem: number, abierto = false) {
       <Box component="h4" sx={{ display: 'flex', alignItems: 'center', gap: '8px', m: '0 0 6px', fontSize: 16 }}>
         <Box component="span" sx={{ display: 'inline-grid', placeItems: 'center', minWidth: 32, height: 24, borderRadius: '6px', bgcolor: tokens.azul, color: tokens.azulInk, fontSize: 13, fontWeight: 800 }}>{letra}</Box>{ej.nombre} <Box component="small" sx={{ color: 'text.secondary', fontWeight: 400 }}>{ej.musculo}</Box>
       </Box>
-      {chipsVariante(ej, sem)}
-      {tecnica(ej)}
-      {sem === semanaActual() ? <TopeMaquina ej={ej} /> : null}
-      {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id, ej, i, true))}
-      {historialPlegado(ej, sem, varianteEn(ej, regs(sem)))}
-      {notas(ej)}
+      {simple ? null : chipsVariante(ej, sem)}
+      {simple ? null : tecnica(ej)}
+      {simple || sem !== semanaActual() ? null : <TopeMaquina ej={ej} />}
+      {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id, ej, i, true, simple))}
+      {simple ? (
+        <Box data-t="mas-ejercicio"><Desplegable titulo="Más" sx={{ mt: '8px' }}>
+          {letra === 'A1' ? <Button variant="text" onClick={() => accion('gym-biserie-quitar', { ej: a.id })} sx={ENLACE}>Ya no es biserie (separar las tarjetas)</Button> : null}
+          {chipsVariante(ej, sem)}
+          {tecnica(ej)}
+          {sem === semanaActual() ? <TopeMaquina ej={ej} /> : null}
+          {historialPlegado(ej, sem, varianteEn(ej, regs(sem)))}
+          {notas(ej)}
+        </Desplegable></Box>
+      ) : <>
+        {historialPlegado(ej, sem, varianteEn(ej, regs(sem)))}
+        {notas(ej)}
+      </>}
     </Box>
   );
   // Cada campo va a la fila pendiente de su ejercicio; si ese ya terminó, no aparece
@@ -671,10 +694,10 @@ function biserie(a: Fin, b: Fin, sem: number, abierto = false) {
       {fa || fb
         ? <Box data-ronda="" sx={{ mt: '12px', p: '10px', borderRadius: '10px', bgcolor: tokens.surface2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>{campo(fa, a, 'A1')}{campo(fb, b, 'A2')}</Box>
-            <Button fullWidth data-accion="gym-ronda" data-a={a.id} data-b={b.id} sx={{ mt: '6px' }}>＋ Ronda {Math.min(ronda, plan)} de {plan} y descanso</Button>
+            <Button fullWidth data-accion="gym-ronda" data-a={a.id} data-b={b.id} data-t={simple ? 'listo-serie' : undefined} sx={{ mt: '6px', minHeight: simple ? 56 : undefined, fontSize: simple ? 17 : undefined, fontWeight: simple ? 800 : undefined }}>{simple ? 'Listo' : '＋ Ronda ' + Math.min(ronda, plan) + ' de ' + plan + ' y descanso'}</Button>
           </Box>
         : <Nota sx={{ textAlign: 'center' }}>✓ {plan} rondas hechas</Nota>}
-      <Button variant="text" onClick={() => accion('gym-biserie-quitar', { ej: a.id })} sx={ENLACE}>Ya no es biserie (separar las tarjetas)</Button>
+      {simple ? null : <Button variant="text" onClick={() => accion('gym-biserie-quitar', { ej: a.id })} sx={ENLACE}>Ya no es biserie (separar las tarjetas)</Button>}
     </Card>
   );
 }
@@ -924,7 +947,7 @@ const copiarDia = (d: Fin, sem: number) => (
 export function modoDia(d: Fin, sem: number) {
   const grupos = ordenCorto(d, sem), fuera = G.fueraHoy(d, sem) as Set<string>;
   const pendientes = cuantosPendientes(grupos, (ej: Fin) => !!G.avanceEj(ej, sem).fila && !fuera.has(ej.id));
-  return { grupos, modo: modoFoco({ entreno: entrenoHoy(), diaId: d.id, sem, actual: semanaActual(), verTodo: G.verFoco().verTodo, pendientes }) as 'entrenando' | 'listo' | null };
+  return { grupos, modo: modoFoco({ entreno: entrenoHoy(), diaId: d.id, sem, actual: semanaActual(), verTodo: G.verFoco().verTodo, pendientes, cliente: esCuentaCliente() }) as 'entrenando' | 'listo' | null };
 }
 
 // Aprender o Directo: solo el admin y diegozvanegas@gmail.com. El resto va en Directo.
@@ -952,7 +975,7 @@ export function dia(d: Fin, sem: number) {
       {marca}
       <ElegirModo />
       <GymFoco d={d} sem={sem} modo={modo} grupos={grupos} p={{
-        tarjeta: (g, s) => (g.length === 2 ? biserie(g[0], g[1], s, true) : ejercicio(g[0], s, '', true)),
+        tarjeta: (g, s) => (g.length === 2 ? biserie(g[0], g[1], s, true, cliente) : ejercicio(g[0], s, '', true, cliente)),
         contador: <ContadorEntreno d={d} sem={sem} />,
         informe: cliente || !r.hechas ? null : <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} />,
         core: core(d, sem), cardio: cardio(d, sem), analisis: cliente || !r.hechas ? null : analisis(d, sem), copiar: r.hechas ? copiarDia(d, sem) : null,
@@ -962,7 +985,7 @@ export function dia(d: Fin, sem: number) {
     </>
   );
   // Con «Ver todo» en pleno entreno: volver al foco
-  const volver = foco.verTodo && x && !x.fin && x.dia === d.id && sem === semanaActual()
+  const volver = foco.verTodo && sem === semanaActual() && d.id !== 'core' && (cliente || (x && !x.fin && x.dia === d.id))
     ? <Button fullWidth data-t="foco-volver" onClick={() => accion('gym-foco-enfocar')} sx={{ mb: '12px', minHeight: 48 }}>🎯 Solo el ejercicio actual</Button> : null;
   return (
     <>

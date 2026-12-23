@@ -17,6 +17,16 @@ test('modoFoco: solo hoy, en la semana actual y en el día que corre', () => {
   assert.equal(modoFoco({ ...base, diaId: 'core', entreno: { dia: 'core', inicio: 1 } }), null, 'el core no entra');
 });
 
+test('modoFoco: la cuenta cliente abre un ejercicio sin el reloj', () => {
+  const base = { entreno: null, diaId: 'd3', sem: 5, actual: 5, verTodo: false, pendientes: 4, cliente: true };
+  assert.equal(modoFoco(base), 'entrenando');
+  assert.equal(modoFoco({ ...base, cliente: false }), null, 'sin reloj y sin ser cliente: el día completo');
+  assert.equal(modoFoco({ ...base, verTodo: true }), null, 'Ver todo manda');
+  assert.equal(modoFoco({ ...base, sem: 4 }), null, 'una semana pasada se ve entera');
+  assert.equal(modoFoco({ ...base, diaId: 'core' }), null, 'el core no entra');
+  assert.equal(modoFoco({ ...base, pendientes: 0 }), 'listo');
+});
+
 test('modoFoco: 🏁 listo cuando no queda nada; terminado a medias vuelve a la lista', () => {
   const base = { entreno: { dia: 'd1', inicio: 1 }, diaId: 'd1', sem: 5, actual: 5, verTodo: false };
   assert.equal(modoFoco({ ...base, pendientes: 0 }), 'listo');

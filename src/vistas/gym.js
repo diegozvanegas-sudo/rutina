@@ -853,6 +853,13 @@ registrar({
         const lista = mapa[fila.id];
         for (let i = antesN; i < repsDe(guardado && guardado.reps).length; i++) ponerRir(guardado, Number(lista[i - antesN]), i);
       }
+      // ⏱ Si el entreno de este día está en marcha (▶ de la hoja), cada serie lo mantiene vivo, como en el día
+      const x = entrenoHoy();
+      if (x && x.dia === plan.id && !x.fin) {
+        let y = x;
+        for (const item of visto.listos) for (const fila of item.filas) for (let k = 0; k < fila.reps.length; k++) y = anotarEnEntreno(y, plan.id);
+        diaDe().entreno = y;
+      }
       guardar();
     } finally { semanaVista = semAntes; }
     toast('✓ ' + (visto.listos.length === 1 ? visto.listos[0].nombre : visto.listos.length + ' ejercicios') + (visto.quedan.length ? '. Lo demás no se guardó' : ''));

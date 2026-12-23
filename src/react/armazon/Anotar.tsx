@@ -13,13 +13,11 @@ import { accion } from '../acciones';
 import { Campo } from '../ui/Campo';
 import { gymRapidoDeHoy } from '../../vistas/gym.js';
 import { ve } from '../../permisos.js';
-import { comidasDelDia } from '../../control.js';
 import { usarEstado } from '../usarEstado';
-import { Ajustar } from '../ui/Rapido';
+import { LoDeCadaDia, Kilometraje } from './AnotarDia';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
-const f1 = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 });
 
 function Fila({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
@@ -116,7 +114,22 @@ const CAJA_NUM = {
   border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper', color: 'text.primary', px: '4px',
 };
 
-function GymRapido({ plan }: { plan: Fin }) {
+// ⏱ El contador del entreno: la hoja no lo arranca sola (puede ser un entreno que ya pasó). ▶ lo arranca ya, con el calentamiento.
+function RelojGym({ plan, est }: { plan: Fin; est: Fin }) {
+  const x = ((est.dias || {})[iso()] || {}).entreno;
+  if (x && x.dia !== plan.id) return null;
+  if (x && x.fin) return null;
+  if (x) return <Box data-t="anotar-gym-reloj" sx={{ fontSize: 14, color: 'success.main', minWidth: 0 }}>{'⏱ Entreno en marcha desde las ' + new Date(x.inicio).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}</Box>;
+  return (
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+      <Button data-t="anotar-gym-empezar" onClick={() => accion('gym-entreno-empezar', { dia: plan.id })} sx={{ minHeight: 44 }}>▶ Empezar el entreno</Button>
+      <Box component="small" sx={{ color: 'text.secondary', minWidth: 0, flex: '1 1 160px' }}>El tiempo cuenta desde ya, con el calentamiento. Si anotas uno que ya pasó, no lo toques.</Box>
+    </Box>
+  );
+}
+
+function GymRapido({ plan, alIr }: { plan: Fin; alIr: () => void }) {
+  const est = usarEstado() as Fin;
   const [edits, setEdits] = useState<Record<string, EditGym>>({});
   const visibles = pendientesGym(plan);
   const editDe = (f: Fin) => edits[f.id] || baseGym(f);
@@ -160,7 +173,7 @@ function GymRapido({ plan }: { plan: Fin }) {
     if (pesos.length) accion('gym-rapido-pesos', { filas: JSON.stringify(pesos), pisar: 1 });
     const { items, mapa, llenas, total, faltan, incompleto } = armar();
     if (!items.length) {
-      if (ir) accion('ir-dia', { dia: plan.id });
+      if (ir) { accion('ir-dia', { dia: plan.id }); alIr(); }
       else if (!alCerrar) accion('gym-rapido', { filas: '[]', rirs: '{}' });
       return true;
     }
@@ -168,7 +181,8 @@ function GymRapido({ plan }: { plan: Fin }) {
     if (incompleto) return false;
     // Lo guardado ya está en el día: sus casillas se vacían y la hoja muestra solo lo que falta
     setEdits((prev) => { const out = { ...prev }; for (const it of items) delete out[it.id]; return out; });
-    if (ir || (total > 0 && llenas === total && !faltan)) accion('ir-dia', { dia: plan.id });
+    // Ya en #gym, ir-dia solo repinta: la hoja se cierra para que se vea el día
+    if (ir || (total > 0 && llenas === total && !faltan)) { accion('ir-dia', { dia: plan.id }); alIr(); }
     return true;
   };
   const volcarRef = useRef(volcar);
@@ -182,12 +196,13 @@ function GymRapido({ plan }: { plan: Fin }) {
     return (
       <Box data-t="anotar-gym" sx={{ display: 'grid', gap: '8px', minWidth: 0, py: '10px' }}>
         <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>Hoy ya anotaste estos ejercicios. La biserie y los segundos se anotan en el día.</Box>
-        <Button color="secondary" data-t="anotar-gym-dia" onClick={() => accion('ir-dia', { dia: plan.id })} sx={{ minHeight: 44 }}>Abrir el día →</Button>
+        <Button color="secondary" data-t="anotar-gym-dia" onClick={() => { accion('ir-dia', { dia: plan.id }); alIr(); }} sx={{ minHeight: 44 }}>Abrir el día →</Button>
       </Box>
     );
   }
   return (
     <Box data-t="anotar-gym" sx={{ display: 'grid', gap: '12px', minWidth: 0, py: '10px' }}>
+      <RelojGym plan={plan} est={est} />
       {visibles.map(({ ej, filas }) => (
         <Box key={ej.id} data-t="anotar-gym-ej" data-nombre={ej.nombre} sx={{ display: 'grid', gap: '8px', minWidth: 0, pb: '8px', borderBottom: '1px solid', borderColor: 'divider' }}>
           <Box sx={{ fontWeight: 700, minWidth: 0, overflowWrap: 'anywhere' }}>{ej.nombre}</Box>
@@ -198,12 +213,24 @@ function GymRapido({ plan }: { plan: Fin }) {
             return (
               <Box key={f.id} data-fila={f.id} sx={{ display: 'grid', gap: '6px', minWidth: 0 }}>
                 {detalle ? <Box sx={{ fontSize: 14, color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>{detalle}</Box> : null}
-                {hechasDe(f) ? (
+                {hechasDe(f) >= seriesDe(f) && !edit.cajas.length ? (
+                  // Fila completa: una línea con lo hecho y la opción de seguir con ese peso
+                  <Box data-t="anotar-gym-completa" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                    <Box sx={{ fontSize: 14, color: 'success.main', minWidth: 0, flex: '1 1 140px', overflowWrap: 'anywhere' }}>
+                      {'✓ ' + hechasDe(f) + ' de ' + seriesDe(f) + ' hecha' + (seriesDe(f) > 1 ? 's' : '') + ' (' + repsDe(f.reps).join(' · ') + ')'}
+                    </Box>
+                    <Button color="secondary" aria-label={'Otra serie de ' + ej.nombre + extra}
+                      onClick={() => cambiar(f, (e) => ({ ...e, cajas: [{ reps: '', rir: null }] }))} sx={{ minHeight: 44 }}>
+                      {'＋ Otra' + (ej.corporal || !edit.peso ? '' : ' con ' + edit.peso + ' ' + edit.unidad)}
+                    </Button>
+                  </Box>
+                ) : null}
+                {hechasDe(f) && !(hechasDe(f) >= seriesDe(f) && !edit.cajas.length) ? (
                   <Box data-t="anotar-gym-hechas" sx={{ fontSize: 14, color: 'success.main', minWidth: 0, overflowWrap: 'anywhere' }}>
                     {'✓ ' + hechasDe(f) + ' de ' + seriesDe(f) + ' hechas (' + repsDe(f.reps).join(' · ') + ')' + (hechasDe(f) < seriesDe(f) ? ' · falta' + (seriesDe(f) - hechasDe(f) > 1 ? 'n ' : ' ') + (seriesDe(f) - hechasDe(f)) : '')}
                   </Box>
                 ) : null}
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', minWidth: 0, alignItems: 'center' }}>
+                {hechasDe(f) >= seriesDe(f) && !edit.cajas.length ? null : <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', minWidth: 0, alignItems: 'center' }}>
                   {edit.cajas.map((c, i) => (
                     <Box key={i} component="input" aria-label={'Reps serie ' + (hechasDe(f) + i + 1) + ' de ' + ej.nombre + extra} inputMode="numeric" enterKeyHint="done" value={c.reps}
                       onChange={(ev) => cambiar(f, (e) => ({ ...e, cajas: e.cajas.map((x, k) => k === i ? { ...x, reps: (ev.target as HTMLInputElement).value } : x) }))} sx={CAJA_NUM} />
@@ -231,7 +258,7 @@ function GymRapido({ plan }: { plan: Fin }) {
                       </Box>
                     </>
                   )}
-                </Box>
+                </Box>}
                 {edit.cajas.map((c, i) => {
                   const rep = numCampo(c.reps);
                   if (rep == null || rep < 0) return null;
@@ -277,10 +304,6 @@ export default function Anotar() {
     return () => { window.removeEventListener('rutina:anotar', abrir); window.removeEventListener('hashchange', cerrar); };
   }, []);
   const plan = ve('seccion', 'gym') ? gymRapidoDeHoy() as Fin : null;
-  const hoy = iso(), d = (est.dias || {})[hoy] || {}, m = d.metas || {}, metas = est.config.metas || {};
-  const ultimoPeso = Object.keys(est.dias || {}).filter((f) => f < hoy).sort().reverse().map((f) => est.dias[f].peso).find((p: number) => p > 0) as number | undefined;
-  const comidas = ve('seccion', 'dieta') ? comidasDelDia(hoy, est) as Fin : null;
-  const pasos = Number(m.pasos) || 0, agua = Number(m.agua) || 0;
   return (
     <>
     {plan ? <button type="button" id="boton-gym" className="boton-notas boton-gym" aria-label="Gym de hoy" title="Anotar el gym de hoy" onClick={() => { poner(false); ponerGym(true); }}>🏋️</button> : null}
@@ -292,32 +315,8 @@ export default function Anotar() {
       </Box>
       {ve('seccion', 'finanzas') ? <GastoRapido est={est} /> : null}
       {ve('seccion', 'recordatorios') ? <RecordatorioRapido /> : null}
-      {ve('seccion', 'dieta') ? (
-        <Fila titulo={d.peso ? '⚖️ Peso de hoy: ' + f1(d.peso) + ' kg' : '⚖️ Peso de hoy'}>
-          <Ajustar etiqueta="Peso de hoy" valor={d.peso || null} base={ultimoPeso || ((est.dieta || {}).config || {}).pesoBase} paso={0.1} decimales={1} min={20} max={300} unidad="kg" accion="dieta-peso"
-            fichas={ultimoPeso && !d.peso ? [[ultimoPeso, 'Igual que la última · ' + f1(ultimoPeso) + ' kg']] : []} />
-        </Fila>
-      ) : null}
-      {comidas && comidas.plan ? (
-        <Fila titulo={'🍽️ Comida del plan: ' + comidas.hechas + ' de ' + comidas.plan}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            {comidas.hechas < comidas.plan ? <Button color="secondary" data-accion="dieta-comer-todo">✓ Comí como el plan</Button> : null}
-            <Button color="secondary" href="#dieta">Marcar una por una →</Button>
-          </Box>
-        </Fila>
-      ) : null}
-      {ve('seccion', 'metas') ? (
-        <>
-          <Fila titulo={'👟 Pasos: ' + pasos.toLocaleString('es-CO') + (metas.pasos ? ' de ' + Number(metas.pasos).toLocaleString('es-CO') : '')}>
-            <Ajustar etiqueta="Pasos de hoy" valor={pasos || null} base={0} paso={1000} max={100000} accion="meta" datos={{ k: 'pasos' }}
-              fichas={[['+2.000', 2000], ['+5.000', 5000]].map(([t, n]) => [pasos + (n as number), t] as [number, string])} />
-          </Fila>
-          <Fila titulo={'💧 Agua: ' + agua.toLocaleString('es-CO') + ' ml' + (metas.agua ? ' de ' + Number(metas.agua).toLocaleString('es-CO') : '')}>
-            <Ajustar etiqueta="Agua de hoy" valor={agua || null} base={0} paso={250} max={10000} unidad="ml" accion="meta" datos={{ k: 'agua' }}
-              fichas={[['+250 ml', 250], ['+500 ml', 500]].map(([t, n]) => [agua + (n as number), t] as [number, string])} />
-          </Fila>
-        </>
-      ) : null}
+      {ve('seccion', 'recordatorios') ? <Kilometraje est={est} /> : null}
+      <LoDeCadaDia est={est} />
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', pt: '12px' }}>
         {ve('seccion', 'recordatorios') ? <Button color="secondary" href="#recordatorios" data-t="anotar-recordatorios">🔔 Recordatorios</Button> : null}
         {ve('seccion', 'notas') ? <Button color="secondary" href="#notas" data-t="anotar-nota">📝 Notas</Button> : null}
@@ -329,7 +328,7 @@ export default function Anotar() {
         <Box component="h2" sx={{ m: 0, fontSize: 20, minWidth: 0, overflowWrap: 'anywhere' }}>{'🏋️ Gym de hoy: ' + (plan ? plan.nombre : '')}</Box>
         <Button color="secondary" aria-label="Cerrar" onClick={cerrarGym} sx={{ minWidth: 44 }}>✕</Button>
       </Box>
-      {plan && gymAbierto ? <GymRapido plan={plan} /> : null}
+      {plan && gymAbierto ? <GymRapido plan={plan} alIr={() => ponerGym(false)} /> : null}
     </Drawer>
     </>
   );

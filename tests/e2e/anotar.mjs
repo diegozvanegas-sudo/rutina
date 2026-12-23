@@ -134,7 +134,7 @@ export default async (p) => {
   const tras = await p.ev(`(()=>{
     const caja = document.querySelector('[data-fila="${ej.fila}"]');
     if (!caja) return { hay: false };
-    return { hay: true, hechas: (caja.querySelector('[data-t=anotar-gym-hechas]') || {}).textContent || '', vacias: [...caja.querySelectorAll('input[aria-label^="Reps serie"]')].filter((x) => !x.value).length };
+    return { hay: true, hechas: (caja.querySelector('[data-t=anotar-gym-hechas], [data-t=anotar-gym-completa]') || {}).textContent || '', vacias: [...caja.querySelectorAll('input[aria-label^="Reps serie"]')].filter((x) => !x.value).length };
   })()`);
   if (tras.hay) {
     falla(tras.hechas.includes('2 de ' + ej.series), 'la fila guardada no dice las series hechas: ' + JSON.stringify(tras));
@@ -155,4 +155,67 @@ export default async (p) => {
   await p.foto('gym-cajas');
   falla(await seSale(), 'se sale en el celular chico');
   await paso('celular');
+  // Fila completa: una sola línea ✓ con «＋ Otra con el peso», sin casillas sueltas
+  if (ej.series > 2) {
+    const falta = ej.series - 2;
+    for (let i = 0; i < falta; i++) await a.escribir(sel('Reps serie ' + (3 + i)), '8');
+    await a.dormir(200);
+    await p.ev(`(()=>{ for (const g of document.querySelectorAll('[data-fila="${ej.fila}"] [data-t=anotar-gym-rir]')) { const b = [...g.querySelectorAll('button,[role=button]')].find((x) => x.textContent.trim() === '2'); if (b) b.click(); } })()`);
+    await a.dormir(200);
+    await p.tocar('[data-t=anotar-gym-guardar]');
+    await a.dormir(500);
+  }
+  const completa = await p.ev(`(()=>{ const caja = document.querySelector('[data-fila="${ej.fila}"]'); if (!caja) return { hay: false }; return { hay: true, linea: !!caja.querySelector('[data-t=anotar-gym-completa]'), cajas: caja.querySelectorAll('input[aria-label^="Reps serie"]').length, peso: caja.querySelectorAll('input[aria-label^="Peso de"]').length }; })()`);
+  if (completa.hay) {
+    falla(completa.linea && completa.cajas === 0 && completa.peso === 0, 'la fila completa dejó cosas sueltas: ' + JSON.stringify(completa));
+    await p.tocar('[data-fila="' + ej.fila + '"] [data-t=anotar-gym-completa] button');
+    await a.dormir(200);
+    falla((await p.cuantos(sel('Reps serie'))) === 1, '«＋ Otra» no abrió una casilla');
+    await p.foto('gym-completa');
+  }
+  // Abrir el día cierra la hoja (en #gym, ir-dia solo repintaba y la hoja tapaba el día)
+  await p.ir('gym');
+  await a.dormir(300);
+  // El día enfoca la casilla de reps y, con una casilla enfocada en el celular, los botones redondos se esconden
+  await p.ev(`document.activeElement && document.activeElement.blur()`);
+  await p.tocar('#boton-gym');
+  await a.esperar('[data-t=anotar-gym]');
+  await p.tocar('[data-t=anotar-gym-dia]');
+  await a.dormir(500);
+  falla((await p.cuantos('[data-t=anotar-gym]')) === 0, '«Abrir el día» no cerró la hoja');
+  await paso('abrir-dia');
+  // ▶ Empezar el entreno desde la hoja arranca el contador
+  // El día enfoca la casilla de reps y, con una casilla enfocada en el celular, los botones redondos se esconden
+  await p.ev(`document.activeElement && document.activeElement.blur()`);
+  await p.tocar('#boton-gym');
+  await a.esperar('[data-t=anotar-gym]');
+  if (await p.cuantos('[data-t=anotar-gym-empezar]')) {
+    await p.tocar('[data-t=anotar-gym-empezar]');
+    await a.dormir(300);
+    const x = await p.ev(`(async()=>{ const { e } = await import('/src/estado.js'); const { iso } = await import('/src/fechas.js'); return ((e().dias || {})[iso()] || {}).entreno || null; })()`);
+    falla(!!(x && x.inicio), 'el ▶ no arrancó el contador');
+    falla((await p.cuantos('[data-t=anotar-gym-reloj]')) > 0, 'no dice que el entreno está en marcha');
+  }
+  await p.tocar('[aria-label="Gym de hoy"] button[aria-label="Cerrar"]');
+  await a.dormir(400);
+  // ＋ Anotar: «📋 Lo de cada día» plegado y los km de la moto
+  await p.ev(`window.dispatchEvent(new CustomEvent('rutina:anotar'))`);
+  await a.esperar('[data-t=anotar-dia]');
+  falla(!(await p.ev(`!!document.querySelector('[aria-label="Anotar rápido"] [aria-label="Peso de hoy"]')`)), 'el peso no quedó dentro del desplegable');
+  await p.ev(`document.activeElement && document.activeElement.blur(); document.querySelector('[data-t=anotar-dia]').scrollIntoView({block:'center'})`);
+  await a.dormir(200);
+  await p.tocar('[data-t=anotar-dia]');
+  await a.dormir(300);
+  const dentro = await p.ev(`[...document.querySelectorAll('[aria-label="Anotar rápido"]')].map(x=>x.innerText).join(' ')`);
+  falla(dentro.includes('Sueño') && dentro.includes('Ánimo') && dentro.includes('Molestias'), 'faltan cosas en el desplegable: ' + dentro.slice(0, 200));
+  if (await p.cuantos('[data-t=anotar-km]')) {
+    await a.escribir('[data-t=anotar-km]', '12345');
+    await a.salir();
+    await a.dormir(300);
+    const km = await p.ev(`(async()=>{ const { e } = await import('/src/estado.js'); const v = (e().recordatorios.vehiculos || [])[0]; return v ? (v.km.at(-1) || {}).km : null; })()`);
+    falla(km === 12345, 'no guardó los km: ' + km);
+  }
+  await p.foto('anotar-dia');
+  falla(await p.sinDesborde(), 'Anotar se sale en el celular chico');
+  await paso('anotar-dia');
 };

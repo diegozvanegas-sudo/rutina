@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   estadoRecordatorio, tocaYa, rachaRecordatorio, proximaAnual, grupoDe, frecuenciaDe, yaExiste, ordenarRecordatorios,
-  proximos7, historialRecordatorios, estadisticasRecordatorios, avisosDeRecordatorios, notaParaCopiar,
+  proximos7, historialRecordatorios, estadisticasRecordatorios, avisosDeRecordatorios, notaParaCopiar, enlaceDeNota,
 } from '../src/recordatorios.js';
 import * as fin from '../src/finanzas.js';
 
@@ -155,4 +155,9 @@ test('se copia la nota larga o un enlace; una nota corta no', () => {
   assert.equal(notaParaCopiar('  ' + larga + '  '), larga);
   const url = 'https://docs.google.com/forms/d/e/abc/viewform?usp=pp_url';
   assert.equal(notaParaCopiar(url), url);
+  assert.equal(enlaceDeNota(url), url);
+  assert.equal(enlaceDeNota('  ' + url + '  '), url);
+  assert.equal(enlaceDeNota('vaso'), '');
+  assert.equal(enlaceDeNota('mira ' + url), '');
+  assert.equal(enlaceDeNota('javascript:alert(1)'), '');
 });

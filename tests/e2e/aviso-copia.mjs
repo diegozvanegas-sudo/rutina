@@ -24,6 +24,9 @@ export default async (p) => {
     E.guardar();
   })()`);
   await a.esperar('[data-aviso-rec="r-copia-e2e"] [data-t=aviso-copiar]');
+  await a.esperar('[data-aviso-rec="r-copia-e2e"] [data-t=aviso-abrir]');
+  falla((await p.ev(`document.querySelector('[data-aviso-rec="r-copia-e2e"] [data-t=aviso-abrir]').getAttribute('href')`)) === URL, 'Abrir no lleva al enlace');
+  falla((await p.cuantos('[data-aviso-rec="r-corta-e2e"] [data-t=aviso-abrir]')) === 0, 'una nota corta también muestra Abrir');
   falla((await p.cuantos('[data-aviso-rec="r-corta-e2e"] [data-t=aviso-copiar]')) === 0, 'una nota corta también muestra Copiar');
   const tarjeta = await p.ev(`document.querySelector('[data-aviso-rec="r-copia-e2e"]').parentElement.textContent`);
   falla(String(tarjeta).includes('Toca hoy') && String(tarjeta).includes(URL.slice(0, 40)), 'el aviso no muestra el enlace: ' + String(tarjeta).slice(0, 180));
@@ -60,6 +63,7 @@ export default async (p) => {
   await p.ev(`document.querySelector('[data-accion=rec-abrir][data-id="r-copia-e2e"]').scrollIntoView({block:'center'})`);
   await p.tocar('[data-accion=rec-abrir][data-id="r-copia-e2e"]');
   await a.esperar('[data-rec-id="r-copia-e2e"] [data-t=rec-copiar]');
+  falla((await p.ev(`document.querySelector('[data-rec-id="r-copia-e2e"] [data-t=rec-abrir-enlace]').getAttribute('href')`)) === URL, 'en la lista Abrir no lleva al enlace');
   await p.ev(`document.querySelector('[data-rec-id="r-copia-e2e"] [data-t=rec-copiar]').scrollIntoView({block:'center'})`);
   await p.tocar('[data-rec-id="r-copia-e2e"] [data-t=rec-copiar]');
   await a.dormir(300);

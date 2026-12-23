@@ -18,6 +18,16 @@ export function notaParaCopiar(nota) {
   return '';
 }
 
+// Si la nota es solo un enlace http(s), se abre de un toque. Un texto con un enlace en el medio no.
+export function enlaceDeNota(nota) {
+  const s = String(nota || '').trim();
+  if (!/^https?:\/\/\S+$/i.test(s)) return '';
+  try {
+    const u = new URL(s);
+    return u.protocol === 'http:' || u.protocol === 'https:' ? s : '';
+  } catch { return ''; }
+}
+
 const llano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 // Lo de cada semana o menos avisa un cuarto del intervalo antes (mínimo 1 día); lo demás, 14 días
 const ventanaCorta = (cadaDias) => Math.min(14, Math.max(1, Math.round(cadaDias / 4)));

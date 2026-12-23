@@ -59,6 +59,7 @@ export default function Avisos() {
           <Box data-aviso-rec={x.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '8px', flex: { xs: '1 1 100%', sm: 'none' }, minWidth: 0 }}>
             <Box component="input" type="date" name="fecha" defaultValue={hoy} max={hoy} aria-label={'Fecha en que se hizo: ' + x.nombre} title="Fecha en que se hizo"
               sx={{ height: 40, px: '8px', minWidth: 0, width: { xs: 'auto', sm: 150 }, flex: { xs: '1 1 auto', sm: 'none' }, borderRadius: '8px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', color: 'text.primary', font: 'inherit', colorScheme: 'inherit' }} />
+            {x.abrir ? <Button component="a" href={x.abrir} target="_blank" rel="noopener noreferrer" data-t="aviso-abrir" sx={{ minHeight: 40, flex: 'none', whiteSpace: 'nowrap', px: '12px' }}>Abrir</Button> : null}
             {x.copiar ? <Button color="secondary" data-t="aviso-copiar" onClick={() => copiarTexto(x.copiar, 'Copiado: pégalo en observaciones')} sx={{ minHeight: 40, flex: 'none', whiteSpace: 'nowrap', px: '12px' }}>Copiar</Button> : null}
             <Button color="secondary" data-accion="rec-gestionar" data-id={x.id} sx={{ minHeight: 40, flex: 'none', whiteSpace: 'nowrap', px: '12px' }}>Gestionar</Button>
             <Button data-accion="rec-hoy" data-id={x.id} sx={{ minHeight: 40, flex: 'none', whiteSpace: 'nowrap', px: '12px' }}>✓ Listo</Button>

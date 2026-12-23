@@ -10,7 +10,7 @@ import { ordenarEventos, AVISAR_DIAS } from '../../eventos.js';
 import { recordatoriosAutomaticos, ritmoKm, kmActual, pesos } from '../../finanzas.js';
 import {
   estadoRecordatorio, proximoRecordatorio, rachaRecordatorio, grupoDe, frecuenciaDe, ordenarRecordatorios, proximos7,
-  historialRecordatorios, estadisticasRecordatorios, GRUPOS, FRECUENCIAS, notaParaCopiar,
+  historialRecordatorios, estadisticasRecordatorios, GRUPOS, FRECUENCIAS, notaParaCopiar, enlaceDeNota,
 } from '../../recordatorios.js';
 import { RELACIONES, estadoContacto, pendientesCirculo, cumplesCerca } from '../../vida.js';
 import { ponerPestana } from '../../vistas/recordatorios.js';
@@ -141,6 +141,7 @@ function miRecordatorio(estado: Fin, x: Fin, i: number, abierto: Fin) {
         notaParaCopiar(x.nota) ? (
           <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', minWidth: 0 }}>
             <Box sx={{ minWidth: 0, flex: '1 1 160px', overflowWrap: 'anywhere' }}><Corta>📝 {x.nota}</Corta></Box>
+            {enlaceDeNota(x.nota) ? <Button size="small" component="a" href={enlaceDeNota(x.nota)} target="_blank" rel="noopener noreferrer" data-t="rec-abrir-enlace" sx={{ minHeight: 40, flex: 'none' }}>Abrir</Button> : null}
             <Button size="small" color="secondary" data-t="rec-copiar" onClick={() => copiarTexto(notaParaCopiar(x.nota), 'Copiado: pégalo en observaciones')} sx={{ minHeight: 40, flex: 'none' }}>Copiar</Button>
           </Box>
         ) : <Corta>📝 {x.nota}</Corta>

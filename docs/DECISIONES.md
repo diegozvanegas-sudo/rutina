@@ -30,6 +30,7 @@
 ## 2026-12-20 · Copiar la nota del aviso
 - En el aviso de arriba, «Copiar» lleva solo la nota (el enlace o el texto largo). «Toca hoy» no entra: eso no se pega en observaciones.
 - Una nota corta no muestra el botón. El mismo botón está al abrir el recordatorio, porque en esa pantalla el aviso de arriba no sale.
+- Si la nota es solo un enlace, «Abrir» lo abre de un toque. «Copiar» sigue llevando solo la nota.
 
 ## 2026-12-19 · Tope de máquina
 - Si la meta quiere un peso que la máquina no tiene, no se inventa: se queda en el tope, el mismo rango de reps, y se avanza con 15 s menos de descanso (hasta 60 s). Si el descanso ya es corto, se baja en 3 segundos. El siguiente paso (otros 15 s, o otra forma) queda como plan B.

@@ -164,7 +164,7 @@ body:has(.boton-notas:not([hidden])):has(#flotante:not([hidden])) #vista { paddi
 }
 .reproductor { position: fixed; inset: 0; z-index: 50; background: ${t.bg}; display: flex; flex-direction: column; padding: calc(10px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom)); }
 .reproductor[hidden] { display: none; }
-.toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60; background: ${t.ink}; color: ${t.bg}; padding: 12px 18px; border-radius: 12px; font-weight: 700; max-width: calc(100% - 32px); box-shadow: 0 8px 24px ${t.sombraAviso}; }
+.toast { position: fixed; left: 50%; top: calc(16px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 60; background: ${t.ink}; color: ${t.bg}; padding: 12px 18px; border-radius: 12px; font-weight: 700; max-width: calc(100% - 32px); box-shadow: 0 8px 24px ${t.sombraAviso}; pointer-events: none; }
 .toast[hidden] { display: none; }
 @media (min-width: 900px) {
   .flotante { left: auto; right: calc(var(--ancho-barra, 260px) + 24px); width: 380px; bottom: 24px; }

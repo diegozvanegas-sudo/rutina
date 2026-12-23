@@ -28,7 +28,7 @@ import { CabeceraManana, ListaManana } from './Manana';
 import { meta as filaMeta } from './Metas';
 import { comidasHoy } from './Dieta';
 import { lista as listaSuplementos } from './Suplementos';
-import { calentamiento } from './GymDia';
+import { calentamiento } from './GymCalentamiento';
 import { Experimento, RetoHoy, Entrenador, Foco, EstudioHoy, SuenoPeso, Partido, Estandares, PlataHoy, CierreHoy, SemanaGym, BotonSesion, Botones, TarjetaEnlace, Tarjeta, EnPlegada, Animo, Trabajo } from './HoyTarjetas';
 import { porRevisar, ruedaToca, ruedaActual } from '../../mivida.js';
 import { ControlDia, RevisionSemana } from './Control';

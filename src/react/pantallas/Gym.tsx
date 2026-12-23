@@ -27,6 +27,9 @@ import { NIVELES, rangoNivel, baseDe, nivelDe } from '../../revision-gym.js';
 import { DescansosSemana } from './GymDescanso';
 import { descansaEl, movidoDe } from '../../estado.js';
 import { rutinaDeSemana, cambiosDesde } from '../../rutina-versiones.js';
+import { modoGym } from '../../gym-modo.js';
+import { miRol } from '../../permisos.js';
+import { nube } from '../../nube.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -174,7 +177,7 @@ function proximo(estado: Fin, semActual: number) {
     return (
       <>
         <H3>🎯 Tu próximo entreno: {d.nombre} <small>{k === 0 ? 'hoy' : k === 1 ? 'mañana' : DIAS[d.diaSemana].toLowerCase()}</small></H3>
-        <Lista filas={metas.map(({ ej, m }) => ({ k: ej.id, nombre: nombreConVariante(ej, varianteActual(ej)), detalle: m.motivo, cifra: m.texto + (m.sube ? ' ⬆' : ''), color: m.sube ? tokens.verde : undefined }))} />
+        <Lista filas={metas.map(({ ej, m }) => ({ k: ej.id, nombre: nombreConVariante(ej, varianteActual(ej)), detalle: modoGym(estado.config, miRol(), (nube.usuario && nube.usuario.correo) || '') === 'directo' ? '' : m.motivo, cifra: m.texto + (m.sube ? ' ⬆' : ''), color: m.sube ? tokens.verde : undefined }))} />
       </>
     );
   }

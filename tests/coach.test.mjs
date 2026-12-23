@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { RUTINA } from '../src/datos_iniciales.js';
 import { ALIMENTOS, PLANES } from '../src/datos_dieta.js';
 import { nuevoCliente, copiarRutina, copiarDieta, nuevoCiclo } from '../src/clientes.js';
-import { planParaPublicar, aplicarPlan, volverAntes, planNuevo, resumenAvance, checkinsNuevos } from '../src/coach.js';
+import { planParaPublicar, aplicarPlan, volverAntes, planNuevo, resumenAvance, resumenLimpio, checkinsNuevos } from '../src/coach.js';
 
 const dieta = () => ({ alimentos: JSON.parse(JSON.stringify(ALIMENTOS)), planes: JSON.parse(JSON.stringify(PLANES)), config: { kcalKg: {}, protKg: { superior: 2 } } });
 
@@ -65,6 +65,28 @@ test('coach: el resumen que ve el entrenador (series por semana, peso, sueño, c
   assert.equal(r.sueno, 7.5);
   assert.equal(r.checkins.length, 1);
   assert.equal(r.rutina, undefined); // nada de sus datos completos
+  assert.equal(r.finanzas, undefined);
   const c = { checkins: [{ id: 'k0' }] };
   assert.deepEqual(checkinsNuevos(c, { checkins: [{ id: 'k0' }, { id: 'k1' }] }).map((x) => x.id), ['k1']);
+});
+
+test('coach: el resumen que se comparte deja solo los campos previstos', () => {
+  const r = resumenLimpio({
+    actualizado: '2026-12-23', semana: 11, finanzas: { saldo: 1000 }, nota: 'secreto',
+    semanas: [{ n: 11, hechas: 8, plan: 12, extra: true }],
+    pesos: [{ fecha: '2026-12-23', peso: 80, comentario: 'no' }],
+    fuerza: [{ nombre: 'Press', de: { peso: 40, reps: 8 }, a: { peso: 42.5, reps: 6, unidad: 'kg' }, cambio: 0.06, historia: [1] }],
+    sueno: 7.5,
+    checkins: [{ id: 'k1', fecha: '2026-12-23', peso: 80, nota: 'bien', plata: 9 }],
+  });
+  assert.equal(r.finanzas, undefined);
+  assert.equal(r.nota, undefined);
+  assert.equal(r.semanas[0].extra, undefined);
+  assert.equal(r.pesos[0].comentario, undefined);
+  assert.equal(r.fuerza[0].historia, undefined);
+  assert.equal(r.fuerza[0].a.unidad, 'kg');
+  assert.equal(r.checkins[0].plata, undefined);
+  assert.equal(r.checkins[0].nota, 'bien');
+  assert.equal(resumenLimpio(null), null);
+  assert.equal(resumenLimpio([]), null);
 });

@@ -16,6 +16,8 @@ import { semaforo, cuidarMeta, articulacionesDe } from '../articulaciones.js';
 import { planDe, afectaPlan, metaPlan, decisionPlan, nuevoPlan, molestiaDeDolor, metaVuelta } from '../dolor.js';
 import { veredicto, pesoSinDolor } from '../veredicto.js';
 import { decisionEjercicio, siguienteSerie, fotoDecision } from '../decision-gym.js';
+import { puedeElegirModo } from '../gym-modo.js';
+import { miRol, correoSesion } from '../permisos.js';
 import { juegaEl } from '../futbol.js';
 import { calentadoHoy, listaMovilidad, marcarMovilidad, RUTINAS_MOVILIDAD } from '../movilidad.js';
 import { CARDIO } from '../datos_iniciales.js';
@@ -547,6 +549,13 @@ registrar({
   'gym-plegar'({ clave, abierto }) { manual[clave] = abierto !== '1'; repintar(); },
   'abrir-gym'({ p }) { diaVista = p; },
   'gym-objetivos'() { editandoObjetivos = !editandoObjetivos; repintar(); },
+  // Aprender o Directo. Solo el admin y diegozvanegas@gmail.com. Queda en config y viaja con la nube.
+  'gym-modo'({ v }) {
+    if (!puedeElegirModo(miRol(), correoSesion())) return;
+    if (v !== 'aprender' && v !== 'directo') return;
+    e().config.gymModo = v;
+    guardar();
+  },
   // 🛡️🌱🚀 Nivel de un músculo (o de varios, separados por coma): su rango sale del de siempre (src/revision-gym.js)
   'gym-nivel'({ ms, n }) {
     const obj = e().config.objetivos;

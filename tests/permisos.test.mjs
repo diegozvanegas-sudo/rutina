@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 const guardado = new Map();
 globalThis.localStorage = { getItem: (k) => (guardado.has(k) ? guardado.get(k) : null), setItem: (k, v) => guardado.set(k, String(v)), removeItem: (k) => guardado.delete(k) };
 const { puedeVer, puedeVerRuta, permisosDe, reglaDe, catalogo, registrarCatalogo, tiposCatalogo, ponerPermisos, permisosGuardados, quitarPermisos,
-  esAdmin, ve, ponerVerComo, viendoComo, esSinAcceso } = await import('../src/permisos.js');
+  esAdmin, ve, ponerVerComo, viendoComo, esSinAcceso, esCuentaCliente, ponerCorreoSesion, correoSesion } = await import('../src/permisos.js');
 
 test('cuenta sin acceso a Rutina: se reconoce el error de la nube', () => {
   assert.equal(esSinAcceso('Sin acceso a Rutina: esta cuenta no tiene acceso a la app. Pídele al administrador que te la active.'), true);
@@ -66,4 +66,31 @@ test('se guardan en el celular por usuario, y la vista previa no cambia los prop
   assert.equal(ve('seccion', 'gym'), true);
   permisosGuardados('B'); // nada guardado para B: sin restricciones
   assert.equal(ve('seccion', 'finanzas'), true);
+});
+
+test('la cuenta cliente solo abre el gym, a su entrenador y Ajustes', () => {
+  ponerPermisos('C', { rol: 'cliente', reglas: [] });
+  assert.equal(esCuentaCliente(), true);
+  assert.equal(ve('seccion', 'gym'), true);
+  assert.equal(ve('seccion', 'entrenador'), true);
+  assert.equal(ve('seccion', 'ajustes'), true);
+  assert.equal(ve('seccion', 'hoy'), false);
+  assert.equal(ve('seccion', 'finanzas'), false);
+  assert.equal(ve('seccion', 'vida'), false);
+  assert.equal(ve('seccion', 'dieta'), false);
+  // «Ver como» cliente no le quita el menú a quien no lo es
+  ponerPermisos('A', { rol: 'admin', reglas: [] });
+  ponerVerComo('Cliente', { rol: 'cliente', reglas: [] });
+  assert.equal(esCuentaCliente(), false);
+  assert.equal(ve('seccion', 'finanzas'), true);
+  ponerVerComo(null);
+  quitarPermisos();
+});
+
+test('el correo de la sesión se guarda aparte de la nube', () => {
+  assert.equal(correoSesion(), '');
+  ponerCorreoSesion({ correo: 'DiegoZvanegas@gmail.com' });
+  assert.equal(correoSesion(), 'DiegoZvanegas@gmail.com');
+  ponerCorreoSesion(null);
+  assert.equal(correoSesion(), '');
 });

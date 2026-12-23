@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Box, Button, ButtonBase, Collapse } from '@mui/material';
 import { leerPlegadas, alternarPlegada } from '../../plegables.js';
 import { Flecha } from '../ui/Flecha';
-import { viendoComo } from '../../permisos.js';
+import { viendoComo, ve } from '../../permisos.js';
 import { diariosDeHoy } from '../../vistas/recordatorios.js';
 import { iso } from '../../fechas.js';
 import { tokens } from '../tema';
@@ -25,7 +25,7 @@ export default function Avisos() {
   if (modoSesion()) return null; // sin sesión o bloqueada no hay avisos
   // En 🔔 Recordatorios no: la lista ya los tiene arriba con «✓ Hecho hoy» (salían dos veces)
   const enRecordatorios = (location.hash || '').split('/')[0] === '#recordatorios';
-  const como = viendoComo() as string | null, diarios = (enRecordatorios ? [] : diariosDeHoy()) as Fin[], hoy = iso();
+  const como = viendoComo() as string | null, diarios = (enRecordatorios || !ve('seccion', 'recordatorios') ? [] : diariosDeHoy()) as Fin[], hoy = iso();
   if (!como && !diarios.length) return null;
   const cerrados = leerPlegadas().has(PLEGADA);
   const alternar = () => { alternarPlegada(PLEGADA); repintar((n) => n + 1); };

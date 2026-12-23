@@ -12,6 +12,7 @@ import {
 import { experimentoActivo } from '../../mejora.js';
 import { piezasVida, revisionesIA } from '../../vistas/mivida.js';
 import { claveIA, MODELO } from '../../ia';
+import { esCuentaCliente } from '../../permisos.js';
 import { leerIA, resumenIA } from '../../ia-uso.js';
 import { tokens } from '../tema';
 import { usarEstado } from '../usarEstado';
@@ -294,13 +295,13 @@ function revisionIA() {
       {lista.length > 1 ? <Desplegable titulo={'Revisiones anteriores (' + (lista.length - 1) + ')'}>
         <Box sx={{ display: 'grid', gap: '8px' }}>{lista.slice(1).map((x, i) => <Desplegable key={i} titulo={'Revisión del ' + fechaCorta(x.fecha)}><Box sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: 14 }}>{x.texto}</Box></Desplegable>)}</Box>
       </Desplegable> : null}
-      <Desplegable abiertoAlInicio={!clave} titulo={clave ? '🔑 Cambiar o borrar la clave' : '🔑 Conectar tu clave de Anthropic'}>
+      {esCuentaCliente() ? null : <Desplegable abiertoAlInicio={!clave} titulo={clave ? '🔑 Cambiar o borrar la clave' : '🔑 Conectar tu clave de Anthropic'}>
         <Box sx={{ display: 'grid', gap: '6px', pt: '4px' }}>
           <Nota sx={{ m: 0 }}>1. Crea una clave en <Link href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</Link> (necesita saldo). 2. Pégala aquí. Se guarda <b>solo en este equipo</b>: no viaja a la nube ni a tus otros equipos.</Nota>
           <Campo key={'clave' + (clave ? 1 : 0)} etiqueta="Clave de la API" type="password" autoComplete="off" data-cambio="ia-clave" defaultValue={clave} placeholder="sk-ant-…" />
           <Nota sx={{ m: 0 }}>Usa {MODELO}. Cada revisión cuesta más o menos US$ 0,05 a 0,15 de tu saldo. Sin internet no funciona; puedes seguir copiando la revisión desde 📈 Progreso → 🔮 Predicciones.</Nota>
         </Box>
-      </Desplegable>
+      </Desplegable>}
       {usoIA()}
     </Plegable>
   );

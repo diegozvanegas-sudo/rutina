@@ -757,7 +757,7 @@ begin
   select * into r from rutina.asignaciones a where a.entrenador = auth.uid() and a.cliente_local = p_local and a.estado <> 'terminado';
   if r.id is null then
     loop
-      c := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
+      c := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 12));
       exit when not exists (select 1 from rutina.asignaciones a where a.codigo = c);
     end loop;
     insert into rutina.asignaciones (entrenador, cliente_local, codigo) values (auth.uid(), p_local, c) returning * into r;
@@ -812,18 +812,129 @@ begin
 end;
 $$;
 
--- El cliente acepta un código: desde ahora recibe el plan y comparte su resumen. Quien era "estudiante" pasa a "cliente"
+-- Intentos fallidos al escribir un código. 8 en 15 minutos y hay que esperar.
+-- El error vuelve en el jsonb: un raise desharía el conteo en la misma transacción.
+create table if not exists rutina.intentos_codigo (
+  id      bigint generated always as identity primary key,
+  usuario uuid not null references auth.users(id) on delete cascade,
+  cuando  timestamptz not null default now()
+);
+create index if not exists intentos_codigo_usuario on rutina.intentos_codigo (usuario, cuando desc);
+alter table rutina.intentos_codigo enable row level security;
+revoke all on table rutina.intentos_codigo from public, anon, authenticated;
+
+-- Del resumen del cliente solo quedan series, peso, fuerza, sueño y check-ins. Lo demás se tira.
+create or replace function rutina.resumen_cliente(p jsonb)
+returns jsonb
+language plpgsql immutable set search_path = ''
+as $$
+declare
+  sem jsonb := '[]'::jsonb;
+  pes jsonb := '[]'::jsonb;
+  fue jsonb := '[]'::jsonb;
+  chk jsonb := '[]'::jsonb;
+  x jsonb;
+  i int;
+  unidad text;
+begin
+  if jsonb_typeof(p) is distinct from 'object' then return null; end if;
+  i := 0;
+  if jsonb_typeof(p->'semanas') = 'array' then
+    for x in select value from jsonb_array_elements(p->'semanas') loop
+      exit when i >= 12;
+      i := i + 1;
+      if jsonb_typeof(x) = 'object' then
+        sem := sem || jsonb_build_array(jsonb_build_object(
+          'n', case when jsonb_typeof(x->'n') = 'number' then x->'n' else 'null'::jsonb end,
+          'hechas', case when jsonb_typeof(x->'hechas') = 'number' then x->'hechas' else 'null'::jsonb end,
+          'plan', case when jsonb_typeof(x->'plan') = 'number' then x->'plan' else 'null'::jsonb end));
+      end if;
+    end loop;
+  end if;
+  i := 0;
+  if jsonb_typeof(p->'pesos') = 'array' then
+    for x in select value from jsonb_array_elements(p->'pesos') loop
+      exit when i >= 30;
+      i := i + 1;
+      if jsonb_typeof(x) = 'object' then
+        pes := pes || jsonb_build_array(jsonb_build_object(
+          'fecha', to_jsonb(left(coalesce(x->>'fecha', ''), 10)),
+          'peso', case when jsonb_typeof(x->'peso') = 'number' then x->'peso' else 'null'::jsonb end));
+      end if;
+    end loop;
+  end if;
+  i := 0;
+  if jsonb_typeof(p->'fuerza') = 'array' then
+    for x in select value from jsonb_array_elements(p->'fuerza') loop
+      exit when i >= 12;
+      i := i + 1;
+      if jsonb_typeof(x) = 'object' then
+        unidad := left(coalesce(x->'a'->>'unidad', ''), 8);
+        fue := fue || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+          'nombre', to_jsonb(left(coalesce(x->>'nombre', ''), 80)),
+          'de', jsonb_build_object(
+            'peso', case when jsonb_typeof(x->'de'->'peso') = 'number' then x->'de'->'peso' else 'null'::jsonb end,
+            'reps', case when jsonb_typeof(x->'de'->'reps') = 'number' then x->'de'->'reps' else 'null'::jsonb end),
+          'a', jsonb_strip_nulls(jsonb_build_object(
+            'peso', case when jsonb_typeof(x->'a'->'peso') = 'number' then x->'a'->'peso' else 'null'::jsonb end,
+            'reps', case when jsonb_typeof(x->'a'->'reps') = 'number' then x->'a'->'reps' else 'null'::jsonb end,
+            'unidad', case when unidad <> '' then to_jsonb(unidad) else null end)),
+          'cambio', case when jsonb_typeof(x->'cambio') = 'number' then x->'cambio' else 'null'::jsonb end)));
+      end if;
+    end loop;
+  end if;
+  i := 0;
+  if jsonb_typeof(p->'checkins') = 'array' then
+    for x in select value from jsonb_array_elements(p->'checkins') loop
+      exit when i >= 8;
+      i := i + 1;
+      if jsonb_typeof(x) = 'object' and coalesce(x->>'id', '') <> '' then
+        chk := chk || jsonb_build_array(jsonb_build_object(
+          'id', to_jsonb(left(x->>'id', 40)),
+          'fecha', to_jsonb(left(coalesce(x->>'fecha', ''), 10)),
+          'peso', case when jsonb_typeof(x->'peso') = 'number' then x->'peso' else 'null'::jsonb end,
+          'sueno', case when jsonb_typeof(x->'sueno') = 'number' then x->'sueno' else 'null'::jsonb end,
+          'energia', case when jsonb_typeof(x->'energia') = 'number' then x->'energia' else 'null'::jsonb end,
+          'entreno', case when jsonb_typeof(x->'entreno') = 'number' then x->'entreno' else 'null'::jsonb end,
+          'comida', case when jsonb_typeof(x->'comida') = 'number' then x->'comida' else 'null'::jsonb end,
+          'nota', to_jsonb(left(coalesce(x->>'nota', ''), 500))));
+      end if;
+    end loop;
+  end if;
+  return jsonb_build_object(
+    'actualizado', to_jsonb(left(coalesce(p->>'actualizado', ''), 10)),
+    'semana', case when jsonb_typeof(p->'semana') = 'number' then p->'semana' else 'null'::jsonb end,
+    'semanas', sem, 'pesos', pes, 'fuerza', fue,
+    'sueno', case when jsonb_typeof(p->'sueno') = 'number' then p->'sueno' else 'null'::jsonb end,
+    'checkins', chk);
+end;
+$$;
+revoke execute on function rutina.resumen_cliente(jsonb) from public, anon, authenticated;
+
+-- El cliente acepta un código: desde ahora recibe el plan y comparte su resumen. Quien era "estudiante" pasa a "cliente".
+-- Los códigos de 6 que ya se mandaron siguen sirviendo. Uno nuevo sale de 12.
 create or replace function public.rutina_cliente_aceptar(p_codigo text)
 returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
-declare r rutina.asignaciones; correo text;
+declare r rutina.asignaciones; correo text; n int; fallo text;
 begin
   perform rutina.exigir_acceso();
+  delete from rutina.intentos_codigo where usuario = auth.uid() and cuando < now() - interval '15 minutes';
+  select count(*) into n from rutina.intentos_codigo where usuario = auth.uid();
+  if n >= 8 then
+    return jsonb_build_object('error', 'Demasiados intentos. Espera 15 minutos y pídele el código a tu entrenador.');
+  end if;
   select * into r from rutina.asignaciones a where a.codigo = upper(trim(p_codigo));
-  if r.id is null or r.estado = 'terminado' then raise exception 'Ese código no existe o ya no sirve. Pídele uno nuevo a tu entrenador.'; end if;
-  if r.entrenador = auth.uid() then raise exception 'Ese código es tuyo: mándaselo a tu cliente'; end if;
-  if r.estado = 'activo' and r.cliente is distinct from auth.uid() then raise exception 'Ese código ya lo usó otra persona'; end if;
+  if r.id is null or r.estado = 'terminado' then fallo := 'Ese código no existe o ya no sirve. Pídele uno nuevo a tu entrenador.';
+  elsif r.entrenador = auth.uid() then fallo := 'Ese código es tuyo: mándaselo a tu cliente';
+  elsif r.estado = 'activo' and r.cliente is distinct from auth.uid() then fallo := 'Ese código ya lo usó otra persona';
+  end if;
+  if fallo is not null then
+    insert into rutina.intentos_codigo (usuario) values (auth.uid());
+    return jsonb_build_object('error', fallo);
+  end if;
+  delete from rutina.intentos_codigo where usuario = auth.uid();
   update rutina.asignaciones set cliente = auth.uid(), estado = 'activo', aceptado = coalesce(aceptado, now()) where id = r.id;
   insert into rutina.perfiles (usuario, rol) values (auth.uid(), 'cliente') on conflict (usuario) do update set rol = 'cliente' where rutina.perfiles.rol = 'estudiante';
   select u.email into correo from auth.users u where u.id = r.entrenador;
@@ -845,16 +956,17 @@ begin
 end;
 $$;
 
--- El cliente manda su resumen (a todos sus entrenadores activos)
+-- El cliente manda su resumen (a todos sus entrenadores activos). Solo se guardan los campos previstos.
 create or replace function public.rutina_cliente_compartir(p_resumen jsonb)
 returns int
 language plpgsql security definer set search_path = ''
 as $$
-declare n int;
+declare n int; v jsonb;
 begin
   perform rutina.exigir_acceso();
-  if jsonb_typeof(p_resumen) is distinct from 'object' or octet_length(p_resumen::text) > 200000 then raise exception 'El resumen no es válido'; end if;
-  update rutina.asignaciones a set resumen = p_resumen, resumen_actualizado = now() where a.cliente = auth.uid() and a.estado = 'activo';
+  v := rutina.resumen_cliente(p_resumen);
+  if v is null or octet_length(v::text) > 50000 then raise exception 'El resumen no es válido'; end if;
+  update rutina.asignaciones a set resumen = v, resumen_actualizado = now() where a.cliente = auth.uid() and a.estado = 'activo';
   get diagnostics n = row_count;
   return n;
 end;

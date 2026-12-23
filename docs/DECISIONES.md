@@ -1,5 +1,16 @@
 # Decisiones
 
+## 2026-12-23 · Cuenta cliente: solo el gym
+- El rol `cliente` abre Gym, Mi entrenador (ahí usa el plan) y Ajustes (para salir). El resto del menú no se abre ni por enlace. «Ver como» no le esconde el menú al admin: se mira el rol real.
+- El día de esa cuenta no trae el texto para aprender (calentamiento largo, articulaciones, análisis). Siguen el peso, las series y lo que cambia el peso de hoy (sueño, energía, descarga, dolor).
+- No se hizo un segundo ambiente ni un proxy de la clave de IA. La cuenta cliente no ve el formulario de la clave.
+- El servidor guarda del resumen solo series, peso, fuerza, sueño y check-ins. Un código nuevo tiene 12 caracteres; los de 6 que ya se mandaron siguen sirviendo. Ocho intentos fallidos en 15 minutos piden esperar. El error vuelve en el resultado: un `raise` desharía el conteo.
+
+## 2026-12-23 · Día de gym: Directo o Aprender
+- Directo dice qué hacer hoy (series, peso, reps y descanso). El porqué queda en «Ver por qué». Si la máquina no da más, esa línea sigue a la vista porque cambia el peso.
+- Lo eligen el admin y diegozvanegas@gmail.com, en el día (Modo). Se guarda en `config.gymModo`. Sin elección, ellos siguen en Aprender y las demás cuentas van en Directo.
+- No se hizo un modo distinto por cliente del entrenador: cada cuenta usa el suyo (no aplica por ahora).
+
 ## 2026-12-07 · IA: medir y elegir modelo, sin MCP ni "orquestador"
 - La app llama a la IA en un solo sitio (`src/ia.ts`), siempre a pedido de la persona y con su propia clave. No hay
   herramientas, agentes ni código generado que ejecutar, así que no se montó MCP, sandbox, registro de skills ni router:

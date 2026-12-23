@@ -49,7 +49,7 @@ import { iniciarHoja } from './hoja.js';
 import { iniciarAvisos } from './avisos.js';
 import { iniciarMotor } from './motor-equipo.js';
 import { SECCIONES, FIJAS, visibles, enOrden, oculto, alternar, colocar, restablecer, agrupar, grupoDe, moverAGrupo, GRUPOS, gruposAbiertos, alternarGrupo } from './orden.js';
-import { ve, veRuta, esAdmin, viendoComo, ponerPermisos, rolVisto } from './permisos.js';
+import { ve, veRuta, esAdmin, viendoComo, ponerPermisos, rolVisto, miRol, esCuentaCliente, SECCIONES_CLIENTE, ponerCorreoSesion } from './permisos.js';
 import { ponerDatosAdmin } from './vistas/administrar.js';
 
 // La app se actualiza sola: al abrirla, al volver a ella y cada hora (src/actualizar.js)
@@ -128,9 +128,14 @@ const $ = (id) => document.getElementById(id);
 // Lo que el admin escondió no se abre ni por enlace: se va a Hoy
 // 🧑‍💼 Panel: del entrenador y del admin; sin nube (sin roles), de quien ya tiene clientes
 const entrena = () => { const r = rolVisto(); return r === 'admin' || r === 'entrenador' || (r == null && !!(e().clientes || []).length); };
-const permitida = (v) => (SOLO_ADMIN.includes(v) ? esAdmin() && !viendoComo() : v === 'libros' ? veRuta([['seccion', 'estudiar'], ['area', 'libros']])
-  : v === 'panel' ? entrena() && ve('seccion', v) : ve('seccion', v));
-const actual = () => { const v = location.hash.slice(1).split('/')[0]; return VISTAS[v] && permitida(v) ? v : 'hoy'; };
+const permitida = (v) => {
+  if (esCuentaCliente() && !SECCIONES_CLIENTE.includes(v)) return false;
+  return SOLO_ADMIN.includes(v) ? esAdmin() && !viendoComo() : v === 'libros' ? veRuta([['seccion', 'estudiar'], ['area', 'libros']])
+    : v === 'panel' ? entrena() && ve('seccion', v) : ve('seccion', v);
+};
+// La cuenta cliente abre en el gym. Hoy sigue siendo el inicio de las demás.
+const inicio = () => (miRol() === 'cliente' ? 'gym' : 'hoy');
+const actual = () => { const v = location.hash.slice(1).split('/')[0]; return VISTAS[v] && permitida(v) ? v : inicio(); };
 const CON_ABRIR = ['finanzas', 'gym', 'panel'];
 function abrirPestana() {
   const [v, sub] = location.hash.slice(1).split('/');
@@ -585,7 +590,7 @@ document.addEventListener('visibilitychange', () => {
 if (import.meta.env.DEV) {
   const nubeAntes = { estado: nube.estado, lista: nube.lista };
   window.rutinaPrueba = {
-    permisos: (p) => { ponerPermisos('prueba', p); pintar(); }, admin: (d) => { ponerDatosAdmin(d); pintar(); },
+    permisos: (p) => { ponerPermisos('prueba', p); pintar(); refrescarReact(); }, admin: (d) => { ponerDatosAdmin(d); pintar(); refrescarReact(); },
     // Empezar como una cuenta nueva (vacía) o con los datos de ejemplo (así arrancan los recorridos de prueba)
     nuevo: () => empezarDePrueba(false), ejemplo: () => empezarDePrueba(true),
     // Sincronizar con una nube de mentira (tests/e2e/nube.mjs): cliente = { rpc(nombre, args) }
@@ -594,6 +599,7 @@ if (import.meta.env.DEV) {
     sesion: (o = {}) => {
       prueba.modo = o.modo || null;
       nube.usuario = prueba.modo === 'bloqueada' ? { id: 'prueba', correo: o.correo || 'prueba@ejemplo.com' } : null;
+      ponerCorreoSesion(nube.usuario);
       nube.estado = prueba.modo === 'entrar' ? 'sin-sesion' : nubeAntes.estado;
       nube.lista = prueba.modo === 'entrar' ? !o.cargando : nubeAntes.lista;
       nube.rechazo = o.rechazo || '';

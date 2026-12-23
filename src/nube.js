@@ -4,7 +4,7 @@ import { createClient } from '@supabase/supabase-js';
 import { e, alGuardarse, datosParaNube, reemplazar, marcarNube, repintar, usarUsuario, esperarUsuario, guardarBase, leerBase, guardarAntes, marcarCambio, claveActual, tomarBorradoAProposito } from './estado.js';
 import { combinarEstado, difiereDeLaNube, tieneDatosPropios, cambiosParaNube, aplicarCambios, registrosQuitados, limpiarRepetidos, LIMITE_QUITAR } from './combinar.js';
 import { toast } from './ui.js';
-import { ponerPermisos, permisosGuardados, quitarPermisos, esSinAcceso } from './permisos.js';
+import { ponerPermisos, permisosGuardados, quitarPermisos, esSinAcceso, ponerCorreoSesion } from './permisos.js';
 import { NIVEL_APP } from './version.js';
 import { buscarVersionNueva } from './actualizar.js';
 import { anotarError, erroresPorSubir, marcarSubidos } from './errores.js';
@@ -291,6 +291,7 @@ export function iniciarNube() {
   supabase.auth.onAuthStateChange((evento, sesion) => {
     const antes = nube.usuario && nube.usuario.id;
     nube.usuario = sesion ? { id: sesion.user.id, correo: sesion.user.email } : null;
+    ponerCorreoSesion(nube.usuario);
     nube.lista = true;
     if ((nube.usuario && nube.usuario.id) !== antes) { nube.proteccion = false; porPartes = false; }
     if (!nube.usuario) { nube.ultima = null; quitarPermisos(); esperarUsuario(); poner('sin-sesion'); return; }
@@ -323,7 +324,7 @@ let dePrueba = false;
 export function nubeDePrueba(cliente, usuario) {
   if (!import.meta.env.DEV) return;
   supabase = cliente; nube.vieja = false; sinPartes = false; porPartes = false; sinCambios = false; corriendo = null; otraVez = false; nube.proteccion = false;
-  nube.usuario = usuario; nube.lista = true; nube.estado = 'pendiente';
+  nube.usuario = usuario; ponerCorreoSesion(usuario); nube.lista = true; nube.estado = 'pendiente';
   usarUsuario(usuario.id);
   if (!dePrueba) { dePrueba = true; alGuardarse(programar); }
 }

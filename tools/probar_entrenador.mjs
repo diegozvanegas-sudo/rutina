@@ -20,6 +20,7 @@ try {
     await db.query(`insert into auth.users (id, email, aud, role) values ($1, $2, 'authenticated', 'authenticated')`, [id, correo]);
   }
   await db.query(`insert into rutina.perfiles (usuario, rol) values ($1, 'entrenador'), ($2, 'estudiante'), ($3, 'estudiante')`, [ENT, CLI, OTRO]);
+  await db.query(`insert into public.accesos (usuario, app) values ($1, 'rutina'), ($2, 'rutina'), ($3, 'rutina')`, [ENT, CLI, OTRO]);
   // Como en la API: rol authenticated y el usuario en las claims del token
   const como = async (id) => { await db.query(`set local role authenticated`); await db.query(`select set_config('request.jwt.claims', $1, true), set_config('request.jwt.claim.sub', $2, true)`, [JSON.stringify({ sub: id, role: 'authenticated' }), id]); };
   const sql = async (id, q, args = []) => { await db.query('savepoint s'); try { await como(id); const r = await db.query(q, args); await db.query('release savepoint s'); return r.rows[0] ? Object.values(r.rows[0])[0] : null; } catch (err) { await db.query('rollback to savepoint s'); return { error: err.message }; } finally { await db.query('reset role'); } };
@@ -28,7 +29,7 @@ try {
   ok((await sql(CLI, 'select count(*) from rutina.asignaciones')).error, 'un usuario no puede leer la tabla de asignaciones directo');
   // Invitar
   const inv = await sql(ENT, `select public.rutina_coach_invitar('cl1')`);
-  ok(inv && /^[0-9A-F]{6}$/.test(inv.codigo) && inv.estado === 'invitado', 'el entrenador invita y recibe un código de 6 caracteres: ' + JSON.stringify(inv));
+  ok(inv && /^[0-9A-F]{12}$/.test(inv.codigo) && inv.estado === 'invitado', 'el entrenador invita y recibe un código de 12 caracteres: ' + JSON.stringify(inv));
   ok((await sql(ENT, `select public.rutina_coach_invitar('cl1')`)).codigo === inv.codigo, 'invitar otra vez al mismo cliente devuelve el mismo código');
   ok(/rol de entrenador/.test((await sql(CLI, `select public.rutina_coach_invitar('x')`)).error || ''), 'quien no es entrenador no puede invitar');
   ok(/Primero invita/.test((await sql(ENT, `select public.rutina_coach_publicar('nadie', '{}'::jsonb)`)).error || ''), 'no se publica a un cliente sin invitar');
@@ -57,6 +58,9 @@ try {
   ok(mis.length === 1 && mis[0].correo === 'cliente@prueba.local' && mis[0].resumen.semanas[0].hechas === 20, 'el entrenador ve el correo y el resumen de su cliente');
   ok((await sql(OTRO, `select public.rutina_coach_clientes()`)).length === 0, 'otro usuario no ve clientes ajenos');
   ok(/no es válido/.test((await sql(CLI, `select public.rutina_cliente_compartir('[1]'::jsonb)`)).error || ''), 'un resumen que no es un objeto se rechaza');
+  await sql(CLI, `select public.rutina_cliente_compartir($1::jsonb)`, [JSON.stringify({ semanas: [{ n: 1, hechas: 20, plan: 25, extra: true }], finanzas: { saldo: 9 } })]);
+  const limpio = (await sql(ENT, `select public.rutina_coach_clientes()`))[0].resumen;
+  ok(limpio.finanzas == null && limpio.semanas[0].extra == null && limpio.semanas[0].hechas === 20, 'el servidor guarda solo los campos previstos del resumen');
   // El administrador ve quién es cliente de quién, sin planes ni avance; los demás no
   await db.query(`update rutina.perfiles set rol = 'admin' where usuario = $1`, [OTRO]);
   const vista = await sql(OTRO, `select public.rutina_admin_entrenadores()`);
@@ -75,6 +79,11 @@ try {
   ok(inv2.codigo !== inv.codigo, 'se puede volver a invitar con un código nuevo');
   await sql(ENT, `select public.rutina_coach_terminar('cl1')`);
   ok(/no existe/.test((await sql(CLI, `select public.rutina_cliente_aceptar($1)`, [inv2.codigo])).error || ''), 'una invitación cancelada ya no sirve');
+  await db.query(`insert into rutina.asignaciones (entrenador, cliente_local, codigo) values ($1, 'viejo', 'AB12CD')`, [ENT]);
+  const viejo = await sql(CLI, `select public.rutina_cliente_aceptar('ab12cd')`);
+  ok(viejo && !viejo.error && viejo.entrenador === 'entrenador@prueba.local', 'un código viejo de 6 caracteres sigue sirviendo');
+  for (let i = 0; i < 7; i++) await sql(OTRO, `select public.rutina_cliente_aceptar('NOEXISTE')`);
+  ok(/Demasiados intentos/.test((await sql(OTRO, `select public.rutina_cliente_aceptar('NOEXISTE')`)).error || ''), 'tras varios códigos malos hay que esperar');
 } finally {
   await db.query('rollback');
   const quedo = (await db.query(`select count(*)::int n from auth.users where id in ($1, $2, $3)`, [ENT, CLI, OTRO])).rows[0].n;

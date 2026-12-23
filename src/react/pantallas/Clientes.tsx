@@ -434,7 +434,7 @@ function App({ c }: { c: Fin }) {
   if (a.estado === 'invitado') return (
     <Tarjeta>
       <H2>🔗 Invitación enviada</H2>
-      <Parrafo sx={{ m: 0 }}>Código: <Box component="b" sx={{ fontSize: 26, letterSpacing: '.15em', fontVariantNumeric: 'tabular-nums' }}>{a.codigo}</Box></Parrafo>
+      <Parrafo sx={{ m: 0, minWidth: 0 }}>Código: <Box component="b" sx={{ fontSize: 22, letterSpacing: '.06em', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{a.codigo}</Box></Parrafo>
       <Corta>Cuando lo acepte, aquí ves su correo y su avance.</Corta>
       <Box sx={BOTONES}>
         <Button data-accion="cl-invitacion-enviar" data-codigo={a.codigo}>📤 Mandarle la invitación</Button>

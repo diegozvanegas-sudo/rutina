@@ -51,13 +51,14 @@ export const tieneEntrenador = () => !!(e().miEntrenador && e().miEntrenador.lis
 export const piezasEntrenador = { mi, codigoLink: () => codigoLink };
 
 registrar({
-  'abrir-entrenador'({ p }) { codigoLink = String(p || '').toUpperCase().slice(0, 10); },
+  'abrir-entrenador'({ p }) { codigoLink = String(p || '').toUpperCase().replace(/\s/g, '').slice(0, 16); },
   async 'ent-unirme'() {
     const campo = document.getElementById('ent-codigo'), codigo = (campo ? campo.value : '').trim();
     if (!codigo) { toast('Escribe el código de tu entrenador'); return; }
     if (!confirm('¿Unirte a este entrenador?\n\nVa a ver un resumen de tu avance: series por semana, peso, sueño, fuerza y tus check-ins (el administrador de la app también puede verlo). Nadie ve el resto de tus datos. Puedes dejar de compartir cuando quieras.')) return;
     try {
       const r = await llamar('rutina_cliente_aceptar', { p_codigo: codigo });
+      if (r && r.error) throw new Error(r.error);
       codigoLink = '';
       toast('🤝 Listo: ahora entrenas con ' + (r && r.entrenador ? r.entrenador : 'tu entrenador'));
       await cargarMiEntrenador(true);

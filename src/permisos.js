@@ -18,6 +18,9 @@ export const esSinAcceso = (mensaje) => /^Sin acceso a Rutina/.test(String(mensa
 
 // Siempre visibles: sin ellas no se puede cerrar sesión ni volver al inicio
 export const SIEMPRE = { seccion: ['hoy', 'ajustes'] };
+// La cuenta con rol cliente no ve el resto de la app. Mi entrenador se queda: ahí usa el plan.
+// Se mira el rol real, no la vista previa: «Ver como» no le esconde el menú al admin.
+export const SECCIONES_CLIENTE = ['gym', 'entrenador', 'ajustes'];
 
 // p: { rol, reglas: [{ tipo, id, visible, usuario: true si es del usuario }] } o null (sin restricciones)
 export function puedeVer(p, tipo, id) {
@@ -56,11 +59,20 @@ export function permisosGuardados(usuario) {
 export function quitarPermisos() { actual = null; verComo = null; }
 export const esAdmin = () => !!actual && actual.rol === 'admin';
 export const miRol = () => (actual ? actual.rol : null);
+export const esCuentaCliente = () => miRol() === 'cliente';
+// Correo de quien entró. No se lee de nube.js: ese archivo carga el service worker y las pruebas de node no lo abren.
+let correoActual = '';
+export function ponerCorreoSesion(usuario) { correoActual = (usuario && usuario.correo) || ''; }
+export const correoSesion = () => correoActual;
 // Vista previa del admin: la app como la ve un rol o un usuario
 export function ponerVerComo(nombre, p) { verComo = p ? { nombre, p } : null; }
 export const viendoComo = () => (verComo ? verComo.nombre : null);
 // El rol con el que se está viendo la app (el de la vista previa del admin, si hay)
 export const rolVisto = () => (verComo ? (verComo.p && verComo.p.rol) || null : miRol());
 const efectivos = () => (verComo ? verComo.p : actual);
-export const ve = (tipo, id) => (tipo === 'seccion' && SOLO_ADMIN_SECCIONES.includes(id) ? !!efectivos() && efectivos().rol === 'admin' : puedeVer(efectivos(), tipo, id));
+export const ve = (tipo, id) => {
+  if (tipo === 'seccion' && SOLO_ADMIN_SECCIONES.includes(id)) return !!efectivos() && efectivos().rol === 'admin';
+  if (tipo === 'seccion' && esCuentaCliente() && !SECCIONES_CLIENTE.includes(id)) return false;
+  return puedeVer(efectivos(), tipo, id);
+};
 export const veRuta = (ruta) => puedeVerRuta(efectivos(), ruta);

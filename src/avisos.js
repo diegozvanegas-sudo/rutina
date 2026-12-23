@@ -5,6 +5,7 @@ import { e, sesionesDeFecha } from './estado.js';
 import { iso } from './fechas.js';
 import { avisosPendientes } from './registro.js';
 import { recordatoriosParaAvisar } from './finanzas.js';
+import { ve } from './permisos.js';
 
 const CLAVE = 'rutina-avisos', MOSTRADOS = 'rutina-avisos-mostrados';
 const leer = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch (err) { return def; } };
@@ -57,8 +58,9 @@ export function revisarAvisos(ahora = new Date()) {
     mostrados[hoy + ':' + a.id] = true;
     avisar(a.icono + ' Rutina', a.texto, a.id);
   }
-  // 🔔 Recordatorios con hora que tocan hoy y aún no se marcan: una vez por día, desde su hora
-  for (const x of recordatoriosParaAvisar(e().recordatorios, ahora)) {
+  // 🔔 Recordatorios con hora que tocan hoy y aún no se marcan: una vez por día, desde su hora.
+  // Quien no ve esa sección (la cuenta cliente) tampoco recibe el aviso.
+  if (ve('seccion', 'recordatorios')) for (const x of recordatoriosParaAvisar(e().recordatorios, ahora)) {
     const k = hoy + ':rec-' + x.id;
     if (mostrados[k]) continue;
     mostrados[k] = true;

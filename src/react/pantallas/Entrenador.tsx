@@ -36,7 +36,7 @@ function Unirse() {
       <Nota>Escribe el código que te mandó tu entrenador. Desde ese momento recibes su plan aquí y él ve un resumen de tu avance: series por semana, peso, sueño, fuerza y tus check-ins. El administrador de la app también puede verlo. <b>Nadie ve el resto de tus datos.</b> Puedes dejar de compartir cuando quieras.</Nota>
       {!configurada ? <Aviso>Esta versión de la app no tiene la nube configurada.</Aviso> : !N.usuario ? <Aviso>Inicia sesión primero (⚙️ Ajustes).</Aviso> : null}
       <Box sx={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-        <CampoSolo id="ent-codigo" aria-label="Código del entrenador" noVaciar defaultValue={P.codigoLink()} placeholder="Ej.: F9110E" maxLength={10} autoCapitalize="characters" data-enter="ent-unirme" enterKeyHint="go" />
+        <CampoSolo id="ent-codigo" aria-label="Código del entrenador" noVaciar defaultValue={P.codigoLink()} placeholder="Ej.: A1B2C3D4E5F6" maxLength={16} autoCapitalize="characters" data-enter="ent-unirme" enterKeyHint="go" />
         <Button data-accion="ent-unirme" disabled={!N.usuario} sx={{ flex: 'none' }}>Unirme</Button>
       </Box>
     </TarjetaPlegable>

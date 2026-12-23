@@ -1,5 +1,8 @@
 # Lecciones
 
+- 2026-12-23 · vistas/gym.js importó nube.js y npm test falló con virtual:pwa-register · el correo de la sesión va en correoSesion() (permisos.js); no importar nube.js desde un archivo que cargan las pruebas.
+- 2026-12-23 · El contador de códigos malos no se guardaba si la función hacía `raise`: Postgres deshace todo lo de esa llamada · devolver `{ error }` y dejar que la transacción termine; el cliente muestra ese texto.
+- 2026-12-23 · tools/probar_entrenador.mjs daba por bueno un error repetido (dos «Sin acceso» comparados) · las cuentas de prueba necesitan una fila en public.accesos con app rutina, o ninguna función responde.
 - 2026-12-09 · Con el modo Entrenando, anotar una serie en la semana actual cambia la pantalla del Gym (solo un ejercicio) y rompió gymdia, gymextra, visual y el humo · un e2e que anota series en vivo debe tocar «☰ Ver todo» (ayudante verTodo) antes de buscar cosas de la lista; tocarTexto quita ▶ ▾ ▸ del texto.
 - 2026-12-10 · Achicar la ventana de «Pronto» con `empieza` rompió una prueba: lo de cada 30 días a futuro avisa 14 días antes a propósito · la ventana corta (cadaDias/4) solo para lo de cada 7 días o menos
 - 2026-12-10 · «▶️ Reanudar» del menú ⋯ no se encontraba con tocarTexto (quita el ▶ y queda el selector de variación) · tocar esas opciones por data-accion; subido a regla en CLAUDE.md (2.ª vez)

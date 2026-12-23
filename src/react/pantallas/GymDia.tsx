@@ -15,12 +15,13 @@ import { DolorYPlan, EscalaDolor } from './GymDolor';
 import { zonaPlanDe } from '../../dolor.js';
 import { DescansoDia } from './GymDescanso';
 import { juegaEl } from '../../futbol.js';
-import { estadoFila, ultimoRegistro, sugerencia, aproximacion, resumenSemana, numero, formatoPeso, historial, records, ultimaSubida, estancamiento, logroSemana, seriesRaras, metaSesion,
+import { estadoFila, ultimoRegistro, sugerencia, resumenSemana, numero, formatoPeso, historial, records, ultimaSubida, estancamiento, logroSemana, seriesRaras, metaSesion,
   consejoRir, esCorporal, pasoDe, rirDeSerie, gruposDia, nombresBiserie, bajonReps, tieneVariantes, varianteEn, nombreConVariante, repsDe, CAMPOS_CARDIO, claveCardio, hayCardio, textoCardio, tiemposDia, duracion, ENTRENO_RARO, tiemposEjercicios, minutosTexto, mmss, numerosDia, textoCaminada, caminadaPuesta } from '../../gym.js';
-import { resumenEjercicios, promptEntreno, ICONO_ESTADO, TEXTO_ESTADO, ICONO_SEMAFORO, cuidadoDe, fechaDelDia } from '../../analisis.js';
-import { ARTICULACIONES, resumenArticulaciones, textoArticulacion } from '../../articulaciones.js';
-import { piezasGym, textoDia, sesionCalentamiento, extrasCalentamiento, entrenoHoy, minutosEntreno, entrenoQuieto, molestiaHoy, molestiaReciente, zonaMolestiaHoy, articulacionesDe, veredictoFila } from '../../vistas/gym.js';
-import { Movilidad } from './GymMovilidad';
+import { resumenEjercicios, ICONO_SEMAFORO } from '../../analisis.js';
+import { ARTICULACIONES } from '../../articulaciones.js';
+import { piezasGym, textoDia, entrenoHoy, minutosEntreno, entrenoQuieto, molestiaHoy, molestiaReciente, zonaMolestiaHoy, articulacionesDe, veredictoFila } from '../../vistas/gym.js';
+import { calentamiento } from './GymCalentamiento';
+import { analisis } from './GymAnalisis';
 import { accion } from '../acciones';
 import { tokens } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
@@ -37,15 +38,19 @@ import { FASES } from '../../progresion.js';
 import { textoTopeGuardado, topeConocido, topeDe } from '../../maquinas-tope.js';
 import { unidadParaHoja } from '../../gym-rapido.js';
 import { modoFoco, cuantosPendientes } from '../../gym-foco.js';
+import { modoGym, puedeElegirModo } from '../../gym-modo.js';
+import { miRol, esCuentaCliente } from '../../permisos.js';
+import { nube } from '../../nube.js';
 import GymFoco from './GymFoco';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 const G = piezasGym as Fin;
+const correoModo = () => (nube.usuario && nube.usuario.correo) || '';
+const directoHoy = () => esCuentaCliente() || modoGym((e() as Fin).config, miRol(), correoModo()) === 'directo';
 const VISTA = 'gym';
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
 const GRIS = { fontSize: 14, color: 'text.secondary', '& b': { color: 'text.primary' } };
-const ICONO_SESION: Record<string, string> = { checklist: '✅', calentamiento: '🔥', estiramiento: '🧘', fortalecimiento: '🦵', mente: '🧠' };
 // Toques de 40 px como mínimo, también en los enlaces y botones chicos (se usan con el celular en la mano, sudando)
 const ENLACE = { minHeight: 40, p: 0, minWidth: 0, color: 'info.main', fontWeight: 400, fontSize: 14, textDecoration: 'underline', justifyContent: 'flex-start', textAlign: 'left', '&:hover': { textDecoration: 'underline', bgcolor: 'transparent' } };
 const MINI = { minHeight: 40, borderRadius: 999, fontSize: 13 };
@@ -182,9 +187,10 @@ function MasDeHoy({ l }: { l: Fin }) {
 const COLOR_NIVEL: Record<string, string> = { full: tokens.verde, normal: tokens.azul, suave: tokens.amarillo };
 function AntesDeEntrenar({ d, sem }: { d: Fin; sem: number }) {
   const { l, horas, sueno, trago, tragoAntojo, lectura } = datosHoy(d), respondido = !!(l.energia && sueno), [abierto, ponerAbierto] = useState(!respondido);
+  const directo = directoHoy(), cliente = esCuentaCliente();
   if (sem !== semanaActual()) return null;
   const corto = l.min ? G.cortoHoy(d, sem) as Fin : null, total = (planCorto(gruposDia(d.ejercicios), 999, regs(sem)) as Fin).total;
-  const resumen = [lectura ? lectura.icono + ' ' + lectura.titulo : '🚦 ¿Cómo llegas hoy?', l.descarga ? '🔻 liviano' : null, l.min ? '⏱ ' + l.min + ' min' + (corto.fuera.length ? ' (' + corto.fuera.length + ' fuera)' : '') : null].filter(Boolean).join(' · ');
+  const resumen = [cliente ? 'Antes de empezar' : lectura ? lectura.icono + ' ' + lectura.titulo : '🚦 ¿Cómo llegas hoy?', l.descarga ? '🔻 liviano' : null, l.min ? '⏱ ' + l.min + ' min' + (corto.fuera.length ? ' (' + corto.fuera.length + ' fuera)' : '') : null].filter(Boolean).join(' · ');
   return (
     <Card component="section" data-t="antes" sx={{ mb: '12px', p: 0, borderLeft: '5px solid', borderLeftColor: lectura ? COLOR_NIVEL[lectura.nivel] : 'divider' }}>
       <ButtonBase aria-expanded={abierto} onClick={() => ponerAbierto(!abierto)}
@@ -194,11 +200,11 @@ function AntesDeEntrenar({ d, sem }: { d: Fin; sem: number }) {
       {abierto ? (
         <Box sx={{ display: 'grid', gap: '8px', p: '0 14px 12px' }}>
           <Fichas k="sueno" nombre="Dormí" opciones={OPC_SUENO} activa={sueno} />
-          {horas != null && l.sueno == null ? <Box sx={{ ...GRIS, mt: '-4px' }}>Según Hoy dormiste <b>{String(horas).replace('.', ',')} h</b>: toca otra opción si no fue así.</Box> : null}
+          {!cliente && horas != null && l.sueno == null ? <Box sx={{ ...GRIS, mt: '-4px' }}>Según Hoy dormiste <b>{String(horas).replace('.', ',')} h</b>: toca otra opción si no fue así.</Box> : null}
           <Fichas k="energia" nombre="Energía" opciones={OPC_ENERGIA} activa={l.energia ?? null} />
           <Fichas k="trago" nombre="Anoche tomé" opciones={OPC_TRAGO} activa={l.trago ?? (trago || null)} />
-          {tragoAntojo && l.trago == null ? <Box sx={{ ...GRIS, mt: '-4px' }}>Ayer anotaste un trago en 🍟 Antojos: toca otra opción si no fue así.</Box> : null}
-          <MasDeHoy l={l} />
+          {!cliente && tragoAntojo && l.trago == null ? <Box sx={{ ...GRIS, mt: '-4px' }}>Ayer anotaste un trago en 🍟 Antojos: toca otra opción si no fue así.</Box> : null}
+          {cliente ? null : <MasDeHoy l={l} />}
           <Box role="group" aria-label="Tiempo que tengo" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
             <Box component="span" sx={{ flexBasis: { xs: '100%', sm: 'auto' }, minWidth: { sm: 76 }, fontSize: 14, color: 'text.secondary' }}>Tengo</Box>
             {OPC_MIN.map((n) => { const si = l.min === n; return <Chip key={n} clickable aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={n + ' min'} onClick={() => accion('gym-listo', { k: 'min', v: n })} sx={{ minHeight: 36 }} />; })}
@@ -209,15 +215,17 @@ function AntesDeEntrenar({ d, sem }: { d: Fin; sem: number }) {
             <Box role="group" aria-label="Peso de hoy" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
               <Box component="span" sx={{ flexBasis: { xs: '100%', sm: 'auto' }, minWidth: { sm: 76 }, fontSize: 14, color: 'text.secondary' }}>Peso</Box>
               <Chip clickable data-t="liviano" aria-pressed={!!l.descarga} color={l.descarga ? 'primary' : 'default'} variant={l.descarga ? 'filled' : 'outlined'} label="🔻 Descargar hoy (−15 %)" onClick={() => accion('gym-listo', { k: 'descarga', v: 1 })} sx={{ minHeight: 36 }} />
-              {l.descarga ? <Box component="span" sx={{ ...GRIS, flexBasis: '100%' }}>Cada ejercicio te dice su peso liviano: mismas series y reps, deja 3-4 en reserva. Mañana vuelves a lo normal.</Box>
-                : lectura && lectura.nivel === 'suave' ? <Box component="span" sx={{ ...GRIS, flexBasis: '100%' }}>¿Muy cansado? Con 🔻 te bajo el peso de cada ejercicio solo por hoy.</Box> : null}
+              {!directo && l.descarga ? <Box component="span" sx={{ ...GRIS, flexBasis: '100%' }}>Cada ejercicio te dice su peso liviano: mismas series y reps, deja 3-4 en reserva. Mañana vuelves a lo normal.</Box>
+                : !directo && lectura && lectura.nivel === 'suave' ? <Box component="span" sx={{ ...GRIS, flexBasis: '100%' }}>¿Muy cansado? Con 🔻 te bajo el peso de cada ejercicio solo por hoy.</Box> : null}
             </Box>
           )}
-          {lectura ? (
+          {lectura && !directo ? (
             <Box data-t="lectura" sx={{ p: '8px 10px', borderRadius: '10px', bgcolor: lectura.nivel === 'suave' ? tokens.amarilloFondo : tokens.surface2, fontSize: 14, display: 'grid', gap: '4px' }}>
               <b>{lectura.icono} {lectura.titulo}</b><span>{lectura.texto}</span>
               {(lectura.consejos as string[]).map((c) => <Box component="span" key={c} sx={{ color: 'text.secondary' }}>• {c}</Box>)}
             </Box>
+          ) : lectura && directo && lectura.nivel === 'suave' ? (
+            <Box data-t="lectura" sx={{ fontSize: 14, overflowWrap: 'anywhere', minWidth: 0 }}>Hoy: mismo peso de la última vez.</Box>
           ) : null}
           <Box sx={GRIS}>{corto
             ? (corto.fuera.length || corto.menos ? <>⏱ Versión de <b>~{corto.minutos} min</b> (todo son ~{total}):{corto.menos ? <> <b>{corto.menos === 1 ? 'una serie' : '2 series'} menos</b> en cada ejercicio (así entran todos los músculos)</> : null}{corto.fuera.length ? <>{corto.menos ? ' y' : ''} {corto.fuera.length} ejercicio{corto.fuera.length > 1 ? 's' : ''} pasa{corto.fuera.length > 1 ? 'n' : ''} al final como «Hoy no entra»</> : null}.</> : <>⏱ Todo cabe en {l.min} min (~{total}).</>)
@@ -230,7 +238,7 @@ function AntesDeEntrenar({ d, sem }: { d: Fin; sem: number }) {
 
 // ⬆ Los ejercicios en los que hoy toca subir el peso (aún sin empezar), en una línea
 function TocaSubir({ d, sem }: { d: Fin; sem: number }) {
-  if (sem !== semanaActual()) return null;
+  if (sem !== semanaActual() || directoHoy()) return null;
   const fuera = G.fueraHoy(d, sem) as Set<string>, lista = (d.ejercicios as Fin[]).filter((ej) => !fuera.has(ej.id) && ((r) => r.sube && !r.hechas)(G.resumenEj(ej, sem)));
   if (!lista.length) return null;
   const suave = nivelHoy(d.ejercicios[0], sem) === 'suave', t = G.subidasDelDia(d, sem) as Fin, fase = (FASES as Fin)[t.fase];
@@ -261,36 +269,6 @@ function textoRegistro(r: Fin) {
   if (!r) return '—';
   const p = numero(r.peso), peso = p != null ? formatoPeso(p) : String(r.peso || '').trim();
   return (peso ? peso + ' ' + (r.unidad || 'kg') : 'sin peso') + (r.reps ? ' · ' + r.reps : '');
-}
-
-// Botón de una sesión guiada (calentamiento y extras)
-function BotonSesion({ id, primario = false, texto = '' }: { id: string; primario?: boolean; texto?: string }) {
-  const s = (e() as Fin).sesiones.find((x: Fin) => x.id === id);
-  if (!s) return null;
-  return <Button color={primario ? 'primary' : 'secondary'} data-accion="sesion" data-sesion={s.id} sx={{ minHeight: 56, fontSize: 17 }}>{(ICONO_SESION[s.tipo] || '▶') + ' ' + (texto || s.nombre)}</Button>;
-}
-
-export function calentamiento(d: Fin, sem: number) {
-  if (!d.calentamiento) return null;
-  const plan = G.pesoPlaneado(d, sem), aprox = plan ? aproximacion(plan.peso, plan.unidad) as Fin[] : [];
-  const lista = aprox.length ? aprox : [[50, 8], [70, 5], [85, 2]].map(([p, reps]) => ({ pct: p, reps }));
-  return (
-    <TarjetaPlegable vista={VISTA} clave="🔥 Calentamiento" titulo="🔥 Calentamiento">
-      <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap', my: '8px' }}>
-        <BotonSesion id={sesionCalentamiento(d)} primario texto="Calentamiento guiado" />
-        {(extrasCalentamiento(d) as string[]).map((id) => <BotonSesion key={id} id={id} />)}
-      </Box>
-      {d.previo ? <Nota>{d.previo}</Nota> : null}
-      <Movilidad sem={sem} />
-      <Nota>{plan ? <>Aproximación para <b>{plan.nombre}</b> (top set {formatoPeso(plan.peso)} {plan.unidad}):</> : 'Aproximación: escribe el peso del primer top set para calcularla.'}</Nota>
-      <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {lista.map((x: Fin) => <Box component="span" key={x.pct} sx={{ bgcolor: 'background.default', borderRadius: '10px', p: '8px 12px', display: 'grid', textAlign: 'center' }}><small>{x.pct} %</small><b>{x.peso ? formatoPeso(x.peso) : '—'}</b> × {x.reps}</Box>)}
-      </Box>
-      <Desplegable titulo="Notas" abiertoAlInicio={!!d.notaCalentamiento} sx={{ mt: '8px' }}>
-        <CampoLargoSolo aria-label="Notas del calentamiento" data-cambio="nota-calentamiento" data-dia={d.id} defaultValue={d.notaCalentamiento || ''} placeholder="Molestias, movilidad extra, cómo me sentí…" />
-      </Desplegable>
-    </TarjetaPlegable>
-  );
 }
 
 // ---------- Una fila de series (Top, Back-off, Series) ----------
@@ -405,7 +383,7 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
   const sinMasPeso = !!(meta && meta.topeMaquina) || (topeEj != null && pesoHoy != null && pesoHoy + pasoDe(ej, unidad) > topeEj + 0.01);
   const subeProxima = est.color === 'sube' && !conCuerpo && !sinMasPeso && !!(G.sugerir(f, { ...reg, unidad }, ej) as Fin)?.sube;
   const descansoNuevo = meta && meta.topeMaquina && meta.topeMaquina.metodo === 'descanso' && meta.topeMaquina.descanso < f.descanso ? meta.topeMaquina.descanso : null;
-  const tipo = f.tipo.toLowerCase();
+  const tipo = f.tipo.toLowerCase(), directo = directoHoy();
   return (
     <Box component="section" key={clave} sx={{ borderLeft: '5px solid', borderLeftColor: BORDE[est.color] || tokens.line, bgcolor: est.color === 'sube' ? tokens.subeFondo : 'background.default', borderRadius: '10px', p: '10px', mb: '8px', display: 'grid', gap: '8px' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: 14 }}>
@@ -416,24 +394,24 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
         <Box component="span" title="Descanso" sx={{ color: 'text.secondary' }}>⏱ {reloj(descansoNuevo || f.descanso)}{descansoNuevo ? ' (antes ' + reloj(f.descanso) + ')' : ''}</Box>
         <Contador color={est.color} sx={{ ml: 'auto' }}>{est.hechas} / {est.plan}</Contador>
       </Box>
-      {subeProxima && !descarga && !sinMasPeso && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') && !(meta && meta.plan) ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: 14 }}>⬆ SUBE PESO la próxima semana <span>(+{formatoPeso(pasoDe(ej, unidad))} {unidad === 'discos' ? 'disco' : 'kg'})</span></Box> : null}
+      {!directo && subeProxima && !descarga && !sinMasPeso && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') && !(meta && meta.plan) ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: 14 }}>⬆ SUBE PESO la próxima semana <span>(+{formatoPeso(pasoDe(ej, unidad))} {unidad === 'discos' ? 'disco' : 'kg'})</span></Box> : null}
       {(() => {
         // 🎯 Semana actual: una sola tarjeta con la decisión (src/decision-gym.js); antes y en el calentamiento, lo de siempre
         const dec = G.decisionFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin;
-        if (dec) return <><GymDecision d={dec} clave={clave} pesoAnotado={numero(reg.peso)} usar={!est.hechas} />{ult ? <Box sx={GRIS}>Último: <b>{textoRegistro(ult)}</b></Box> : null}</>;
+        if (dec) return <><GymDecision d={dec} clave={clave} pesoAnotado={numero(reg.peso)} usar={!est.hechas} directo={directo} />{ult ? <Box sx={GRIS}>Último: <b>{textoRegistro(ult)}</b></Box> : null}</>;
         return <>{meta
-          ? <Box sx={{ fontSize: 14, mt: '4px' }}>{meta.descarga || meta.liviano ? '🔻' : meta.cuidado && meta.cuidado.nivel !== 'verde' ? (ICONO_SEMAFORO as Fin)[meta.cuidado.nivel] : '🎯'} Hoy: <Box component="b" sx={{ color: meta.sube ? 'info.main' : 'primary.main' }}>{meta.texto}{meta.sube ? ' ⬆' : ''}</Box> <Box component="span" sx={GRIS}>· último <b>{textoRegistro(ult)}</b></Box><Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{meta.motivo}</Box></Box>
+          ? <Box sx={{ fontSize: 14, mt: '4px', overflowWrap: 'anywhere', minWidth: 0 }}>{meta.descarga || meta.liviano ? '🔻' : meta.cuidado && meta.cuidado.nivel !== 'verde' ? (ICONO_SEMAFORO as Fin)[meta.cuidado.nivel] : '🎯'} Hoy: <Box component="b" sx={{ color: meta.sube ? 'info.main' : 'primary.main' }}>{meta.texto}{meta.sube ? ' ⬆' : ''}</Box> <Box component="span" sx={GRIS}>· último <b>{textoRegistro(ult)}</b></Box>{directo ? null : <Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{meta.motivo}</Box>}</Box>
           : <Box sx={GRIS}>Último: <b>{textoRegistro(ult)}</b>{sug ? <> · Hoy: <Box component="b" sx={sug.sube ? { color: 'info.main !important' } : null}>{sug.texto}{sug.sube ? ' ⬆' : ''}</Box></> : null}</Box>}
-          {(() => { const v = veredictoFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin; return v ? <Veredicto v={v} /> : null; })()}</>;
+          {directo ? null : (() => { const v = veredictoFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin; return v ? <Veredicto v={v} /> : null; })()}</>;
       })()}
-      {meta && meta.cuidado && meta.cuidado.nivel !== 'verde' ? <Box data-t="semaforo" sx={{ fontSize: 13, color: meta.cuidado.nivel === 'rojo' ? 'error.main' : 'warning.main' }}>🛡️ {meta.cuidado.nivel === 'rojo' ? 'Hoy cuida' : 'Hoy no subas peso'}: {meta.cuidado.razones.join(' · ')}</Box> : null}
-      {meta && meta.sube && !calent && ej && nivelHoy(ej, sem) === 'suave' ? <Box data-t="suave" sx={{ fontSize: 14, color: 'warning.main' }}>🟡 Hoy vas suave: no subas, repite <b>{textoRegistro(ult)}</b> y sube la próxima.</Box> : null}
+      {!directo && meta && meta.cuidado && meta.cuidado.nivel !== 'verde' ? <Box data-t="semaforo" sx={{ fontSize: 13, color: meta.cuidado.nivel === 'rojo' ? 'error.main' : 'warning.main' }}>🛡️ {meta.cuidado.nivel === 'rojo' ? 'Hoy cuida' : 'Hoy no subas peso'}: {meta.cuidado.razones.join(' · ')}</Box> : null}
+      {!directo && meta && meta.sube && !calent && ej && nivelHoy(ej, sem) === 'suave' ? <Box data-t="suave" sx={{ fontSize: 14, color: 'warning.main' }}>🟡 Hoy vas suave: no subas, repite <b>{textoRegistro(ult)}</b> y sube la próxima.</Box> : null}
       {conCuerpo ? <Box sx={GRIS}>⚖️ {corporal ? <>Tu peso de ese día: <b>{G.kgCorporal(corporal)} kg</b> (se anota solo en cada serie)</> : 'Anota tu peso en Hoy (Sueño y peso) y se usa aquí solo'}</Box> : null}
-      {ej ? lineaFuerza(ej, i, sem, filtro ? filtro.v : null, !!meta) : null}
+      {!directo && ej ? lineaFuerza(ej, i, sem, filtro ? filtro.v : null, !!meta) : null}
       {avisosRaros(f, sem, clave, reg, ult)}
       {(() => { const b = bajonReps(fd, reg) as Fin; return b ? (
-        <Box data-t="bajon" sx={{ fontSize: 14, p: '8px 10px', borderRadius: '10px', bgcolor: tokens.amarilloFondo, color: 'warning.main' }}>
-          📉 Bajaste de {b.de} a {b.a} reps (−{Math.round(b.caida * 100)} %): el músculo ya recibió el trabajo. Si la próxima no llega a {f.min}, para aquí y pasa al siguiente.
+        <Box data-t="bajon" sx={{ fontSize: 14, p: '8px 10px', borderRadius: '10px', bgcolor: tokens.amarilloFondo, color: 'warning.main', overflowWrap: 'anywhere', minWidth: 0 }}>
+          {directo ? <>Si no llegas a {f.min}, pasa al siguiente.</> : <>📉 Bajaste de {b.de} a {b.a} reps (−{Math.round(b.caida * 100)} %): el músculo ya recibió el trabajo. Si la próxima no llega a {f.min}, para aquí y pasa al siguiente.</>}
         </Box>) : null; })()}
       <SiguienteSerie s={G.siguienteDeFila(ej, f, reg, sem)} />
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 96px', sm: '90px 96px 1fr' }, gap: '8px', '& input::placeholder': { fontSize: 14 } }}>
@@ -799,45 +777,6 @@ function InformeSesion({ d, sem, hechas, plan }: { d: Fin; sem: number; hechas: 
   );
 }
 
-// Al terminar: cómo fue cada ejercicio y el prompt completo para que Claude lo analice como entrenador
-function analisis(d: Fin, sem: number) {
-  const lista = resumenEjercicios(d, sem) as Fin[], cuenta = (k: string) => lista.filter((x) => x.estado === k).length;
-  const ICONO = ICONO_ESTADO as Record<string, string>, TEXTO = TEXTO_ESTADO as Record<string, string>, SEM = ICONO_SEMAFORO as Record<string, string>;
-  const art = resumenArticulaciones((cuidadoDe(fechaDelDia(d, sem)) as Fin).molestias) as Fin[];
-  return (
-    <TarjetaPlegable vista={VISTA} clave="🧠 Análisis del entreno" titulo="🧠 Análisis del entreno">
-      {art.length ? <Box data-t="articulaciones" sx={{ fontSize: 14, p: '8px 10px', mb: '8px', borderRadius: '10px', bgcolor: tokens.amarilloFondo, color: 'warning.main', display: 'grid', gap: '2px' }}>
-        <b>🛡️ Articulaciones (14 días)</b>
-        {art.map((a) => <span key={a.zona}>{textoArticulacion(a)}</span>)}
-      </Box> : null}
-      <Nota>{[cuenta('record') && '🏆 ' + cuenta('record') + ' récord' + (cuenta('record') > 1 ? 's' : ''), cuenta('sube') && '⬆️ ' + cuenta('sube') + ' subieron',
-        cuenta('igual') && '➖ ' + cuenta('igual') + ' igual', cuenta('baja') && '⬇️ ' + cuenta('baja') + ' bajaron', cuenta('estancado') && '⚠️ ' + cuenta('estancado') + ' estancados'].filter(Boolean).join(' · ')}</Nota>
-      <Box component="ul" sx={{ listStyle: 'none', m: '8px 0 12px', p: 0, display: 'grid', gap: '8px' }}>
-        {lista.filter((x) => x.estado !== 'sin-dato').map((x) => (
-          <Box component="li" key={x.nombre}>
-            <Box component="span" sx={{ display: 'grid', gap: '2px' }}>
-              <b>{ICONO[x.estado]} {x.nombre}</b>
-              <Box component="small" sx={{ color: 'text.secondary' }}>{TEXTO[x.estado] + (x.cambio != null && Math.abs(x.cambio) >= 0.005 ? ' (' + (x.cambio > 0 ? '+' : '') + (Math.round(x.cambio * 1000) / 10).toLocaleString('es-CO') + ' %)' : '') +
-                (x.semanasParado >= 3 ? ' · ' + x.semanasParado + ' entrenos sin superar tu marca' : '') + (x.meta ? ' · próxima: ' + x.meta : '')}</Box>
-              {x.semaforo && x.semaforo.nivel !== 'verde' ? <Box component="small" data-t="analisis-semaforo" sx={{ color: x.semaforo.nivel === 'rojo' ? 'error.main' : 'warning.main' }}>{SEM[x.semaforo.nivel]} {x.semaforo.accion === 'bajar' ? 'Baja 10 %' : 'No subas peso'}: {x.semaforo.razones.join(' · ')}</Box> : null}
-              {x.cambiar ? <Box component="small" data-t="analisis-cambiar" sx={{ color: 'info.main' }}>🔄 {x.cambiar}</Box> : null}
-              {x.avisoReps ? <Box component="small" data-t="analisis-reps" sx={{ color: 'warning.main' }}>⚠️ {x.avisoReps}</Box> : null}
-            </Box>
-          </Box>
-        ))}
-      </Box>
-      {/* Lo que no se anotó va en una línea, no uno por uno */}
-      {cuenta('sin-dato') ? <Box data-t="analisis-sin-anotar"><Nota>{cuenta('sin-dato') === lista.length ? 'Todavía no has anotado nada hoy: aquí verás cómo te fue en cada ejercicio.' : '⏳ Sin anotar (' + cuenta('sin-dato') + '): ' + lista.filter((x) => x.estado === 'sin-dato').map((x) => x.nombre).join(', ')}</Nota></Box> : null}
-      <Button fullWidth onClick={() => accion('gym-analisis', { dia: d.id })}>📋 Copiar análisis completo para Claude</Button>
-      <Nota>Lleva la sesión, el historial de cada ejercicio, el semáforo, tus molestias por articulación, el volumen por músculo, el sueño, la proteína, el peso y el fútbol, con las instrucciones para que te responda como entrenador. Pégalo en Claude.</Nota>
-      <Desplegable perezoso titulo="Ver el texto">
-        <Box component="textarea" id="prompt-entreno" readOnly rows={10} value={promptEntreno(d, sem, textoDia(d, sem))}
-          sx={{ width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px' }} />
-      </Desplegable>
-    </TarjetaPlegable>
-  );
-}
-
 // Lo que muestra la casilla de la serie: el rango de la tentativa (8-12) o un solo número
 const repsDelPlan = (f: Fin) => f.unidad === 's'
   ? (f.min === f.max ? f.min + ' s' : f.min + '-' + f.max + ' s')
@@ -988,16 +927,35 @@ export function modoDia(d: Fin, sem: number) {
   return { grupos, modo: modoFoco({ entreno: entrenoHoy(), diaId: d.id, sem, actual: semanaActual(), verTodo: G.verFoco().verTodo, pendientes }) as 'entrenando' | 'listo' | null };
 }
 
+// Aprender o Directo: solo el admin y diegozvanegas@gmail.com. El resto va en Directo.
+function ElegirModo() {
+  if (!puedeElegirModo(miRol(), correoModo())) return null;
+  const modo = modoGym((e() as Fin).config, miRol(), correoModo());
+  const opciones: [string, string][] = [['aprender', 'Aprender'], ['directo', 'Directo']];
+  return (
+    <Box role="group" aria-label="Modo del día" data-t="gym-modo" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', mb: '12px' }}>
+      <Box component="span" sx={{ fontSize: 14, color: 'text.secondary', minWidth: 0 }}>Modo</Box>
+      {opciones.map(([id, texto]) => {
+        const si = modo === id;
+        return <Chip key={id} clickable aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={texto} onClick={() => accion('gym-modo', { v: id })} sx={{ minHeight: 40 }} />;
+      })}
+    </Box>
+  );
+}
+
 export function dia(d: Fin, sem: number) {
   const r = resumenSemana(rutinaDe([d], sem, e()), regs(sem)) as Fin, ir = G.prepararDia(d, sem) as boolean;
-  const { grupos, modo } = modoDia(d, sem), x = entrenoHoy() as Fin, foco = G.verFoco();
+  const { grupos, modo } = modoDia(d, sem), x = entrenoHoy() as Fin, foco = G.verFoco(), cliente = esCuentaCliente();
+  const marca = cliente ? <Box data-t="dia-cliente" sx={{ display: 'none' }} /> : null;
   if (modo) return (
     <>
+      {marca}
+      <ElegirModo />
       <GymFoco d={d} sem={sem} modo={modo} grupos={grupos} p={{
         tarjeta: (g, s) => (g.length === 2 ? biserie(g[0], g[1], s, true) : ejercicio(g[0], s, '', true)),
         contador: <ContadorEntreno d={d} sem={sem} />,
-        informe: r.hechas ? <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} /> : null,
-        core: core(d, sem), cardio: cardio(d, sem), analisis: r.hechas ? analisis(d, sem) : null, copiar: r.hechas ? copiarDia(d, sem) : null,
+        informe: cliente || !r.hechas ? null : <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} />,
+        core: core(d, sem), cardio: cardio(d, sem), analisis: cliente || !r.hechas ? null : analisis(d, sem), copiar: r.hechas ? copiarDia(d, sem) : null,
         hechas: r.hechas, plan: r.plan,
       }} />
       <IrAlActual ir={ir} quieto />
@@ -1008,6 +966,8 @@ export function dia(d: Fin, sem: number) {
     ? <Button fullWidth data-t="foco-volver" onClick={() => accion('gym-foco-enfocar')} sx={{ mb: '12px', minHeight: 48 }}>🎯 Solo el ejercicio actual</Button> : null;
   return (
     <>
+      {marca}
+      <ElegirModo />
       {/* 🛌 Descarga sin ir: esa semana no toca gym; si igual vienes, se anota con la mitad de las series */}
       {esDescanso(sem, e()) && d.id !== 'core' ? (
         <Box data-t="dia-descanso" sx={{ m: '0 0 12px', p: '10px 12px', borderRadius: '10px', bgcolor: tokens.moradoFondo, color: tokens.moradoInk, fontSize: 14, display: 'grid', gap: '4px' }}>
@@ -1019,29 +979,29 @@ export function dia(d: Fin, sem: number) {
       {calentamiento(d, sem)}
       <Box sx={{ ...FILA, mt: '4px', mb: '6px' }}><b>{d.nombre}</b><span>{r.hechas} / {r.plan} series</span></Box>
       <Avance parte={r.plan ? r.hechas / r.plan : 0} />
-      <PlanDelDia d={d} sem={sem} />
+      {cliente ? null : <PlanDelDia d={d} sem={sem} />}
       <ContadorEntreno d={d} sem={sem} />
       {volver}
       <TiemposPorEjercicio d={d} sem={sem} />
       <AntesDeEntrenar key={d.id} d={d} sem={sem} />
       <TocaSubir d={d} sem={sem} />
-      {sem === semanaActual() ? <ChequeoMensual /> : null}
-      <FutbolHoy d={d} sem={sem} />
+      {!cliente && sem === semanaActual() ? <ChequeoMensual /> : null}
+      {cliente ? null : <FutbolHoy d={d} sem={sem} />}
       <AvisoPesos d={d} sem={sem} />
-      <Esencial d={d} sem={sem} />
-      <Ocupadas d={d} sem={sem} />
+      {cliente ? null : <Esencial d={d} sem={sem} />}
+      {cliente ? null : <Ocupadas d={d} sem={sem} />}
       <DolorYPlan d={d} sem={sem} />
-      <CuidaArticulaciones d={d} sem={sem} />
+      {cliente ? null : <CuidaArticulaciones d={d} sem={sem} />}
       {grupos.map((g) => (g.length === 2 ? biserie(g[0], g[1], sem) : ejercicio(g[0], sem)))}
       {core(d, sem)}
       {cardio(d, sem)}
-      <EditarDia d={d} sem={sem} />
+      {cliente ? null : <EditarDia d={d} sem={sem} />}
       {r.hechas ? <>
         {copiarDia(d, sem)}
-        {r.plan > 0 && r.hechas >= r.plan ? <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} /> : null}
-        {analisis(d, sem)}
-        <HoyVsUltima d={d} sem={sem} />
-        <ComoTeFue d={d} sem={sem} />
+        {!cliente && r.plan > 0 && r.hechas >= r.plan ? <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} /> : null}
+        {cliente ? null : analisis(d, sem)}
+        {cliente ? null : <HoyVsUltima d={d} sem={sem} />}
+        {cliente ? null : <ComoTeFue d={d} sem={sem} />}
       </> : null}
       <IrAlActual ir={ir} />
     </>

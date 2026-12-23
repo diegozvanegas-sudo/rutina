@@ -8,6 +8,7 @@ import { experimentoActivo, nuevoExperimento } from '../mejora.js';
 import { metasGrandes, nuevaMeta, ponerPaso, marcarPaso, numeroEscrito } from '../metas-grandes.js';
 import { promptSemanal } from '../prediccion.js';
 import { ponerClaveIA, pareceClave, pedirRevisionIA, vinoGuardada, AVISO_GUARDADA } from '../ia.ts';
+import { esCuentaCliente } from '../permisos.js';
 
 // Mientras se espera la respuesta de la IA (y el último error), mientras la app esté abierta
 const ia = { pidiendo: false, error: '' };
@@ -128,6 +129,7 @@ registrar({
   },
   // 🤖 Revisión con IA: la clave queda solo en este equipo
   'ia-clave'(ds, el) {
+    if (esCuentaCliente()) return;
     const k = el.value.trim();
     if (k && !pareceClave(k)) { toast('Esa no parece una clave de Anthropic (empieza por sk-ant-)'); return; }
     ponerClaveIA(k);
@@ -136,7 +138,7 @@ registrar({
     toast(k ? '🔑 Clave guardada solo en este equipo' : 'Clave borrada de este equipo');
   },
   async 'ia-pedir'() {
-    if (ia.pidiendo) return;
+    if (esCuentaCliente() || ia.pidiendo) return;
     ia.pidiendo = true; ia.error = '';
     repintar();
     try {

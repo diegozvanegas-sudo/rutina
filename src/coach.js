@@ -87,6 +87,32 @@ export function planNuevo(estado, a) {
   return (m.aplicado || {})[a.id] !== a.plan_version;
 }
 
+const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+const txt = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
+const lista = (x, n, f) => (Array.isArray(x) ? x.slice(0, n).map(f).filter(Boolean) : []);
+const lado = (y, conUnidad) => {
+  const o = y && typeof y === 'object' ? y : {};
+  const r = { peso: num(o.peso), reps: num(o.reps) };
+  if (conUnidad && txt(o.unidad, 8)) r.unidad = txt(o.unidad, 8);
+  return r;
+};
+// Lo único que puede viajar al entrenador. El servidor vuelve a dejar solo esto (supabase/esquema.sql rutina.resumen_cliente).
+export function resumenLimpio(r) {
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+  return {
+    actualizado: txt(r.actualizado, 10) || null,
+    semana: num(r.semana),
+    semanas: lista(r.semanas, 12, (x) => (x && typeof x === 'object' ? { n: num(x.n), hechas: num(x.hechas), plan: num(x.plan) } : null)),
+    pesos: lista(r.pesos, 30, (x) => (x && typeof x === 'object' && typeof x.fecha === 'string' ? { fecha: x.fecha.slice(0, 10), peso: num(x.peso) } : null)),
+    fuerza: lista(r.fuerza, 12, (x) => (x && typeof x === 'object' ? { nombre: txt(x.nombre, 80), de: lado(x.de), a: lado(x.a, true), cambio: num(x.cambio) } : null)),
+    sueno: num(r.sueno),
+    checkins: lista(r.checkins, 8, (x) => (x && typeof x === 'object' && x.id ? {
+      id: txt(x.id, 40), fecha: txt(x.fecha, 10), peso: num(x.peso), sueno: num(x.sueno),
+      energia: num(x.energia), entreno: num(x.entreno), comida: num(x.comida), nota: txt(x.nota, 500),
+    } : null)),
+  };
+}
+
 // Lo que ve el entrenador. semana: la semana actual del Gym del cliente
 export function resumenAvance(estado, semana, hoy = iso()) {
   const semanas = [];
@@ -96,13 +122,14 @@ export function resumenAvance(estado, semana, hoy = iso()) {
     semanas.push({ n: s, hechas: r.hechas, plan: r.plan });
   }
   const horas = Array.from({ length: 7 }, (_, k) => horasSueno(((estado.dias || {})[sumarDias(hoy, -k)] || {}).sueno)).filter((h) => h != null);
-  return {
+  return resumenLimpio({
     actualizado: hoy, semana, semanas,
     pesos: pesos(estado.dias || {}).slice(-20),
     fuerza: progresoMes(estado.semanas || {}, estado.rutina, semana).slice(0, 8).map((x) => ({ nombre: x.nombre, de: { peso: x.de.peso, reps: x.de.reps }, a: { peso: x.a.peso, reps: x.a.reps, unidad: x.a.unidad }, cambio: Math.round(x.cambio * 1000) / 1000 })),
     sueno: horas.length ? Math.round((horas.reduce((s, h) => s + h, 0) / horas.length) * 10) / 10 : null,
     checkins: ((estado.miEntrenador && estado.miEntrenador.checkins) || []).slice(-8),
-  };
+    finanzas: 'no viaja',
+  });
 }
 
 // Los check-ins que llegaron en el resumen y aún no están en el seguimiento del cliente (por id)

@@ -156,6 +156,11 @@ function leerLineas(lineas, op) {
       continue;
     }
     if (/saldo\s*(anterior|inicial|final)|total(es)?\b/i.test(l)) continue;
+    // El resumen de arriba de una tarjeta (cupo, disponible, pago mínimo, periodo) no son movimientos, y una fecha a años del
+    // extracto ("16 nov - 15" leído como 2015) o futura ("pagar antes de ene. 04, 2027") tampoco
+    if (op.tarjeta && /disponible|cupo|pago\s*(total|m[ií]nimo)|pagar\s*antes|periodo\s*facturado|deuda\s*a\s*la\s*fecha/i.test(l)) continue;
+    if (op.anioBase && Math.abs(Number(f.fecha.slice(0, 4)) - op.anioBase) > 1) continue;
+    if (op.tarjeta && op.hoy && f.fecha > op.hoy) continue;
     // 💳 Tarjeta de crédito: la cuota ("3/12") y la tasa salen antes de buscar los montos (si no, "1,89" parecería un valor).
     // Las otras fechas de la línea (la de corte) también, para que "05/11/2026" no se lea como cuota 5 de 11
     let resto = f.resto, cuotas = null;
@@ -165,19 +170,22 @@ function leerLineas(lineas, op) {
       if (cu) {
         resto = resto.replace(cu.texto, ' ');
         const ta = leerTasa(resto);
-        if (ta) for (const t of ta.textos) resto = resto.replace(t, ' ');
+        if (ta) for (const [a, b] of [...ta.donde].reverse()) resto = resto.slice(0, a) + ' ' + resto.slice(b);
         cuotas = { k: cu.k, n: cu.n, tasa: ta ? ta.mensual : null };
       }
     }
-    const montos = (resto.match(MONTO) || []).map((t) => ({ t, v: leerValor(t) })).filter((x) => x.v != null && x.v !== 0 && (!cuotas || Math.abs(x.v) >= 100));
+    const todos = (resto.match(MONTO) || []).map((t) => ({ t, v: leerValor(t) })).filter((x) => x.v != null);
+    const montos = todos.filter((x) => x.v !== 0 && (!cuotas || Math.abs(x.v) >= 100));
     if (!montos.length) continue;
     // Con dos o más montos, el último suele ser el saldo y el de antes el valor del movimiento. En una compra a cuotas el
     // primero es el valor original de la compra y el que sigue, el cargo de este mes
     const mov = cuotas ? montos[Math.min(1, montos.length - 1)] : montos.length >= 2 ? montos[montos.length - 2] : montos[0];
     const saldo = !cuotas && montos.length >= 2 ? montos[montos.length - 1].v : null;
     if (cuotas) cuotas.original = Math.abs(montos[0].v);
+    // Bancolombia y otros traen al final lo que queda por pagar de la compra (valor · cuota del mes · saldo pendiente)
+    if (cuotas && todos.length >= 3 && montos.length >= 2) cuotas.pendiente = Math.abs(todos[todos.length - 1].v);
     let desc = resto;
-    for (const x of montos) desc = desc.replace(x.t, ' ');
+    for (const x of todos) desc = desc.replace(x.t, ' ');
     desc = desc.replace(/\b\d{5,}\b/g, ' ').replace(/\s+/g, ' ').replace(/^[\s\-|:]+|[\s\-|:]+$/g, '').trim();
     out.push({ fecha: f.fecha, desc: desc || 'Movimiento', valor: mov.v, signo: /^\(|[-−]/.test(mov.t.trim()), saldo, cuotas });
   }
@@ -193,15 +201,18 @@ function anioDe(texto) {
 
 // Extracto → movimientos clasificados. op: { hoy, aprendidas (fin.reglasExtracto), movimientos (los ya anotados) }
 export function leerExtracto(texto, { hoy, aprendidas = {}, movimientos = [], tarjeta = false } = {}) {
+  // Un extracto de tarjeta de crédito se reconoce solo (cupo, pago mínimo): así se leen las cuotas aunque la cuenta elegida no sea la tarjeta
+  if (!tarjeta && /pago\s*m[ií]nimo|cupo\s*(total|disponible|de\s*tu\s*tarjeta)|fecha\s*l[ií]mite\s*de\s*pago/i.test(String(texto || ''))) tarjeta = true;
   const lineas = String(texto || '').replace(/\r/g, '').split('\n'), op = { hoy, anioBase: anioDe(texto), tarjeta };
   const crudos = leerCSV(lineas, op) || leerLineas(lineas, op);
   let prev = null;
   const movs = crudos.map((x, i) => {
     let tipo;
     // El saldo dice la verdad: si bajó en el valor del movimiento, salió plata
-    if (x.saldo != null && prev != null && Math.abs(Math.abs(prev - x.saldo) - Math.abs(x.valor)) < 1) tipo = x.saldo < prev ? 'gasto' : 'ingreso';
+    // 💳 En la tarjeta lo negativo es un pago o abono; "pago" suelto no basta (MERCADOPAGO, "UNE PAGO EXP" son compras)
+    if (tarjeta) tipo = x.valor < 0 || /^\s*(abono|pago)\b|gracias\s*por\s*su\s*pago|pago\s*(sucursal|pse|recibido|tarjeta|total|m[ií]nimo)/i.test(x.desc) ? 'ingreso' : 'gasto';
+    else if (x.saldo != null && prev != null && Math.abs(Math.abs(prev - x.saldo) - Math.abs(x.valor)) < 1) tipo = x.saldo < prev ? 'gasto' : 'ingreso';
     else if (x.signo || x.valor < 0) tipo = x.valor < 0 ? 'gasto' : 'ingreso';
-    else if (tarjeta) tipo = /pago|abono/i.test(x.desc) ? 'ingreso' : 'gasto';
     else tipo = INGRESO.test(x.desc) ? 'ingreso' : 'gasto';
     if (x.saldo != null) prev = x.saldo;
     const monto = Math.round(Math.abs(x.valor)), c = categorizar(x.desc, tipo, aprendidas);

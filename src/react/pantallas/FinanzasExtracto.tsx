@@ -302,7 +302,7 @@ function Compra({ c, lista, abierta }: { c: Fin; lista: string[]; abierta: boole
             </> : null}
             <Cifra t={'Se paga este mes' + (d.delExtracto ? ' (según el extracto)' : '')} v={pesos(d.mes)} />
             {d.n > 1 ? <>
-              <Cifra t={'Queda debiendo (' + d.cuotasFaltan + ' cuotas)'} v={pesos(d.saldo)} />
+              <Cifra t={'Queda debiendo (' + d.cuotasFaltan + ' cuotas' + (d.pendienteDelExtracto ? ', según el extracto' : '') + ')'} v={pesos(d.saldo)} />
               <Cifra t="Intereses que faltan (aprox.)" v={pesos(d.interesesFaltan)} color={d.interesesFaltan ? tokens.rojoSuave : undefined} />
               <Cifra t="Falta por pagar en total" v={pesos(d.faltaPagar)} />
               <Cifra t="La compra termina costando" v={pesos(d.totalCompra) + ' (+' + pesos(d.interesesTotal) + ')'} />

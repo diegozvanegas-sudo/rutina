@@ -20,7 +20,7 @@ test('compra de cartera (formato real): capital en la línea, interés con la ta
   const l = '000000 20/10/2026 COMPRA DE CARTERA Y/O D $ 20.000.000,00 1/60 $ 333.333,33 1,2600 % 16,2130 % $ 19.666.666,67';
   const [m] = leerExtracto(l, { hoy: '2026-11-20', tarjeta: true });
   assert.equal(m.desc, 'COMPRA DE CARTERA Y/O D');
-  assert.deepEqual(m.cuotas, { k: 1, n: 60, tasa: 1.26, original: 20000000 });
+  assert.deepEqual(m.cuotas, { k: 1, n: 60, tasa: 1.26, original: 20000000, pendiente: 19666666.67 });
   const d = detalleCompra(comprasDe([m])[0]);
   assert.equal(d.cargoEsCapital, true);
   assert.equal(Math.round(d.capital), 333333);
@@ -99,7 +99,7 @@ test('del extracto de la tarjeta a las compras, recordando quién paga y lo corr
   const t = '02/11/2026 CARNES EL NOVILLO 3/12 1,89 600.000,00 61.340,00 450.000,00\n05/11/2026 NETFLIX 44.900,00\n06/11/2026 PAGO RECIBIDO 500.000,00';
   const movs = leerExtracto(t, { hoy: '2026-11-20', tarjeta: true });
   const carne = movs.find((m) => /CARNES/.test(m.desc));
-  assert.deepEqual(carne.cuotas, { k: 3, n: 12, tasa: 1.89, original: 600000 });
+  assert.deepEqual(carne.cuotas, { k: 3, n: 12, tasa: 1.89, original: 600000, pendiente: 450000 });
   assert.equal(carne.desc, 'CARNES EL NOVILLO');
   const base = comprasDe(movs);
   assert.equal(base.length, 2); // el pago de la tarjeta no es una compra
@@ -110,4 +110,37 @@ test('del extracto de la tarjeta a las compras, recordando quién paga y lo corr
   assert.deepEqual(otra.find((x) => /CARNES/.test(x.desc)).quien, ['Mamá']);
   assert.equal(otra.find((x) => /CARNES/.test(x.desc)).n, 6);
   assert.deepEqual(otra.find((x) => /NETFLIX/.test(x.desc)).quien, ['Yo', 'Mamá']);
+});
+
+test('extracto Bancolombia: se reconoce como tarjeta, MERCADOPAGO es compra y la compra de cartera usa el saldo del banco', () => {
+  const t = [
+    'Cupo total: $ 27.000.000,00',
+    'Disponible: $ 3.604.740,52 ene. 04, 2027 ene. 04, 2027 ene. 04, 2027 $ 8.849.949,00',
+    '16 nov - 15 dic. 2026 $ 23.395.260,00 $ 23.395.260,00 $ 23.395.260,00',
+    '038556 10/12/2026 SMART FIT MANRIQUE $ 119.900,00 1/1 $ 119.900,00 0,0000 % 00,0000 % $ 0,00',
+    '000104 01/12/2026 ABONO SUCURSAL VIRTUAL $ -3.624.926,00 $ -3.624.926,00 $ 0,00',
+    '069840 18/10/2026 MERCPAGO MERCADOLIBRE $ 83.900,00 2/6 $ 13.983,33 0,0000 % 00,0000 % $ 55.933,34',
+    '000000 20/10/2026 COMPRA DE CARTERA Y/O D $ 20.000.000,00 2/4 $ 6.666.666,67 1,2600 % 16,2130 % $ 13.000.000,00',
+  ].join('\n');
+  const movs = leerExtracto(t, { hoy: '2026-12-18' }); // sin decir que es tarjeta
+  assert.equal(movs.length, 4); // cupo, disponible y periodo no son movimientos
+  const smart = movs.find((m) => /SMART/.test(m.desc));
+  assert.equal(smart.desc, 'SMART FIT MANRIQUE');
+  assert.equal(smart.cuotas.original, 119900); // el "0,00" del saldo no se come los decimales del valor
+  const ml = movs.find((m) => /MERCPAGO/.test(m.desc));
+  assert.equal(ml.tipo, 'gasto');
+  assert.ok(!ml.interno);
+  const abono = movs.find((m) => /ABONO/.test(m.desc));
+  assert.equal(abono.tipo, 'ingreso');
+  assert.ok(abono.interno);
+  const cartera = comprasDe(movs).find((c) => /CARTERA/.test(c.desc));
+  const d = detalleCompra(cartera);
+  assert.equal(Math.round(d.capital), 6666667);
+  assert.equal(Math.round(d.saldo), 13000000);            // lo que dice el banco, no 20 M − 2 × 5 M
+  assert.equal(Math.round(d.interes), 247800);            // 1,26 % de lo que se debía (13 M + 6,67 M)
+  assert.equal(d.cuotasFaltan, 2);
+  assert.equal(d.plan.length, 4);
+  // Si corriges las cuotas, se calcula con lo tuyo
+  const corregida = comprasDe(movs, { guardadas: { [cartera.clave]: { n: 6 } } }).find((c) => /CARTERA/.test(c.desc));
+  assert.equal(corregida.pendiente, null);
 });

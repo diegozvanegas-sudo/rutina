@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { esTarea, estaHaciendo, cuandoTarea, tareasDe, resumenTareas, nuevaTarea } from '../src/tareas.js';
+import { esTarea, estaHaciendo, cuandoTarea, tareasDe, resumenTareas, nuevaTarea, etiquetaDe, nombreEtiqueta, LARGO_ETIQUETA } from '../src/tareas.js';
 import { estadoRecordatorio, tocaYa } from '../src/recordatorios.js';
 
 const HOY = '2026-12-19';
@@ -63,4 +63,38 @@ test('una tarea con fecha avisa ese día como recordatorio; sin fecha no avisa',
   const con = t('Banco', { fecha: HOY }), sin = t('Pilas');
   assert.equal(tocaYa(con, estadoRecordatorio(con, null, HOY)), true);
   assert.equal(tocaYa(sin, estadoRecordatorio(sin, null, HOY)), false);
+});
+
+const ETIQUETAS = [{ id: 'e1', nombre: 'Esperando' }, { id: 'e2', nombre: 'Compras' }];
+
+test('etiquetas propias: cada tarea sale en una sola parte y con el mismo orden', () => {
+  const lista = [
+    t('Suelta'), t('Vieja', { etiqueta: 'e1' }), t('Con fecha', { etiqueta: 'e1', fecha: '2026-12-10' }), t('Clave', { etiqueta: 'e1', importante: true }),
+    t('Empezada', { etiqueta: 'e1', haciendo: true }), t('Lista', { etiqueta: 'e1', hechos: [{ fecha: HOY }] }),
+  ];
+  const r = tareasDe(lista, HOY, ETIQUETAS), nombres = (l) => l.map((p) => p.x.nombre);
+  assert.deepEqual(nombres(r.pendientes), ['Suelta']);
+  assert.deepEqual(nombres(r.propias.e1), ['Clave', 'Con fecha', 'Vieja']);
+  assert.deepEqual(r.propias.e2, []);
+  assert.deepEqual(nombres(r.haciendo), ['Empezada']);
+  assert.deepEqual(nombres(r.hechas), ['Lista']);
+  assert.equal(resumenTareas(lista, HOY).vencidas, 1);
+});
+
+test('si la etiqueta ya no existe, la tarea vuelve a Por hacer y no se pierde', () => {
+  const x = t('Huérfana', { etiqueta: 'borrada' });
+  assert.equal(etiquetaDe(x, ETIQUETAS), null);
+  assert.equal(etiquetaDe(x, undefined), null);
+  assert.equal(tareasDe([x], HOY, ETIQUETAS).pendientes.length, 1);
+  assert.equal(tareasDe([x], HOY).pendientes.length, 1);
+});
+
+test('nombre de etiqueta: limpio y corto; vacío o repetido (aunque cambien tildes o mayúsculas) no', () => {
+  assert.equal(nombreEtiqueta('  En   revisión ', ETIQUETAS).nombre, 'En revisión');
+  assert.equal([...nombreEtiqueta('a'.repeat(80), []).nombre].length, LARGO_ETIQUETA);
+  assert.ok(nombreEtiqueta('   ', []).error);
+  assert.ok(nombreEtiqueta('ESPERANDO', ETIQUETAS).error);
+  assert.ok(nombreEtiqueta('haciendolo', []).error);
+  assert.ok(nombreEtiqueta('Compras', ETIQUETAS, 'e1').error);
+  assert.equal(nombreEtiqueta('esperando', ETIQUETAS, 'e1').nombre, 'esperando');
 });

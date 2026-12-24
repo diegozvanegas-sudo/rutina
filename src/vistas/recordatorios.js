@@ -6,7 +6,7 @@ import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta, sumarDias } from '../fechas.js';
 import { yaExiste, adivinarRecordatorio, GRUPOS, notaParaCopiar, enlaceDeNota } from '../recordatorios.js';
 import { recordatorioRapido } from '../anotar-rapido.js';
-import { nuevaTarea, esTarea } from '../tareas.js';
+import { nuevaTarea, esTarea, nombreEtiqueta } from '../tareas.js';
 import { eventosCerca, cuandoFalta } from '../eventos.js';
 import { estadoRecordatorio, proximoRecordatorio, tocaYa, recordatoriosAutomaticos, kmActual, leerMonto, agregarMovimiento, quitarMovimiento, repartirInicios } from '../finanzas.js';
 import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
@@ -18,6 +18,19 @@ const r = () => e().recordatorios;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 // A qué categoría de Finanzas va el costo (lo de la moto, a transporte)
 const categoriaDe = (x) => x.categoria || (x.vehiculo ? 'transporte' : 'otros');
+const etiquetas = () => r().etiquetasTareas || [];
+// Saca la tarea de Haciéndolo o de su etiqueta y devuelve cómo dejarla igual (para Deshacer)
+const soltarTarea = (x) => {
+  const { haciendo, etiqueta } = x;
+  delete x.haciendo;
+  delete x.etiqueta;
+  return () => {
+    delete x.haciendo;
+    delete x.etiqueta;
+    if (haciendo === true) x.haciendo = true;
+    if (etiqueta) x.etiqueta = etiqueta;
+  };
+};
 const vehiculo = (id) => r().vehiculos.find((v) => v.id === id) || null;
 const km = (n) => Math.round(n).toLocaleString('es-CO') + ' km';
 const ESTADOS = { vencido: 'Vencido', pronto: 'Pronto', 'al-dia': 'Al día', 'sin-dato': 'Sin registro', programado: 'Programado', pendiente: 'Pendiente', pagado: 'Pagado', pospuesto: 'Pospuesto', pausado: 'En pausa' };
@@ -152,32 +165,76 @@ registrar({
     return true;
   },
   // ✅ Tareas (pestaña ✅ Tareas): crear, marcar, reabrir y borrar. Editar nombre, fecha y nota va con «ed» (ruta de la lista)
-  'tarea-crear'({ texto, fecha }) {
+  'tarea-crear'({ texto, fecha, etiqueta }) {
     const x = nuevaTarea(texto, fecha, 'r' + uid());
     if (!x) { toast('Escribe la tarea'); return; }
+    const en = etiquetas().find((t) => t.id === etiqueta);
+    if (en) x.etiqueta = en.id;
     r().lista.push(x);
     guardar();
-    toast('✅ ' + x.nombre + (x.fecha ? ' · para el ' + fechaCorta(x.fecha) : ''), () => { r().lista.splice(r().lista.indexOf(x), 1); guardar(); });
+    toast('✅ ' + x.nombre + (en ? ' · en ' + en.nombre : '') + (x.fecha ? ' · para el ' + fechaCorta(x.fecha) : ''), () => { r().lista.splice(r().lista.indexOf(x), 1); guardar(); });
   },
   'tarea-hecha'({ id }) {
     const x = r().lista.find((y) => y.id === id);
     if (!x || x.hechos.length) return;
     x.tarea = true;
-    const estaba = x.haciendo === true;
-    delete x.haciendo;
+    const volver = soltarTarea(x);
     const h = { fecha: iso() };
     x.hechos.push(h);
     guardar();
-    toast('✓ ' + x.nombre, () => { x.hechos.splice(x.hechos.indexOf(h), 1); if (estaba) x.haciendo = true; guardar(); });
+    toast('✓ ' + x.nombre, () => { x.hechos.splice(x.hechos.indexOf(h), 1); volver(); guardar(); });
   },
   // Pasa de Por hacer a Haciéndolo. No toca una ya hecha.
   'tarea-haciendo'({ id }) {
     const x = r().lista.find((y) => y.id === id);
     if (!x || x.hechos.length || x.haciendo === true) return;
     x.tarea = true;
+    const volver = soltarTarea(x);
     x.haciendo = true;
     guardar();
-    toast('▶ ' + x.nombre + ' · la estás haciendo', () => { delete x.haciendo; guardar(); });
+    toast('▶ ' + x.nombre + ' · la estás haciendo', () => { volver(); guardar(); });
+  },
+  // 🏷️ Pasa una tarea (también una hecha) a una etiqueta propia
+  'tarea-etiqueta'({ id, etiqueta }) {
+    const x = r().lista.find((y) => y.id === id), t = etiquetas().find((y) => y.id === etiqueta);
+    if (!x || !t) return;
+    const antes = x.hechos, volver = soltarTarea(x);
+    x.tarea = true;
+    x.hechos = [];
+    x.etiqueta = t.id;
+    guardar();
+    toast('🏷️ ' + x.nombre + ' · en ' + t.nombre, () => { x.hechos = antes; volver(); guardar(); });
+  },
+  'etiqueta-crear'({ id, nombre }) {
+    const n = nombreEtiqueta(nombre, etiquetas());
+    if (n.error) { toast(n.error); return; }
+    const t = { id: id || 'et' + uid(), nombre: n.nombre };
+    r().etiquetasTareas = [...etiquetas(), t];
+    guardar();
+    toast('🏷️ Etiqueta ' + t.nombre + ' creada');
+  },
+  'etiqueta-nombre'({ id }, el) {
+    const t = etiquetas().find((y) => y.id === id);
+    if (!t) return;
+    const n = nombreEtiqueta(el.value, etiquetas(), id);
+    if (n.error) { toast(n.error); repintar(); return; }
+    if (n.nombre === t.nombre) return;
+    t.nombre = n.nombre;
+    guardar();
+  },
+  // Borra solo la etiqueta: sus tareas vuelven a Por hacer
+  'etiqueta-borrar'({ id }) {
+    const antes = etiquetas(), t = antes.find((y) => y.id === id);
+    if (!t) return;
+    const suyas = r().lista.filter((x) => x.etiqueta === id);
+    r().etiquetasTareas = antes.filter((y) => y !== t);
+    suyas.forEach((x) => { delete x.etiqueta; });
+    guardar();
+    toast('🗑 Etiqueta ' + t.nombre + ' borrada' + (suyas.length ? ' · sus tareas vuelven a Por hacer' : ''), () => {
+      r().etiquetasTareas = antes;
+      suyas.forEach((x) => { if (!x.hechos.length && !x.haciendo && !x.etiqueta) x.etiqueta = id; });
+      guardar();
+    });
   },
   // Para cuándo (vacío = sin fecha). La marca tarea: true hace que con fecha siga siendo tarea y no un recordatorio
   'tarea-fecha'({ id }, el) {
@@ -190,12 +247,11 @@ registrar({
   'tarea-reabrir'({ id }) {
     const x = r().lista.find((y) => y.id === id);
     if (!x) return;
-    const antes = x.hechos, estaba = x.haciendo === true;
+    const antes = x.hechos, volver = soltarTarea(x);
     x.tarea = true;
     x.hechos = [];
-    delete x.haciendo;
     guardar();
-    toast('↩ ' + x.nombre + ' vuelve a Por hacer', () => { x.hechos = antes; if (estaba) x.haciendo = true; guardar(); });
+    toast('↩ ' + x.nombre + ' vuelve a Por hacer', () => { x.hechos = antes; volver(); guardar(); });
   },
   'tarea-borrar'({ id }) {
     const k = r().lista.findIndex((y) => y.id === id);

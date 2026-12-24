@@ -31,7 +31,7 @@ import {
 } from './recordatoriosPiezas';
 import { PanelNuevo } from './recordatoriosNuevo';
 import { Tareas } from './RecordatoriosTareas';
-import { esTarea, resumenTareas } from '../../tareas.js';
+import { esTarea, resumenTareas, tareasDe } from '../../tareas.js';
 
 const DIAS = ['', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const etiquetaDe = (estado: string) => (estado === 'pronto' || estado === 'vencido' || estado === 'al-dia' ? estado : estado === 'pendiente' ? 'pronto' : 'gris');
@@ -447,10 +447,12 @@ function historial(estado: Fin, ver: Fin) {
 }
 
 // ---------- ✅ Acceso a la pestaña Tareas desde el Resumen: cuántas hay por hacer, vencidas y para hoy ----------
-function AccesoTareas({ lista }: { lista: Fin[] }) {
+function AccesoTareas({ lista, etiquetas }: { lista: Fin[]; etiquetas: Fin[] }) {
   const t = resumenTareas(lista) as Fin;
   const extra = [t.vencidas ? t.vencidas + (t.vencidas === 1 ? ' vencida' : ' vencidas') : '', t.hoy ? t.hoy + ' para hoy' : ''].filter(Boolean).join(' · ');
-  const cuanto = [t.pendientes ? t.pendientes + ' por hacer' : '', t.haciendo ? t.haciendo + ' haciéndose' : ''].filter(Boolean).join(' · ') || 'nada por hacer';
+  const { pendientes, propias } = tareasDe(lista, iso(), etiquetas) as Fin;
+  const cuanto = [pendientes.length ? pendientes.length + ' por hacer' : '', t.haciendo ? t.haciendo + ' haciéndose' : '',
+    ...etiquetas.map((et) => (propias[et.id].length ? propias[et.id].length + ' en ' + et.nombre : ''))].filter(Boolean).join(' · ') || 'nada por hacer';
   return (
     <ButtonBase data-accion="rec-pestana" data-v="tareas" data-t="acceso-tareas" aria-label={'Tareas: ' + cuanto + '. Abrir'}
       sx={{ ...FILA, width: '100%', minHeight: 52, p: '8px 12px', mb: '14px', borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', font: 'inherit', color: 'text.primary', textAlign: 'left', '&:hover': { borderColor: 'primary.main' } }}>
@@ -493,7 +495,7 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
     <>
       {cifras}
       <Proximos7 estado={estado} />
-      <AccesoTareas lista={r.lista} />
+      <AccesoTareas lista={r.lista} etiquetas={r.etiquetasTareas || []} />
       <TituloGrupo>⚡ Lo que toca</TituloGrupo>
       {urgentes.length ? <Box sx={{ display: 'grid', gap: '6px', mb: '14px' }}>{urgentes.map(({ x, i }) => miRecordatorio(estado, x, i, ver.abierto))}</Box>
         : <Vacio icono="✅">{lista.length ? 'Todo al día. Lo que se acerque saldrá aquí.' : 'Aún no tienes recordatorios: toca ＋ Nuevo para agregar el primero.'}</Vacio>}

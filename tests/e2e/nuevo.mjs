@@ -23,6 +23,10 @@ export default async (p) => {
   // Hoy: bienvenida con los pasos, semana 1, puntaje en cero
   await p.ir('hoy');
   await a.esperar('#vista h1');
+  // Con Hoy ya pintado, guardar (lo hace el motor a los 4 s de abrir) no deja un día vacío
+  await p.ev("import('/src/estado.js').then((m) => { m.guardar(); })");
+  await a.dormir(300);
+  falla(!Object.keys((await est()).dias).length, 'solo abrir Hoy dejó guardado un día vacío');
   falla((await a.texto()).includes('semana 1'), 'Hoy no dice semana 1');
   falla((await a.texto()).includes('Bienvenido'), 'no saluda a la cuenta nueva');
   await sinAjenos('Hoy');

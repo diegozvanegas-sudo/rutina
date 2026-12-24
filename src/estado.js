@@ -434,6 +434,9 @@ export function dia(fecha = iso()) {
   d.crono ??= {};
   return d;
 }
+// Para pintar o hacer cuentas: si ese día no tiene nada, uno en blanco que NO queda en los datos. Con dia(), solo abrir la
+// app dejaba guardado un día vacío. Para anotar algo, dia().
+export const verDia = (fecha = iso()) => (e().dias[fecha] ? dia(fecha) : { habitos: {}, metas: { agua: 0, pasos: 0, calorias: 0, lectura: 0 }, crono: {} });
 
 // ---------- Semanas ----------
 // La semana de trabajo es la del calendario (cambia sola cada lunes), o una más adelante si se abrió a mano
@@ -510,9 +513,9 @@ export function alternarCrono(fecha, id) {
 
 // ---------- Metas ----------
 export function avanceMetas(fecha = iso()) {
-  const m = dia(fecha).metas, meta = { ...e().config.metas };
+  const d = verDia(fecha), m = d.metas, meta = { ...e().config.metas };
   // El cronómetro de 🎓 Estudiar también suma a la lectura
-  const lectura = Math.floor((segundosCrono(dia(fecha).crono.lectura) + segundosCrono(dia(fecha).crono.estudio)) / 60) + (m.lectura || 0);
+  const lectura = Math.floor((segundosCrono(d.crono.lectura) + segundosCrono(d.crono.estudio)) / 60) + (m.lectura || 0);
   // Calorías: lo anotado a mano más las comidas marcadas en Dieta; la meta es la del plan que toca ese día
   const comidas = comidasDelDia(fecha);
   if (e().dieta) meta.calorias = Math.round(totalPlan(planDieta(fecha), e().dieta.alimentos).kcal);

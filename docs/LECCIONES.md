@@ -1,5 +1,6 @@
 # Lecciones
 
+- 2026-12-23 · Solo abrir la app dejaba guardado un día vacío: Hoy lo creaba al pintar con `dia()` y el motor lo guardaba a los 4 s (GitHub no publicó por eso) · para pintar o calcular usar `verDia()`; `dia()` solo para anotar.
 - 2026-12-23 · Los e2e que «fallan una vez y pasan al repetir» (semana actual es 1, Aún no tienes rutina): probar.mjs esperaba 2 s fijos y, si la app no había cargado, seguía sin los datos de ejemplo · ahora espera a `rutinaPrueba` y, si no carga en 30 s, lo dice.
 - 2026-12-23 · En Directo se escondió «Hoy vas suave: no subas» y con energía baja el ejercicio seguía mandando subir · al esconder texto, revisar si era solo explicación o si cambiaba la orden.
 - 2026-12-23 · La fecha de una imagen o un audio de después de las 7 p. m. salía de mañana (`toISOString()` da la hora UTC) · para una fecha usar siempre `iso()` de fechas.js.

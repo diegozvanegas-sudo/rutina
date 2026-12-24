@@ -4,7 +4,7 @@
 // CabeceraManana y ListaManana quedan listas para cuando Hoy se pase a React; mientras, Hoy usa las de HTML de allá.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Link, NativeSelect, OutlinedInput } from '@mui/material';
-import { dia, racha, habitosDe, hechosManana, fraccionManana, segundosCrono, textoHabito, pastillaDe, mananaCorta, prioridadesDe, avancePrioridades } from '../../estado.js';
+import { verDia, racha, habitosDe, hechosManana, fraccionManana, segundosCrono, textoHabito, pastillaDe, mananaCorta, prioridadesDe, avancePrioridades } from '../../estado.js';
 import { iso, hora, reloj, fechaCorta } from '../../fechas.js';
 import { brujula } from '../../mivida.js';
 import { IDEAS_HABITOS } from '../../datos_iniciales.js';
@@ -113,7 +113,7 @@ function Brujula({ e, fecha }: { e: Fin; fecha: string }) {
 
 // 🎯 Las 3 prioridades de hoy (se escriben la noche anterior): escritas, se marcan una por una; ✏️ vuelve al texto
 function Prioridades({ fecha }: { fecha: string }) {
-  const [editando, setEditando] = useState(false), d = dia(fecha) as Fin, p = avancePrioridades(d) as Fin;
+  const [editando, setEditando] = useState(false), d = verDia(fecha) as Fin, p = avancePrioridades(d) as Fin;
   if (editando || !p.total) return (
     <Box sx={{ mb: '10px', display: 'grid', gap: '6px' }}>
       <CampoLargo etiqueta="🎯 Mis 3 prioridades de hoy" filas={3} data-cambio="prioridades" data-f={fecha} placeholder={'1. …\n2. …\n3. …'} defaultValue={prioridadesDe(fecha)} />
@@ -130,7 +130,7 @@ function Prioridades({ fecha }: { fecha: string }) {
 
 // compacta (Hoy en "lo de ahora"): los hábitos ya hechos quedan en una línea que se abre al tocarla
 export function ListaManana({ e, fecha = iso(), compacta = false }: { e: Fin; fecha?: string; compacta?: boolean }) {
-  const d = dia(fecha) as Fin, [verHechos, ponerVerHechos] = useState(false);
+  const d = verDia(fecha) as Fin, [verHechos, ponerVerHechos] = useState(false);
   if (!e.habitos.length) return <><Nota>Aún no tienes hábitos de mañana. Agrega el primero aquí abajo.</Nota><Agregar e={e} /></>;
   const lista = habitosDe(fecha) as Fin[];
   if (!lista.length) return <><Nota>Hoy no tienes hábitos programados. Día libre 🙌</Nota><Agregar e={e} /></>;

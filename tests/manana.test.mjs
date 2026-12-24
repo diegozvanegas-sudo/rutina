@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { e, racha, habitosDe, mananaCompleta, fraccionManana, celdaHabito, ponerTextoHabito, textoHabito, pastillaDe } from '../src/estado.js';
+import { e, racha, habitosDe, mananaCompleta, fraccionManana, celdaHabito, ponerTextoHabito, textoHabito, pastillaDe, dia, verDia, avanceMetas } from '../src/estado.js';
 import { puntajeDia } from '../src/progreso.js';
 
 test('hábitos propios: texto de cada uno, pastilla por tipo y lista vacía sin romper la racha', () => {
@@ -48,4 +48,24 @@ test('hábitos flexibles: días programados, versión mínima y racha que perdon
   marcar('2026-11-02', 'c'); marcar('2026-10-28', 'c');
   assert.equal(racha('2026-11-02'), 2); // los días que no toca no cuentan como fallo
   est.habitos = guardados; est.dias = diasAntes;
+});
+
+test('mirar un día sin nada no lo crea; anotar sí, y uno a medias se lee completo', () => {
+  const est = e(), antes = est.dias;
+  est.dias = {};
+  const v = verDia('2026-12-23');
+  assert.deepEqual(v, { habitos: {}, metas: { agua: 0, pasos: 0, calorias: 0, lectura: 0 }, crono: {} });
+  v.habitos.x = { ts: 1 }; // el día en blanco es de quien lo pidió: no se comparte con el siguiente
+  assert.deepEqual(verDia('2026-12-23').habitos, {});
+  assert.equal(avanceMetas('2026-12-23').valores.agua, 0);
+  assert.deepEqual(est.dias, {});
+
+  dia('2026-12-23').metas.agua = 500;
+  assert.equal(verDia('2026-12-23').metas.agua, 500);
+  assert.equal(avanceMetas('2026-12-23').valores.agua, 500);
+
+  est.dias['2026-12-22'] = { peso: 80 }; // así lo deja, por ejemplo, el check-in del entrenador
+  assert.deepEqual(verDia('2026-12-22').crono, {});
+  assert.equal(verDia('2026-12-22').peso, 80);
+  est.dias = antes;
 });

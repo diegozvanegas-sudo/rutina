@@ -100,5 +100,31 @@ export default async (p) => {
   // y los recorridos que siguen (Menú) no encuentran lo de siempre
   await p.ev(`(()=>{const k=Object.keys(localStorage).find(k=>k.startsWith('rutina_v1')),s=JSON.parse(localStorage[k]);delete s.miEntrenador;localStorage[k]=JSON.stringify(s)})()`);
   await p.recargar();
+
+  // Unirme: el servidor pasa a cliente y el menú corto tiene que salir en ese toque, sin salir de la app.
+  const menu = (href) => p.cuantos('#lateral a[href="' + href + '"]');
+  await p.ir('entrenador');
+  await a.esperar('#vista h1');
+  if (!(await p.cuantos('#vista #ent-codigo'))) await tocarTexto('Unirme a mi entrenador');
+  await a.esperar('#vista #ent-codigo');
+  await p.ev(`window.__unirme = { llamadas: [] }; window.rutinaPrueba.nube({ rpc: async (nombre) => { window.__unirme.llamadas.push(nombre); if (nombre === 'rutina_cliente_aceptar') return { data: { id: 'a1', entrenador: 'coach@prueba.com' }, error: null }; if (nombre === 'rutina_mis_permisos') return { data: { rol: 'cliente', reglas: [] }, error: null }; return { data: null, error: null }; } }, { id: 'u-unirme', correo: 'cliente@prueba.com' })`);
+  await p.ev(`window.rutinaPrueba.permisos({ rol: 'estudiante', reglas: [] })`);
+  await a.dormir(300);
+  await p.tocar('#lateral [data-g=plata]');
+  await a.dormir(200);
+  falla(await menu('#finanzas') >= 1, 'antes de Unirme el estudiante no veía Finanzas');
+  falla(!(await p.ev(`document.querySelector('#vista [data-accion=ent-unirme]').disabled`)), 'Unirme sigue apagado con sesión');
+  falla(await p.cuantos('#vista [data-t=aviso-menu]') === 1, 'no avisa que el menú queda corto');
+  await p.ev(`window.confirm = (t) => { window.__unirme.pregunta = t; return true; }`);
+  await p.poner('#vista #ent-codigo', 'ABC123DEF456');
+  await p.tocar('#vista [data-accion=ent-unirme]');
+  await a.dormir(600);
+  const llamadas = await p.ev(`window.__unirme.llamadas.join(' ')`);
+  falla(String(llamadas).includes('rutina_mis_permisos'), 'Unirme no releyó los permisos: ' + llamadas);
+  falla(await menu('#finanzas') === 0 && await menu('#hoy') === 0 && await menu('#dieta') === 0, 'el menú grande sigue después de Unirme');
+  falla(await menu('#gym') >= 1 && await menu('#ajustes') >= 1, 'faltan Gym o Ajustes');
+  falla((await p.ev(`window.__unirme.pregunta || ''`)).includes('quedan solo Gym, Mi entrenador y Ajustes'), 'la pregunta de Unirme no dice que el menú queda corto');
+  falla(await p.cuantos('#vista [data-t=aviso-menu]') === 0, 'el aviso del menú sigue después de unirse');
+  await paso('menu corto');
   console.log('✓ Entrenador');
 };

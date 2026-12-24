@@ -30,6 +30,20 @@ export default async (p) => {
   falla(await p.sinDesborde(), 'Directo se sale en el computador');
   await paso('directo');
   await p.foto('gymmodo-directo');
+  // Un día cansado: arriba dice «mismo peso» y el ejercicio no puede quedar solo con la orden de subir
+  falla(await p.cuantos('#vista [data-t=decision][data-decision=sube]') >= 1, 'los datos de prueba no traen un ejercicio que suba');
+  falla(await p.cuantos('#vista [data-t=suave]') === 0, 'dice que va suave sin estar cansado');
+  await tocarTexto('🪫 Baja');
+  await a.dormir(300);
+  falla((await p.leer('#vista [data-t=lectura]') || '').includes('mismo peso'), 'con energía baja no dice que repita el peso');
+  falla(await p.cuantos('#vista [data-t=suave]') >= 1, 'con energía baja el ejercicio sigue diciendo solo que suba');
+  await p.foto('gymmodo-cansado');
+  await tocarTexto('🔻 Descargar hoy (−15 %)');
+  await a.dormir(300);
+  falla((await p.leer('#vista [data-t=lectura]') || '').includes('15 % menos'), 'con la descarga de hoy sigue diciendo mismo peso');
+  await tocarTexto('🔻 Descargar hoy (−15 %)');
+  await tocarTexto('🪫 Baja');
+  await a.dormir(300);
 
   await p.ev(`window.rutinaPrueba.permisos({ rol: 'admin', reglas: [] })`);
   await a.dormir(300);

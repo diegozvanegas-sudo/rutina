@@ -15,7 +15,7 @@ import { DolorYPlan, EscalaDolor } from './GymDolor';
 import { zonaPlanDe } from '../../dolor.js';
 import { DescansoDia } from './GymDescanso';
 import { juegaEl } from '../../futbol.js';
-import { estadoFila, ultimoRegistro, sugerencia, resumenSemana, numero, formatoPeso, historial, records, ultimaSubida, estancamiento, logroSemana, seriesRaras, metaSesion,
+import { estadoFila, ultimoRegistro, resumenSemana, numero, formatoPeso, historial, records, ultimaSubida, estancamiento, logroSemana, seriesRaras,
   consejoRir, esCorporal, pasoDe, rirDeSerie, gruposDia, nombresBiserie, bajonReps, tieneVariantes, varianteEn, nombreConVariante, repsDe, CAMPOS_CARDIO, claveCardio, hayCardio, textoCardio, tiemposDia, duracion, ENTRENO_RARO, tiemposEjercicios, minutosTexto, mmss, numerosDia, textoCaminada, caminadaPuesta } from '../../gym.js';
 import { resumenEjercicios, ICONO_SEMAFORO } from '../../analisis.js';
 import { ARTICULACIONES } from '../../articulaciones.js';
@@ -39,15 +39,13 @@ import { textoTopeGuardado, topeConocido, topeDe } from '../../maquinas-tope.js'
 import { unidadParaHoja } from '../../gym-rapido.js';
 import { modoFoco, cuantosPendientes } from '../../gym-foco.js';
 import { modoGym, puedeElegirModo } from '../../gym-modo.js';
-import { miRol, esCuentaCliente } from '../../permisos.js';
-import { nube } from '../../nube.js';
+import { miRol, correoSesion, esCuentaCliente } from '../../permisos.js';
 import GymFoco from './GymFoco';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 const G = piezasGym as Fin;
-const correoModo = () => (nube.usuario && nube.usuario.correo) || '';
-const directoHoy = () => esCuentaCliente() || modoGym((e() as Fin).config, miRol(), correoModo()) === 'directo';
+const directoHoy = () => esCuentaCliente() || modoGym((e() as Fin).config, miRol(), correoSesion()) === 'directo';
 const VISTA = 'gym';
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
 const GRIS = { fontSize: 14, color: 'text.secondary', '& b': { color: 'text.primary' } };
@@ -225,7 +223,7 @@ function AntesDeEntrenar({ d, sem }: { d: Fin; sem: number }) {
               {(lectura.consejos as string[]).map((c) => <Box component="span" key={c} sx={{ color: 'text.secondary' }}>• {c}</Box>)}
             </Box>
           ) : lectura && directo && lectura.nivel === 'suave' ? (
-            <Box data-t="lectura" sx={{ fontSize: 14, overflowWrap: 'anywhere', minWidth: 0 }}>Hoy: mismo peso de la última vez.</Box>
+            <Box data-t="lectura" sx={{ fontSize: 14, overflowWrap: 'anywhere', minWidth: 0 }}>{l.descarga ? 'Hoy: 15 % menos de peso.' : 'Hoy: mismo peso de la última vez.'}</Box>
           ) : null}
           <Box sx={GRIS}>{corto
             ? (corto.fuera.length || corto.menos ? <>⏱ Versión de <b>~{corto.minutos} min</b> (todo son ~{total}):{corto.menos ? <> <b>{corto.menos === 1 ? 'una serie' : '2 series'} menos</b> en cada ejercicio (así entran todos los músculos)</> : null}{corto.fuera.length ? <>{corto.menos ? ' y' : ''} {corto.fuera.length} ejercicio{corto.fuera.length > 1 ? 's' : ''} pasa{corto.fuera.length > 1 ? 'n' : ''} al final como «Hoy no entra»</> : null}.</> : <>⏱ Todo cabe en {l.min} min (~{total}).</>)
@@ -405,7 +403,8 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
           {directo ? null : (() => { const v = veredictoFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin; return v ? <Veredicto v={v} /> : null; })()}</>;
       })()}
       {!directo && meta && meta.cuidado && meta.cuidado.nivel !== 'verde' ? <Box data-t="semaforo" sx={{ fontSize: 13, color: meta.cuidado.nivel === 'rojo' ? 'error.main' : 'warning.main' }}>🛡️ {meta.cuidado.nivel === 'rojo' ? 'Hoy cuida' : 'Hoy no subas peso'}: {meta.cuidado.razones.join(' · ')}</Box> : null}
-      {!directo && meta && meta.sube && !calent && ej && nivelHoy(ej, sem) === 'suave' ? <Box data-t="suave" sx={{ fontSize: 14, color: 'warning.main' }}>🟡 Hoy vas suave: no subas, repite <b>{textoRegistro(ult)}</b> y sube la próxima.</Box> : null}
+      {/* También en Directo: sin esta línea la orden dice que suba aunque hoy llegue cansado */}
+      {meta && meta.sube && !calent && ej && nivelHoy(ej, sem) === 'suave' ? <Box data-t="suave" sx={{ fontSize: 14, color: 'warning.main' }}>🟡 Hoy vas suave: no subas, repite <b>{textoRegistro(ult)}</b> y sube la próxima.</Box> : null}
       {conCuerpo ? <Box sx={GRIS}>⚖️ {corporal ? <>Tu peso de ese día: <b>{G.kgCorporal(corporal)} kg</b> (se anota solo en cada serie)</> : 'Anota tu peso en Hoy (Sueño y peso) y se usa aquí solo'}</Box> : null}
       {!directo && ej ? lineaFuerza(ej, i, sem, filtro ? filtro.v : null, !!meta) : null}
       {avisosRaros(f, sem, clave, reg, ult)}
@@ -952,8 +951,8 @@ export function modoDia(d: Fin, sem: number) {
 
 // Aprender o Directo: solo el admin y diegozvanegas@gmail.com. El resto va en Directo.
 function ElegirModo() {
-  if (!puedeElegirModo(miRol(), correoModo())) return null;
-  const modo = modoGym((e() as Fin).config, miRol(), correoModo());
+  if (!puedeElegirModo(miRol(), correoSesion())) return null;
+  const modo = modoGym((e() as Fin).config, miRol(), correoSesion());
   const opciones: [string, string][] = [['aprender', 'Aprender'], ['directo', 'Directo']];
   return (
     <Box role="group" aria-label="Modo del día" data-t="gym-modo" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', mb: '12px' }}>

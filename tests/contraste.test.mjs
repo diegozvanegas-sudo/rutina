@@ -1,0 +1,36 @@
+// Los colores de texto del tema (oscuro y claro) se leen sobre los fondos de la app: 4,5 de contraste como mínimo (WCAG AA).
+// tema.ts trae MUI y no se puede importar aquí: se leen los colores del archivo.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const fuente = readFileSync(new URL('../src/react/tema.ts', import.meta.url), 'utf8');
+const bloque = (nombre) => {
+  const desde = fuente.indexOf('const ' + nombre), hasta = fuente.indexOf('\n};', desde);
+  assert.ok(desde >= 0 && hasta > desde, 'no está ' + nombre + ' en tema.ts');
+  return Object.fromEntries([...fuente.slice(desde, hasta).matchAll(/(\w+): '(#[0-9a-f]{6})'/gi)].map((m) => [m[1], m[2]]));
+};
+const OSCURO = bloque('OSCURO'), CLARO = { ...OSCURO, ...bloque('CLARO') };
+const luz = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contraste = (a, b) => { const [x, y] = [luz(a), luz(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+
+// [texto, fondo] que la app usa juntos
+const TEXTOS = ['ink', 'muted', 'brand', 'verde', 'amarillo', 'azul', 'rojo'];
+const PARES = [
+  ...TEXTOS.flatMap((t) => ['bg', 'surface', 'surface2'].map((f) => [t, f])),
+  ['brand', 'brandSoft'], ['amarillo', 'amarilloFondo'], ['azul', 'azulFondo'], ['azul', 'subeFondo'], ['rojoSuave', 'rojoFondo'],
+  ['topInk', 'topFondo'], ['moradoInk', 'moradoFondo'], ['brandInk', 'brand'], ['amarilloInk', 'amarillo'], ['azulInk', 'azul'],
+];
+test('la cuenta de contraste es la de WCAG', () => {
+  assert.equal(contraste('#000000', '#ffffff').toFixed(2), '21.00');
+  assert.equal(contraste('#777777', '#777777'), 1);
+});
+for (const [nombre, tema] of [['oscuro', OSCURO], ['claro', CLARO]]) {
+  test('tema ' + nombre + ': los textos se leen sobre sus fondos', () => {
+    const malos = PARES.map(([t, f]) => [t, f, contraste(tema[t], tema[f])]).filter(([, , c]) => !(c >= 4.5)).map(([t, f, c]) => t + ' sobre ' + f + ' ' + c.toFixed(2));
+    assert.deepEqual(malos, []);
+  });
+}

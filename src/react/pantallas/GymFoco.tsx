@@ -6,11 +6,10 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Chip } from '@mui/material';
 import { e } from '../../estado.js';
 import { modoGym } from '../../gym-modo.js';
-import { esCuentaCliente, miRol } from '../../permisos.js';
-import { nube } from '../../nube.js';
+import { esCuentaCliente, miRol, correoSesion } from '../../permisos.js';
 import { reloj } from '../../fechas.js';
 import { restante } from '../../temporizador.js';
-import { ultimoRegistro, sugerencia, repsDe, rirDeSerie } from '../../gym.js';
+import { ultimoRegistro, repsDe, rirDeSerie } from '../../gym.js';
 import { sinDescargas } from '../../descarga.js';
 import { piezasGym } from '../../vistas/gym.js';
 import { pasoEnFoco, moverPaso, siguientePaso, posicion } from '../../gym-foco.js';
@@ -72,7 +71,7 @@ function DescansoGrande({ ej, sem }: { ej: Fin; sem: number }) {
 
 // 🛡️ Lo que importa de ESTE ejercicio, en una línea (lo general del día queda en «Ver todo»)
 function AvisoEjercicio({ g, sem }: { g: Fin[]; sem: number }) {
-  if (modoGym((e() as Fin).config, miRol(), (nube.usuario && nube.usuario.correo) || '') === 'directo') return null;
+  if (modoGym((e() as Fin).config, miRol(), correoSesion()) === 'directo') return null;
   const sube = g.filter((ej) => { const r = G.resumenEj(ej, sem); return r.sube && !r.hechas; });
   if (!sube.length) return null;
   const suave = G.livianoHoy(sem);

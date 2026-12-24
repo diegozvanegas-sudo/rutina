@@ -63,6 +63,15 @@ try {
     }
   };
   const raton = (type, x, y, extra = {}) => cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1, ...extra });
+  // La app ya cargó (no la página de antes de recargar). Con una espera fija, en una máquina ocupada la prueba arrancaba sin la
+  // app: no se cargaban los datos de ejemplo, nadie avisaba y fallaba más adelante con «Aún no tienes rutina»
+  const appLista = async () => {
+    for (let i = 0; i < 150; i++) {
+      try { if (await ev(`!window.__antesDeRecargar && !!window.rutinaPrueba && document.body.innerText.trim().length > 20`)) return; } catch {}
+      await dormir(200);
+    }
+    throw new Error('La app no cargó en 30 s');
+  };
   const p = {
     cdp, ev, dormir, errores,
     ir: async (seccion) => { await ev(`location.hash=${texto('#' + seccion)}`); await dormir(600); await ev('window.scrollTo(0,0)'); },
@@ -82,7 +91,7 @@ try {
     // Los de la cuenta en uso (claveActual): no la copia de «antes» ni la de la nube (rutina_v1:antes, :base), que también empiezan así
     estado: () => ev(`(async()=>{let k;try{k=(await import('/src/estado.js')).claveActual()}catch(e){}if(!k||localStorage.getItem(k)==null)k=Object.keys(localStorage).find(k=>/^rutina_v1(:[^:]+)?$/.test(k)&&!/:(antes|base)$/.test(k));return k?JSON.parse(localStorage[k]):null})()`),
     sinDesborde: () => ev('document.documentElement.scrollWidth<=innerWidth'),
-    recargar: async () => { await cdp('Page.reload'); await dormir(1800); },
+    recargar: async () => { await ev('window.__antesDeRecargar=1'); await cdp('Page.reload'); await dormir(1800); await appLista(); },
   };
   await cdp('Page.enable');
   await cdp('Runtime.enable');
@@ -92,9 +101,10 @@ try {
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.confirm=()=>true;window.alert=()=>{};' });
   await p.computador();
   await cdp('Page.navigate', { url: 'http://localhost:' + web + '/' });
-  await dormir(2000);
+  await dormir(500);
+  await appLista();
   // Un equipo nuevo empieza vacío: los recorridos arrancan con los datos de ejemplo de la app (rutina, hábitos, fútbol)
-  await ev('window.rutinaPrueba && window.rutinaPrueba.ejemplo && window.rutinaPrueba.ejemplo()');
+  await ev('window.rutinaPrueba.ejemplo()');
   await dormir(300);
   try {
     await (await import(pathToFileURL(resolve(rutaPrueba)).href)).default(p);

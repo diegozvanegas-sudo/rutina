@@ -24,7 +24,7 @@ import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
-import { TituloPantalla, Nota, Parrafo } from '../ui/Textos';
+import { TituloPantalla, Nota } from '../ui/Textos';
 import { Opciones, Avance } from '../ui/Varios';
 import { Barras, BarrasAgrupadas, Linea, Calendario, BarrasH, TablaDatos } from '../ui/Graficos';
 import { Sub, Puntos } from '../ui/Lectura';
@@ -130,7 +130,7 @@ const Prueba = ({ p, unidad, v }: { p: Fin; unidad: string; v: string }) => (
 );
 // El texto se arma solo al abrir "Ver el texto" (es largo)
 const TextoIA = ({ hoy }: { hoy: string }) => (
-  <Box component="textarea" id="prompt-semanal" readOnly rows={12} value={promptSemanal(hoy)}
+  <Box component="textarea" id="prompt-semanal" aria-label="Texto para Claude" readOnly rows={12} value={promptSemanal(hoy)}
     sx={{ width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px' }} />
 );
 const NO_GANA = 'Con tus datos, esta predicción todavía no le gana a "seguirás igual", así que no te doy un número. Sigue anotando: se vuelve a probar sola.';

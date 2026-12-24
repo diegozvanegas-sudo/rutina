@@ -42,7 +42,7 @@ export function analisis(d: Fin, sem: number) {
       <Button fullWidth onClick={() => accion('gym-analisis', { dia: d.id })}>📋 Copiar análisis completo para Claude</Button>
       <Nota>Lleva la sesión, el historial de cada ejercicio, el semáforo, tus molestias por articulación, el volumen por músculo, el sueño, la proteína, el peso y el fútbol, con las instrucciones para que te responda como entrenador. Pégalo en Claude.</Nota>
       <Desplegable perezoso titulo="Ver el texto">
-        <Box component="textarea" id="prompt-entreno" readOnly rows={10} value={promptEntreno(d, sem, textoDia(d, sem))}
+        <Box component="textarea" id="prompt-entreno" aria-label="Texto para Claude" readOnly rows={10} value={promptEntreno(d, sem, textoDia(d, sem))}
           sx={{ width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px' }} />
       </Desplegable>
     </TarjetaPlegable>

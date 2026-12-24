@@ -1,5 +1,9 @@
 # Lecciones
 
+- 2026-12-23 · Los e2e que «fallan una vez y pasan al repetir» (semana actual es 1, Aún no tienes rutina): probar.mjs esperaba 2 s fijos y, si la app no había cargado, seguía sin los datos de ejemplo · ahora espera a `rutinaPrueba` y, si no carga en 30 s, lo dice.
+- 2026-12-23 · En Directo se escondió «Hoy vas suave: no subas» y con energía baja el ejercicio seguía mandando subir · al esconder texto, revisar si era solo explicación o si cambiaba la orden.
+- 2026-12-23 · La fecha de una imagen o un audio de después de las 7 p. m. salía de mañana (`toISOString()` da la hora UTC) · para una fecha usar siempre `iso()` de fechas.js.
+- 2026-12-23 · Al aceptar el código el rol ya era cliente, pero el menú grande seguía hasta salir y volver · `ent-unirme` tiene que llamar `cargarPermisos()` en ese momento.
 - 2026-12-23 · vistas/gym.js importó nube.js y npm test falló con virtual:pwa-register · el correo de la sesión va en correoSesion() (permisos.js); no importar nube.js desde un archivo que cargan las pruebas.
 - 2026-12-23 · El contador de códigos malos no se guardaba si la función hacía `raise`: Postgres deshace todo lo de esa llamada · devolver `{ error }` y dejar que la transacción termine; el cliente muestra ese texto.
 - 2026-12-23 · tools/probar_entrenador.mjs daba por bueno un error repetido (dos «Sin acceso» comparados) · las cuentas de prueba necesitan una fila en public.accesos con app rutina, o ninguna función responde.

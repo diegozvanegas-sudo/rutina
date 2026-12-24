@@ -4,6 +4,8 @@
 // (src/hojas-de-vida-equipo.js: medir, foto, PDF) usan esto. Se guarda en e().hojasVida = { id: hoja } y va a la nube
 // como una parte más (combinar.js la sube entera).
 
+import { iso } from './fechas.js';
+
 // ---------- Utilidades ----------
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -26,7 +28,7 @@ export function rango(desde, hasta, largo = false) {
   return a ? a + ' – ' + b : hasta ? b : '';
 }
 /** Cuánto duró, contando el primer y el último mes: «8 meses», «1 año y 2 meses» */
-export function duracion(desde, hasta, hoy = new Date().toISOString().slice(0, 7)) {
+export function duracion(desde, hasta, hoy = iso().slice(0, 7)) {
   const fin = hasta || hoy;
   if (!MES.test(desde || '') || !MES.test(fin)) return '';
   const n = (Number(fin.slice(0, 4)) - Number(desde.slice(0, 4))) * 12 + Number(fin.slice(5, 7)) - Number(desde.slice(5, 7)) + 1;

@@ -57,15 +57,16 @@ const OSCURO = {
   radio: 14,
 };
 // ☀️ Tema claro (Ajustes → 🎨 Cómo se ve): los mismos nombres con colores para fondo blanco. Lo que no está aquí queda igual
+// Los colores de texto (brand, amarillo, azul, rojo…) llegan a 4,5 de contraste sobre todos los fondos: tests/contraste.test.mjs
 // (el papel, las figuras de los cursos y la presentación de entrar ya son de colores propios)
 const CLARO: Partial<typeof OSCURO> = {
   bg: '#f4f6f8', surface: '#ffffff', surface2: '#e9edf1', line: '#d3dae1',
   ink: '#141a20', muted: '#5b6873',
-  brand: '#14864f', brandInk: '#ffffff', brandSoft: '#dcf3e6',
-  amarillo: '#a86b00', verde: '#14864f', azul: '#1d6fd6', rojo: '#cf3030',
+  brand: '#117746', brandInk: '#ffffff', brandSoft: '#dcf3e6',
+  amarillo: '#915c00', verde: '#117746', azul: '#1a66c6', rojo: '#c42b2b',
   amarilloInk: '#ffffff', amarilloFondo: '#fff3d4', azulFondo: '#e3eefc', verComoFondo: '#e3eefc',
   rojoFondo: '#fde4e4', rojoSuave: '#a32020', peligroInk: '#8f1d1d',
-  dorado: '#a86f12', doradoSuave: '#7a5208', notaFondo: '#eef3f8', notaBorde: '#c9d6e3',
+  dorado: '#8f5e0f', doradoSuave: '#7a5208', notaFondo: '#eef3f8', notaBorde: '#c9d6e3',
   brandClaro: '#0f6b3e', mapaQuiero: 'rgba(168, 107, 0, .16)',
   topFondo: '#fdebd3', topInk: '#8a4b00', backoffInk: '#1d5fbf', subeFondo: '#e3eefc', azulInk: '#ffffff',
   moradoFondo: '#ece8fb', moradoInk: '#5b3fc4',

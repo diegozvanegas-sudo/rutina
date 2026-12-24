@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Chip, NativeSelect, OutlinedInput, Typography } from '@mui/material';
 import { semanaQuitable } from '../../estado.js';
 import { iso, semanaDe, lunesDe, sumarDias, fechaCorta, diaSemana } from '../../fechas.js';
-import { resumenSemana, progresoMes, records, historial, lineasFuerza, registrosRaros, seriesRaras, ultimoRegistro, varianteDe, nombreConVariante, metaSesion,
+import { resumenSemana, progresoMes, records, historial, lineasFuerza, registrosRaros, seriesRaras, ultimoRegistro, varianteDe, nombreConVariante,
   varianteActual, consejoRir, formatoPeso, numero, registrosDeFila, tieneVariantes } from '../../gym.js';
 import { queTeHaceRendir, pesoCorporalEn } from '../../entrenador.js';
 import { piezasGym, diasEnOrden, diaDeHoy } from '../../vistas/gym.js';
@@ -28,8 +28,7 @@ import { DescansosSemana } from './GymDescanso';
 import { descansaEl, movidoDe } from '../../estado.js';
 import { rutinaDeSemana, cambiosDesde } from '../../rutina-versiones.js';
 import { modoGym } from '../../gym-modo.js';
-import { miRol } from '../../permisos.js';
-import { nube } from '../../nube.js';
+import { miRol, correoSesion } from '../../permisos.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -177,7 +176,7 @@ function proximo(estado: Fin, semActual: number) {
     return (
       <>
         <H3>🎯 Tu próximo entreno: {d.nombre} <small>{k === 0 ? 'hoy' : k === 1 ? 'mañana' : DIAS[d.diaSemana].toLowerCase()}</small></H3>
-        <Lista filas={metas.map(({ ej, m }) => ({ k: ej.id, nombre: nombreConVariante(ej, varianteActual(ej)), detalle: modoGym(estado.config, miRol(), (nube.usuario && nube.usuario.correo) || '') === 'directo' ? '' : m.motivo, cifra: m.texto + (m.sube ? ' ⬆' : ''), color: m.sube ? tokens.verde : undefined }))} />
+        <Lista filas={metas.map(({ ej, m }) => ({ k: ej.id, nombre: nombreConVariante(ej, varianteActual(ej)), detalle: modoGym(estado.config, miRol(), correoSesion()) === 'directo' ? '' : m.motivo, cifra: m.texto + (m.sube ? ' ⬆' : ''), color: m.sube ? tokens.verde : undefined }))} />
       </>
     );
   }

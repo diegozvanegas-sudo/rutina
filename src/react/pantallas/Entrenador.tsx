@@ -9,6 +9,7 @@ import { planNuevo, marcaDeMiEntrenador } from '../../coach.js';
 import { semanaDeCiclo, OBJETIVOS_CLIENTE, PREGUNTAS_CHECKIN, comparacionValoraciones, MEDIDAS, PRUEBAS_CLIENTE } from '../../clientes.js';
 import { pesos } from '../../finanzas.js';
 import { MarcaCabecera } from '../ui/Marca';
+import { esCuentaCliente } from '../../permisos.js';
 import { piezasEntrenador } from '../../vistas/entrenador.js';
 import { tokens } from '../tema';
 import { accion } from '../acciones';
@@ -34,6 +35,7 @@ function Unirse() {
   return (
     <TarjetaPlegable vista={VISTA} clave="🔑 Unirme a mi entrenador" titulo="🔑 Unirme a mi entrenador">
       <Nota>Escribe el código que te mandó tu entrenador. Desde ese momento recibes su plan aquí y él ve un resumen de tu avance: series por semana, peso, sueño, fuerza y tus check-ins. El administrador de la app también puede verlo. <b>Nadie ve el resto de tus datos.</b> Puedes dejar de compartir cuando quieras.</Nota>
+      {P.avisoMenu() ? <Box data-t="aviso-menu"><Aviso>{P.avisoMenu()}</Aviso></Box> : null}
       {!configurada ? <Aviso>Esta versión de la app no tiene la nube configurada.</Aviso> : !N.usuario ? <Aviso>Inicia sesión primero (⚙️ Ajustes).</Aviso> : null}
       <Box sx={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
         <CampoSolo id="ent-codigo" aria-label="Código del entrenador" noVaciar defaultValue={P.codigoLink()} placeholder="Ej.: A1B2C3D4E5F6" maxLength={16} autoCapitalize="characters" data-enter="ent-unirme" enterKeyHint="go" />
@@ -56,7 +58,7 @@ function Plan({ e, a }: { e: Fin; a: Fin }) {
               <Button fullWidth data-accion="ent-usar" data-id={a.id}>✓ Usar este plan</Button>
               <Nota>Reemplaza tu rutina del Gym y tus planes de comida (tu core se queda). Lo de ahora queda guardado para volver.</Nota>
             </>
-          ) : <Parrafo>✓ Estás usando su plan del <b>{fecha(a.plan_version)}</b>. Míralo en 🏋️ Gym y 🥗 Dieta.</Parrafo>}
+          ) : <Parrafo>✓ Estás usando su plan del <b>{fecha(a.plan_version)}</b>. Míralo en 🏋️ Gym{esCuentaCliente() ? '' : ' y 🥗 Dieta'}.</Parrafo>}
           {w && w.n ? <Nota>📆 Semana <b>{w.n}</b> del ciclo · fase <b>{w.fase.nombre}</b> (reps en reserva {w.fase.rir}): {w.fase.objetivo}</Nota>
             : w && w.antes ? <Nota>📆 Tu ciclo empieza el {fechaCorta(p.ciclo.inicio)}.</Nota> : null}
           {p.nota ? <Nota>📝 {p.nota}</Nota> : null}

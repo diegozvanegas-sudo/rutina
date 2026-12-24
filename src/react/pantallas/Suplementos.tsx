@@ -2,7 +2,7 @@
 // React pinta; las reglas son las de src/vistas/suplementos.js (sup-…). "Agregar" lee su campo por id (sup-nuevo) y los
 // demás botones llevan data-accion. La tarjeta HTML de Hoy (tarjetaSuplementosHoy) sigue allá hasta migrar Hoy.
 import type { ReactNode } from 'react';
-import { Box, Button, ButtonBase, Card, Checkbox, Chip } from '@mui/material';
+import { Box, Button, ButtonBase, Checkbox, Chip } from '@mui/material';
 import { iso, sumarDias, hora } from '../../fechas.js';
 import { MOMENTOS, NOMBRE_MOMENTO, PLANTILLAS, avisoPastilla, mismoNombre, deHoy, tomado, racha, constancia, seAcaba } from '../../suplementos.js';
 import { piezasSuplementos } from '../../vistas/suplementos.js';

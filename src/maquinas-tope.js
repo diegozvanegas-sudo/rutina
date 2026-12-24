@@ -17,7 +17,7 @@ const llano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u
 export function topeConocido(nombre) {
   const n = llano(nombre);
   const x = CONOCIDOS.find(([k]) => n === k || n.includes(k));
-  return x ? x[1] : null;
+  return x ? Number(x[1]) : null;
 }
 
 // Barra (aunque el nombre diga «barra/máquina») no se pregunta: siempre se le puede poner más disco.

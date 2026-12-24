@@ -5,6 +5,8 @@
 //     album: el nombre de la subcarpeta ('' = sin álbum) · driveId: null hasta que sube · cambio: hay que contarle a Drive
 //     un cambio de nombre, álbum, etiquetas o nota
 //   est.imagenesMeta = { albumes: [nombre] }  (álbumes creados aunque estén vacíos)
+import { iso } from './fechas.js';
+
 const uid = () => 'im' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const llano = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
@@ -13,7 +15,7 @@ export const todas = (est) => Object.values(est.imagenes || {}).filter((x) => x 
 export const enOrden = (lista) => [...lista].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || (b.creada || 0) - (a.creada || 0));
 
 export function nuevaImagen(est, datos, ahora = Date.now()) {
-  const x = { id: uid(), nombre: 'Imagen', album: '', etiquetas: [], nota: '', fecha: new Date(ahora).toISOString().slice(0, 10), creada: ahora, driveId: null, ...datos };
+  const x = { id: uid(), nombre: 'Imagen', album: '', etiquetas: [], nota: '', fecha: iso(new Date(ahora)), creada: ahora, driveId: null, ...datos };
   x.nombre = limpiarNombre(x.nombre);
   (est.imagenes ??= {})[x.id] = x;
   if (x.album) agregarAlbum(est, x.album);
@@ -85,7 +87,7 @@ export function juntarConDrive(est, archivos) {
     const x = porDrive.get(a.id);
     if (x) { if (!x.cambio && (x.album || '') !== (a.album || '')) { x.album = a.album || ''; if (a.album) agregarAlbum(est, a.album); n++; } continue; }
     const { etiquetas, nota } = leerDescripcion(a.descripcion);
-    nuevaImagen(est, { nombre: a.nombre, album: a.album || '', etiquetas, nota, driveId: a.id, mime: a.mime, tam: a.tam, fecha: new Date(a.creado || Date.now()).toISOString().slice(0, 10), creada: a.creado || Date.now() });
+    nuevaImagen(est, { nombre: a.nombre, album: a.album || '', etiquetas, nota, driveId: a.id, mime: a.mime, tam: a.tam, fecha: iso(new Date(a.creado || Date.now())), creada: a.creado || Date.now() });
     n++;
   }
   return n;

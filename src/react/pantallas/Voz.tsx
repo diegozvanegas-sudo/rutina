@@ -2,7 +2,7 @@
 // equipo, y tus notas en una lista de una fila que se abre al tocarla. La lógica está en src/voz.js.
 import { useEffect, useRef, useState } from 'react';
 import { Box, Button } from '@mui/material';
-import { fechaCorta } from '../../fechas.js';
+import { fechaCorta, iso } from '../../fechas.js';
 import { toast, copiarTexto } from '../../ui.js';
 import { notasVoz, nuevaNota, cambiarNota, borrarNota, tituloNota, palabras, ORIGEN, MODELOS, modeloElegido, elegirModelo, modeloListo, Reconocedor, aMuestras, transcribir } from '../../voz.js';
 import { claveIA, pedirRevisionIA, vinoGuardada, AVISO_GUARDADA } from '../../ia';
@@ -177,7 +177,7 @@ function NotaVoz({ n }: { n: Fin }) {
         sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'grid', gridTemplateColumns: 'auto 1fr auto', alignItems: 'center', gap: '8px', p: '10px 12px', minHeight: 48, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
         <span aria-hidden>{ORIGEN[n.origen as keyof typeof ORIGEN] || '📝'}</span>
         <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{tituloNota(n)}</Box>
-        <Box component="small" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{fechaCorta(new Date(n.fecha).toISOString().slice(0, 10))}</Box>
+        <Box component="small" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{fechaCorta(iso(new Date(n.fecha)))}</Box>
       </Box>
       {abierta ? (
         <Box sx={{ display: 'grid', gap: '8px', p: '0 12px 12px' }}>

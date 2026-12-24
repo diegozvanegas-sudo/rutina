@@ -4,6 +4,15 @@ import { nuevaImagen, todas, enOrden, albumes, agregarAlbum, etiquetasEnUso, fil
 
 const T = Date.UTC(2026, 10, 24, 15);
 
+test('la fecha es la del equipo, también de noche (en Colombia, después de las 7 p. m. la hora UTC ya es mañana)', () => {
+  const noche = new Date(2026, 10, 24, 21, 30).getTime(), madrugada = new Date(2026, 10, 24, 0, 5).getTime();
+  assert.equal(nuevaImagen({}, { nombre: 'a' }, noche).fecha, '2026-11-24');
+  assert.equal(nuevaImagen({}, { nombre: 'a' }, madrugada).fecha, '2026-11-24');
+  const est = {};
+  juntarConDrive(est, [{ id: 'd1', nombre: 'b.png', creado: noche }]);
+  assert.equal(Object.values(est.imagenes)[0].fecha, '2026-11-24');
+});
+
 test('agregar: nombre limpio, fecha de hoy, sin subir y el álbum queda creado', () => {
   const est = {};
   const x = nuevaImagen(est, { nombre: 'Cuello y rostro.PNG', album: 'Movilidad', etiquetas: ['cuello'] }, T);

@@ -28,7 +28,7 @@ import { lecturaQueToca } from '../../biblioteca.js';
 import { rachaEstudio } from '../../estudio.js';
 import { tokens } from '../tema';
 import { Desplegable } from '../ui/Desplegable';
-import { Campo, CampoLargo, CampoSolo, DOS } from '../ui/Campo';
+import { Campo, CampoLargo, CampoSolo } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
 import { Avance, Opciones } from '../ui/Varios';
 import { Ajustar, Hora, horasDeSiempre } from '../ui/Rapido';

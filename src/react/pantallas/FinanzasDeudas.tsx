@@ -5,7 +5,7 @@ import { Box, Button, ButtonBase, Card } from '@mui/material';
 import { iso, fechaCorta } from '../../fechas.js';
 import { todas } from '../../imagenes.js';
 import { e } from '../../estado.js';
-import { mesDe, sumarMeses, pesos, estadoDeuda, planPago, esCredito, tarjetaDe, interesPrestamo, estadoCobro, interesesCobrados } from '../../finanzas.js';
+import { mesDe, sumarMeses, pesos, estadoDeuda, planPago, esCredito, tarjetaDe, interesPrestamo, estadoCobro, interesesCobrados, acumulaIntereses, cuentaPrestamo, totalPrestamo, proximoInteres, interesPorCobrar } from '../../finanzas.js';
 import { TIPOS_DEUDA, tipoDeuda, eaDe, resumenDeudas, movimientosDeuda, proximaFecha, avanceDeuda, deudaPagada, cargaDeudas, nivelCupo, planSalida, comprasACuotas, cumplePlazo } from '../../deudas.js';
 import { miles } from '../../ui.js';
 import { piezasFinanzas } from '../../vistas/finanzas.js';
@@ -60,7 +60,7 @@ function resumen(f: Fin) {
   const orden = lista.filter((d) => d.saldo > 0 && d.tasa > 0).sort((a, b) => (b.tasa || 0) - (a.tasa || 0));
   // Compras con crédito sin tarjeta vinculada: el saldo no sube solo y la cuota se contaría como gasto otra vez
   const sinVincular: Fin[] = f.metodos.filter((m: Fin) => esCredito(f, m.id) && !tarjetaDe(f, m.id) && f.movimientos.some((x: Fin) => x.metodo === m.id));
-  const teDeben = (f.prestamos as Fin[]).filter((p) => !p.saldado).reduce((s, p) => s + Math.max(0, p.monto || 0), 0);
+  const teDeben = (f.prestamos as Fin[]).filter((p) => !p.saldado).reduce((s, p) => s + totalPrestamo(f, p), 0);
   return (
     <TarjetaPlegable vista={VISTA} clave="Lo que debes" titulo="Lo que debes" lado={<Box component="b" sx={{ color: r.total ? 'error.main' : 'success.main' }}>{pesos(r.total)}</Box>}>
       {r.total > 0 && (
@@ -326,17 +326,36 @@ export function deudas(f: Fin) {
 }
 
 // ---------- 🤝 Me deben ----------
+type Renglon = { fecha: string; tipo: string; monto: number; total: number };
+const RENGLON: Record<string, [string, string]> = { interes: ['Interés del mes', '+ '], cobro: ['Te pagó', '− '], presto: ['Le prestaste', '+ '] };
+// Cuándo y cómo se suman los intereses que no te pagan
+function sumarIntereses(p: Fin) {
+  const monto = Math.max(0, p.monto || 0) || 1000000, t = (p.tasa || 2) / 100, simple = monto * (1 + 6 * t), comp = monto * Math.pow(1 + t, 6);
+  return (
+    <>
+      <CampoLista etiqueta="Sumar lo no pagado" data-cambio="fin-acumula" data-id={p.id} defaultValue={p.acumula || ''}
+        opciones={[['', 'No se suma'], ['simple', 'Sí, simple'], ['compuesto', 'Sí, compuesto']]} />
+      {p.acumula ? <Campo etiqueta="Empieza a contar el" type="date" data-cambio="fin-acumula-desde" data-id={p.id} defaultValue={p.desde || iso()} /> : null}
+      <Box sx={{ gridColumn: '1 / -1' }}>
+        <Nota>Simple: el % siempre sobre lo que prestaste. Compuesto: también sobre los intereses atrasados. {pesos(monto)} al {pct(p.tasa || 2)}, 6 meses sin pagar: {pesos(Math.round(simple))} o {pesos(Math.round(comp))}.
+          {p.acumula ? ' Suma cada mes el día ' + p.dia + '. Si cambias el % o la fecha, se recalcula desde el principio.' : ''}</Nota>
+      </Box>
+    </>
+  );
+}
 function tarjetaPrestamo(f: Fin, p: Fin, i: number) {
+  const suma: boolean = acumulaIntereses(p), cu = cuentaPrestamo(f, p) as { interes: number; total: number; renglones: Renglon[] }, porCobrar: number = interesPorCobrar(f, p);
   const r = 'finanzas.prestamos.' + i, monto: number = p.monto || 0, int: number = interesPrestamo(p), cobrado: number = interesesCobrados(f, p.id);
   const s = monto > 0 && p.tasa && p.dia ? estadoCobro(f, p) as { estado: string } : null, nuevo = p.nombre === 'Nuevo préstamo' && !monto;
-  const movs: Fin[] = f.movimientos.filter((m: Fin) => m.prestamo === p.id), debe = monto > 0;
+  const movs: Fin[] = f.movimientos.filter((m: Fin) => m.prestamo === p.id), debe = cu.total > 0;
   return (
     <Item key={p.id}>
       <Box sx={{ ...FILA, gap: '8px' }}><b>🤝 {p.nombre}</b>{s ? <Estado estado={s.estado}>{ESTADOS_COBRO[s.estado]}</Estado> : null}</Box>
       {debe ? (
         <Cifras datos={[
-          { titulo: 'Te debe', valor: pesos(monto) },
-          ...(p.tasa ? [{ titulo: 'Interés al mes (' + p.tasa + ' %)', valor: pesos(int), color: 'success.main', nota: p.dia ? 'el día ' + p.dia : undefined }] : []),
+          { titulo: 'Te debe', valor: pesos(cu.total), nota: suma ? (p.acumula === 'simple' ? 'interés simple' : 'interés compuesto') : undefined },
+          ...(suma ? [{ titulo: 'De lo prestado', valor: pesos(monto) }, cu.interes < 0 ? { titulo: 'Intereses que adelantó', valor: pesos(-cu.interes) } : { titulo: 'Intereses sin pagar', valor: pesos(cu.interes) }] : []),
+          ...(p.tasa ? [{ titulo: 'Interés al mes (' + p.tasa + ' %)', valor: pesos(int), color: 'success.main', nota: suma ? 'suma el ' + fechaCorta(proximoInteres(p)) : p.dia ? 'el día ' + p.dia : undefined }] : []),
           ...(cobrado ? [{ titulo: 'Te ha pagado de intereses', valor: pesos(cobrado) }] : []),
         ]} />
       ) : <Nota>Pendiente{nuevo ? '' : ' sin monto'}. Si sabes cuánto es, anótalo abajo con "Le presté".</Nota>}
@@ -345,7 +364,7 @@ function tarjetaPrestamo(f: Fin, p: Fin, i: number) {
       <Box sx={{ display: 'grid', gap: '8px' }}>
         <b>Anotar un movimiento</b>
         <Box sx={DOS}>
-          <Campo dePaso etiqueta="Cuánto" inputMode="numeric" data-pesos="" placeholder={int && debe ? miles(int) : '$ 0'} data-cobro={p.id} />
+          <Campo dePaso etiqueta="Cuánto" inputMode="numeric" data-pesos="" placeholder={porCobrar && debe ? miles(porCobrar) : '$ 0'} data-cobro={p.id} />
           <Campo dePaso etiqueta="Fecha" type="date" data-cobro-fecha={p.id} defaultValue={iso()} max={iso()} />
         </Box>
         <Campo dePaso etiqueta="Nota (opcional)" data-cobro-nota={p.id} />
@@ -353,16 +372,22 @@ function tarjetaPrestamo(f: Fin, p: Fin, i: number) {
           {debe && <Button onClick={() => accion('fin-cobrar', { id: p.id })}>Me pagó</Button>}
           <Button color="secondary" fullWidth={!debe} onClick={() => accion('fin-prestar', { id: p.id })}>Le presté{debe ? ' más' : ''}</Button>
         </Box>
-        {debe && <Nota>{int ? 'Si pagó y dejas Cuánto vacío, cuenta el interés del mes (' + pesos(int) + '). ' : ''}De un pago, primero se cuenta el interés (eso es ingreso); lo demás baja lo que te debe.</Nota>}
+        {debe && <Nota>{porCobrar ? 'Si pagó y dejas Cuánto vacío, cuenta ' + (suma ? 'los intereses' : 'el interés del mes') + ' (' + pesos(porCobrar) + '). ' : ''}De un pago, primero se cuenta el interés (eso es ingreso); lo demás baja lo que te debe.</Nota>}
       </Box>
+      {suma && cu.renglones.length > 0 && (
+        <Desplegable titulo={'Cuenta mes a mes (' + cu.renglones.length + ')'}>
+          <ListaPares pares={cu.renglones.slice().reverse().map((x, k) => ({ id: String(k), nombre: <Box sx={{ display: 'grid' }}><span>{RENGLON[x.tipo][0]}</span><Chico>{fechaCorta(x.fecha)} {x.fecha.slice(0, 4)}</Chico></Box>, valor: <Box sx={{ display: 'grid', textAlign: 'right', whiteSpace: 'nowrap' }}><span>{RENGLON[x.tipo][1]}{pesos(x.monto)}</span><Chico>quedó en {pesos(x.total)}</Chico></Box> }))} />
+        </Desplegable>
+      )}
       {movs.length > 0 && <Desplegable titulo={'Movimientos (' + movs.length + ')'}>{listaMovimientos(f, movs)}</Desplegable>}
       {debe && <Button fullWidth color="secondary" onClick={() => accion('fin-saldar', { id: p.id })}>✓ Ya me pagó todo</Button>}
       <Desplegable titulo="Editar datos del préstamo" abiertoAlInicio={nuevo}>
         <Box sx={{ ...DOS, mb: '8px' }}>
           <CampoTexto titulo="Quién o qué" ruta={r + '.nombre'} valor={p.nombre} />
-          <CampoPesos titulo="Te debe" ruta={r + '.monto'} valor={p.monto} />
+          <CampoPesos titulo={p.acumula ? 'De lo prestado' : 'Te debe'} ruta={r + '.monto'} valor={p.monto} />
           <CampoNumero titulo="Interés % mensual" ruta={r + '.tasa'} valor={p.tasa} />
-          <CampoNumero titulo="Día de cobro" ruta={r + '.dia'} valor={p.dia} />
+          {p.acumula ? null : <CampoNumero titulo="Día de cobro" ruta={r + '.dia'} valor={p.dia} />}
+          {sumarIntereses(p)}
           <CampoFecha titulo="Quedó de pagarte (opcional)" ruta={r + '.limite'} valor={p.limite} />
           <Selector titulo="Cuenta de los movimientos" ruta={r + '.metodo'} valor={p.metodo || 'transferencia'} opciones={cuentas()} />
         </Box>
@@ -374,7 +399,7 @@ function tarjetaPrestamo(f: Fin, p: Fin, i: number) {
 }
 export function prestamos(f: Fin) {
   const todos = (f.prestamos as Fin[]).map((p, i) => ({ p, i })), activos = todos.filter(({ p }) => !p.saldado), saldados = todos.filter(({ p }) => p.saldado);
-  const total = activos.reduce((s, { p }) => s + Math.max(0, p.monto || 0), 0), alMes = activos.reduce((s, { p }) => s + interesPrestamo(p), 0);
+  const total = activos.reduce((s, { p }) => s + totalPrestamo(f, p), 0), alMes = activos.reduce((s, { p }) => s + interesPrestamo(p), 0);
   return (
     <>
       <TarjetaPlegable vista={VISTA} clave="Te deben" titulo="Te deben" lado={<b>{pesos(total)}</b>}>

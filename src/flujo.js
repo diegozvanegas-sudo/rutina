@@ -30,7 +30,7 @@ function fuentes(fin) {
   for (const p of fin.prestamos || []) {
     const m = interesPrestamo(p);
     if (p.saldado || !(p.monto > 0) || !p.dia || !(m > 0)) continue;
-    l.push({ tipo: 'cobro', id: p.id, clave: 'prestamo:' + p.id, nombre: p.nombre, monto: m, dia: p.dia });
+    l.push({ tipo: 'cobro', id: p.id, clave: 'prestamo:' + p.id, nombre: p.nombre, monto: m, dia: p.dia, desde: p.acumula ? p.desde : '' });
   }
   return l;
 }
@@ -76,6 +76,7 @@ export function loQueViene(fin, hoy = iso(), dias = DIAS_VIENE) {
     let saldoDeuda = s.saldo;
     for (const mes of meses) {
       const fecha = fechaPago(s.dia, mes);
+      if (s.desde && fecha <= s.desde) continue; // el primer mes de intereses todavía no se cumple
       if (fecha > hasta || pagadoEn(fin, s.clave, mes) || (fecha < hoy && s.tipo !== 'cobro' && parecido(fin, s, mes))) continue;
       let monto = s.monto;
       // Una deuda casi pagada: la última cuota es lo que queda (con el interés del mes)

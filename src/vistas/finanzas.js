@@ -2,7 +2,7 @@
 // pagos e ingresos fijos, metas de ahorro (fondo de emergencia), deudas (las tarjetas vinculadas suben con cada compra) y plata prestada
 import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta } from '../fechas.js';
-import { mesDe, sumarMeses, pesos, leerMonto, resumenMes, aportado, pagoPendiente, agregarMovimiento, quitarMovimiento, cambiarMovimiento, pagoDeuda, esCredito, tarjetaDe, patrimonio, anotarPatrimonio, interesPrestamo, cobroPrestamo, prestarMas, subsDe, subDe, posibleDuplicado, valorMeta, convertirEnPagoDeuda } from '../finanzas.js';
+import { mesDe, sumarMeses, pesos, leerMonto, resumenMes, aportado, pagoPendiente, agregarMovimiento, quitarMovimiento, cambiarMovimiento, pagoDeuda, esCredito, tarjetaDe, patrimonio, anotarPatrimonio, interesPorCobrar, totalPrestamo, cobroPrestamo, prestarMas, subsDe, subDe, posibleDuplicado, valorMeta, convertirEnPagoDeuda } from '../finanzas.js';
 import { PLANTILLAS_META, slug } from '../datos_finanzas.js';
 import { registrar, toast, miles } from '../ui.js';
 import './vida.js'; // las acciones de ⏳ 72 h
@@ -96,15 +96,16 @@ export function pagarDeuda(id, monto) {
 export function cobrarPrestamo(id, monto, fecha = iso(), nota = '') {
   const p = f().prestamos.find((y) => y.id === id);
   if (!p) return;
-  monto ||= interesPrestamo(p);
+  monto ||= interesPorCobrar(f(), p, fecha);
   if (!monto) { toast('Escribe cuánto te pagó'); return; }
   if (!confirm('¿' + p.nombre + ' te pagó ' + pesos(monto) + '?')) return;
   const cubre = p.dia ? mesQueCubre(clavePrestamo(p), fecha) : {};
   const m = Object.assign(cobroPrestamo(f(), p, monto, fecha), cubre);
   if (nota) m.nota = nota;
-  if (!(p.monto > 0) && m.abono) p.saldado = iso();
+  const debe = totalPrestamo(f(), p);
+  if (!debe && !(p.monto > 0) && (m.abono || p.acumula)) p.saldado = iso();
   listo();
-  toast(p.saldado ? '🎉 ' + p.nombre + ': ¡saldado!' : '✓ Cobrado' + (m.interes ? ' · ' + pesos(m.interes) + ' de intereses' : '') + (m.abono ? ' · te debe ' + pesos(p.monto) : ''));
+  toast(p.saldado ? '🎉 ' + p.nombre + ': ¡saldado!' : '✓ Cobrado' + (m.interes ? ' · ' + pesos(m.interes) + ' de intereses' : '') + (m.abono || p.acumula ? ' · te debe ' + pesos(debe) : ''));
 }
 
 function moverAhorro(id, tipo) {
@@ -327,15 +328,31 @@ registrar({
     if (!monto) { toast('Escribe cuánto le prestaste'); if (campo) campo.focus(); return; }
     prestarMas(f(), p, monto, datoPrestamo('fecha', id) || iso(), datoPrestamo('nota', id));
     listo();
-    toast('🤝 Anotado · te debe ' + pesos(p.monto));
+    toast('🤝 Anotado · te debe ' + pesos(totalPrestamo(f(), p)));
   },
   'fin-saldar'({ id }) {
-    const p = f().prestamos.find((y) => y.id === id), monto = Math.max(0, (p && p.monto) || 0);
+    const p = f().prestamos.find((y) => y.id === id), monto = p ? totalPrestamo(f(), p) : 0;
     if (!p || !confirm(monto ? '¿' + p.nombre + ' te devolvió los ' + pesos(monto) + ' que faltaban?' : '¿Ya quedó saldado ' + p.nombre + '?')) return;
     if (monto) cobroPrestamo(f(), p, monto, iso(), true);
     p.saldado = iso();
     listo();
     toast('🎉 ' + p.nombre + ': ¡saldado!');
+  },
+  // Sumar los intereses que no te paguen: '' (no), 'simple' o 'compuesto', y desde cuándo. El día de cobro queda en ese mismo día
+  'fin-acumula'({ id }, el) {
+    const p = f().prestamos.find((y) => y.id === id);
+    if (!p) return;
+    p.acumula = el.value;
+    if (p.acumula) { p.desde ||= iso(); p.dia = Number(p.desde.slice(8)); }
+    listo();
+    if (p.acumula && !p.tasa) toast('Escribe el interés % mensual para que empiece a sumar');
+  },
+  'fin-acumula-desde'({ id }, el) {
+    const p = f().prestamos.find((y) => y.id === id);
+    if (!p) return;
+    if (!/^20\d\d-\d\d-\d\d$/.test(el.value)) { toast('Revisa la fecha'); repintar(); return; }
+    p.desde = el.value; p.dia = Number(p.desde.slice(8));
+    listo();
   },
   'fin-reabrir'({ id }) {
     const p = f().prestamos.find((y) => y.id === id);

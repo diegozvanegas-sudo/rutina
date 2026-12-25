@@ -51,6 +51,45 @@ export function estadoDeuda(fin, deuda, hoy = iso()) {
   return estadoFijo(fin, { id: 'deuda:' + deuda.id, dia: deuda.dia }, hoy);
 }
 export const interesPrestamo = (p) => Math.round(Math.max(0, p.monto || 0) * ((p.tasa || 0) / 100));
+// Los intereses que no te pagan se van sumando, si el préstamo lo pide: p.acumula 'simple' (el % siempre sobre lo prestado) o
+// 'compuesto' (también sobre los intereses atrasados), desde p.desde. Suman cada mes cumplido y el día de cobro (p.dia) es ese
+// mismo día. Nada se guarda: se calcula con los movimientos, así borrar un pago o corregir la fecha deja todo bien, y dos
+// equipos no lo suman dos veces. p.monto sigue siendo solo lo prestado
+export const acumulaIntereses = (p) => (p.acumula === 'simple' || p.acumula === 'compuesto') && p.tasa > 0 && /^\d{4}-\d\d-\d\d$/.test(p.desde || '');
+// { capital, interes (negativo: pagó por adelantado), total, renglones: [{ fecha, tipo: 'interes' | 'cobro' | 'presto', monto, total }] } a esa fecha
+export function cuentaPrestamo(fin, p, hoy = iso()) {
+  if (!acumulaIntereses(p)) return { capital: p.monto || 0, interes: 0, total: p.monto || 0, renglones: [] };
+  const movs = fin.movimientos.filter((m) => m.prestamo === p.id && m.fecha >= p.desde).sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.creado || 0) - (b.creado || 0));
+  let capital = (p.monto || 0) + movs.reduce((s, m) => s + (m.abono || 0), 0), interes = 0, i = 0;
+  const renglones = [], anotar = (fecha, tipo, monto) => renglones.push({ fecha, tipo, monto, total: capital + interes });
+  const mover = (m) => { capital -= m.abono || 0; interes -= m.interes || 0; anotar(m.fecha, m.tipo, m.monto); };
+  const base = () => Math.max(0, capital + (p.acumula === 'compuesto' ? interes : 0));
+  for (let n = 1, ini = p.desde; ; n++) {
+    const fin = sumarMeses(p.desde, n), cierra = fin <= hoy, dias = diasEntre(ini, fin);
+    // Lo que entra o sale a mitad de mes cuenta solo por los días que estuvo
+    let suma = 0, desde = ini;
+    for (; i < movs.length && movs[i].fecha < fin && movs[i].fecha <= hoy; i++) { suma += base() * diasEntre(desde, movs[i].fecha); desde = movs[i].fecha; mover(movs[i]); if (capital <= 0 && capital + interes <= 0) suma = 0; /* pagó todo: ese mes ya no suma */ }
+    if (!cierra) break;
+    suma += base() * diasEntre(desde, fin);
+    const monto = Math.round((suma / dias) * (p.tasa / 100));
+    if (monto) { interes += monto; anotar(fin, 'interes', monto); }
+    ini = fin;
+  }
+  return { capital, interes, total: capital + interes, renglones };
+}
+export const totalPrestamo = (fin, p, hoy = iso()) => Math.max(0, cuentaPrestamo(fin, p, hoy).total);
+// Cuándo suma el próximo mes
+export function proximoInteres(p, hoy = iso()) {
+  let n = 1;
+  while (sumarMeses(p.desde, n) <= hoy) n++;
+  return sumarMeses(p.desde, n);
+}
+// El interés que toca cobrar: los atrasados y, si faltan 7 días o menos, también el que viene
+export function interesPorCobrar(fin, p, hoy = iso()) {
+  if (!acumulaIntereses(p)) return interesPrestamo(p);
+  const sigue = proximoInteres(p, hoy);
+  return Math.max(0, cuentaPrestamo(fin, p, diasEntre(hoy, sigue) <= 7 ? sigue : hoy).interes);
+}
 export const estadoCobro = (fin, p, hoy = iso()) => estadoFijo(fin, { id: 'prestamo:' + p.id, dia: p.dia }, hoy);
 
 // ---------- Recordatorios ----------
@@ -86,7 +125,8 @@ export function recordatoriosAutomaticos(fin, hoy = iso()) {
   for (const p of fin.prestamos || []) {
     if (p.saldado || !(p.monto > 0) || !p.tasa || !p.dia) continue;
     const s = pagoPendiente(fin, clavePrestamo(p), hoy);
-    if (s.estado !== 'pagado') lista.push({ tipo: 'cobro', id: p.id, nombre: 'Cobrar intereses: ' + p.nombre, monto: interesPrestamo(p), ...s });
+    const monto = acumulaIntereses(p) ? Math.max(0, cuentaPrestamo(fin, p, s.fecha > hoy ? s.fecha : hoy).interes) : interesPrestamo(p);
+    if (s.estado !== 'pagado' && monto) lista.push({ tipo: 'cobro', id: p.id, nombre: 'Cobrar intereses: ' + p.nombre, monto, ...s });
   }
   return lista.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }

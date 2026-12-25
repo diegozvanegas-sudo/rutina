@@ -1,5 +1,9 @@
 # Decisiones
 
+## 2026-12-24 · 🤝 Me deben: intereses que se suman
+- Se elige en cada préstamo: no se suma, simple o compuesto. El total se calcula con los movimientos (`cuentaPrestamo`, finanzas-base.js) y no se guarda: así un pago borrado o dos equipos no lo descuadran. `p.monto` sigue siendo solo lo prestado.
+- Suma por mes cumplido desde `p.desde`; lo que entra o sale a mitad de mes cuenta por sus días. Quien paga todo no debe el mes sin cumplir.
+
 ## 2026-12-24 · 💳 El día de cobro de un cliente es fijo
 - Se cuenta desde «Primer cobro»: pagar antes o tarde no corre la fecha, y dos pagos el mismo día cubren dos períodos (`proximoCobro`).
 - Los meses sin pago anotado no se vuelven deuda: tras un pago sigue el primer cobro que venga. Para cambiar el día, se cambia «Primer cobro».

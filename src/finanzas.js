@@ -1,9 +1,9 @@
 // Reglas de Finanzas y Recordatorios (sin pantalla, para poder probarlas)
 import { iso, sumarDias, diasEntre } from './fechas.js';
-import { mesDe, diasDelMes, sumarMeses, estadoFijo, estadoDeuda, interesPrestamo } from './finanzas-base.js';
+import { mesDe, diasDelMes, sumarMeses, estadoFijo, estadoDeuda, interesPrestamo, acumulaIntereses, cuentaPrestamo, totalPrestamo, interesPorCobrar } from './finanzas-base.js';
 import { SUBCATEGORIAS, PALABRAS_BUSCAR } from './datos_finanzas.js';
 
-export { mesDe, diasDelMes, sumarMeses, fechaPago, estadoFijo, estadoDeuda, estadoCobro, interesPrestamo, ritmoKm, kmActual, recordatoriosAutomaticos, pagoPendiente, cubreMes } from './finanzas-base.js';
+export { mesDe, diasDelMes, sumarMeses, fechaPago, estadoFijo, estadoDeuda, estadoCobro, interesPrestamo, acumulaIntereses, cuentaPrestamo, totalPrestamo, proximoInteres, interesPorCobrar, ritmoKm, kmActual, recordatoriosAutomaticos, pagoPendiente, cubreMes } from './finanzas-base.js';
 // Las reglas de cada recordatorio (estado, próximo, racha, avisos…) están en src/recordatorios.js; se re-exportan aquí
 // para que lo que ya las importaba de finanzas.js siga igual
 export { estadoRecordatorio, tocaYa, proximoRecordatorio, rachaRecordatorio, repartirInicios, avisosDeRecordatorios, recordatoriosParaAvisar } from './recordatorios.js';
@@ -87,7 +87,10 @@ export const interesesCobrados = (fin, id) => fin.movimientos.filter((m) => m.pr
 // soloCapital: cuando te devuelven lo prestado sin intereses.
 export function cobroPrestamo(fin, p, monto, hoy = iso(), soloCapital = false) {
   const yaMes = fin.movimientos.filter((m) => m.prestamo === p.id && mesDe(m.fecha) === mesDe(hoy)).reduce((s, m) => s + (m.interes || 0), 0);
-  const falta = soloCapital ? 0 : Math.max(0, interesPrestamo(p) - yaMes);
+  // Con intereses que se suman, primero los atrasados; si paga todo lo que debe hoy, no se le cobra el mes que no ha cumplido
+  const cuenta = acumulaIntereses(p) ? cuentaPrestamo(fin, p, hoy) : null;
+  const falta = cuenta ? (soloCapital || monto >= cuenta.total ? Math.max(0, cuenta.interes) : interesPorCobrar(fin, p, hoy))
+    : soloCapital ? 0 : Math.max(0, interesPrestamo(p) - yaMes);
   const abono = Math.min(Math.max(0, p.monto || 0), Math.max(0, monto - falta)), interes = monto - abono;
   return agregarMovimiento(fin, { tipo: 'cobro', monto, interes, abono, metodo: p.metodo || 'transferencia', nota: p.nombre, fijo: 'prestamo:' + p.id, prestamo: p.id }, hoy);
 }
@@ -228,16 +231,16 @@ export function saldoCuenta(fin, metodo) {
   return fin.movimientos.filter((m) => (m.metodo === metodo.id || (m.tipo === 'transferencia' && m.destino === metodo.id)) && despues(m)).reduce((s, m) =>
     s + (m.tipo === 'transferencia' ? (m.destino === metodo.id ? m.monto : -m.monto) : ['ingreso', 'retiro', 'cobro'].includes(m.tipo) ? m.monto : -m.monto), a.monto);
 }
-export function patrimonio(fin) {
+export function patrimonio(fin, hoy = iso()) {
   const ahorro = fin.metas.reduce((s, m) => s + valorMeta(fin, m), 0);
   const cuentas = fin.metodos.filter((m) => !esCredito(fin, m.id)).reduce((s, m) => s + (saldoCuenta(fin, m) || 0), 0);
   const deudas = fin.deudas.reduce((s, d) => s + Math.max(0, d.saldo || 0), 0);
-  const porCobrar = (fin.prestamos || []).filter((p) => !p.saldado).reduce((s, p) => s + Math.max(0, p.monto || 0), 0);
+  const porCobrar = (fin.prestamos || []).filter((p) => !p.saldado).reduce((s, p) => s + totalPrestamo(fin, p, hoy), 0);
   return { ahorro, cuentas, porCobrar, deudas, neto: ahorro + cuentas + porCobrar - deudas };
 }
 // Foto del patrimonio del mes (la última del mes queda como su cierre), para ver cómo cambia
 export function anotarPatrimonio(fin, hoy = iso()) {
-  const { neto, ...resto } = patrimonio(fin);
+  const { neto, ...resto } = patrimonio(fin, hoy);
   (fin.historial ??= {})[mesDe(hoy)] = resto;
 }
 

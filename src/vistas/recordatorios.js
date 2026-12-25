@@ -4,11 +4,11 @@
 // (menú y Hoy) y los pendientes de hoy de la franja de arriba (diariosDeHoy, los pinta react/armazon/Avisos.tsx).
 import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta, sumarDias } from '../fechas.js';
-import { yaExiste, adivinarRecordatorio, GRUPOS, notaParaCopiar, enlaceDeNota } from '../recordatorios.js';
+import { estadoRecordatorio, proximoRecordatorio, tocaYa, repartirInicios, yaExiste, adivinarRecordatorio, GRUPOS, notaParaCopiar, enlaceDeNota } from '../recordatorios.js';
 import { recordatorioRapido } from '../anotar-rapido.js';
 import { nuevaTarea, esTarea, nombreEtiqueta } from '../tareas.js';
 import { eventosCerca, cuandoFalta } from '../eventos.js';
-import { estadoRecordatorio, proximoRecordatorio, tocaYa, recordatoriosAutomaticos, kmActual, leerMonto, agregarMovimiento, quitarMovimiento, repartirInicios } from '../finanzas.js';
+import { recordatoriosAutomaticos, kmActual, leerMonto, agregarMovimiento, quitarMovimiento } from '../finanzas.js';
 import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
 import { registrar, toast } from '../ui.js';
 import { nuevoMovimiento } from './finanzas.js';

@@ -1,5 +1,9 @@
 # Decisiones
 
+## 2026-12-24 · Tareas: etiquetas propias
+- Cada persona crea las suyas («Esperando», «Compras») con ＋ Etiqueta. Son un estado más: la tarea está en uno solo.
+- Reemplaza lo del 2026-12-19 de no agregar «Esperando»: la app no trae ninguna de fábrica, así que solo ocupa espacio quien las crea.
+
 ## 2026-12-23 · Cuenta cliente: solo el gym
 - El rol `cliente` abre Gym, Mi entrenador (ahí usa el plan) y Ajustes (para salir). El resto del menú no se abre ni por enlace. «Ver como» no le esconde el menú al admin: se mira el rol real. Al tocar Unirme se vuelven a leer los permisos en ese momento: el menú corto no espera a salir y volver.
 - El día de esa cuenta no trae el texto para aprender (calentamiento largo, articulaciones, análisis). Siguen el peso, las series y lo que cambia el peso de hoy (sueño, energía, descarga, dolor).

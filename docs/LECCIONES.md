@@ -39,3 +39,4 @@
 - 2026-12-22 · Un botón sticky dentro de una Card de MUI se pegaba al borde de la tarjeta y tapaba lo de arriba · la Card trae overflow: hidden; ponerle overflow: 'visible' (o sacar el sticky de la Card).
 - 2026-12-23 · El 🏋️ encima del ＋ tapaba tarjetas a media pantalla · va a la misma altura, a la izquierda del ＋; el right del gym se declara después del de .boton-notas porque si no lo pisa.
 - 2026-12-23 · Al dejar hueco a la derecha para los dos botones, el aviso de arriba tapó «＋ Nuevo» y el e2e de Recordatorios falló en GitHub · el aviso no recibe clics (pointer-events: none); solo el botón Deshacer.
+- 2026-12-24 · en los e2e, `data-plegable` va sin números ni signos («La curva del 1 %» queda «La curva del») y `abrir()` no avisa si no encuentra la tarjeta · buscar por el texto sin números.

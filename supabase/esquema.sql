@@ -735,6 +735,8 @@ create table if not exists rutina.asignaciones (
 create unique index if not exists asignacion_viva on rutina.asignaciones (entrenador, cliente_local) where estado <> 'terminado';
 create index if not exists asignaciones_cliente on rutina.asignaciones (cliente) where estado = 'activo';
 alter table rutina.asignaciones enable row level security;
+-- Hasta cuándo sirve un código sin usar (30 días). Los que se mandaron antes de esto quedan en null: no vencen
+alter table rutina.asignaciones add column if not exists vence timestamptz;
 
 -- Pueden invitar el admin y quien tenga el rol entrenador
 create or replace function rutina.puede_entrenar()
@@ -744,7 +746,7 @@ as $$
   select public.tiene_app('rutina') and exists (select 1 from rutina.perfiles p where p.usuario = auth.uid() and p.rol in ('admin', 'entrenador'));
 $$;
 
--- Invitar (o volver a ver el código de) un cliente. Devuelve { codigo, estado }
+-- Invitar (o volver a ver el código de) un cliente. Si el código venció sin usarse, le pone uno nuevo. Devuelve { codigo, estado, vence }
 create or replace function public.rutina_coach_invitar(p_local text)
 returns jsonb
 language plpgsql security definer set search_path = ''
@@ -755,14 +757,19 @@ begin
   if not rutina.puede_entrenar() then raise exception 'Para invitar clientes necesitas el rol de entrenador'; end if;
   if coalesce(trim(p_local), '') = '' then raise exception 'Falta el cliente'; end if;
   select * into r from rutina.asignaciones a where a.entrenador = auth.uid() and a.cliente_local = p_local and a.estado <> 'terminado';
-  if r.id is null then
+  if r.id is null or (r.estado = 'invitado' and r.vence < now()) then
     loop
-      c := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 12));
+      -- gen_random_uuid sale del azar seguro del sistema; los primeros 12 caracteres son todos al azar
+      c := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));
       exit when not exists (select 1 from rutina.asignaciones a where a.codigo = c);
     end loop;
-    insert into rutina.asignaciones (entrenador, cliente_local, codigo) values (auth.uid(), p_local, c) returning * into r;
+    if r.id is null then
+      insert into rutina.asignaciones (entrenador, cliente_local, codigo, vence) values (auth.uid(), p_local, c, now() + interval '30 days') returning * into r;
+    else
+      update rutina.asignaciones a set codigo = c, vence = now() + interval '30 days' where a.id = r.id returning * into r;
+    end if;
   end if;
-  return jsonb_build_object('codigo', r.codigo, 'estado', r.estado);
+  return jsonb_build_object('codigo', r.codigo, 'estado', r.estado, 'vence', r.vence);
 end;
 $$;
 
@@ -793,21 +800,21 @@ begin
   perform rutina.exigir_acceso();
   return (
     select coalesce(jsonb_agg(jsonb_build_object(
-      'local', a.cliente_local, 'codigo', a.codigo, 'estado', a.estado, 'correo', case when a.estado = 'activo' then u.email end,
+      'local', a.cliente_local, 'codigo', a.codigo, 'estado', a.estado, 'vence', a.vence, 'correo', case when a.estado = 'activo' then u.email end,
       'aceptado', a.aceptado, 'plan_version', a.plan_version, 'resumen', a.resumen, 'resumen_actualizado', a.resumen_actualizado) order by a.creado), '[]'::jsonb)
     from rutina.asignaciones a left join auth.users u on u.id = a.cliente
     where a.entrenador = auth.uid() and a.estado <> 'terminado');
 end;
 $$;
 
--- El entrenador termina la relación (o cancela una invitación que nadie usó)
+-- El entrenador termina la relación (o cancela una invitación que nadie usó). El resumen del cliente se borra, igual que si se sale él
 create or replace function public.rutina_coach_terminar(p_local text)
 returns void
 language plpgsql security definer set search_path = ''
 as $$
 begin
   perform rutina.exigir_acceso();
-  update rutina.asignaciones a set estado = 'terminado', terminado = now()
+  update rutina.asignaciones a set estado = 'terminado', terminado = now(), resumen = null
     where a.entrenador = auth.uid() and a.cliente_local = p_local and a.estado <> 'terminado';
 end;
 $$;
@@ -929,6 +936,7 @@ begin
   if r.id is null or r.estado = 'terminado' then fallo := 'Ese código no existe o ya no sirve. Pídele uno nuevo a tu entrenador.';
   elsif r.entrenador = auth.uid() then fallo := 'Ese código es tuyo: mándaselo a tu cliente';
   elsif r.estado = 'activo' and r.cliente is distinct from auth.uid() then fallo := 'Ese código ya lo usó otra persona';
+  elsif r.estado = 'invitado' and r.vence < now() then fallo := 'Ese código ya venció. Pídele uno nuevo a tu entrenador.';
   end if;
   if fallo is not null then
     insert into rutina.intentos_codigo (usuario) values (auth.uid());

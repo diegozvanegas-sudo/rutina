@@ -34,8 +34,9 @@ const miles = (n: number) => Math.round(n).toLocaleString('es-CO');
 // Qué se ve en "Tu año": dura mientras la app esté abierta
 let medidaElegida: 'puntaje' | 'animo' = 'puntaje';
 
-const Plegable = ({ titulo, lado, children }: { titulo: string; lado?: ReactNode; children: ReactNode }) => (
-  <TarjetaPlegable vista={VISTA} clave={titulo} titulo={titulo} lado={lado} sx={{ m: { md: 0 } }}>{children}</TarjetaPlegable>
+// cerrada: arranca en una fila (lo que se usa cada tanto); se recuerda cuando la abres
+const Plegable = ({ titulo, lado, cerrada = false, children }: { titulo: string; lado?: ReactNode; cerrada?: boolean; children: ReactNode }) => (
+  <TarjetaPlegable cerradaAlInicio={cerrada} vista={VISTA} clave={titulo} titulo={titulo} lado={lado} sx={{ m: { md: 0 } }}>{children}</TarjetaPlegable>
 );
 const Lista = ({ children }: { children: ReactNode }) => <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '8px', '& > li': { display: 'grid', gap: '2px', p: '8px 12px', borderRadius: '12px', bgcolor: tokens.surface2 } }}>{children}</Box>;
 const Caja = ({ children, sx }: { children: ReactNode; sx?: object }) => <Box sx={{ display: 'grid', gap: '4px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2, '& p': { m: 0 }, ...sx }}>{children}</Box>;
@@ -88,7 +89,7 @@ function TuAnio({ e }: { e: Fin }) {
 function curva(e: Fin) {
   const c = tuCurva(iso(), e) as Fin, mu = mejorasUno(iso(), e) as Fin, puntos = Array.from({ length: 13 }, (_, i) => ({ etiqueta: i ? i + 'm' : 'hoy', v: Math.round(curvaUno(i * 30) * 100) / 100, tip: 'En ' + i * 30 + ' días: ' + f1(curvaUno(i * 30)) + ' veces' }));
   return (
-    <Plegable titulo="📈 La curva del 1 %">
+    <Plegable cerrada titulo="📈 La curva del 1 %">
       <Box sx={{ display: 'grid', gap: '8px', gridTemplateColumns: '1fr 1fr' }}>
         <Caja><Box component="b" sx={{ fontSize: 26, color: 'primary.main' }}>{f1(curvaUno(365))}×</Box><Nota sx={{ m: 0 }}>1 % mejor cada día durante un año</Nota></Caja>
         <Caja><Box component="b" sx={{ fontSize: 26, color: 'warning.main' }}>{(curvaUno(365, -0.01)).toFixed(2).replace('.', ',')}×</Box><Nota sx={{ m: 0 }}>1 % peor cada día durante un año</Nota></Caja>
@@ -112,7 +113,7 @@ function semanasVida(e: Fin) {
   const nac = (e.vida || {}).nacimiento || '', V = vidaEnSemanas(nac, iso()) as Fin;
   const c = 5, g = 1, cols = 52;
   return (
-    <Plegable titulo="⏳ Tu vida en semanas">
+    <Plegable cerrada titulo="⏳ Tu vida en semanas">
       <Campo key={'nac' + nac} etiqueta="Fecha de nacimiento" type="date" max={sumarDias(iso(), -1)} data-cambio="vida-nacimiento" defaultValue={nac} />
       {V ? <>
         <Parrafo>Tienes <b>{V.edad} años</b>. Has vivido <b>{miles(V.vividas)}</b> semanas; si llegas a los {ANIOS_VIDA}, te quedan <b>{miles(V.quedan)}</b>.</Parrafo>
@@ -149,7 +150,7 @@ function rueda(e: Fin) {
   const editando = !r || r.fecha === hoy || toca, baja = areaMasBaja(r) as string | null, area = baja ? (AREAS as Fin[]).find(([k]) => k === baja) : null;
   const notas = editando && r && r.fecha === hoy ? r.notas : {};
   return (
-    <Plegable titulo="🎡 Rueda de la vida" lado={r ? <Nota sx={{ m: 0 }}>{fechaCorta(r.fecha)}</Nota> : null}>
+    <Plegable cerrada titulo="🎡 Rueda de la vida" lado={r ? <Nota sx={{ m: 0 }}>{fechaCorta(r.fecha)}</Nota> : null}>
       <Nota sx={{ mt: 0 }}>Cada {CADA_RUEDA / 30} meses, del 1 al 10: ¿qué tan satisfecho estás en cada área? Sin pensarlo mucho. Lo que está más bajo es lo que más rinde mejorar.</Nota>
       {r && promedioRueda(r) != null ? <Radar r={r} antes={antes} /> : null}
       {antes && r ? <Nota sx={{ textAlign: 'center', m: 0 }}>Línea punteada: tu rueda del {fechaCorta(antes.fecha)}.</Nota> : null}
@@ -232,7 +233,7 @@ function filaDecision(d: Fin, hoy: string) {
 function diarioDecisiones(e: Fin) {
   const hoy = iso(), lista = [...(decisiones(e) as Fin[])].reverse(), pend = lista.filter((d) => !d.salio && d.revisar <= hoy), resto = lista.filter((d) => !pend.includes(d)), c = criterio(e) as Fin;
   return (
-    <Plegable titulo="⚖️ Diario de decisiones" lado={pend.length ? <Chip size="small" label={pend.length + ' por revisar'} sx={{ bgcolor: tokens.amarilloFondo, color: 'warning.main', fontWeight: 700 }} /> : null}>
+    <Plegable cerrada titulo="⚖️ Diario de decisiones" lado={pend.length ? <Chip size="small" label={pend.length + ' por revisar'} sx={{ bgcolor: tokens.amarilloFondo, color: 'warning.main', fontWeight: 700 }} /> : null}>
       <Nota sx={{ mt: 0 }}>Anota las decisiones importantes (trabajo, plata, relaciones, salud) y qué esperas que pase. A los {REVISAR_EN / 30} meses las revisas: así mejoras tu criterio, no solo tus hábitos.</Nota>
       {c ? <Caja sx={{ mb: '8px' }}>
         <p>De {c.revisadas} {c.revisadas === 1 ? 'decisión revisada' : 'decisiones revisadas'}, salieron como esperabas el <b>{Math.round(c.aciertos * 100)} %</b>, con una confianza promedio del {Math.round(c.confianza * 100)} %.</p>
@@ -277,7 +278,7 @@ function usoIA() {
 function revisionIA() {
   const clave = claveIA(), ia = piezasVida.ia(), lista = [...(revisionesIA() as Fin[])].reverse(), ultima = lista[0];
   return (
-    <Plegable titulo="🤖 Revisión de la semana con IA">
+    <Plegable cerrada titulo="🤖 Revisión de la semana con IA">
       <Nota sx={{ mt: 0 }}>Claude lee tu semana (gym, peso, comida, sueño, ánimo, trabajo, rueda y decisiones) y te responde aquí mismo. No lleva tu nombre ni tu correo.</Nota>
       {clave ? <>
         <Box sx={{ ...FILA, flexWrap: 'wrap' }}>

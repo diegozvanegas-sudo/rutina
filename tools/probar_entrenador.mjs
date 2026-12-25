@@ -2,17 +2,13 @@
 // todo pasa dentro de una transacción con dos usuarios inventados y al final se deshace (ROLLBACK).
 //   node tools/probar_entrenador.mjs
 import fs from 'node:fs';
-import dotenv from 'dotenv';
-import pg from 'pg';
+import { conectar } from './base.mjs';
 
-const propio = new URL('../.env', import.meta.url);
-dotenv.config({ path: fs.existsSync(propio) ? propio : new URL('../../microrutas/.env', import.meta.url) });
-const db = new pg.Client({ connectionString: process.env.DATABASE_URL.replace(/[?&]sslmode=[^&]*/, ''), ssl: { rejectUnauthorized: false } });
+const db = await conectar();
 const ENT = '00000000-0000-4000-a000-00000000e001', CLI = '00000000-0000-4000-a000-00000000c001', OTRO = '00000000-0000-4000-a000-00000000f001';
 let fallas = 0;
 const ok = (c, t) => { console.log((c ? '✓ ' : '✗ ') + t); if (!c) fallas++; };
 
-await db.connect();
 try {
   await db.query('begin');
   await db.query(fs.readFileSync(new URL('../supabase/esquema.sql', import.meta.url), 'utf8'));

@@ -431,11 +431,23 @@ function App({ c }: { c: Fin }) {
       <Corta>Necesita un usuario para entrar. La app aún no deja crear cuentas: créaselo tú en Supabase (Authentication → Add user) y mándale su correo y contraseña.</Corta>
     </Tarjeta>
   );
+  // El código sin usar sirve 30 días; las invitaciones de antes no traen fecha y no vencen
+  const vencida = !!a.vence && new Date(a.vence).getTime() < Date.now();
+  if (a.estado === 'invitado' && vencida) return (
+    <Tarjeta>
+      <H2>⌛ La invitación venció</H2>
+      <Corta>El código sirve 30 días y {c.nombre} no lo usó. Crea uno nuevo y mándaselo.</Corta>
+      <Box sx={BOTONES}>
+        <Button data-accion="cl-invitar">🔗 Crear otro código</Button>
+        <Button color="secondary" data-accion="cl-terminar" sx={Rojo}>Cancelar invitación</Button>
+      </Box>
+    </Tarjeta>
+  );
   if (a.estado === 'invitado') return (
     <Tarjeta>
       <H2>🔗 Invitación enviada</H2>
       <Parrafo sx={{ m: 0, minWidth: 0 }}>Código: <Box component="b" sx={{ fontSize: 22, letterSpacing: '.06em', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{a.codigo}</Box></Parrafo>
-      <Corta>Cuando lo acepte, aquí ves su correo y su avance.</Corta>
+      <Corta>Cuando lo acepte, aquí ves su correo y su avance.{a.vence ? ' El código sirve hasta el ' + fechaCorta(iso(new Date(a.vence))) + '.' : ''}</Corta>
       <Box sx={BOTONES}>
         <Button data-accion="cl-invitacion-enviar" data-codigo={a.codigo}>📤 Mandarle la invitación</Button>
         <Button color="secondary" data-accion="cl-remotos">🔄 Revisar si ya aceptó</Button>

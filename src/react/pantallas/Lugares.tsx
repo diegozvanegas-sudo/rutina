@@ -284,7 +284,7 @@ function sorpresa(ver: Fin) {
 function grupos(ver: Fin) {
   const filas = avanceGrupos(ver.mapa, G.lista(), MAPAS) as Fin[], nombre = (MAPAS as Fin)[ver.mapa.id].grupo;
   return (
-    <TarjetaPlegable vista={VISTA} clave={'Avance por ' + nombre} titulo={'Avance por ' + nombre}>
+    <TarjetaPlegable cerradaAlInicio vista={VISTA} clave={'Avance por ' + nombre} titulo={'Avance por ' + nombre}>
       <Nota>Toca una para acercarte en el mapa.</Nota>
       <Box sx={{ display: 'grid', gap: '4px', gridTemplateColumns: { md: '1fr 1fr' }, columnGap: { md: '16px' } }}>
         {filas.map((g) => (

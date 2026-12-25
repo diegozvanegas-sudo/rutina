@@ -76,7 +76,7 @@ export default async (p) => {
   await p.computador();
   await p.ir('vida');
   await a.esperar('#vista h1');
-  await abrir('La curva del 1 %');
+  await abrir('La curva del');
   await a.dormir(300);
   t = await a.texto();
   falla(t.includes('Tus mejoras del 1 %') && t.includes('Una llamada más a clientes') && t.includes('1 de 30 días'), 'Mi vida no muestra la mejora: ' + t.slice(0, 300));
@@ -84,7 +84,7 @@ export default async (p) => {
   await p.foto('diario-vida-pc');
   await p.celular();
   await p.ir('vida');
-  await abrir('La curva del 1 %');
+  await abrir('La curva del');
   await a.dormir(300);
   falla(await p.sinDesborde(), 'Mi vida se desborda en el celular');
   await p.ev(`[...document.querySelectorAll('#vista b')].find(b=>b.textContent.includes('Tus mejoras del 1'))?.scrollIntoView({block:'center'})`);

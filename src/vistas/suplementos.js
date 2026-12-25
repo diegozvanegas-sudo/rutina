@@ -6,7 +6,7 @@ import { PLANTILLAS, mismoNombre, deHoy, tomado, marcar, constancia, avisosSuple
 import { adivinarCategoria, pendientes, claveCompra } from '../compras.js';
 import { calendarioIcs } from '../registro.js';
 import { futbolEnPausa } from '../futbol.js';
-import { avisosDeRecordatorios } from '../finanzas.js';
+import { avisosDeRecordatorios } from '../recordatorios.js';
 import { ve } from '../permisos.js';
 
 // Días de la semana con gym o partido (para los avisos de "solo días de entreno")

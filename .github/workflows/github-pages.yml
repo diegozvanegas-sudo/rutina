@@ -65,6 +65,8 @@ jobs:
       - run: npm ci
       - run: npm test # si una prueba falla no se publica
       - run: npm run tipos # si un tipo no cuadra tampoco
+      # Abre la versión de publicar en Chrome: política de contenido, errores y peso (tools/probar-dist.mjs)
+      - run: npm run dist:revisar
       # La URL y la llave pública de Supabase vienen de .env.production
       - run: npm run build
       - uses: actions/upload-pages-artifact@v4

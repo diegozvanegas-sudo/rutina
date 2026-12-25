@@ -20,7 +20,8 @@ export async function montarReact(el, cargar, props = null) {
       anotarError('pantalla', (error && error.message) || String(error), (location.hash || '#') + ' · ' + String((error && error.stack) || '').split('\n').slice(1, 3).join(' ').trim());
       setTimeout(() => {
         if (!el.isConnected || el.childElementCount) return;
-        el.innerHTML = '<div role="alert" style="padding:24px 16px;line-height:1.5"><b>Algo falló en esta pantalla.</b><br>Tus datos están bien. Prueba otra sección del menú o recarga la app. Queda anotado en Ajustes → 🐞 Errores.<br><br><button type="button" onclick="location.reload()" style="min-height:44px;padding:0 16px;border-radius:10px">↻ Recargar</button></div>';
+        el.innerHTML = '<div role="alert" style="padding:24px 16px;line-height:1.5"><b>Algo falló en esta pantalla.</b><br>Tus datos están bien. Prueba otra sección del menú o recarga la app. Queda anotado en Ajustes → 🐞 Errores.<br><br><button type="button" style="min-height:44px;padding:0 16px;border-radius:10px">↻ Recargar</button></div>';
+        el.querySelector('button').addEventListener('click', () => location.reload());
       }, 0);
     },
   });

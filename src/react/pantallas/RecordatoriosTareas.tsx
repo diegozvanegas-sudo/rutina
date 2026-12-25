@@ -11,7 +11,8 @@ import { accion } from '../acciones';
 import { Campo, CampoLargo } from '../ui/Campo';
 import { Opciones } from '../ui/Varios';
 import { Vacio } from '../ui/Vacio';
-import { Corta, BotonBorrar, type Fin } from './recordatoriosPiezas';
+import { Corta, BotonBorrar } from './recordatoriosPiezas';
+import type { Tarea, EtiquetaTarea, FilaDeTarea, TareasPorEstado, ResumenTareas } from '../tipos';
 
 const BORDE: Record<string, string> = { vencida: tokens.rojo, hoy: tokens.amarillo, manana: tokens.azul };
 const COLOR: Record<string, string> = { vencida: tokens.rojo, hoy: tokens.amarillo };
@@ -19,8 +20,8 @@ const REDONDO = { minWidth: 44, width: 44, height: 44, p: 0, borderRadius: '50%'
 
 const PASAR = { maxWidth: '100%', minHeight: 44, whiteSpace: 'normal', textAlign: 'left', overflowWrap: 'anywhere' };
 
-function Editor({ x, i, etiquetas }: { x: Fin; i: number; etiquetas: Fin[] }) {
-  const hecha = x.hechos.length > 0, haciendo = !hecha && x.haciendo === true, suya = etiquetaDe(x, etiquetas) as Fin;
+function Editor({ x, i, etiquetas }: { x: Tarea; i: number; etiquetas: EtiquetaTarea[] }) {
+  const hecha = x.hechos.length > 0, haciendo = !hecha && x.haciendo === true, suya = etiquetaDe(x, etiquetas) as EtiquetaTarea | null;
   const ruta = 'recordatorios.lista.' + i;
   return (
     <Box data-t="tarea-editor" sx={{ display: 'grid', gap: '10px', p: '4px 10px 12px' }}>
@@ -44,13 +45,13 @@ function Editor({ x, i, etiquetas }: { x: Fin; i: number; etiquetas: Fin[] }) {
   );
 }
 
-function FilaTarea({ x, i, c, h, etiquetas, abierta, abrir }: { x: Fin; i: number; etiquetas: Fin[]; c?: Fin; h?: Fin; abierta: boolean; abrir: () => void }) {
+function FilaTarea({ x, i, c, h, etiquetas, abierta, abrir }: FilaDeTarea & { etiquetas: EtiquetaTarea[]; abierta: boolean; abrir: () => void }) {
   const hecha = !!h, haciendo = !hecha && x.haciendo === true;
-  const cuando = hecha ? '✓ Hecha el ' + fechaCorta(h.fecha) : haciendo ? 'La estás haciendo' + (c.tipo === 'sin-fecha' ? '' : ' · ' + c.texto) : c.texto;
+  const cuando = h ? '✓ Hecha el ' + fechaCorta(h.fecha) : haciendo ? 'La estás haciendo' + (!c || c.tipo === 'sin-fecha' ? '' : ' · ' + c.texto) : c?.texto;
   const linea = [cuando, x.nota ? '📝 ' + x.nota : ''].filter(Boolean).join(' · ');
   return (
     <Box component="li" data-t="tarea" data-tarea-id={x.id}
-      sx={{ listStyle: 'none', borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: abierta ? 'primary.main' : 'divider', borderLeft: '4px solid', borderLeftColor: hecha ? 'divider' : haciendo ? tokens.azul : BORDE[c.tipo] || 'divider' }}>
+      sx={{ listStyle: 'none', borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: abierta ? 'primary.main' : 'divider', borderLeft: '4px solid', borderLeftColor: hecha ? 'divider' : haciendo ? tokens.azul : BORDE[c?.tipo || ''] || 'divider' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', p: '6px 8px' }}>
         <Button color={hecha ? 'primary' : 'secondary'} data-accion={hecha ? 'tarea-reabrir' : 'tarea-hecha'} data-id={x.id}
           aria-label={(hecha ? 'Volver a Por hacer: ' : 'Marcar hecha: ') + x.nombre} title={hecha ? 'Volver a Por hacer' : 'Marcar hecha'} sx={REDONDO}>
@@ -61,7 +62,7 @@ function FilaTarea({ x, i, c, h, etiquetas, abierta, abrir }: { x: Fin; i: numbe
           <Box component="b" sx={{ maxWidth: '100%', fontSize: 16, overflowWrap: 'anywhere', textDecoration: hecha ? 'line-through' : 'none', color: hecha ? 'text.secondary' : 'text.primary' }}>
             {x.importante && !hecha ? '⭐ ' : ''}{x.nombre}
           </Box>
-          <Box component="small" sx={{ maxWidth: '100%', fontSize: 13, color: hecha ? 'text.secondary' : COLOR[c.tipo] || 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linea}</Box>
+          <Box component="small" sx={{ maxWidth: '100%', fontSize: 13, color: hecha ? 'text.secondary' : COLOR[c?.tipo || ''] || 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linea}</Box>
         </ButtonBase>
         {!hecha && !haciendo ? (
           <Button color="primary" data-accion="tarea-haciendo" data-id={x.id} data-t="tarea-empezar"
@@ -75,7 +76,7 @@ function FilaTarea({ x, i, c, h, etiquetas, abierta, abrir }: { x: Fin; i: numbe
 }
 
 // Dentro de una etiqueta propia: cambiarle el nombre o borrarla (sus tareas vuelven a Por hacer)
-function EditarEtiqueta({ t }: { t: Fin }) {
+function EditarEtiqueta({ t }: { t: EtiquetaTarea }) {
   return (
     <Box data-t="etiqueta-editor" sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'end', mt: '12px' }}>
       <Box sx={{ flex: '1 1 180px', minWidth: 0, maxWidth: 320 }}>
@@ -86,22 +87,22 @@ function EditarEtiqueta({ t }: { t: Fin }) {
   );
 }
 
-export function Tareas({ estado }: { estado: Fin }) {
+export function Tareas({ estado }: { estado: { recordatorios: { lista: Tarea[]; etiquetasTareas?: EtiquetaTarea[] } } }) {
   const [elegida, ponerVista] = useState('pendientes'), [abierta, ponerAbierta] = useState<string | null>(null);
   const [texto, ponerTexto] = useState(''), [fecha, ponerFecha] = useState('');
   const [creando, ponerCreando] = useState(false), [nombre, ponerNombre] = useState('');
-  const lista = estado.recordatorios.lista as Fin[], etiquetas = (estado.recordatorios.etiquetasTareas || []) as Fin[];
-  const { pendientes, haciendo, propias, hechas } = tareasDe(lista, iso(), etiquetas) as Fin, res = resumenTareas(lista) as Fin;
+  const lista = estado.recordatorios.lista, etiquetas = estado.recordatorios.etiquetasTareas || [];
+  const { pendientes, haciendo, propias, hechas } = tareasDe(lista, iso(), etiquetas as never[]) as unknown as TareasPorEstado, res = resumenTareas(lista) as ResumenTareas;
   // Si la etiqueta elegida ya no está (se borró aquí o en otro equipo), se ve Por hacer
   const propia = etiquetas.find((t) => t.id === elegida), vista = propia || ['haciendo', 'hechas'].includes(elegida) ? elegida : 'pendientes';
   const crearEtiqueta = () => {
-    const sirve = !(nombreEtiqueta(nombre, etiquetas) as Fin).error, id = 'et' + Date.now().toString(36);
+    const sirve = !(nombreEtiqueta(nombre, etiquetas) as { error?: string }).error, id = 'et' + Date.now().toString(36);
     accion('etiqueta-crear', { id, nombre });
     if (sirve) { ponerNombre(''); ponerCreando(false); ponerAbierta(null); ponerVista(id); }
   };
   // Lo que se agrega estando en una etiqueta propia queda en ella
   const crear = () => { accion('tarea-crear', { texto, fecha, etiqueta: propia ? propia.id : '' }); if (texto.trim()) { ponerTexto(''); ponerFecha(''); } };
-  const filas = (propia ? propias[propia.id] : vista === 'hechas' ? hechas : vista === 'haciendo' ? haciendo : pendientes) as Fin[];
+  const filas = (propia ? propias[propia.id] : vista === 'hechas' ? hechas : vista === 'haciendo' ? haciendo : pendientes);
   const abrir = (id: string) => () => ponerAbierta(abierta === id ? null : id);
   const detalle = [res.vencidas ? res.vencidas + (res.vencidas === 1 ? ' vencida' : ' vencidas') : '', res.hoy ? res.hoy + ' para hoy' : '', res.hechasSemana ? res.hechasSemana + ' hechas esta semana' : ''].filter(Boolean).join(' · ');
   return (

@@ -6,7 +6,7 @@
 //   pausado, posponerHasta, registro: [{ fecha, tipo: 'pospuesto', hasta }], nota,
 //   hechos: [{ fecha, km, costo, omitido }] }
 import { iso, sumarDias, diasEntre } from './fechas.js';
-import { ritmoKm, kmActual, fechaPago, sumarMeses, mesDe, recordatoriosAutomaticos } from './finanzas.js';
+import { ritmoKm, kmActual, fechaPago, sumarMeses, mesDe, recordatoriosAutomaticos } from './finanzas-base.js';
 import { PLANTILLAS_RECORDATORIO, GRUPOS_PLANTILLA } from './datos_finanzas.js';
 import { estadoEvento } from './eventos.js';
 

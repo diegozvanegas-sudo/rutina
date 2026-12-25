@@ -1,7 +1,7 @@
 // Datos con los que arranca la app la primera vez. Después todo vive en el celular (ver estado.js) y se puede editar.
 
 export const HABITOS = [
-  { id: 'pastilla', nombre: 'Pastilla de levotiroxina', detalle: 'En ayunas', tipo: 'pastilla' },
+  { id: 'pastilla', nombre: 'Pastilla de la mañana', detalle: 'En ayunas', tipo: 'pastilla' },
   { id: 'chia', nombre: 'Chía con lo demás', detalle: 'Desayuno, después del tiempo de espera', tipo: 'espera' },
   { id: 'colgarse', nombre: 'Colgarme 1 minuto', tipo: 'cuenta', segundos: 60 },
   { id: 'estirar', nombre: 'Estirar', detalle: 'Sesión guiada de la mañana', tipo: 'sesion', sesion: 'estiramiento-manana' },

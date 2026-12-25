@@ -1,6 +1,6 @@
 // Índice de mapas de 🗺️ Lugares. Agregar uno: generar su archivo con scripts/convertir-mapa.mjs y sumarlo aquí.
 // padre y piezaPadre dicen en qué pieza del mapa de arriba queda este mapa (los niveles de arriba toman el estado de abajo).
-// Cada archivo se carga solo cuando se abre; el service worker lo guarda para que sirva sin internet.
+// Cada archivo se carga solo cuando se abre; desde esa vez el service worker lo guarda y sirve sin internet.
 export const MAPAS = {
   mundo: { id: 'mundo', nombre: 'Mundo', icono: '🌍', unidad: 'países y territorios', una: 'País', grupo: 'continente', pais: '', padre: null, piezaPadre: null, cargar: () => import('./mundo.js') },
   colombia: { id: 'colombia', nombre: 'Colombia', icono: '🇨🇴', unidad: 'departamentos', una: 'Departamento', grupo: 'región', pais: 'Colombia', padre: 'mundo', piezaPadre: 'COL', cargar: () => import('./colombia.js') },

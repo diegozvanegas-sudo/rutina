@@ -1,12 +1,15 @@
 # Rutina diaria
 
 App web (PWA, funciona sin internet) para la rutina del día: hábitos de la mañana, metas, gym y sesiones guiadas.
-Misma base que microrrutas: Vite + vite-plugin-pwa, JavaScript sin framework. Los datos viven en el celular (localStorage).
+Vite 6 + vite-plugin-pwa, React 19 + TypeScript y Material UI 9. Los datos viven en el equipo (localStorage) y, con cuenta, se
+sincronizan con Supabase. La lógica sin pantalla está en `src/*.js` y las pantallas en `src/react/pantallas/`.
 
 ```
 npm install
 npm run dev       # http://localhost:5173 (con --host también se abre desde el celular en la misma red)
-npm test          # reglas del gym, semanas y sesiones
+npm test          # pruebas de la lógica
+npm run tipos     # revisa los tipos de TypeScript
+npm run humo      # abre todas las pantallas en computador y celular
 npm run build     # versión para publicar en dist/
 ```
 
@@ -156,7 +159,8 @@ también en el equipo (IndexedDB) para verla sin señal, y la sube; en otro equi
 3. En la app: Ajustes > 🖼️ Google Drive, la URL `/exec` y la clave > Probar conexión.
 
 ## Publicación
-- GitHub: `github.com/diegozvanegas-sudo/rutina`. Para subir cambios: doble clic en `Subir_a_GitHub.bat`.
+- GitHub: `github.com/diegozvanegas-sudo/rutina`. El repositorio es público: no se sube nada personal.
+  Para subir cambios: `Subir_a_GitHub.bat` (corre las pruebas, pregunta antes y no incluye archivos nuevos sueltos).
 - Cada subida a `main` corre las pruebas y publica en GitHub Pages: https://diegozvanegas-sudo.github.io/rutina/
   (activar una vez: Settings → Pages → Source: "GitHub Actions").
 - `.env.production` lleva la URL y la llave pública de Supabase (van dentro de la página de todas formas).

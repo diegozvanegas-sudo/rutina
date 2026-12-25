@@ -13,10 +13,12 @@
     "iconos": "node tools/generar_iconos.mjs",
     "db:esquema": "node tools/aplicar_esquema.mjs",
     "tipos": "tsc --noEmit",
+    "dist:revisar": "node tools/probar-dist.mjs",
     "e2e": "node .claude/skills/probar-rutina/scripts/probar.mjs tests/e2e/todo.mjs",
     "db:nivel": "node tools/nivel_minimo.mjs"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.2.0",

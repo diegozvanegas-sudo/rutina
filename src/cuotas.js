@@ -4,7 +4,7 @@
 // Es un cálculo aproximado: el banco puede cobrar el primer interés por días, seguros o cuota de manejo aparte.
 // Compra: { id, desc, fecha, original, n, k (la cuota que se cobra en este extracto), tasa (mensual %), quien: [nombres] }
 import { mensualDeAnual } from './calculadora.js';
-import { claveDe } from './extracto.js';
+import { claveDe } from './comercio.js';
 
 const r2 = (x) => Math.round(x);
 

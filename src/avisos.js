@@ -4,7 +4,7 @@
 import { e, sesionesDeFecha } from './estado.js';
 import { iso } from './fechas.js';
 import { avisosPendientes } from './registro.js';
-import { recordatoriosParaAvisar } from './finanzas.js';
+import { recordatoriosParaAvisar } from './recordatorios.js';
 import { ve } from './permisos.js';
 
 const CLAVE = 'rutina-avisos', MOSTRADOS = 'rutina-avisos-mostrados';

@@ -1,10 +1,9 @@
 // Pantallas de vida.js: acciones del círculo cercano (lo pinta Recordatorios en React), regla de las 72 horas (en Finanzas) y mis estándares (en Hoy)
 import { e, guardar, repintar, dia } from '../estado.js';
 import { iso, fechaCorta, sumarDias } from '../fechas.js';
-import { pesos, leerMonto } from '../finanzas.js';
+import { pesos, leerMonto, agregarMovimiento } from '../finanzas.js';
 import { RELACIONES, estadoEspera } from '../vida.js';
 import { registrar, toast } from '../ui.js';
-import { nuevoMovimiento } from './finanzas.js';
 
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 
@@ -46,7 +45,7 @@ registrar({
     const x = e().finanzas.esperas.find((y) => y.id === id);
     if (estado === 'comprado' && !estadoEspera(x).lista) return;
     x.estado = estado; x.decidido = iso();
-    if (estado === 'comprado' && confirm('¿Registrar ' + pesos(x.monto) + ' como gasto de hoy en "Otros"? (Puedes cambiar la categoría después.)')) nuevoMovimiento({ tipo: 'gasto', monto: x.monto, categoria: 'otros', nota: x.nombre });
+    if (estado === 'comprado' && confirm('¿Registrar ' + pesos(x.monto) + ' como gasto de hoy en "Otros"? (Puedes cambiar la categoría después.)')) agregarMovimiento(e().finanzas, { tipo: 'gasto', monto: x.monto, categoria: 'otros', nota: x.nombre });
     guardar();
     toast(estado === 'descartado' ? '🐷 Te ahorraste ' + pesos(x.monto) : '✓ ' + x.nombre);
   },

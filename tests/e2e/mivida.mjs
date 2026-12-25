@@ -53,6 +53,11 @@ export default async (p) => {
   falla(t.includes('Ánimo 7 días') && t.includes('4/5'), 'el vistazo no muestra el ánimo: ' + t.slice(0, 300));
   falla(t.includes('1,5 h'), 'el vistazo no muestra las horas de trabajo');
 
+  // Lo que se usa cada tanto arranca cerrado: se abre todo
+  for (const x of ['Rueda de la vida', 'Diario de decisiones', 'La curva del', 'Tu vida en semanas', 'Revisión de la semana con IA']) falla(await p.cuantos(`#vista [data-plegable*="${x}"][data-estado=cerrada]`) === 1, 'no arranca cerrada: ' + x);
+  await p.ev(`document.querySelectorAll('#vista [data-plegable][data-estado=cerrada] [data-t=plegar]').forEach((b) => b.click())`);
+  await a.dormir(400);
+
   // 🎡 Rueda: las 8 áreas, una baja (Amigos 3) → experimento
   for (const [n, v] of [['Salud y cuerpo', 8], ['Dinero', 5], ['Trabajo y carrera', 6], ['Pareja', 7], ['Amigos', 3], ['Familia', 8], ['Aprender y crecer', 9], ['Diversión y descanso', 6]]) {
     await p.tocar(`[aria-label="Rueda: ${n}"] [data-v="${v}"]`);

@@ -7,7 +7,7 @@
 //             checkins: [{ id, fecha, peso, sueno, energia, entreno, comida, nota }], valoraciones: [{ id, fecha, medidas…, pruebas… }] }
 import { objetivo, recalcular, totalPlan } from './dieta.js';
 import { iso, sumarDias, diasEntre, diaSemana, fechaCorta } from './fechas.js';
-import { sumarMeses, mesDe } from './finanzas.js';
+import { sumarMeses, mesDe, pesos, agregarMovimiento, quitarMovimiento } from './finanzas.js';
 import { FASES } from './plan12.js';
 
 // El % es cuánto suben los carbos y la grasa sobre tu fórmula, que es de déficit (≈ 23-25 kcal por kg). Con la proteína
@@ -106,7 +106,47 @@ export function textoCliente(c, dieta, tipos = null) {
 
 // ---------- 💳 Plan y cobro ----------
 export const PERIODOS = { mes: ['Mensual', (f) => sumarMeses(f, 1)], quincena: ['Quincenal', (f) => sumarDias(f, 15)], semana: ['Semanal', (f) => sumarDias(f, 7)], unico: ['Pago único', null] };
+// Un segundo toque seguido en «Registrar pago» es el mismo pago (el botón no se mueve y no pregunta). ultimo: { id, ts }
+export const pagoRepetido = (ultimo, id, ahora = Date.now()) => !!ultimo && ultimo.id === id && ahora - ultimo.ts < 1500;
+// Registra el pago de hoy y, si se pide, el ingreso en Finanzas. El pago recuerda cuál es su ingreso (mov) para quitarlos juntos
+export function anotarPago(c, fin, { conIngreso = false } = {}, hoy = iso()) {
+  const k = c.cobro, pago = { fecha: hoy, monto: k.precio };
+  if (conIngreso) {
+    const cats = fin.categorias.ingreso, cat = (cats.find((x) => /freelance|extra/i.test(x.nombre)) || cats.find((x) => x.id === 'otro-ingreso') || cats[0]).id;
+    pago.mov = agregarMovimiento(fin, { tipo: 'ingreso', monto: k.precio, categoria: cat, metodo: 'transferencia', nota: 'Asesoría ' + c.nombre, fecha: hoy }).id;
+  }
+  (k.pagos ??= []).push(pago);
+  return pago;
+}
+export function quitarPago(c, fin, pago) {
+  const i = (c.cobro.pagos || []).indexOf(pago);
+  if (i < 0) return false;
+  c.cobro.pagos.splice(i, 1);
+  if (pago.mov) quitarMovimiento(fin, pago.mov);
+  return true;
+}
+// 📤 El mensaje para recordarle el pago (vacío si no tiene precio)
+export function textoRecordarPago(c, hoy = iso()) {
+  const k = c.cobro, s = estadoCobro(c, hoy);
+  if (!k || !(k.precio > 0)) return '';
+  const cuando = !s.proximo ? '' : s.proximo === hoy ? ' La fecha es hoy.' : s.proximo < hoy ? ' La fecha era el ' + fechaCorta(s.proximo) + '.' : ' La fecha es el ' + fechaCorta(s.proximo) + '.';
+  return 'Hola, ' + c.nombre + ' 👋 Te recuerdo el pago de tu plan de entrenamiento: ' + pesos(k.precio) + '.' + cuando + ' Si ya lo hiciste, mándame el comprobante y no me hagas caso. ¡Gracias!';
+}
 // Estado del cliente: sin plan, en pausa, al día, pronto (paga en 5 días o menos) o vencido. proximo = la fecha del siguiente cobro
+// El día de cobro es fijo: se cuenta desde el primer cobro, así pagar antes o tarde no lo corre (y el 31 vuelve al 31).
+// Cada pago cubre un período; los del mismo día se suman (dos meses juntos). Si aun así quedaron cobros viejos por detrás del
+// último pago, no se arrastran como deuda: sigue el primer cobro después de ese pago. Los pagos de un período o más antes del
+// primer cobro son de antes de cambiar esa fecha y no cuentan
+export function proximoCobro(inicio, cada, pagos) {
+  const paso = { mes: (n) => sumarMeses(inicio, n), quincena: (n) => sumarDias(inicio, 15 * n), semana: (n) => sumarDias(inicio, 7 * n) }[cada];
+  const fechas = pagos.map((p) => p.fecha).filter((f) => f > paso(-1)).sort();
+  let n = 0;
+  fechas.forEach((f, i) => {
+    n++;
+    if (fechas[i + 1] !== f) while (paso(n) <= f) n++;
+  });
+  return paso(n);
+}
 export function estadoCobro(c, hoy = iso()) {
   const k = c.cobro;
   if (!k || !(k.precio > 0)) return { estado: 'sin-plan' };
@@ -114,7 +154,7 @@ export function estadoCobro(c, hoy = iso()) {
   const pagos = (k.pagos || []).slice().sort((a, b) => a.fecha.localeCompare(b.fecha)), ult = pagos[pagos.length - 1];
   const sig = PERIODOS[k.cada] ? PERIODOS[k.cada][1] : null;
   if (!sig) return ult ? { estado: 'al-dia', ultimo: ult } : { estado: 'vencido', proximo: k.inicio || hoy, faltan: diasEntre(hoy, k.inicio || hoy) };
-  const proximo = ult ? sig(ult.fecha) : k.inicio || hoy, faltan = diasEntre(hoy, proximo);
+  const proximo = !ult ? k.inicio || hoy : k.inicio ? proximoCobro(k.inicio, k.cada, pagos) : sig(ult.fecha), faltan = diasEntre(hoy, proximo);
   // El día del cobro todavía no está vencido: se vence al día siguiente
   return { estado: faltan < 0 ? 'vencido' : faltan <= 5 ? 'pronto' : 'al-dia', proximo, faltan, ultimo: ult };
 }

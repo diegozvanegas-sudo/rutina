@@ -3,22 +3,13 @@ import { iso, sumarDias, diasEntre } from './fechas.js';
 import { mesDe, diasDelMes, sumarMeses, estadoFijo, estadoDeuda, interesPrestamo } from './finanzas-base.js';
 import { SUBCATEGORIAS, PALABRAS_BUSCAR } from './datos_finanzas.js';
 
-export { mesDe, diasDelMes, sumarMeses, fechaPago, estadoFijo, estadoDeuda, estadoCobro, interesPrestamo, ritmoKm, kmActual, recordatoriosAutomaticos } from './finanzas-base.js';
+export { mesDe, diasDelMes, sumarMeses, fechaPago, estadoFijo, estadoDeuda, estadoCobro, interesPrestamo, ritmoKm, kmActual, recordatoriosAutomaticos, pagoPendiente, cubreMes } from './finanzas-base.js';
 // Las reglas de cada recordatorio (estado, próximo, racha, avisos…) están en src/recordatorios.js; se re-exportan aquí
 // para que lo que ya las importaba de finanzas.js siga igual
 export { estadoRecordatorio, tocaYa, proximoRecordatorio, rachaRecordatorio, repartirInicios, avisosDeRecordatorios, recordatoriosParaAvisar } from './recordatorios.js';
 
 export const pesos = (n) => '$ ' + Math.round(n || 0).toLocaleString('es-CO');
-// "25.000", "25000", "25k", "1,5M" → número
-export function leerMonto(texto) {
-  let s = String(texto || '').trim().toLowerCase().replace(/\$|\s/g, '');
-  const mult = /m$/.test(s) ? 1e6 : /k$/.test(s) ? 1e3 : 1;
-  s = s.replace(/[km]$/, '');
-  // Con multiplicador la coma o el punto son decimales (1,5M); sin él, separadores de miles
-  s = mult > 1 ? s.replace(',', '.') : s.replace(/[.,]/g, '');
-  const n = Number(s) * mult;
-  return isFinite(n) && n > 0 ? Math.round(n) : 0;
-}
+export { leerMonto } from './numeros.js';
 
 // ---------- Movimientos ----------
 // Lo que un movimiento cuenta como gasto: el pago de una tarjeta vinculada solo cuenta los intereses (las compras ya se contaron)

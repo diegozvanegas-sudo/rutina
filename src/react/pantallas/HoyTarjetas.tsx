@@ -168,7 +168,7 @@ export function Entrenador({ e }: { e: Fin }) {
     return (
       <Tarjeta titulo="🧑‍🏫 Tu entrenador hoy">
         <Nota sx={{ m: 0 }}>Cuando tengas tu rutina, aquí te digo cada día si subir el peso, mantener o bajar la carga, según cómo dormiste, el fútbol y tus molestias.</Nota>
-        <Box component="a" href="#editar/rutina" sx={{ color: 'primary.main', fontWeight: 700 }}>Armar mi rutina →</Box>
+        <Box component="a" href="#editar/rutina" sx={{ color: 'primary.main', fontWeight: 700, minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Armar mi rutina →</Box>
       </Tarjeta>
     );
   }
@@ -408,7 +408,7 @@ export function Animo({ e, fecha = iso() }: { e: Fin; fecha?: string }) {
       <Nota sx={{ m: 0 }}>Energía (1 = sin pila · 5 = a tope)</Nota>
       <Escala n={5} valor={a.energia} accion="animo" datos={{ ...datos, 'data-k': 'energia' }} etiqueta="Energía de hoy" />
       <Campo key={'nota' + fecha} etiqueta="¿Qué marcó el día? (opcional)" data-cambio="animo-nota" data-f={fecha} defaultValue={a.nota || ''} placeholder="Ej.: buen partido, discusión, dormí mal" />
-      <Link href="#vida" sx={{ fontSize: 14, color: 'text.secondary' }}>Ver qué te sube el ánimo →</Link>
+      <Link href="#vida" sx={{ fontSize: 14, color: 'text.secondary', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Ver qué te sube el ánimo →</Link>
     </Tarjeta>
   );
 }

@@ -59,3 +59,48 @@ test('aviso en la app: solo los que tocan hoy y ya pasó su hora', () => {
   assert.deepEqual(recordatoriosParaAvisar(rec, new Date(2026, 11, 10, 20, 0)).map((x) => x.id), []);
   assert.deepEqual(recordatoriosParaAvisar(rec, new Date(2026, 11, 10, 21, 5)).map((x) => x.id), ['a']);
 });
+
+// F11 de la auditoría: uno con fecha fija que se vence sin registro sigue vencido
+test('anual o de día fijo sin registro: se queda vencido hasta marcarlo', async () => {
+  const { estadoRecordatorio, ponerCreados } = await import('../src/recordatorios.js');
+  const soat = { id: 'a', fechaAnual: '12-20', hechos: [], creado: '2026-12-01' };
+  assert.equal(estadoRecordatorio(soat, null, '2026-12-20').estado, 'pronto');
+  const s = estadoRecordatorio(soat, null, '2026-12-21');
+  assert.deepEqual([s.estado, s.proxFecha, s.faltaDias], ['vencido', '2026-12-20', -1]);
+  assert.equal(estadoRecordatorio(soat, null, '2027-01-15').estado, 'vencido');
+  const hecho = { ...soat, hechos: [{ fecha: '2026-12-22' }] };
+  assert.deepEqual([estadoRecordatorio(hecho, null, '2026-12-23').estado, estadoRecordatorio(hecho, null, '2026-12-23').proxFecha], ['al-dia', '2027-12-20']);
+  const mes = { id: 'b', diaMes: 5, hechos: [], creado: '2026-12-01' };
+  assert.equal(estadoRecordatorio(mes, null, '2026-12-06').estado, 'vencido');
+  // Creado después de la fecha: apunta a la siguiente, no nace vencido
+  assert.equal(estadoRecordatorio({ ...mes, creado: '2026-12-10' }, null, '2026-12-10').proxFecha, '2027-01-05');
+  // Los de antes no traen la fecha: se les pone la de hoy, una sola vez, y solo a los que la usan
+  const lista = [{ id: 'c', diaMes: 5, hechos: [] }, { id: 'd', cadaDias: 7, hechos: [] }, { id: 'e', fechaAnual: '01-01', hechos: [], creado: '2026-01-01' }];
+  assert.equal(ponerCreados(lista, '2026-12-24'), 1);
+  assert.deepEqual(lista.map((x) => x.creado), ['2026-12-24', undefined, '2026-01-01']);
+  assert.equal(ponerCreados(lista, '2026-12-25'), 0);
+});
+
+// F14: los pagos de Finanzas no se pierden al cambiar de mes
+test('pagos de Finanzas al cambiar de mes', async () => {
+  const { recordatoriosAutomaticos, pagoPendiente } = await import('../src/finanzas-base.js');
+  const fin = (movs, fijo = {}) => ({ fijos: [{ id: 'f1', tipo: 'gasto', nombre: 'Arriendo', monto: 800000, categoria: 'vivienda', dia: 2, ...fijo }], deudas: [], prestamos: [], movimientos: movs });
+  const pago = (fecha, x = {}) => ({ fijo: 'f1', fecha, monto: 800000, categoria: 'vivienda', tipo: 'gasto', ...x });
+  // El de enero se ve desde diciembre, si el de diciembre ya se pagó
+  const a = recordatoriosAutomaticos(fin([pago('2026-12-02')]), '2026-12-29');
+  assert.deepEqual(a.map((x) => [x.fecha, x.estado, x.mes]), [['2027-01-02', 'pronto', '2027-01']]);
+  // Pagado por adelantado: no vuelve a salir en enero
+  const adelantado = fin([pago('2026-12-02'), pago('2026-12-30', { mesFijo: '2027-01' })]);
+  assert.equal(recordatoriosAutomaticos(adelantado, '2026-12-31').length, 0);
+  assert.equal(recordatoriosAutomaticos(adelantado, '2027-01-02').length, 0);
+  // Lo de diciembre sin pagar sigue vencido en enero (si ya venía de antes)
+  const luz = fin([pago('2026-11-30')], { dia: 30 });
+  const b = pagoPendiente(luz, luz.fijos[0], '2027-01-03');
+  assert.deepEqual([b.estado, b.fecha, b.mes], ['vencido', '2026-12-30', '2026-12']);
+  // Uno nuevo, sin pagos anteriores, no nace vencido; y pasados 15 días manda el mes en curso
+  assert.equal(pagoPendiente(fin([], { dia: 30 }), { id: 'f1', dia: 30, monto: 1 }, '2027-01-03').mes, '2027-01');
+  assert.equal(pagoPendiente(luz, luz.fijos[0], '2027-01-20').mes, '2027-01');
+  // Anotado a mano en diciembre: no se cobra dos veces
+  const mano = fin([pago('2026-11-30'), { fecha: '2026-12-29', monto: 790000, categoria: 'vivienda', tipo: 'gasto' }], { dia: 30 });
+  assert.equal(pagoPendiente(mano, mano.fijos[0], '2027-01-03').mes, '2027-01');
+});

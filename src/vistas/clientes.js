@@ -4,10 +4,9 @@ import { e, guardar, repintar } from '../estado.js';
 import { registrar, toast, copiarTexto } from '../ui.js';
 import { compartirRutina } from '../imagen-rutina.js';
 import { semanaActual } from '../estado.js';
-import { nuevoCliente, copiarRutina, copiarDieta, recalcularCliente, textoCliente, OBJETIVOS_CLIENTE, PLANES_CLIENTE, nuevoCiclo, preguntasCheckin, MEDIDAS, PRUEBAS_CLIENTE, plantillaDe, clienteDePlantilla, htmlPlan } from '../clientes.js';
+import { pagoRepetido, anotarPago, quitarPago, textoRecordarPago, nuevoCliente, copiarRutina, copiarDieta, recalcularCliente, textoCliente, OBJETIVOS_CLIENTE, PLANES_CLIENTE, nuevoCiclo, preguntasCheckin, MEDIDAS, PRUEBAS_CLIENTE, plantillaDe, clienteDePlantilla, htmlPlan } from '../clientes.js';
 import { iso, fechaCorta } from '../fechas.js';
 import { pesos, leerMonto } from '../finanzas.js';
-import { nuevoMovimiento } from './finanzas.js';
 import { nube, llamar } from '../nube.js';
 import { planParaPublicar, checkinsNuevos } from '../coach.js';
 import { tipoElegido } from './ciclo-cliente.js';
@@ -78,6 +77,13 @@ export async function actualizarTodos() {
   for (const c of lista()) if (await actualizarExtras(c)) n++;
   return n;
 }
+let ultimoPago = null;
+// El menú de compartir del celular (WhatsApp y las demás) o, si no hay, al portapapeles
+function mandarTexto(t, copiado) {
+  if (navigator.share) { navigator.share({ text: t }).catch((err) => { if (err.name !== 'AbortError') copiarTexto(t, copiado); }); return; }
+  copiarTexto(t, copiado);
+}
+
 registrar({
   // "#clientes/<id>" abre ese cliente; "#clientes/<id>:cobro" también en esa pestaña (lo usa el 🧑‍💼 Panel)
   'abrir-clientes'({ p }) {
@@ -138,21 +144,19 @@ registrar({
     guardar();
   },
   'cl-pagar'() {
-    const c = cliente(), kb = c.cobro, pago = { fecha: iso(), monto: kb.precio };
-    (kb.pagos ??= []).push(pago);
-    const aFin = document.getElementById('cl-a-finanzas');
-    if (aFin && aFin.checked) {
-      const cats = e().finanzas.categorias.ingreso, cat = (cats.find((x) => /freelance|extra/i.test(x.nombre)) || cats.find((x) => x.id === 'otro-ingreso') || cats[0]).id;
-      nuevoMovimiento({ tipo: 'ingreso', monto: kb.precio, categoria: cat, metodo: 'transferencia', nota: 'Asesoría ' + c.nombre, fecha: pago.fecha });
-    }
+    const c = cliente(), aFin = document.getElementById('cl-a-finanzas');
+    if (pagoRepetido(ultimoPago, c.id)) return;
+    ultimoPago = { id: c.id, ts: Date.now() };
+    const pago = anotarPago(c, e().finanzas, { conIngreso: !!(aFin && aFin.checked) });
     guardar();
-    toast('✓ Pago de ' + c.nombre + ': ' + pesos(kb.precio) + (aFin && aFin.checked ? ' (también en Finanzas)' : ''));
+    toast('✓ Pago de ' + c.nombre + ': ' + pesos(pago.monto) + (pago.mov ? ' (también en Finanzas)' : ''), () => { quitarPago(c, e().finanzas, pago); guardar(); actualizarExtras(c); });
     actualizarExtras(c);
   },
   'cl-pago-borrar'({ i }) {
     const kb = cliente().cobro, p = kb.pagos[Number(i)];
-    if (!p || !confirm('¿Borrar el pago del ' + fechaCorta(p.fecha) + '? Si lo anotaste en Finanzas, bórralo también allá.')) return;
-    kb.pagos.splice(Number(i), 1);
+    // Los de antes no dicen cuál era su ingreso
+    if (!p || !confirm('¿Borrar el pago del ' + fechaCorta(p.fecha) + '? ' + (p.mov ? 'También se quita su ingreso de Finanzas.' : 'Si lo anotaste en Finanzas, bórralo también allá.'))) return;
+    quitarPago(cliente(), e().finanzas, p);
     guardar();
     actualizarExtras(cliente());
   },
@@ -178,9 +182,11 @@ registrar({
   },
   // Seguimiento
   'cl-checkin-pedir'() {
-    const c = cliente(), t = preguntasCheckin(c);
-    if (navigator.share) { navigator.share({ text: t }).catch((err) => { if (err.name !== 'AbortError') copiarTexto(t, '📋 Preguntas copiadas: pégalas en WhatsApp'); }); return; }
-    copiarTexto(t, '📋 Preguntas copiadas: pégalas en WhatsApp');
+    mandarTexto(preguntasCheckin(cliente()), '📋 Preguntas copiadas: pégalas en WhatsApp');
+  },
+  'cl-recordar-pago'() {
+    const t = textoRecordarPago(cliente());
+    if (t) mandarTexto(t, '📋 Mensaje copiado: pégalo en WhatsApp');
   },
   'cl-checkin'() {
     const c = cliente(), v = (id) => (document.getElementById(id) || { value: '' }).value.trim(), n = (id) => { const x = Number(v(id).replace(',', '.')); return v(id) && Number.isFinite(x) ? x : null; };

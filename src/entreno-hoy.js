@@ -2,6 +2,9 @@
 // dias[fecha].listo = { sueno: 1-3, energia: 1-3, min?: minutos disponibles, trago?: 1 poco | 2 bastante (anoche) }  (1 mal / poco, 2 normal, 3 bien / mucho)
 // La pantalla está en src/react/pantallas/GymDia.tsx (AntesDeEntrenar) y las acciones en src/vistas/gym.js
 import { PIERNAS, repsDe } from './gym.js';
+import { iso, sumarDias } from './fechas.js';
+import { horasSueno, hayPartido } from './registro.js';
+import { juegaEl } from './futbol.js';
 
 // Horas dormidas → 1, 2 o 3 (para proponer el sueño si ya lo anotaste en Hoy)
 export const suenoDeHoras = (h) => (h == null ? null : h < 6 ? 1 : h < 7 ? 2 : 3);
@@ -36,6 +39,15 @@ export function lecturaHoy({ sueno = null, energia = null, futbol = {}, pierna =
   }
   if (s === 3 && en === 3 && !trago && estres !== 3 && dolor !== 3) return { nivel: 'full', icono: '🟢', titulo: 'Hoy a full', texto: 'Dormiste bien y tienes energía: es el día para buscar la meta ⬆ y los récords.', consejos };
   return normal(consejos);
+}
+// Todo lo que se sabe de hoy para ese día de la rutina: lo elegido en 🚦, lo anotado en Hoy, el fútbol y los tragos de anoche
+export function comoLlegas(est, d, hoy = iso()) {
+  const dias = est.dias || {}, l = (dias[hoy] || {}).listo || {}, ayer = sumarDias(hoy, -1), horas = horasSueno((dias[hoy] || {}).sueno);
+  const futbol = { ayer: juegaEl(est.config, ayer) || hayPartido((dias[ayer] || {}).partido), manana: juegaEl(est.config, sumarDias(hoy, 1)) };
+  const sueno = l.sueno ?? suenoDeHoras(horas), pierna = esDiaPierna(d);
+  // 🍹 Anoche: lo que elegiste aquí (-1 = no tomé) o, si no, lo anotado ayer en 🍟 Antojos
+  const tragoAntojo = tragoDeAyer((est.dieta || {}).antojos, ayer), trago = l.trago === -1 ? 0 : l.trago ?? tragoAntojo;
+  return { l, horas, futbol, pierna, sueno, trago, tragoAntojo, lectura: lecturaHoy({ sueno, energia: l.energia ?? null, futbol, pierna, trago, estres: l.estres ?? null, dolor: l.dolor ?? null, motivacion: l.motivacion ?? null }) };
 }
 const normal = (consejos) => ({ nivel: 'normal', icono: '🔵', titulo: 'Día normal', texto: 'Sigue la meta de cada ejercicio, con 1–2 reps en reserva.', consejos });
 const suave = (consejos) => ({ nivel: 'suave', icono: '🟡', titulo: 'Hoy suave', consejos,

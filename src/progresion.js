@@ -51,12 +51,13 @@ export function elegirSubidas(candidatos, tope) {
   return new Set(orden.slice(0, tope).map((c) => c.id));
 }
 // La meta de un ejercicio que hoy no sube: el mismo peso y una rep más en la serie más floja
-export function metaSinSubir(meta, fila, ult, motivo) {
+// sumar: reps de más por serie (0 = repetir exactamente lo de la última vez)
+export function metaSinSubir(meta, fila, ult, motivo, sumar = 1) {
   const peso = numero(ult && ult.peso);
   if (!meta || !meta.sube || peso == null) return meta;
   const u = (ult && ult.unidad) || meta.unidad || 'kg', todas = repsDe(ult.reps).filter((x) => x > 0);
   const { base: reps } = baseDelPlan((fila && fila.series) || 1, todas);
-  const metas = reps.map((r) => Math.min((fila && fila.max) || r + 1, r + 1));
+  const metas = reps.map((r) => Math.min((fila && fila.max) || r + sumar, r + sumar));
   const texto = formatoPeso(peso) + ' ' + u + ' × ' + (metas.length ? metas.join(' ') : String((fila && fila.max) || ''));
   return { ...meta, peso, unidad: u, sube: false, esperaSubir: true, series: metas, reps: metas.length ? Math.max(...metas) : meta.reps, texto, motivo };
 }

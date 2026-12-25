@@ -1,5 +1,12 @@
 # Decisiones
 
+## 2026-12-24 · 💳 El día de cobro de un cliente es fijo
+- Se cuenta desde «Primer cobro»: pagar antes o tarde no corre la fecha, y dos pagos el mismo día cubren dos períodos (`proximoCobro`).
+- Los meses sin pago anotado no se vuelven deuda: tras un pago sigue el primer cobro que venga. Para cambiar el día, se cambia «Primer cobro».
+
+## 2026-12-24 · 💾 Equipo sin espacio
+- Se quitan primero `:antes` y luego `:base`, nunca los datos. Sin `:base`, la siguiente sincronización junta los dos lados (algo borrado puede volver).
+
 ## 2026-12-24 · Tareas: etiquetas propias
 - Cada persona crea las suyas («Esperando», «Compras») con ＋ Etiqueta. Son un estado más: la tarea está en uno solo.
 - Reemplaza lo del 2026-12-19 de no agregar «Esperando»: la app no trae ninguna de fábrica, así que solo ocupa espacio quien las crea.

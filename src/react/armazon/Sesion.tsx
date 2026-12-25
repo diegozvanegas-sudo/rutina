@@ -71,7 +71,8 @@ export default function Sesion() {
   if (!modo) return null;
   return (
     <Box sx={PAGINA}>
-      <Presentacion formulario={modo === 'bloqueada' ? <Candado correo={d.correo} /> : <Entrar />} />
+      {/* Con el candado ya eres usuario: en el celular va de primero, sin bajar por la presentación */}
+      {modo === 'bloqueada' ? <><Candado correo={d.correo} /><Presentacion formulario={null} /></> : <Presentacion formulario={<Entrar />} />}
     </Box>
   );
 }

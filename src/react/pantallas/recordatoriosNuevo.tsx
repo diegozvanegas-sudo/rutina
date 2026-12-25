@@ -76,7 +76,7 @@ function Plantillas({ busca }: { busca: string }) {
           <Box key={g} hidden={!delGrupo.some(([p]) => vale(p))} sx={OCULTO}>
             <Box component="h3" sx={{ fontSize: 17, fontWeight: 800, m: '14px 0 10px', pb: '6px', borderBottom: '2px solid', borderColor: tokens.brandSoft }}>{titulo}</Box>
             {g === 'hogar' ? <Button fullWidth data-accion="rec-hogar" sx={{ mb: '8px' }}>＋ Agregar toda la rutina</Button> : null}
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '8px', mb: '10px' }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: '8px', mb: '10px' }}>
               {delGrupo.map(([p, k]) => (
                 <ButtonBase key={k} hidden={!vale(p)} data-accion="rec-agregar" data-k={k}
                   sx={{ ...OCULTO, display: 'grid', justifyItems: 'center', gap: '4px', p: '10px 6px', minHeight: 72, borderRadius: '12px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.default', color: 'text.primary', font: 'inherit', fontSize: 13, fontWeight: 600, textAlign: 'center' }}>

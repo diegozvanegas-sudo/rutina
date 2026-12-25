@@ -11,7 +11,7 @@ import { CATALOGO, FIJAS, SECCION_TARJETA, enOrden, oculto } from '../../orden.j
 import { ve } from '../../permisos.js';
 import { pausaEn } from '../../futbol.js';
 import { tieneVariantes, esCorporal, pasoDe } from '../../gym.js';
-import { textoTopeGuardado, topeConocido } from '../../maquinas-tope.js';
+import { textoTopeGuardado, topeConocido, topeEnDiscos } from '../../maquinas-tope.js';
 import { extrasCalentamiento } from '../../vistas/gym.js';
 import { piezasEditar, esquemaDe } from '../../vistas/editar.js';
 import { seriesDelDia } from '../../revision-gym.js';
@@ -109,11 +109,11 @@ function ElegirSesiones({ titulo, ruta, ids, sesiones }: { titulo: string; ruta:
 function Item({ r, titulo, asa, ctrl, abierto, children }: { r: string; titulo: string; asa: ReactNode; ctrl: ReactNode; abierto: boolean; children: ReactNode }) {
   return (
     <Card component="section" data-ed-item="" sx={[{ mb: '14px', display: 'grid', gap: '10px' }, abierto ? { borderColor: 'primary.main', boxShadow: (t) => '0 0 0 2px ' + t.palette.primary.main } : null]}>
-      {/* En un celular chico (320 px) los controles bajan a otra fila en vez de aplastar el nombre */}
-      <Box sx={{ ...FILA, '@media (max-width: 359px)': { flexWrap: 'wrap' } }}>
+      {/* En el celular los controles bajan a otra fila en vez de aplastar el nombre */}
+      <Box sx={{ ...FILA, [CELULAR]: { flexWrap: 'wrap', '& > :last-child': { ml: 'auto' } } }}>
         <Box sx={{ ml: '-6px' }}>{asa}</Box>
         <Box component="button" type="button" data-accion="ed-abrir" data-r={r} aria-expanded={abierto}
-          sx={{ flex: 1, minWidth: 0, '@media (max-width: 359px)': { flexBasis: '120px' }, minHeight: 44, textAlign: 'left', bgcolor: 'transparent', border: 0, color: 'text.primary', font: 'inherit', cursor: 'pointer', p: 0, overflowWrap: 'anywhere' }}>
+          sx={{ flex: 1, minWidth: 0, [CELULAR]: { flexBasis: 'calc(100% - 64px)' }, minHeight: 44, textAlign: 'left', bgcolor: 'transparent', border: 0, color: 'text.primary', font: 'inherit', cursor: 'pointer', p: 0, overflowWrap: 'anywhere' }}>
           <span aria-hidden="true">{abierto ? '▾' : '▸'}</span> <b>{titulo}</b>
         </Box>
         {ctrl}
@@ -251,7 +251,7 @@ export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: {
                   {d.id !== 'core' && !ej.calentamiento && !esCorporal(ej) ? (
                     <Campo etiqueta="Peso máximo de la máquina (kg)" type="text" inputMode="decimal" data-cambio="gym-tope-numero" data-ej={ej.id}
                       defaultValue={textoTopeGuardado(ej, ((e.config || {}).topesMaquina) || {})}
-                      placeholder={(topeConocido(ej.nombre) != null && !textoTopeGuardado(ej, ((e.config || {}).topesMaquina) || {}) ? String(topeConocido(ej.nombre)).replace('.', ',') + ' (el de siempre). 0 = sin tope' : 'Vacío = el de siempre. 0 = sin tope')} />
+                      placeholder={topeEnDiscos(ej, ((e.config || {}).topesMaquina) || {}) ? topeEnDiscos(ej, ((e.config || {}).topesMaquina) || {}) + ' discos (lo dijiste en el entreno)' : (topeConocido(ej.nombre) != null && !textoTopeGuardado(ej, ((e.config || {}).topesMaquina) || {}) ? String(topeConocido(ej.nombre)).replace('.', ',') + ' (el de siempre). 0 = sin tope' : 'Vacío = el de siempre. 0 = sin tope')} />
                   ) : null}
                   <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
                     {(ej.filas as Fin[]).map((f, k) => <Numero key={k} titulo={'Descanso ' + f.tipo + ' (s) · ' + reloj(f.descanso)} ruta={r + '.filas.' + k + '.descanso'} valor={f.descanso} />)}

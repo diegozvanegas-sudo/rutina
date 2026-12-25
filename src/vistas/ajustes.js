@@ -10,6 +10,7 @@ import { activarAvisos, desactivarAvisos } from '../avisos.js';
 import { activarHuella, quitarHuella, desbloquear, abrir } from '../bloqueo.js';
 import { registrar, toast } from '../ui.js';
 import { reiniciarUso } from '../uso.js';
+import { leerEntero } from '../numeros.js';
 import { otrosAvisos } from './suplementos.js';
 
 // Copias que guarda la nube (una cada 10 minutos de uso y antes de cualquier subida que quite datos)
@@ -85,7 +86,7 @@ registrar({
     ponerSemana1(lunes);
     guardar();
   },
-  'conf-meta'({ k }, el) { e().config.metas[k] = Math.max(0, Number(el.value) || 0); guardar(); },
+  'conf-meta'({ k }, el) { e().config.metas[k] = Math.max(0, leerEntero(el.value) || 0); guardar(); },
   'conf-espera'({ k }, el) { e().config.espera[k] = Math.max(0, Number(el.value) || 0); guardar(); },
   'conf-sonido'(ds, el) { e().config.sonido = el.checked; guardar(); },
   // 📊 Lo que más usas: mandar lo poco usado al final del menú (config.barra.sinPoco = no), y volver a contar
@@ -100,7 +101,7 @@ registrar({
   importar(ds, el) {
     const archivo = el.files && el.files[0];
     if (!archivo || !confirm('Esto reemplaza todos los datos de este celular por los del archivo. ¿Seguir?')) return;
-    archivo.text().then((t) => { importar(t); toast('Copia importada'); }).catch((err) => alert(err.message));
+    archivo.text().then((t) => { const antes = exportar(); importar(t); toast('Copia importada', () => importar(antes)); }).catch((err) => alert(err.message));
   },
   reiniciar() {
     // Con nube, esto también se subiría: la nube lo frena si borra más de la mitad (y deja una copia en 🕘 Copias)

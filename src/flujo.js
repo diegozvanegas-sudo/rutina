@@ -4,12 +4,12 @@
 // Criterio: ser prudente. Lo que te deben (🤝 Me deben) se muestra pero no se cuenta en el saldo, porque no depende de ti;
 // un ingreso que debía llegar y no se registró tampoco se cuenta; un pago vencido sí se cuenta, como si se pagara hoy.
 import { iso, sumarDias, diasEntre } from './fechas.js';
-import { mesDe, sumarMeses, fechaPago, saldoCuenta, esCredito, interesPrestamo, diasDelMes } from './finanzas.js';
+import { mesDe, sumarMeses, fechaPago, cubreMes, saldoCuenta, esCredito, interesPrestamo, diasDelMes } from './finanzas.js';
 import { esVariable, perfilGasto, probarPlata, gastoEsperado, hastaCuando } from './prediccion-plata.js';
 
 export const DIAS_VIENE = 30;
 
-const pagadoEn = (fin, clave, mes) => fin.movimientos.some((m) => m.fijo === clave && mesDe(m.fecha) === mes);
+const pagadoEn = (fin, clave, mes) => fin.movimientos.some((m) => cubreMes(m, clave, mes));
 // Un pago que ya pasó y no se registró con su botón: si en ese mes hay uno parecido (anotado a mano o traído del extracto:
 // misma categoría y casi el mismo monto), se da por pagado, para no contarlo dos veces
 const parecido = (fin, s, mes) => fin.movimientos.some((m) => mesDe(m.fecha) === mes && !m.fijo
@@ -109,12 +109,13 @@ export function loQueViene(fin, hoy = iso(), dias = DIAS_VIENE) {
     d.saldo = saldo;
   }
 
-  // El día de pago: el próximo ingreso fijo que se espera (hoy cuenta si no se ha registrado)
-  const pago = eventos.find((x) => x.tipo === 'ingreso' && x.cuenta) || null;
-  const antesDelPago = eventos.filter((x) => x.cuenta && x.signo < 0 && (!pago || x.fecha < pago.fecha || (x.vencido && pago.fecha === hoy)));
-  const salePrevio = antesDelPago.reduce((s, x) => s + x.monto, 0);
-  // Sin ingreso fijo: lo que quedaría al final de los días que se miran, con lo que entre y salga
-  const libres = inicial == null ? null : pago ? inicial - salePrevio : saldo;
+  // Hasta qué ingreso hay que hacer rendir la plata: el que deja menos por día. Casi siempre es el próximo, pero un ingreso
+  // chico antes del sueldo no tapa los pagos que vienen después de él. Lo que llega hoy ya se cuenta como plata de hoy.
+  // Sin ingresos más adelante: lo que quedaría al final de los días que se miran, con lo que entre y salga
+  const antesDe = (f) => eventos.filter((x) => x.cuenta && x.fecha < f).reduce((s, x) => s + x.signo * x.monto, inicial ?? 0);
+  const pago = eventos.filter((x) => x.tipo === 'ingreso' && x.cuenta && x.fecha > hoy)
+    .map((x) => ({ x, porDia: antesDe(x.fecha) / diasEntre(hoy, x.fecha) })).reduce((a, b) => (a && a.porDia <= b.porDia ? a : b), null)?.x || null;
+  const libres = inicial == null ? null : pago ? antesDe(pago.fecha) : saldo;
   const diasHasta = Math.max(1, pago ? diasEntre(hoy, pago.fecha) : dias);
   const variable = gastoVariableDia(fin, hoy);
 

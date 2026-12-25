@@ -7,7 +7,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Chip, IconButton, NativeSelect, OutlinedInput } from '@mui/material';
 import { e, semanaActual } from '../../estado.js';
 import { reloj, fechaCorta, iso, sumarDias } from '../../fechas.js';
-import { lecturaHoy, suenoDeHoras, tragoDeAyer, esDiaPierna, planCorto, seriesCortas, chequeoMensual, videoValido, buscarVideo } from '../../entreno-hoy.js';
+import { comoLlegas, planCorto, seriesCortas, chequeoMensual, videoValido, buscarVideo } from '../../entreno-hoy.js';
 import { horasSueno, hayPartido } from '../../registro.js';
 import { esDescarga, esDescanso, filaDe, sinDescargas, rutinaDe } from '../../descarga.js';
 import { AvisoPesos, FutbolHoy, Esencial, Ocupadas, AproxEjercicio, HoyVsUltima, ComoTeFue, CuidaArticulaciones } from './GymExtras';
@@ -35,7 +35,7 @@ import { EditorEjercicios } from './Editar';
 import { esquemaDe } from '../../vistas/editar.js';
 import { GymDecision, SiguienteSerie } from './GymDecision';
 import { FASES } from '../../progresion.js';
-import { textoTopeGuardado, topeConocido, topeDe } from '../../maquinas-tope.js';
+import { textoTopeGuardado, topeConocido, topeDe, topeEnDiscos } from '../../maquinas-tope.js';
 import { unidadParaHoja } from '../../gym-rapido.js';
 import { modoFoco, cuantosPendientes } from '../../gym-foco.js';
 import { modoGym, puedeElegirModo } from '../../gym-modo.js';
@@ -135,21 +135,7 @@ function TiemposPorEjercicio({ d, sem }: { d: Fin; sem: number }) {
 }
 
 // ---------- 🚦 Antes de entrenar: cómo llegas hoy (src/entreno-hoy.js) ----------
-function datosHoy(d: Fin) {
-  const est = e() as Fin, hoy = iso(), ayer = sumarDias(hoy, -1), manana = sumarDias(hoy, 1), l = G.listoHoy() as Fin;
-  const horas = horasSueno((est.dias[hoy] || {}).sueno) as number | null;
-  const futbol = { ayer: juegaEl(est.config, ayer) || hayPartido((est.dias[ayer] || {}).partido), manana: juegaEl(est.config, manana) };
-  const sueno = l.sueno ?? suenoDeHoras(horas), pierna = esDiaPierna(d);
-  // 🍹 Anoche: lo que elegiste aquí (-1 = no tomé) o, si no, lo anotado ayer en 🍟 Antojos
-  const tragoAntojo = tragoDeAyer((est.dieta || {}).antojos, ayer) as number, trago = l.trago === -1 ? 0 : l.trago ?? tragoAntojo;
-  return { l, horas, futbol, pierna, sueno, trago, tragoAntojo, lectura: lecturaHoy({ sueno, energia: l.energia ?? null, futbol, pierna, trago, estres: l.estres ?? null, dolor: l.dolor ?? null, motivacion: l.motivacion ?? null }) as Fin };
-}
-// El nivel de hoy del día al que pertenece un ejercicio (solo en la semana actual)
-const nivelHoy = (ej: Fin, sem: number) => {
-  if (sem !== semanaActual()) return null;
-  const d = diaDe(ej);
-  return d && d.id !== 'core' ? (datosHoy(d).lectura || {}).nivel || null : null;
-};
+const datosHoy = (d: Fin) => comoLlegas(e() as Fin, d) as Fin;
 // ⏱ Series de menos hoy por la versión corta, en el día de ese ejercicio
 const menosHoy = (ej: Fin, sem: number) => {
   const d = diaDe(ej), c = d && G.cortoHoy(d, sem);
@@ -239,11 +225,10 @@ function TocaSubir({ d, sem }: { d: Fin; sem: number }) {
   if (sem !== semanaActual() || directoHoy()) return null;
   const fuera = G.fueraHoy(d, sem) as Set<string>, lista = (d.ejercicios as Fin[]).filter((ej) => !fuera.has(ej.id) && ((r) => r.sube && !r.hechas)(G.resumenEj(ej, sem)));
   if (!lista.length) return null;
-  const suave = nivelHoy(d.ejercicios[0], sem) === 'suave', t = G.subidasDelDia(d, sem) as Fin, fase = (FASES as Fin)[t.fase];
+  const t = G.subidasDelDia(d, sem) as Fin, fase = (FASES as Fin)[t.fase];
   return (
     <Box data-t="toca-subir" sx={{ m: '0 0 12px', p: '8px 10px', borderRadius: '10px', bgcolor: tokens.subeFondo, borderLeft: '4px solid', borderLeftColor: tokens.azul, fontSize: 14 }}>
       <Box component="b" sx={{ color: 'info.main' }}>⬆ Hoy toca subir en {lista.length}:</Box> {lista.map((ej) => ej.nombre).join(', ')}
-      {suave ? <Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>Pero hoy vas suave: déjalo para la próxima y repite el peso.</Box> : null}
       <Box component="small" data-t="tope-subidas" sx={{ display: 'block', color: 'text.secondary' }}>🎚️ {fase.nombre}: hoy suben máximo {t.tope}{t.candidatos > t.tope ? ' de ' + t.candidatos + ' (lo principal primero; los demás suman 1 rep)' : ''}. {fase.texto}{t.proteinaBaja ? ' Tu proteína va en ' + String(Math.round(t.gkg * 10) / 10).replace('.', ',') + ' g/kg (meta 1,6): por eso sube uno menos.' : ''}</Box>
     </Box>
   );
@@ -370,14 +355,13 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
   const todo = e() as Fin, descarga = esDescarga(sem, todo), fd = filaDe(f, sem, todo) as Fin;
   const reg = regs(sem)[clave] || {}, est = estadoFila(fd, reg) as Fin, filtro = ej && G.filtroEn(ej, sem, G.sufijoDe(clave));
-  const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaDeSemana(todo, sem)), sug0 = G.sugerir(f, ult, ej) as Fin, meta = G.metaDe(f, ult, sem) as Fin;
-  const sug = meta && meta.topeMaquina ? { sube: false, peso: meta.peso, unidad: meta.unidad, texto: meta.texto }
-    : meta && (meta.liviano || (meta.cuidado && meta.cuidado.accion !== 'normal')) ? { sube: false, peso: meta.peso, texto: formatoPeso(meta.peso) + ' ' + meta.unidad }
-    : descarga && sug0 && sug0.sube ? { sube: false, peso: numero(ult.peso), texto: formatoPeso(numero(ult.peso) as number) + ' ' + sug0.unidad } : sug0;
+  const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaDeSemana(todo, sem)), meta = G.metaDe(f, ult, sem) as Fin;
+  // El mismo peso que se guarda al anotar con el campo vacío
+  const sug = G.pesoDeHoy(f, ej, sem, filtro) as Fin;
   const unidad = unidadParaHoja(reg, ult, sug), calent = !!(ej && ej.calentamiento), conCuerpo = calent || esCorporal(ej), corporal = conCuerpo ? G.pesoDelDia(clave, sem) : null;
   // ⬆ Sube la próxima: solo si con lo de hoy de verdad tocaría subir (nunca con peso corporal, ni si la máquina ya no tiene más peso)
   const pesoHoy = numero(reg.peso) ?? numero(ult && ult.peso);
-  const topeEj = ej ? topeDe(ej, ((todo.config || {}).topesMaquina) || {}) : null;
+  const topeEj = ej ? topeDe(ej, ((todo.config || {}).topesMaquina) || {}, unidad) : null;
   const sinMasPeso = !!(meta && meta.topeMaquina) || (topeEj != null && pesoHoy != null && pesoHoy + pasoDe(ej, unidad) > topeEj + 0.01);
   const subeProxima = est.color === 'sube' && !conCuerpo && !sinMasPeso && !!(G.sugerir(f, { ...reg, unidad }, ej) as Fin)?.sube;
   const descansoNuevo = meta && meta.topeMaquina && meta.topeMaquina.metodo === 'descanso' && meta.topeMaquina.descanso < f.descanso ? meta.topeMaquina.descanso : null;
@@ -403,8 +387,8 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
           {directo ? null : (() => { const v = veredictoFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin; return v ? <Veredicto v={v} /> : null; })()}</>;
       })()}
       {!directo && meta && meta.cuidado && meta.cuidado.nivel !== 'verde' ? <Box data-t="semaforo" sx={{ fontSize: 13, color: meta.cuidado.nivel === 'rojo' ? 'error.main' : 'warning.main' }}>🛡️ {meta.cuidado.nivel === 'rojo' ? 'Hoy cuida' : 'Hoy no subas peso'}: {meta.cuidado.razones.join(' · ')}</Box> : null}
-      {/* También en Directo: sin esta línea la orden dice que suba aunque hoy llegue cansado */}
-      {meta && meta.sube && !calent && ej && nivelHoy(ej, sem) === 'suave' ? <Box data-t="suave" sx={{ fontSize: 14, color: 'warning.main' }}>🟡 Hoy vas suave: no subas, repite <b>{textoRegistro(ult)}</b> y sube la próxima.</Box> : null}
+      {/* También en Directo: dice por qué hoy no sube aunque la última vez llegaste al tope de reps */}
+      {meta && meta.suave && !calent ? <Box data-t="suave" sx={{ fontSize: 14, color: 'warning.main' }}>🟡 Hoy vas suave: repite <b>{textoRegistro(ult)}</b> y sube la próxima.</Box> : null}
       {conCuerpo ? <Box sx={GRIS}>⚖️ {corporal ? <>Tu peso de ese día: <b>{G.kgCorporal(corporal)} kg</b> (se anota solo en cada serie)</> : 'Anota tu peso en Hoy (Sueño y peso) y se usa aquí solo'}</Box> : null}
       {!directo && ej ? lineaFuerza(ej, i, sem, filtro ? filtro.v : null, !!meta) : null}
       {avisosRaros(f, sem, clave, reg, ult)}
@@ -492,7 +476,7 @@ function tecnica(ej: Fin) {
   return (
     <Box data-t="tecnica" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 12px', m: '0 0 8px', fontSize: 14 }}>
       {ej.tecnica ? <Box component="span" sx={{ flex: '1 1 220px' }}>🎯 <b>{ej.tecnica}</b></Box> : null}
-      <Box component="a" href={video || buscarVideo(ej.nombre)} target="_blank" rel="noopener noreferrer" sx={{ color: 'info.main', fontSize: 13 }}>{video ? '▶ Ver video' : '🔎 Buscar video de técnica'}</Box>
+      <Box component="a" href={video || buscarVideo(ej.nombre)} target="_blank" rel="noopener noreferrer" sx={{ color: 'info.main', fontSize: 13, minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>{video ? '▶ Ver video' : '🔎 Buscar video de técnica'}</Box>
     </Box>
   );
 }
@@ -508,7 +492,7 @@ function TopeMaquina({ ej }: { ej: Fin }) {
     <Box data-t="tope-numero" sx={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, mb: '8px' }}>
       <Box component="span" sx={{ fontSize: 13, color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>Máx. máquina</Box>
       <Box sx={{ width: 120, flex: 'none', minWidth: 0 }}>
-        <CampoSolo aria-label={'Peso máximo de la máquina de ' + ej.nombre} inputMode="decimal" data-cambio="gym-tope-numero" data-ej={ej.id} defaultValue={escrito} placeholder={!escrito && conocido != null ? String(conocido).replace('.', ',') : 'sin tope'} />
+        <CampoSolo aria-label={'Peso máximo de la máquina de ' + ej.nombre} inputMode="decimal" data-cambio="gym-tope-numero" data-ej={ej.id} defaultValue={escrito} placeholder={topeEnDiscos(ej, cfg) ? topeEnDiscos(ej, cfg) + ' discos' : !escrito && conocido != null ? String(conocido).replace('.', ',') : 'sin tope'} />
       </Box>
       <Box component="span" sx={{ fontSize: 13, color: 'text.secondary' }}>kg</Box>
     </Box>
@@ -756,7 +740,7 @@ function cardio(d: Fin, sem: number) {
           <Box sx={{ display: 'grid', gap: '8px' }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: '8px' }}>
               {(CAMPOS_CARDIO as [string, string, string][]).map(([k, t, paso]) => (
-                <Campo key={k} etiqueta={t} inputMode="decimal" min="0" step={paso} data-cambio="cardio" data-dia={d.id} data-k={k} defaultValue={c[k] ?? ''} placeholder={ult && ult[k] != null && ult[k] !== '' ? String(ult[k]) : undefined} />
+                <Campo key={k} etiqueta={t} inputMode="decimal" min="0" step={paso} data-cambio="cardio" data-dia={d.id} data-k={k} defaultValue={String(c[k] ?? '').replace('.', ',')} placeholder={ult && ult[k] != null && ult[k] !== '' ? String(ult[k]).replace('.', ',') : undefined} />
               ))}
             </Box>
             <Campo etiqueta="Nota" data-cambio="cardio" data-dia={d.id} data-k="nota" defaultValue={c.nota || ''} placeholder="Ej.: escaladora en vez de cinta, me sentí pesado…" />

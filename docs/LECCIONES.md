@@ -40,3 +40,8 @@
 - 2026-12-23 · El 🏋️ encima del ＋ tapaba tarjetas a media pantalla · va a la misma altura, a la izquierda del ＋; el right del gym se declara después del de .boton-notas porque si no lo pisa.
 - 2026-12-23 · Al dejar hueco a la derecha para los dos botones, el aviso de arriba tapó «＋ Nuevo» y el e2e de Recordatorios falló en GitHub · el aviso no recibe clics (pointer-events: none); solo el botón Deshacer.
 - 2026-12-24 · en los e2e, `data-plegable` va sin números ni signos («La curva del 1 %» queda «La curva del») y `abrir()` no avisa si no encuentra la tarjeta · buscar por el texto sin números.
+- 2026-12-24 · `src/vistas/*.js` no lo revisa `npm run tipos`: un nombre borrado que seguía en uso tumbó todo el día del Gym y solo lo vio el e2e · al renombrar algo ahí, buscar todos sus usos y correr gymdia.
+- 2026-12-24 · Un e2e del Gym cambia de resultado según el día (con partido mañana la pierna queda suave) · sembrar `config.futbol = []` si la prueba no es de fútbol.
+- 2026-12-24 · Con 6 e2e a la vez fallan algunos que solos pasan (anotar, nube, guardado, aviso-copia) · en el equipo, máximo 4, y repetir solo el que falle antes de creerle.
+- 2026-12-24 · Lo anotado mientras la app sincronizaba se perdía: `datosParaNube()` comparte los días con el estado y lo de aquí se miraba antes de esperar a la nube · en nube.js, volver a mirar el estado después de cada `await` y subir una copia completa (tests/e2e/nube.mjs, 5b y 5c).
+- 2026-12-24 · Con varios e2e a la vez, `import('/src/x.js')` puede dar otra copia del módulo con datos viejos · para comprobar lo guardado, leer localStorage o `p.estado()`.

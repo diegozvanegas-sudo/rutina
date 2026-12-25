@@ -2,7 +2,7 @@
 // pagos e ingresos fijos, metas de ahorro (fondo de emergencia), deudas (las tarjetas vinculadas suben con cada compra) y plata prestada
 import { e, guardar, repintar } from '../estado.js';
 import { iso, fechaCorta } from '../fechas.js';
-import { mesDe, sumarMeses, pesos, leerMonto, resumenMes, aportado, agregarMovimiento, quitarMovimiento, cambiarMovimiento, pagoDeuda, esCredito, tarjetaDe, patrimonio, anotarPatrimonio, interesPrestamo, cobroPrestamo, prestarMas, subsDe, subDe, posibleDuplicado, valorMeta, convertirEnPagoDeuda } from '../finanzas.js';
+import { mesDe, sumarMeses, pesos, leerMonto, resumenMes, aportado, pagoPendiente, agregarMovimiento, quitarMovimiento, cambiarMovimiento, pagoDeuda, esCredito, tarjetaDe, patrimonio, anotarPatrimonio, interesPrestamo, cobroPrestamo, prestarMas, subsDe, subDe, posibleDuplicado, valorMeta, convertirEnPagoDeuda } from '../finanzas.js';
 import { PLANTILLAS_META, slug } from '../datos_finanzas.js';
 import { registrar, toast, miles } from '../ui.js';
 import './vida.js'; // las acciones de ⏳ 72 h
@@ -11,6 +11,7 @@ import { valorCalculadora } from './calculadora.js';
 import { crearDeuda, eaAMensual, ajustarConExtracto } from '../deudas.js';
 import { moduloPlanB } from './desempleo.js';
 import { gastoRapido } from '../anotar-rapido.js';
+import { claveDeuda, clavePrestamo } from '../finanzas-base.js';
 
 let pestana = 'registrar', mesVista = null, filtroCat = null;
 const form = { tipo: 'gasto', categoria: null, sub: null, metodo: null, destino: null, monto: '', nota: '', fecha: null, editando: null, deuda: null, cuotas: 1 };
@@ -67,13 +68,18 @@ export const piezasFinanzas = {
   form, deudaVista, mesVista: () => mesVista, filtro: () => filtroCat, quitarFiltro: () => { filtroCat = null; },
 };
 
+// Pagado por adelantado o atrasado: el mes que cubre, si no es el de la fecha (src/finanzas-base.js cubreMes)
+const mesQueCubre = (fijo, fecha = iso()) => { const { mes } = pagoPendiente(f(), fijo, fecha); return mes === mesDe(fecha) ? {} : { mesFijo: mes }; };
+const deCual = (m) => (m.mesFijo ? ' (cuenta para ' + nombreMes(m.mesFijo) + ')' : '');
+
 // Pagos que también se usan desde Recordatorios
 export function pagarFijo(id) {
   const x = f().fijos.find((y) => y.id === id), ingreso = x && x.tipo === 'ingreso';
   if (!x || !confirm('¿Registrar ' + (ingreso ? 'el ingreso de ' : 'el pago de ') + x.nombre + ' por ' + pesos(x.monto) + '?')) return;
-  nuevoMovimiento({ tipo: ingreso ? 'ingreso' : 'gasto', monto: x.monto, categoria: x.categoria, metodo: x.metodo, nota: x.nombre, fijo: x.id });
+  const cubre = mesQueCubre(x);
+  nuevoMovimiento({ tipo: ingreso ? 'ingreso' : 'gasto', monto: x.monto, categoria: x.categoria, metodo: x.metodo, nota: x.nombre, fijo: x.id, ...cubre });
   listo();
-  toast('✓ ' + x.nombre + (ingreso ? ' recibido' : ' pagado'));
+  toast('✓ ' + x.nombre + (ingreso ? ' recibido' : ' pagado') + deCual(cubre));
 }
 export function pagarDeuda(id, monto) {
   const d = f().deudas.find((y) => y.id === id);
@@ -81,7 +87,8 @@ export function pagarDeuda(id, monto) {
   if (!d) return;
   if (!monto) { toast('Escribe cuánto pagas'); return; }
   if (!confirm('¿Registrar el pago de ' + d.nombre + ' por ' + pesos(monto) + '?')) return;
-  const m = pagoDeuda(f(), d, monto);
+  // Un abono menor que la cuota no paga el mes que viene
+  const m = pagoDeuda(f(), d, monto, iso(), d.dia && d.cuota > 0 && monto >= d.cuota ? mesQueCubre(claveDeuda(d)) : {});
   listo();
   toast(d.saldo > 0 ? 'Pago registrado · saldo ' + pesos(d.saldo) + (m.interes ? ' (' + pesos(m.interes) + ' fueron intereses)' : '') : '🎉 ¡' + d.nombre + ' pagada!');
 }
@@ -92,7 +99,8 @@ export function cobrarPrestamo(id, monto, fecha = iso(), nota = '') {
   monto ||= interesPrestamo(p);
   if (!monto) { toast('Escribe cuánto te pagó'); return; }
   if (!confirm('¿' + p.nombre + ' te pagó ' + pesos(monto) + '?')) return;
-  const m = cobroPrestamo(f(), p, monto, fecha);
+  const cubre = p.dia ? mesQueCubre(clavePrestamo(p), fecha) : {};
+  const m = Object.assign(cobroPrestamo(f(), p, monto, fecha), cubre);
   if (nota) m.nota = nota;
   if (!(p.monto > 0) && m.abono) p.saldado = iso();
   listo();
@@ -126,6 +134,8 @@ registrar({
   'fin-rapido'({ texto }) {
     const m = gastoRapido(texto, f());
     if (!m) { toast('Escribe el monto, por ejemplo: 15.000 almuerzo'); return false; }
+    // Menos de $100 casi siempre es una cantidad («2 empanadas») o un cero que faltó
+    if (m.monto < 100 && !confirm('¿El gasto fue de solo ' + pesos(m.monto) + '?')) return false;
     const mov = agregarMovimiento(f(), m, m.fecha), c = cat('gasto', m.categoria);
     guardar();
     toast('✓ ' + pesos(m.monto) + ' · ' + c.icono + ' ' + c.nombre + ' · ' + metodo(m.metodo).nombre, () => { quitarMovimiento(f(), mov.id); guardar(); });
@@ -290,8 +300,8 @@ registrar({
     entrada.type = 'file'; entrada.accept = 'image/*'; entrada.multiple = true;
     entrada.onchange = async () => {
       const { agregar } = await import('../imagenes-equipo.js');
-      const nuevas = await agregar([...entrada.files], { album: 'Comprobantes de deudas', etiquetas: ['deuda-' + id] });
-      toast(nuevas.length ? '📎 ' + (nuevas.length === 1 ? 'Comprobante guardado' : nuevas.length + ' comprobantes guardados') + ' en 🖼️ Imágenes' : 'Elige una imagen');
+      const { nuevas, fallaron } = await agregar([...entrada.files], { album: 'Comprobantes de deudas', etiquetas: ['deuda-' + id] });
+      toast(nuevas.length ? '📎 ' + (nuevas.length === 1 ? 'Comprobante guardado' : nuevas.length + ' comprobantes guardados') + ' en 🖼️ Imágenes' + (fallaron.length ? '. ⚠️ No se pudo abrir ' + fallaron.join(', ') : '') : fallaron.length ? '⚠️ No se pudo abrir ' + fallaron.join(', ') : 'Elige una imagen');
     };
     entrada.click();
   },

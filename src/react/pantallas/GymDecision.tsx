@@ -47,12 +47,12 @@ export function GymDecision({ d, clave, pesoAnotado, corta = false, usar = true,
           <Box component="span" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>¿La máquina tiene más de {formatoPeso(d.preguntaTope)} {u}?</Box>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <Button size="small" variant="outlined" data-t="tope-si" onClick={() => accion('gym-tope', { fila: clave, v: 'si' })} sx={{ minHeight: 44 }}>Sí, hay más</Button>
-            <Button size="small" variant="contained" data-t="tope-no" onClick={() => accion('gym-tope', { fila: clave, v: 'no', peso: d.preguntaTope })} sx={{ minHeight: 44, whiteSpace: 'normal', lineHeight: 1.2, overflowWrap: 'anywhere' }}>La máquina no tiene más peso</Button>
+            <Button size="small" variant="contained" data-t="tope-no" onClick={() => accion('gym-tope', { fila: clave, v: 'no', peso: d.preguntaTope, unidad: u })} sx={{ minHeight: 44, whiteSpace: 'normal', lineHeight: 1.2, overflowWrap: 'anywhere' }}>La máquina no tiene más peso</Button>
           </Box>
         </Box>
       ) : null}
       {d.opcionTope != null ? (
-        <Button fullWidth data-t="tope-opcion" variant="contained" onClick={() => accion('gym-tope', { fila: clave, v: 'no', peso: d.opcionTope })}
+        <Button fullWidth data-t="tope-opcion" variant="contained" onClick={() => accion('gym-tope', { fila: clave, v: 'no', peso: d.opcionTope, unidad: u })}
           sx={{ minHeight: 44, whiteSpace: 'normal', lineHeight: 1.2, overflowWrap: 'anywhere' }}>La máquina no tiene más peso</Button>
       ) : null}
       {!corta && !directo && d.sinDolor ? <Box component="small" data-t="sin-dolor" sx={{ display: 'block', color: 'success.main' }}>🩹 Último peso sin dolor: <b>{formatoPeso(d.sinDolor.peso)} {u} × {d.sinDolor.reps}</b></Box> : null}

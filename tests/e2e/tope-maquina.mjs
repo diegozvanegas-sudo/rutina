@@ -37,6 +37,7 @@ export default async (p) => {
     fila('Jalón al pecho', 0, 50, '12 12 12');
     fila('Press plano (barra/máquina)', 0, 80, '7');
     e.config.topesMaquina = {};
+    e.config.futbol = []; // un partido ayer o mañana deja la pierna suave (hoy no sube) y aquí se mide solo el tope
     est.guardar();
   })()`);
   await p.recargar();

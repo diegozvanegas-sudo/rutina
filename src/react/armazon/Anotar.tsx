@@ -5,8 +5,8 @@
 // sección (dieta-peso, meta, dieta-comer-todo), así que se guarda igual que allá. main.js la abre con "rutina:anotar".
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, Button, Chip, Drawer } from '@mui/material';
-import { iso, sumarDias } from '../../fechas.js';
-import { gastoRapido } from '../../anotar-rapido.js';
+import { iso, sumarDias, fechaLarga } from '../../fechas.js';
+import { gastoRapido, fechaDicha } from '../../anotar-rapido.js';
 import { formatoPeso, repsDe } from '../../gym.js';
 import { pesos } from '../../finanzas.js';
 import { accion } from '../acciones';
@@ -36,7 +36,7 @@ function GastoRapido({ est }: { est: Fin }) {
   const m = gastoRapido(texto, est.finanzas) as Fin;
   const c = m ? ((est.finanzas.categorias.gasto as Fin[]).find((x) => x.id === m.categoria) || { icono: '🧾', nombre: 'Otros' }) : null;
   const cuenta = m ? ((est.finanzas.metodos as Fin[]).find((x) => x.id === m.metodo) || { nombre: m.metodo }).nombre : '';
-  const guardar = () => { accion('fin-rapido', { texto }); if (m) poner(''); };
+  const guardar = () => { const antes = est.finanzas.movimientos.length; accion('fin-rapido', { texto }); if (est.finanzas.movimientos.length > antes) poner(''); };
   return (
     <Fila titulo="💸 Un gasto">
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px', alignItems: 'end' }}>
@@ -56,12 +56,15 @@ function GastoRapido({ est }: { est: Fin }) {
 function RecordatorioRapido() {
   const [texto, poner] = useState(''), [otra, ponerOtra] = useState(false), [fecha, ponerFecha] = useState('');
   const hoy = iso();
-  const guardar = (f: string) => { accion('rec-rapido', { texto, fecha: f }); if (texto.trim()) { poner(''); ponerOtra(false); ponerFecha(''); } };
+  // El día que dice el texto («el viernes», «30 de enero»): se ofrece de primero y Enter lo usa
+  const dicho = fechaDicha(texto) as { fecha: string; texto: string } | null;
+  const guardar = (f: string, t = texto) => { accion('rec-rapido', { texto: t, fecha: f }); if (texto.trim()) { poner(''); ponerOtra(false); ponerFecha(''); } };
   const cuando: [string, string, string][] = [['✅ Tarea, sin fecha', '', 'tarea'], ['Hoy', hoy, 'hoy'], ['Mañana', sumarDias(hoy, 1), 'manana'], ['En 3 días', sumarDias(hoy, 3), '3dias']];
   return (
     <Fila titulo="🔔 Recordatorio o ✅ tarea">
       <Campo etiqueta="Qué tienes que hacer" id="anotar-rec-texto" placeholder="Ej.: llamar al banco" value={texto} enterKeyHint="done"
-        onChange={(ev) => poner(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); guardar(''); } }} />
+        onChange={(ev) => poner(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); if (dicho) guardar(dicho.fecha, dicho.texto); else guardar(''); } }} />
+      {dicho ? <Button data-t="anotar-rec-dicho" onClick={() => guardar(dicho.fecha, dicho.texto)} sx={{ minHeight: 44, justifySelf: 'start' }}>📅 Guardar para el {fechaLarga(dicho.fecha)}</Button> : null}
       <Box sx={FILA_BOTONES}>
         {cuando.map(([t, f, k]) => <Button key={k} color="secondary" data-t={'anotar-rec-' + k} onClick={() => guardar(f)} sx={{ minHeight: 44 }}>{t}</Button>)}
         <Button color="secondary" data-t="anotar-rec-otra" aria-expanded={otra} onClick={() => ponerOtra(!otra)} sx={{ minHeight: 44 }}>📅 Otro día</Button>
@@ -111,7 +114,7 @@ function numCampo(t: string) {
 const rirOk = (v: number | null | undefined) => v != null && Number.isInteger(v) && v >= 0 && v <= 4;
 const CAJA_NUM = {
   width: 64, minWidth: 44, minHeight: 44, boxSizing: 'border-box', font: 'inherit', fontSize: 16, textAlign: 'center',
-  border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper', color: 'text.primary', px: '4px',
+  border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper', color: 'text.primary', px: '4px', '&::placeholder': { color: 'text.secondary', opacity: 1, fontSize: 14 },
 };
 
 // ⏱ El contador del entreno: la hoja no lo arranca sola (puede ser un entreno que ya pasó). ▶ lo arranca ya, con el calentamiento.
@@ -232,7 +235,7 @@ function GymRapido({ plan, alIr }: { plan: Fin; alIr: () => void }) {
                 ) : null}
                 {hechasDe(f) >= seriesDe(f) && !edit.cajas.length ? null : <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', minWidth: 0, alignItems: 'center' }}>
                   {edit.cajas.map((c, i) => (
-                    <Box key={i} component="input" aria-label={'Reps serie ' + (hechasDe(f) + i + 1) + ' de ' + ej.nombre + extra} inputMode="numeric" enterKeyHint="done" value={c.reps}
+                    <Box key={i} component="input" aria-label={'Reps serie ' + (hechasDe(f) + i + 1) + ' de ' + ej.nombre + extra} inputMode="numeric" enterKeyHint="done" value={c.reps} placeholder="reps"
                       onChange={(ev) => cambiar(f, (e) => ({ ...e, cajas: e.cajas.map((x, k) => k === i ? { ...x, reps: (ev.target as HTMLInputElement).value } : x) }))} sx={CAJA_NUM} />
                   ))}
                   {edit.cajas.length < 8 ? (
@@ -242,7 +245,7 @@ function GymRapido({ plan, alIr }: { plan: Fin; alIr: () => void }) {
                   ) : null}
                   {ej.corporal ? <Box sx={{ fontSize: 14, color: 'text.secondary', minWidth: 0 }}>con tu peso</Box> : (
                     <>
-                      <Box component="input" aria-label={'Peso de ' + ej.nombre + extra} inputMode="decimal" enterKeyHint="done" value={edit.peso}
+                      <Box component="input" aria-label={'Peso de ' + ej.nombre + extra} inputMode="decimal" enterKeyHint="done" value={edit.peso} placeholder="peso"
                         onChange={(ev) => cambiar(f, (e) => ({ ...e, peso: (ev.target as HTMLInputElement).value }))}
                         onBlur={() => { const n = numCampo(edit.peso); if (n != null) accion('gym-rapido-peso', { fila: f.id, peso: String(n), unidad: edit.unidad, ...(edit.elegida ? { elegida: 1 } : {}) }); }} sx={{ ...CAJA_NUM, width: 88 }} />
                       <Box component="select" aria-label={'Unidad de ' + ej.nombre + extra} value={edit.unidad}

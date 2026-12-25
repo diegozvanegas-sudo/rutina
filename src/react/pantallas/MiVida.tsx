@@ -207,7 +207,7 @@ function trabajo(e: Fin) {
         {ahora.acciones ? <Nota sx={{ m: 0 }}>{(ACCIONES_INGRESO as Fin[]).filter(([k]) => ahora.porTipo[k]).map(([k, i, n]) => i + ' ' + n + ': ' + ahora.porTipo[k]).join(' · ')}</Nota> : null}
         {ahora.acciones < 5 ? <Nota sx={{ m: 0 }}>La plata llega por acciones, no por intenciones: apunta a 1 acción al día (5 a la semana).</Nota> : <Nota sx={{ m: 0 }}>Buen ritmo. Lo que se mide se repite.</Nota>}
       </Caja>
-      <Link href="#finanzas/planb" sx={{ fontSize: 14, color: 'text.secondary', display: 'inline-block', mt: '8px' }}>Ir al Plan B de Finanzas →</Link>
+      <Link href="#finanzas/planb" sx={{ fontSize: 14, color: 'text.secondary', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Ir al Plan B de Finanzas →</Link>
     </Plegable>
   );
 }

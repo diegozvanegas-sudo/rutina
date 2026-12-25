@@ -21,7 +21,7 @@ function Ficha({ x }: { x: Fin }) {
     <Box component="a" href={x.ir} data-t="tablero-ficha" data-id={x.id} data-estado={x.estado}
       sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '10px 12px', display: 'grid', gap: '2px', alignContent: 'start', minWidth: 0, color: 'text.primary', textDecoration: 'none', minHeight: 44 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '6px', fontSize: 13, color: 'text.secondary' }}>
-        <span>{x.titulo}</span>
+        <Box component="span" sx={{ minWidth: 0, overflowWrap: 'break-word', hyphens: 'auto', '@media (max-width: 400px)': { fontSize: 12 } }}>{x.titulo}</Box>
         <Box component="span" title={nombre} aria-label={'Estado: ' + nombre} sx={{ color, fontWeight: 700 }}>{ic}</Box>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minWidth: 0 }}>

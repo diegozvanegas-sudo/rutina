@@ -12,7 +12,7 @@ const NUBE = `(() => {
   const copia = (x) => JSON.parse(JSON.stringify(x));
   const guardar = (datos, version) => { if (!s.fila || s.fila.version <= version) { s.fila = { datos: copia(datos), version }; s.versiones[version] = copia(datos); } return s.fila.version; };
   const rpc = async (nombre, args = {}) => {
-    await new Promise((r) => setTimeout(r, 30));
+    await new Promise((r) => setTimeout(r, 30 + ((s.demora || {})[nombre] || 0)));
     let data = null, error = null;
     // Como rutina.exigir_nivel: con nivel mínimo, no deja guardar a una versión de la app de nivel menor
     if (s.minimo && (nombre === 'rutina_guardar' || nombre === 'rutina_guardar_partes') && (args.p_app || 0) < s.minimo) error = { message: 'Versión vieja de la app: cierra la app y ábrela otra vez para actualizarla.' };
@@ -102,6 +102,33 @@ export default async (p) => {
   falla((await p.estado()).config.otro === 'sí', 'este equipo no tiene lo del otro');
   console.log('✓ cambios de los dos lados se combinan: ' + nombres(ls));
 
+  // 5b. Se anota algo MIENTRAS baja lo del otro equipo: no se pisa, se combina
+  const aqui = async () => (await p.estado()).dias[iso()].metas.agua;
+  const quieto = async () => { for (let i = 0; i < 60 && (await p.ev(`(async () => { const s = (await import('/src/estado.js')).e(), n = window.rutinaPrueba.estadoNube().estado; return n === 'al-dia' && s.cambio <= s.nube.base; })()`)) !== true; i++) await a.dormir(200); };
+  await quieto();
+  await p.ev(`(() => { const n = window.__nube.s, f = n.fila; f.datos.config.otro = 'bajando'; f.version += 1; f.datos.cambio = f.version; n.versiones[f.version] = JSON.parse(JSON.stringify(f.datos)); n.demora = { rutina_cambios: 1500, rutina_leer: 1500 }; window.rutinaPrueba.sincronizar(); })()`);
+  await a.dormir(500);
+  await tocarTexto('+250 ml');
+  await a.dormir(1800);
+  await p.ev(`window.__nube.s.demora = {}`);
+  await quieto();
+  falla((await aqui()) === 750 && (await agua()) === 750, 'lo anotado mientras bajaba se perdió: aquí ' + (await aqui()) + ', nube ' + (await agua()));
+  falla((await enNube()).config.otro === 'bajando' && (await p.estado()).config.otro === 'bajando', 'se perdió lo del otro equipo');
+  console.log('✓ lo que se anota mientras baja lo de otro equipo no se pierde');
+
+  // 5c. Se anota algo MIENTRAS sube: la subida lleva lo de antes y lo nuevo queda por subir (no se da por guardado)
+  await p.ev(`window.__nube.s.demora = { rutina_guardar_partes: 2000, rutina_guardar: 2000 }`);
+  await tocarTexto('+250 ml');
+  await a.dormir(3600);
+  await tocarTexto('+250 ml');
+  await a.dormir(2200);
+  falla((await p.ev(`window.rutinaPrueba.estadoNube().estado`)) !== 'al-dia' || (await agua()) === 1250, 'dice «al día» y lo último no ha subido');
+  await p.ev(`window.__nube.s.demora = {}`);
+  await a.dormir(3200); await quieto();
+  falla((await aqui()) === 1250 && (await agua()) === 1250, 'lo anotado mientras subía no llegó a la nube: aquí ' + (await aqui()) + ', nube ' + (await agua()));
+  console.log('✓ lo que se anota mientras sube también llega a la nube');
+  await llamadas();
+
   // 6. Copia vieja (23 nov 2026: una pestaña vieja subió su copia y borró días, movimientos y recordatorios): otro equipo
   // anotó 8 movimientos y la copia de base de este quedó con lo nuevo pero con la versión de lo viejo. Al tocar algo aquí,
   // nada de lo del otro se borra de la nube (el freno junta en vez de borrar) y lo de aquí también sube
@@ -115,7 +142,7 @@ export default async (p) => {
   ls = await llamadas();
   const n6 = await enNube(), otros = n6.finanzas.movimientos.filter((m) => /^otro-/.test(m.id)).length;
   falla(otros === 8, 'la copia vieja borró movimientos del otro equipo: quedaron ' + otros + ' de 8 (' + nombres(ls) + ')');
-  falla(n6.dias[iso()].metas.agua === 750, 'lo de este equipo no subió: agua ' + n6.dias[iso()].metas.agua);
+  falla(n6.dias[iso()].metas.agua === 1500, 'lo de este equipo no subió: agua ' + n6.dias[iso()].metas.agua);
   falla((await p.estado()).finanzas.movimientos.filter((m) => /^otro-/.test(m.id)).length === 8, 'este equipo no quedó con lo del otro');
   console.log('✓ una copia vieja no borra nada de la nube: los 8 movimientos del otro equipo siguen y lo de aquí subió');
 

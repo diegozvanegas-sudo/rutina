@@ -117,12 +117,15 @@ function ListaClientes({ e }: { e: Fin }) {
               <Box component="section" key={c.id} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderLeft: '4px solid', borderLeftColor: BORDE[clase] || tokens.line, borderRadius: '12px', p: '6px 8px 6px 4px' }}>
                 <ButtonBase data-accion="cl-abrir" data-id={c.id}
                   sx={{ display: 'grid', width: '100%', alignItems: 'center', justifyContent: 'stretch', textAlign: 'left', font: 'inherit', color: 'text.primary', minHeight: 48, p: '4px 6px', borderRadius: '8px', columnGap: { xs: '8px', [PC]: '12px' }, rowGap: '2px',
-                    gridTemplateColumns: { xs: '30px auto minmax(0, 1fr) 14px', [PC]: '30px minmax(0, 1.2fr) minmax(0, 1.2fr) auto 14px' }, gridTemplateAreas: { xs: '"ic nombre nombre flecha" "ic estado cuando flecha"', [PC]: '"ic nombre cuando estado flecha"' },
+                    gridTemplateColumns: { xs: '30px minmax(0, 1fr) 14px', [PC]: '30px minmax(0, 1.2fr) minmax(0, 1.2fr) auto 14px' }, gridTemplateAreas: { xs: '"ic nombre flecha" "ic cuando flecha"', [PC]: '"ic nombre cuando estado flecha"' },
                     '&:hover': { bgcolor: tokens.surface2 }, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
                   <Box component="span" aria-hidden="true" sx={{ gridArea: 'ic', fontSize: 20, textAlign: 'center' }}>👤</Box>
                   <Box component="b" sx={{ gridArea: 'nombre', minWidth: 0, overflowWrap: 'anywhere' }}>{c.nombre} <Box component="small" sx={{ fontWeight: 400, color: 'text.secondary' }}>{o ? o[0] : ''}</Box></Box>
-                  <Box component="span" sx={{ gridArea: 'estado', justifySelf: 'start' }}><Estado clase={clase}>{texto}{s.proximo && s.estado !== 'al-dia' ? ' · ' + fechaCorta(s.proximo) : ''}</Estado></Box>
-                  <Box component="span" sx={{ gridArea: 'cuando', color: 'text.secondary', fontSize: 14, minWidth: 0, overflowWrap: 'break-word' }}>{cuando}</Box>
+                  {/* En el celular la etiqueta y el detalle van en el mismo renglón de texto, no en dos columnas angostas */}
+                  <Box component="span" sx={{ gridArea: 'cuando', minWidth: 0, display: { [PC]: 'contents' } }}>
+                    <Box component="span" sx={{ gridArea: 'estado', justifySelf: 'start', display: 'inline-block', mr: { xs: '8px', [PC]: 0 } }}><Estado clase={clase}>{texto}{s.proximo && s.estado !== 'al-dia' ? ' · ' + fechaCorta(s.proximo) : ''}</Estado></Box>
+                    <Box component="span" sx={{ gridArea: 'cuando', color: 'text.secondary', fontSize: 14, minWidth: 0, overflowWrap: 'break-word' }}>{cuando}</Box>
+                  </Box>
                   <Box component="span" aria-hidden="true" sx={{ gridArea: 'flecha', color: 'text.secondary' }}>▸</Box>
                 </ButtonBase>
               </Box>
@@ -183,12 +186,13 @@ function Cobro({ c }: { c: Fin }) {
       <Box sx={{ ...DOS, gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))' }}>
         <Campo etiqueta="Precio" inputMode="numeric" data-pesos="" data-cambio="cl-cobro" data-k="precio" defaultValue={kb.precio ? miles(kb.precio) : ''} placeholder="$ 0" />
         <CampoLista etiqueta="Cada cuánto" data-cambio="cl-cobro" data-k="cada" defaultValue={kb.cada} opciones={Object.entries(PERIODOS as Fin as Record<string, [string]>).map(([id, [t]]) => [id, t] as [string, string])} />
-        <Campo etiqueta="Primer cobro" type="date" data-cambio="cl-cobro" data-k="inicio" defaultValue={kb.inicio || ''} />
+        <Campo etiqueta="Primer cobro (fija el día)" type="date" data-cambio="cl-cobro" data-k="inicio" defaultValue={kb.inicio || ''} />
       </Box>
       <Interruptor marcado={!!kb.pausa} datos={{ 'data-cambio': 'cl-cobro', 'data-k': 'pausa' }}>⏸ En pausa (no cuenta como activo ni avisa del cobro)</Interruptor>
       {kb.precio > 0 ? (
         <>
-          <Box sx={BOTONES}><Button data-accion="cl-pagar">✓ Registrar pago de {pesos(kb.precio)} hoy</Button></Box>
+          <Box sx={BOTONES}><Button data-accion="cl-pagar">✓ Registrar pago de {pesos(kb.precio)} hoy</Button>
+            {['vencido', 'pronto'].includes(s.estado) ? <Button color="secondary" data-t="recordar-pago" data-accion="cl-recordar-pago">📤 Recordarle el pago</Button> : null}</Box>
           <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: 44, cursor: 'pointer' }}>
             <Box component="input" type="checkbox" id="cl-a-finanzas" defaultChecked sx={{ width: 22, height: 22, accentColor: tokens.brand }} /> También anotarlo como ingreso en 💰 Finanzas
           </Box>
@@ -541,7 +545,7 @@ function Cliente({ e, c, k }: { e: Fin; c: Fin; k: number }) {
     : p === 'seguimiento' ? <Seguimiento c={c} /> : p === 'app' ? <App c={c} /> : p === 'compartir' ? <Compartir e={e} c={c} /> : <Datos c={c} k={k} />;
   return (
     <>
-      <Button variant="text" data-accion="cl-cerrar" sx={{ p: '4px 0', minHeight: 36, mb: '4px', color: 'primary.main' }}>← Todos los clientes</Button>
+      <Button variant="text" data-accion="cl-cerrar" sx={{ p: '4px 0', minHeight: 44, mb: '4px', color: 'primary.main' }}>← Todos los clientes</Button>
       <TituloPantalla>{c.nombre}</TituloPantalla>
       <Opciones nombre="Secciones del cliente" activa={p} datos={(t) => ({ 'data-accion': 'cl-pestana', 'data-p': t })} opciones={PESTANAS} />
       <Box key={c.id + ':' + p}>{cuerpo}</Box>

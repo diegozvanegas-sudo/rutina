@@ -60,3 +60,18 @@ test('sin saldo en las cuentas no se inventa el cupo', () => {
   assert.deepEqual(cupoDeHoy(fin, HOY), { sinSaldo: true });
   assert.equal(cupoDeHoy(null), null);
 });
+
+// F7 de la auditoría: el cupo no se dispara por un ingreso chico ni por el día de sueldo
+const finCupo = (fijos, saldo = 1000000) => ({ movimientos: [], deudas: [], prestamos: [], metodos: [{ id: 'debito', nombre: 'Débito', ajuste: { monto: saldo, fecha: '2026-12-24', ts: 1 } }], fijos });
+const SUELDO = { id: 's', tipo: 'ingreso', nombre: 'Salario', monto: 3000000, dia: 30 }, ARRIENDO = { id: 'a', tipo: 'gasto', nombre: 'Arriendo', monto: 800000, dia: 28 };
+test('un ingreso chico antes del sueldo no dispara el cupo', () => {
+  assert.equal(cupoDeHoy(finCupo([SUELDO, ARRIENDO]), '2026-12-24').cupo, 33333);
+  const r = cupoDeHoy(finCupo([SUELDO, ARRIENDO, { id: 'x', tipo: 'ingreso', nombre: 'Extra', monto: 50000, dia: 26 }]), '2026-12-24');
+  assert.equal(r.cupo, 41667);
+  assert.equal(r.pago.nombre, 'Salario');
+});
+test('el día de sueldo reparte lo que queda del mes, no todo el saldo en un día', () => {
+  const r = cupoDeHoy(finCupo([{ ...SUELDO, dia: 24 }, ARRIENDO]), '2026-12-24');
+  assert.equal(r.dias, 30);
+  assert.equal(r.cupo, Math.round((1000000 + 3000000 - 800000) / 30));
+});

@@ -2,7 +2,7 @@
 // Arriba el contador y «Ver todo»; en medio el descanso en grande y la tarjeta de siempre (la de GymDia.tsx, con el botón
 // de la serie grande); abajo «Sigue: …» y ‹ ›, que también se cambian deslizando la tarjeta. Al terminar todo, 🏁 Listo.
 // Las tarjetas llegan de GymDia.tsx como «piezas» (así no se importan en círculo).
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Chip } from '@mui/material';
 import { e } from '../../estado.js';
 import { modoGym } from '../../gym-modo.js';
@@ -44,7 +44,7 @@ function proximaSerie(ej: Fin, sem: number) {
   return 'Serie ' + (a.hechas + 1) + ' de ' + a.plan + ' · ' + (meta ? meta.texto : sug ? sug.texto + ' × ' + f.esquema : f.esquema);
 }
 
-// ⏳ El descanso dentro del foco: cuenta atrás grande, −15 / +15 y la serie que viene (el flotante de abajo sigue igual)
+// ⏳ El descanso dentro del foco: cuenta atrás grande, −15 / +15 y la serie que viene (el flotante sale al bajar y dejar de verlo)
 function DescansoGrande({ ej, sem }: { ej: Fin; sem: number }) {
   const a = (usarEstado() as Fin).activo, [, latir] = useState(0);
   useEffect(() => {
@@ -52,10 +52,18 @@ function DescansoGrande({ ej, sem }: { ej: Fin; sem: number }) {
     const t = setInterval(() => latir((n) => n + 1), 500);
     return () => clearInterval(t);
   }, [a]);
-  if (!a || a.tipo !== 'descanso') return null;
+  // Mientras este descanso se ve, el flotante de abajo (el mismo reloj) se esconde: tapaba la tarjeta del ejercicio
+  const caja = useRef<HTMLDivElement>(null), corre = !!a && a.tipo === 'descanso';
+  useEffect(() => {
+    if (!corre || !caja.current || typeof IntersectionObserver === 'undefined') return undefined;
+    const raiz = document.documentElement, ojo = new IntersectionObserver(([x]) => raiz.classList.toggle('descanso-a-la-vista', x.isIntersecting), { threshold: 0.6 });
+    ojo.observe(caja.current);
+    return () => { ojo.disconnect(); raiz.classList.remove('descanso-a-la-vista'); };
+  }, [corre]);
+  if (!corre) return null;
   const queda = Math.max(0, restante() as number), avance = Math.max(0, Math.min(1, 1 - queda / a.total)), ahora = ej ? proximaSerie(ej, sem) : null;
   return (
-    <Card component="section" data-t="foco-descanso" role="timer" aria-label="Descanso" sx={{ mb: '12px', display: 'grid', gap: '8px', textAlign: 'center', borderColor: 'primary.main' }}>
+    <Card ref={caja} component="section" data-t="foco-descanso" role="timer" aria-label="Descanso" sx={{ mb: '12px', display: 'grid', gap: '8px', textAlign: 'center', borderColor: 'primary.main' }}>
       <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>😮‍💨 Descanso · {a.nombre}</Box>
       <Box component="b" sx={{ fontSize: 56, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: 'primary.main' }}>{reloj(queda)}</Box>
       <Avance parte={avance} />

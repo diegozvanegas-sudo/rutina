@@ -54,7 +54,7 @@ export function Ajustar({ etiqueta, valor, base, paso, min = 0, max = Infinity, 
           {/* key: al cambiar con − y + el campo muestra el valor nuevo */}
           <OutlinedInput key={String(valor ?? '')} fullWidth inputMode="decimal" defaultValue={valor != null ? texto(valor) : ''} placeholder={desde != null ? texto(desde) : ''}
             inputProps={{ id, 'data-cambio': accion, ...Object.fromEntries(Object.entries(datos).map(([k, v]) => ['data-' + k, v])), style: { textAlign: 'center', fontSize: 22, fontWeight: 800, minWidth: 0 } }}
-            endAdornment={unidad ? <Box component="span" sx={{ color: 'text.secondary', fontSize: 14, pr: '4px' }}>{unidad}</Box> : undefined} />
+            endAdornment={unidad ? <Box component="span" sx={{ color: 'text.secondary', fontSize: 14, pr: '4px', whiteSpace: 'nowrap', flex: 'none' }}>{unidad}</Box> : undefined} />
         </Box>
         <Boton etiqueta={'Subir ' + etiqueta} onClick={() => mover(1)}>＋</Boton>
       </Box>

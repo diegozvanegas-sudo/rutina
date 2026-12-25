@@ -70,3 +70,11 @@ test('🔁 si el texto dice cada cuánto, se repite desde ese día', () => {
   assert.equal(x.empieza, HOY);
   assert.equal(recordatorioRapido('   ', {}, HOY), null);
 });
+
+test('gasto rápido: cantidades, fechas y letras pegadas no son el monto', () => {
+  const casos = { '2 empanadas 5000': 5000, 'cena 24/12 80.000': 80000, 'almuerzo para 2 30.000': 30000, 'vitamina D3 45.000': 45000, '3 cervezas $12000': 12000, '2 cafés 9mil': 9000, '15.000 almuerzo': 15000, '8000': 8000, '25k gasolina': 25000, '1,5M arriendo': 1500000 };
+  for (const [t, n] of Object.entries(casos)) assert.equal(leerGastoRapido(t).monto, n, t);
+  assert.equal(leerGastoRapido('2 empanadas 5000').nota, '2 empanadas');
+  assert.equal(leerGastoRapido('cena 24/12 80.000').nota, 'Cena 24/12');
+  assert.equal(leerGastoRapido('almuerzo').monto, 0);
+});

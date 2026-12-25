@@ -191,8 +191,10 @@ export default function Imagenes({ pestana }: { pestana?: string } = {}) {
     ponerCargando(fotos.length);
     try {
       const album = f.album && f.album !== '-' ? f.album : '';
-      const nuevas = await agregar(fotos, { album, etiquetas: f.etiqueta ? [f.etiqueta] : [] }) as Fin[];
-      toast('🖼️ ' + (nuevas.length === 1 ? 'Imagen guardada' : nuevas.length + ' imágenes guardadas') + (album ? ' en ' + album : '') + (driveListo() ? ': subiendo a Drive' : ''));
+      const { nuevas, fallaron } = await agregar(fotos, { album, etiquetas: f.etiqueta ? [f.etiqueta] : [] }) as { nuevas: Fin[]; fallaron: string[] };
+      const mal = fallaron.length ? 'No se pudo abrir ' + fallaron.join(', ') : '';
+      if (!nuevas.length) { toast('⚠️ ' + mal); return; }
+      toast('🖼️ ' + (nuevas.length === 1 ? 'Imagen guardada' : nuevas.length + ' imágenes guardadas') + (album ? ' en ' + album : '') + (driveListo() ? ': subiendo a Drive' : '') + (mal ? '. ⚠️ ' + mal : ''));
       if (nuevas.length === 1) ponerAbierta(nuevas[0].id);
     } catch (err: any) { toast('No se pudo guardar: ' + (err && err.message || err)); } finally { ponerCargando(0); }
   };

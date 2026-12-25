@@ -4,7 +4,7 @@
 // - Después sube a tu Drive por el Apps Script (apps_script/Imagenes.gs; dirección y clave en Ajustes → 🖼️ Google Drive).
 // - En otro equipo, la lista llega con la nube y cada imagen se baja de Drive la primera vez que se mira.
 import { e, guardar, repintar } from './estado.js';
-import { todas, nuevaImagen, juntarConDrive, porSubir, porActualizar, descripcionDrive, explicarError } from './imagenes.js';
+import { todas, nuevaImagen, agregarUnaPorUna, juntarConDrive, porSubir, porActualizar, descripcionDrive, explicarError } from './imagenes.js';
 
 export const drive = { estado: 'inactivo', mensaje: '', ultima: null }; // inactivo · trabajando · ok · error
 const config = () => e().config.drive || {};
@@ -53,18 +53,17 @@ export async function reducir(archivo) {
 }
 
 // ---------- Agregar, ver y borrar ----------
-// archivos: File[] (elegidos, pegados o arrastrados). datos: { album, etiquetas } para todas. Devuelve las nuevas
+// archivos: File[] (elegidos, pegados o arrastrados). datos: { album, etiquetas } para todas. Devuelve { nuevas, fallaron }
 export async function agregar(archivos, datos = {}) {
-  const nuevas = [];
-  for (const a of archivos) {
-    if (!a || !/^image\//.test(a.type)) continue;
+  const r = await agregarUnaPorUna(archivos.filter((a) => a && /^image\//.test(a.type)), async (a) => {
     const r = await reducir(a);
     const x = nuevaImagen(e(), { nombre: a.name || 'Imagen', album: datos.album || '', etiquetas: datos.etiquetas || [], mime: r.mime, ancho: r.ancho, alto: r.alto, tam: r.full.size });
-    await ponerLocal(x.id, { full: r.full, mini: r.mini });
-    nuevas.push(x);
-  }
-  if (nuevas.length) { guardar(); sincronizar(); }
-  return nuevas;
+    // Si no cabe en el equipo, tampoco queda en la lista (saldría en blanco)
+    try { await ponerLocal(x.id, { full: r.full, mini: r.mini }); } catch (err) { delete e().imagenes[x.id]; throw err; }
+    return x;
+  });
+  if (r.nuevas.length) { guardar(); sincronizar(); }
+  return r;
 }
 
 // Direcciones (blob:) ya armadas: no se rehacen en cada repintado

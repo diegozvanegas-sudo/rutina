@@ -421,8 +421,10 @@ export function enBiserie(ejercicios, ej) {
   return gruposDia(ejercicios).some((g) => g.length === 2 && g.includes(ej));
 }
 // "Laterales máquina / posterior" → ["Laterales máquina", "Posterior máquina"]: si la segunda parte es una sola palabra,
-// se le agrega lo que sigue a la primera palabra de la primera parte (el aparato o el agarre)
+// se le agrega lo que sigue a la primera palabra de la primera parte (el aparato o el agarre).
+// Una barra entre paréntesis («Press plano (barra/máquina)») o un medio («1/2») no separa dos ejercicios
 export function nombresBiserie(nombre) {
+  if (/\([^)]*\/[^)]*\)|\d\s*\/\s*\d/.test(String(nombre))) return null;
   const partes = String(nombre).split('/').map((s) => s.trim()).filter(Boolean);
   if (partes.length !== 2) return null;
   const [a, b] = partes, resto = a.split(/\s+/).slice(1).join(' ');

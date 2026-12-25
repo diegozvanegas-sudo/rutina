@@ -1,0 +1,206 @@
+// Las acciones de las pantallas (src/vistas) guardan lo que la persona escribió y lo que la tarjeta muestra.
+// Se ejecutan de verdad, con un documento mínimo: sin navegador
+import { test, mock } from 'node:test';
+import assert from 'node:assert/strict';
+const caja = () => ({ hidden: true, textContent: '', append() {}, querySelector: () => null, dataset: {} });
+const aviso = caja();
+let respuesta = true, preguntas = [];
+globalThis.document = { getElementById: (id) => (id === 'toast' ? aviso : null), querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => caja(), activeElement: null };
+globalThis.confirm = (t) => { preguntas.push(t); return respuesta; };
+const { e, guardar, empezarDePrueba, importar, exportar } = await import('../src/estado.js');
+const { iso, sumarDias } = await import('../src/fechas.js');
+const { ejecutar } = await import('../src/ui.js');
+const gym = await import('../src/vistas/gym.js');
+await import('../src/vistas/metas.js');
+await import('../src/vistas/recordatorios.js');
+await import('../src/vistas/dieta.js');
+await import('../src/vistas/finanzas.js');
+const { semanaActual } = await import('../src/estado.js');
+const campo = (value, dataset = {}) => ({ value, dataset, focus() {}, closest: () => null });
+const hacer = (nombre, datos = {}, value = '') => ejecutar(nombre, campo(value, datos));
+const limpio = (ejemplo = true) => { empezarDePrueba(ejemplo); respuesta = true; preguntas = []; };
+const hoyD = () => e().dias[iso()] || {};
+
+test('F13 · pasos, comida, pantalla y kilómetros con punto de miles', () => {
+  limpio();
+  hacer('meta', { k: 'pasos' }, '8.000'); assert.equal(hoyD().metas.pasos, 8000);
+  hacer('meta', { k: 'pasos' }, '8,000'); assert.equal(hoyD().metas.pasos, 8000);
+  hacer('meta', { k: 'pasos' }, ''); assert.equal(hoyD().metas.pasos, 0);
+  hacer('meta', { k: 'pasos' }, '-50'); assert.equal(hoyD().metas.pasos, 0);
+  hacer('comida', {}, '1.200'); assert.equal(hoyD().metas.calorias, 1200);
+  hacer('comida', {}, 'abc'); assert.equal(hoyD().metas.calorias, 1200);
+  hacer('meta-pantalla', {}, '90'); assert.equal(hoyD().metas.pantalla, 90);
+  hacer('meta-pantalla', {}, ''); assert.equal('pantalla' in hoyD().metas, false);
+  const moto = e().recordatorios.vehiculos[0];
+  moto.km = [];
+  hacer('rec-km', { v: moto.id }, '12.345'); assert.equal(moto.km.at(-1).km, 12345);
+  hacer('rec-km', { v: moto.id }, 'x'); assert.equal(moto.km.length, 1);
+});
+
+test('F12 · el primer peso mal escrito no entra, y corregirlo el mismo día recalcula los planes', () => {
+  limpio(false);
+  const c = () => e().dieta.config, tipo = Object.keys(e().dieta.planes)[0];
+  hacer('dieta-peso', {}, '805');
+  assert.equal(hoyD().peso, undefined); assert.equal(c().pesoInicio, null);
+  hacer('dieta-peso', {}, '8'); assert.equal(c().pesoInicio, null);
+  hacer('dieta-peso', {}, '180,5'); assert.equal(c().pesoInicio, 180.5);
+  const con180 = JSON.stringify(e().dieta.planes[tipo]);
+  hacer('dieta-peso', {}, '80,5');
+  assert.deepEqual([hoyD().peso, c().pesoInicio, c().pesoBase], [80.5, 80.5, 80.5]);
+  assert.notEqual(JSON.stringify(e().dieta.planes[tipo]), con180);
+  // Otro día ya no cambia el inicio
+  c().pesoInicioFecha = sumarDias(iso(), -1);
+  hacer('dieta-peso', {}, '79'); assert.deepEqual([hoyD().peso, c().pesoInicio], [79, 80.5]);
+  hacer('dieta-peso', {}, '900'); assert.equal(hoyD().peso, 79); // fuera de rango: queda el de antes
+  hacer('dieta-peso', {}, ''); assert.equal(hoyD().peso, undefined);
+});
+
+test('F8 · un gasto de menos de $100 se pregunta antes de guardarlo', () => {
+  limpio();
+  const n = e().finanzas.movimientos.length;
+  respuesta = false; hacer('fin-rapido', { texto: '2 empanadas' }); assert.equal(e().finanzas.movimientos.length, n);
+  assert.equal(preguntas.length, 1);
+  respuesta = true; hacer('fin-rapido', { texto: '2 empanadas 5000' }); assert.equal(e().finanzas.movimientos.at(-1).monto, 5000);
+  assert.equal(preguntas.length, 1);
+});
+
+test('F14 · pagar por adelantado cuenta para el mes que viene', () => {
+  limpio();
+  mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-29T10:00:00') });
+  try {
+    const fin = e().finanzas, x = { id: 'arr', tipo: 'gasto', nombre: 'Arriendo', monto: 800000, categoria: fin.categorias.gasto[0].id, metodo: 'debito', dia: 2 };
+    fin.fijos = [x]; fin.movimientos = [{ id: 'a', tipo: 'gasto', fijo: 'arr', fecha: '2026-12-02', monto: 800000, categoria: x.categoria, metodo: 'debito', nota: '' }];
+    hacer('fin-pagar-fijo', { id: 'arr' });
+    assert.deepEqual([fin.movimientos[1].fecha, fin.movimientos[1].mesFijo], ['2026-12-29', '2027-01']);
+    // Un pago normal, dentro de su mes, no lleva la marca
+    fin.movimientos = [];
+    hacer('fin-pagar-fijo', { id: 'arr' });
+    assert.equal('mesFijo' in fin.movimientos[0], false);
+  } finally { mock.timers.reset(); }
+});
+
+test('F11 · lo que se crea con fecha fija queda con su día de creación', () => {
+  limpio();
+  hacer('rec-crear', { texto: 'pagar la luz cada mes el día 5' });
+  const x = e().recordatorios.lista.at(-1);
+  assert.equal(x.creado, iso());
+});
+
+// ---------- Gym ----------
+// Un ejercicio de máquina con la semana pasada al tope de reps: hoy tocaría subir
+function sembrarGym({ unidad = 'kg', peso = '60', nombre = 'Remo en máquina X' } = {}) {
+  limpio();
+  const sem = semanaActual(), d = gym.diasEnOrden()[0];
+  const f = { id: 'zz-1', tipo: 'Series', esquema: '2×8-10', series: 2, min: 8, max: 10, descanso: 90 };
+  const ej = { id: 'zz', nombre, musculo: 'Espalda', nota: '', filas: [f] };
+  d.ejercicios = [ej];
+  e().semanas[sem - 1] = { 'zz-1': { peso, unidad, reps: '10 10', rir: 2 } };
+  e().semanas[sem] = {};
+  gym.piezasGym.ver(); // como al abrir la pantalla
+  const ult = e().semanas[sem - 1]['zz-1'];
+  return { sem, d, ej, f, ult, meta: () => gym.metaDe(f, ult, sem), dec: () => gym.decisionFila(ej, f, 0, sem, null, gym.metaDe(f, ult, sem), ult) };
+}
+const anotar = (id, reps) => {
+  ejecutar('gym-rir-antes', campo('', { fila: id, v: 2 }));
+  const c = campo(reps, { serie: id });
+  document.querySelector = (s) => (String(s).includes('data-serie') ? c : null);
+  try { ejecutar('serie', { ...campo('', { fila: id }), parentNode: { querySelector: () => c } }); } finally { document.querySelector = () => null; }
+};
+
+test('F1 · lo que se anota es el peso que muestra la tarjeta', () => {
+  const s = sembrarGym();
+  assert.equal(gym.piezasGym.pesoDeHoy(s.f, s.ej, s.sem).peso, s.dec().peso);
+  assert.ok(s.dec().peso > 60);
+  // Molestia fuerte hoy: la tarjeta baja y lo que se anota también
+  (e().dias[iso()] ??= {}).molestias = { [s.ej.nombre]: 2 };
+  guardar();
+  assert.ok(s.dec().peso <= 60);
+  assert.equal(gym.piezasGym.pesoDeHoy(s.f, s.ej, s.sem).peso, s.dec().peso);
+  // Descargar hoy
+  e().dias[iso()] = { listo: { descarga: true } };
+  guardar();
+  assert.ok(s.dec().peso < 60);
+  assert.equal(gym.piezasGym.pesoDeHoy(s.f, s.ej, s.sem).peso, s.dec().peso);
+  anotar('zz-1', '10');
+  assert.equal(Number(String(e().semanas[s.sem]['zz-1'].peso).replace(',', '.')), s.dec().peso);
+});
+
+test('F19 · en un día suave ninguna fila pide subir', () => {
+  const s = sembrarGym();
+  assert.equal(s.dec().accion, 'sube');
+  e().dias[iso()] = { listo: { energia: 1 } };
+  guardar();
+  const d = s.dec();
+  assert.notEqual(d.accion, 'sube');
+  assert.equal(d.peso, 60);
+  assert.match(d.porque, /suave/);
+  assert.equal(s.meta().suave, true);
+  assert.equal(gym.piezasGym.pesoDeHoy(s.f, s.ej, s.sem).peso, 60);
+});
+
+test('F2 · abierta de domingo a lunes, pasa a la semana nueva; una vieja elegida a propósito se queda', () => {
+  mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-27T20:00:00') }); // domingo
+  try {
+    limpio();
+    const antes = gym.piezasGym.ver();
+    assert.equal(antes.semana, antes.actual);
+    mock.timers.setTime(new Date('2026-12-28T07:00:00').getTime());
+    const luego = gym.piezasGym.ver();
+    assert.equal(luego.actual, antes.actual + 1);
+    assert.equal(luego.semana, luego.actual);
+    hacer('semana', {}, String(luego.actual - 1));
+    mock.timers.setTime(new Date('2027-01-04T07:00:00').getTime());
+    assert.equal(gym.piezasGym.ver().semana, luego.actual - 1);
+  } finally { mock.timers.reset(); }
+  hacer('semana', {}, String(semanaActual()));
+});
+
+test('F3 · el tope en discos no se vuelve kilos', () => {
+  const s = sembrarGym({ unidad: 'discos', peso: '5' });
+  hacer('gym-tope', { fila: 'zz-1', v: 'no', peso: 5, unidad: 'discos' });
+  assert.equal(s.meta().peso, 5);
+  assert.ok(s.meta().topeMaquina);
+  Object.assign(s.ult, { unidad: 'kg', peso: '60' });
+  assert.ok(s.meta().peso > 60, 'en kg no hay tope: ' + s.meta().peso);
+  // En kilos sigue igual que siempre
+  hacer('gym-tope', { fila: 'zz-1', v: 'no', peso: 60, unidad: 'kg' });
+  assert.equal(s.meta().peso, 60);
+  assert.equal(e().config.topesMaquina.zz, 60);
+});
+
+test('F5 · un entreno que pasa de medianoche queda en un solo día', () => {
+  mock.timers.enable({ apis: ['Date'], now: new Date('2026-12-22T23:40:00') }); // martes
+  try {
+    const s = sembrarGym();
+    hacer('gym-entreno-empezar', { dia: s.d.id });
+    anotar('zz-1', '10');
+    mock.timers.setTime(new Date('2026-12-23T00:10:00').getTime());
+    assert.ok(gym.entrenoHoy());
+    anotar('zz-1', '9');
+    assert.equal((e().dias['2026-12-23'] || {}).entreno, undefined);
+    assert.equal(e().dias['2026-12-22'].entreno.ultimo, Date.now());
+    hacer('gym-entreno-terminar');
+    assert.equal(e().dias['2026-12-22'].entreno.fin, Date.now());
+    // Uno que se quedó abierto ayer hace horas no cuenta como el de hoy
+    e().dias['2026-12-22'].entreno = { dia: s.d.id, inicio: Date.now() - 5 * 36e5 };
+    assert.equal(gym.entrenoHoy(), null);
+  } finally { mock.timers.reset(); }
+});
+
+test('F15 · una copia dañada no entra; la buena sí, y lo de antes se puede recuperar', () => {
+  limpio();
+  const buena = exportar(), antes = JSON.stringify(e().rutina);
+  for (const mala of [{ version: 1, rutina: 'x' }, { version: 1, rutina: [null] }, { version: 1, rutina: [{ id: 'a' }] }, { version: 1, rutina: [{ id: 'a', ejercicios: [{ nombre: 'x' }] }] }, { version: 1, rutina: [], semanas: [1], dias: 'no' }, { version: 2, rutina: [] }, null]) {
+    assert.throws(() => importar(JSON.stringify(mala)), /copia/);
+    assert.equal(JSON.stringify(e().rutina), antes);
+  }
+  assert.throws(() => importar(buena.slice(0, 500)));
+  importar(buena);
+  assert.equal(JSON.stringify(e().rutina), antes);
+  importar(JSON.stringify({ version: 1, rutina: [] })); // una cuenta vacía es válida
+});
+
+test('el peso planeado del calentamiento es el mismo de la tarjeta', () => {
+  const s = sembrarGym();
+  assert.equal(gym.piezasGym.pesoPlaneado(s.d, s.sem).peso, s.dec().peso);
+});

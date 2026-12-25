@@ -1,7 +1,8 @@
 // 🏋️ Máquinas que no tienen más peso. Si la meta quiere pasar el tope, se queda ahí y el avance es otro:
 // 15 s menos de descanso (hasta 60 s) o, si el descanso ya es corto, bajar en 3 segundos.
 // Los cuatro de abajo son los de Diego. En las demás máquinas se pregunta al querer subir.
-// La respuesta queda en e().config.topesMaquina[id]: un número (kg) o 0 si dijeron que sí hay más.
+// La respuesta queda en e().config.topesMaquina[id]: un número (kg), { peso, unidad: 'discos' } si se contó en discos,
+// o 0 si dijeron que sí hay más. Un tope en discos no frena un peso en kg, ni al revés: no se sabe cuánto pesa cada disco.
 import { formatoPeso, numero } from './gym.js';
 import { reloj } from './fechas.js';
 
@@ -45,11 +46,15 @@ export function textoTopeGuardado(ej, config) {
   return '';
 }
 
+// El tope que se dijo en discos (null si es en kg o no hay)
+export const topeEnDiscos = (ej, config) => { const g = config && ej ? config[ej.id] : null; return g && g.unidad === 'discos' && g.peso > 0 ? Number(g.peso) : null; };
+
 // null = no hay tope (o dijeron que sí hay más). Un número = no pasar de ahí.
-export function topeDe(ej, config) {
+export function topeDe(ej, config, unidad = 'kg') {
   if (!ej) return null;
   const guardado = config && config[ej.id];
   if (guardado === 0) return null;
+  if (unidad === 'discos') return topeEnDiscos(ej, config);
   if (guardado > 0) return Number(guardado);
   return topeConocido(ej.nombre);
 }
@@ -79,7 +84,7 @@ export function planBSiguiente(plan) {
 // Si la meta sube por encima del tope, la deja en el tope. Si no hay tope, no la toca.
 export function aplicarTope(meta, ej, config, fila) {
   if (!meta || !meta.sube || !ej) return meta;
-  const tope = topeDe(ej, config);
+  const tope = topeDe(ej, config, meta.unidad || 'kg');
   const peso = numero(meta.peso);
   if (tope == null || peso == null || peso <= tope + 0.01) return meta;
   const u = meta.unidad || 'kg', plan = planBMaquina(tope, u, fila && fila.descanso);

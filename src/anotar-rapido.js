@@ -1,7 +1,7 @@
 // ＋ Anotar rápido (sin pantalla, para probarlo): 💸 un gasto escrito de una («15.000 almuerzo», «25k gasolina», «8000»)
 // y 🔔 un recordatorio de una vez o ✅ una tarea con solo el texto. Lo usa react/armazon/Anotar.tsx con las acciones de
 // vistas/anotar-rapido.js. El gasto queda como cualquier otro movimiento de Finanzas; el recordatorio, en 🔔 Recordatorios.
-import { iso, sumarDias } from './fechas.js';
+import { iso, sumarDias, diaSemana } from './fechas.js';
 import { leerMonto } from './finanzas.js';
 import { categorizar, claveDe } from './extracto.js';
 import { adivinarRecordatorio } from './recordatorios.js';
@@ -27,14 +27,19 @@ const DIA_A_DIA = [
   [/perro|gato|mascota|veterinari|concentrado/, 'mascotas'],
 ];
 
-// Separa el monto del resto: «15.000 almuerzo», «almuerzo 15mil», «$25k gasolina», «1,5M arriendo»
+// Separa el monto del resto: «15.000 almuerzo», «almuerzo 15mil», «$25k gasolina», «1,5M arriendo».
+// Si hay varios números («2 empanadas 5000»), manda el que parece plata ($, mil, k, M o puntos de miles) y luego el mayor;
+// una fecha (24/12) o un número pegado a una letra (D3) no cuentan
+const montoDe = (crudo) => leerMonto(crudo.replace(/\s*mil$/i, 'k').replace(/\s+/g, ''));
 export function leerGastoRapido(texto) {
   const t = String(texto || '').trim();
-  const m = t.match(/\$?\s*\d[\d.,]*\s*(mil\b|[km]\b)?/i);
-  if (!m) return { monto: 0, nota: t };
-  const crudo = m[0].replace(/\s*mil$/i, 'k').replace(/\s+/g, '');
+  const todos = [...t.matchAll(/(?<![\p{L}\d/.,])\$?\s*\d[\d.,]*(?![\d/])\s*(mil\b|[km]\b)?/giu)]
+    .map((x) => ({ x, plata: /\$|mil|[km]\s*$|\d[.,]\d{3}/i.test(x[0]), monto: montoDe(x[0]) })).filter((y) => y.monto > 0)
+    .sort((a, b) => b.plata - a.plata || b.monto - a.monto);
+  if (!todos.length) return { monto: 0, nota: t };
+  const m = todos[0].x;
   const nota = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
-  return { monto: leerMonto(crudo), nota: nota.charAt(0).toUpperCase() + nota.slice(1) };
+  return { monto: todos[0].monto, nota: nota.charAt(0).toUpperCase() + nota.slice(1) };
 }
 
 // La categoría: lo que tú anotaste antes con esa palabra manda; luego el día a día; luego los comercios; si no, Otros
@@ -68,6 +73,31 @@ export function gastoRapido(texto, fin, hoy = iso()) {
   const { monto, nota } = leerGastoRapido(texto);
   if (!monto) return null;
   return { tipo: 'gasto', monto, ...categoriaRapida(nota, fin), metodo: metodoRapido(fin, hoy), nota, fecha: hoy };
+}
+
+// 📅 El día escrito en el texto: «llamar al banco el viernes», «cita 30 de enero», «pagar mañana» → { fecha, texto sin el día }.
+// null si no dice uno, si se repite («los viernes», «cada mes») o si la fecha no existe. Un día de la semana es el próximo, sin contar hoy
+const DIAS_SEMANA = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado', 'domingo'];
+const MESES_AÑO = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+export function fechaDicha(texto, hoy = iso()) {
+  const t = String(texto || '').replace(/\s+/g, ' ').trim(), n = t.toLowerCase().normalize('NFC').replace(/[áéíóú]/g, (c) => 'aeiou'['áéíóú'.indexOf(c)]);
+  if (/\b(cada|tod[oa]s)\b|\blos (lunes|martes|miercoles|jueves|viernes|sabados?|domingos?)\b/.test(n)) return null;
+  const da = (m, fecha) => {
+    const queda = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+    return queda && fecha ? { fecha, texto: queda } : null;
+  };
+  let m = n.match(/\b(?:para )?(?:el )?(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)(?: (?:de|del) (\d{4}))?\b/);
+  if (m) {
+    const de = (año) => { const f = año + '-' + String(MESES_AÑO.indexOf(m[2]) + 1).padStart(2, '0') + '-' + m[1].padStart(2, '0'); return sumarDias(f, 0) === f ? f : null; };
+    const año = Number(hoy.slice(0, 4)), f = de(m[3] || año);
+    return da(m, m[3] || !f || f >= hoy ? f : de(año + 1));
+  }
+  m = n.match(/\b(?:para )?(?:el |este )(?:proximo )?(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/);
+  if (m) return da(m, sumarDias(hoy, ((DIAS_SEMANA.indexOf(m[1]) + 1 - diaSemana(hoy) + 6) % 7) + 1));
+  if ((m = n.match(/\b(?:para )?pasado mañana\b/))) return da(m, sumarDias(hoy, 2));
+  if ((m = n.match(/(?<!\b(?:la|esta|cada|de) )\b(?:para )?mañana\b/))) return da(m, sumarDias(hoy, 1));
+  if ((m = n.match(/\b(?:para )?hoy\b/))) return da(m, hoy);
+  return null;
 }
 
 // 🔔 Recordatorio o ✅ tarea desde el texto. fecha: 'AAAA-MM-DD' (recordatorio de una vez) o vacío (tarea, sin fecha).

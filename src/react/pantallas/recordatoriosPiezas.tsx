@@ -59,18 +59,21 @@ export type FilaDatos = { id: string; estado: string; activa: boolean; abrir: bo
 export function fila(f: FilaDatos) {
   const celda = { gridArea: 'ic', fontSize: 20, textAlign: 'center' };
   const rejilla = f.sug
-    // Sugerencias en el celular: nombre y la idea en una línea (completa al pasar encima)
-    ? { gridTemplateColumns: { xs: '30px minmax(0, 1fr)', [PC]: '30px minmax(0, 1.2fr) minmax(0, 1.2fr) 110px' }, gridTemplateAreas: { xs: '"ic nombre" "ic cuando"', [PC]: '"ic nombre cuando estado"' }, rowGap: { xs: '2px' } }
+    // Sugerencias (panel ＋ Nuevo, angosto también en el computador): el nombre y debajo la idea
+    ? { gridTemplateColumns: '30px minmax(0, 1fr)', gridTemplateAreas: '"ic nombre" "ic cuando"', rowGap: '2px' }
     // En el celular sin la flecha ▸ (la fila se toca igual y al lado está ⋯): más espacio para el texto
-    : { gridTemplateColumns: { xs: '26px auto minmax(0, 1fr)', [PC]: '30px minmax(0, 1.2fr) minmax(0, 1.2fr) 110px 14px' }, gridTemplateAreas: { xs: '"ic nombre nombre" "ic estado cuando"', [PC]: '"ic nombre cuando estado flecha"' } };
+    : { gridTemplateColumns: { xs: '26px minmax(0, 1fr)', [PC]: '30px minmax(0, 1.2fr) minmax(0, 1.2fr) 110px 14px' }, gridTemplateAreas: { xs: '"ic nombre" "ic cuando"', [PC]: '"ic nombre cuando estado flecha"' } };
   const cuerpo = (
     <>
       <Box component="span" aria-hidden="true" sx={celda}>{f.ic}</Box>
       <Box component="b" sx={{ gridArea: 'nombre', minWidth: 0, overflowWrap: 'anywhere', '& small': { fontWeight: 400, color: 'text.secondary' } }}>{f.nombre}</Box>
-      <Box component="span" sx={{ gridArea: 'estado', justifySelf: 'start', '& > span': f.sug ? { whiteSpace: 'normal' } : null, display: f.sug ? { xs: 'none', [PC]: 'block' } : undefined }}>{f.etiqueta}</Box>
+      {/* En el celular la etiqueta y el detalle van en el mismo renglón de texto, no en dos columnas angostas */}
+      <Box component="span" sx={{ gridArea: 'cuando', minWidth: 0, display: f.sug ? 'block' : { [PC]: 'contents' } }}>
+      <Box component="span" sx={f.sug ? { display: { xs: 'none', [PC]: 'block' }, mb: '2px' } : { gridArea: 'estado', justifySelf: 'start', display: 'inline-block', mr: { xs: '8px', [PC]: 0 } }}>{f.etiqueta}</Box>
       <Box component="span" title={f.sug && typeof f.cuando === 'string' ? f.cuando : undefined}
         sx={{ gridArea: 'cuando', color: 'text.secondary', fontSize: f.sug ? 13 : 14, minWidth: 0, overflowWrap: 'break-word', '& b': { color: 'text.primary' },
           ...(f.sug ? { display: '-webkit-box', WebkitLineClamp: { xs: 1, [PC]: 2 }, WebkitBoxOrient: 'vertical', overflow: 'hidden' } : null) }}>{f.cuando}</Box>
+      </Box>
       {f.abrir ? <Box component="span" aria-hidden="true" sx={{ gridArea: 'flecha', color: 'text.secondary', display: { xs: 'none', [PC]: 'inline' } }}>{f.activa ? '▾' : '▸'}</Box> : null}
     </>
   );

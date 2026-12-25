@@ -11,6 +11,7 @@ import { eventosCerca, cuandoFalta } from '../eventos.js';
 import { recordatoriosAutomaticos, kmActual, leerMonto, agregarMovimiento, quitarMovimiento } from '../finanzas.js';
 import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
 import { registrar, toast } from '../ui.js';
+import { leerEntero } from '../numeros.js';
 import { nuevoMovimiento } from './finanzas.js';
 import { pendientesCirculo, cumplesCerca } from '../vida.js';
 
@@ -157,7 +158,7 @@ registrar({
   'rec-rapido'({ texto, fecha, hora }) {
     const x = recordatorioRapido(texto, { fecha, hora });
     if (!x) { toast('Escribe qué tienes que hacer'); return false; }
-    const nuevo = { id: 'r' + uid(), ...x };
+    const nuevo = { id: 'r' + uid(), creado: iso(), ...x };
     r().lista.push(nuevo);
     guardar();
     const cuando = nuevo.unaVez ? (nuevo.fecha ? (nuevo.fecha === iso() ? 'hoy' : nuevo.fecha === sumarDias(iso(), 1) ? 'mañana' : fechaCorta(nuevo.fecha)) : 'por hacer') : 'se repite';
@@ -276,7 +277,7 @@ registrar({
     toast('🎟️ ' + nombre + ' agregado', () => { r().eventos.splice(r().eventos.indexOf(x), 1); guardar(); });
   },
   'rec-km'({ v }, el) {
-    const n = Math.round(Number(el.value));
+    const n = leerEntero(el.value);
     if (!(n > 0)) return;
     const w = vehiculo(v), anterior = kmActual(w.km);
     if (anterior != null && n < anterior && !confirm('Es menos que lo último anotado (' + km(anterior) + '). ¿Guardar igual?')) return;
@@ -288,7 +289,7 @@ registrar({
   'rec-hecho'({ id }, el) {
     const caja = el.closest('[data-rec]'), x = r().lista.find((y) => y.id === id);
     const val = (n) => { const c = caja.querySelector('[name="' + n + '"]'); return c ? c.value : ''; };
-    const fecha = val('fecha') || iso(), kmHecho = val('km') ? Math.round(Number(val('km'))) : null, costo = leerMonto(val('costo'));
+    const fecha = val('fecha') || iso(), kmHecho = val('km') ? leerEntero(val('km')) : null, costo = leerMonto(val('costo'));
     if (x.cadaKm && !(kmHecho > 0)) { toast('Escribe los km de la moto'); return; }
     const deshacer = anotarHecho(x, { fecha, km: kmHecho, costo: costo || 0 });
     abierto = { id: null, que: null };
@@ -465,7 +466,7 @@ registrar({
   'rec-hogar'() {
     const tengo = new Set(r().lista.map((x) => llano(x.nombre)));
     const nuevos = RUTINA_HOGAR.filter((n) => !tengo.has(llano(n))).map((n) => PLANTILLAS_RECORDATORIO.find((p) => p.nombre === n)).filter(Boolean)
-      .map((p) => ({ id: 'r' + uid(), ...p, grupo: 'hogar', hechos: [] }));
+      .map((p) => ({ id: 'r' + uid(), creado: iso(), ...p, grupo: 'hogar', hechos: [] }));
     if (!nuevos.length) { toast('Ya tienes toda la rutina del hogar'); return; }
     r().lista.push(...nuevos);
     filtroEstado = '';
@@ -491,7 +492,7 @@ registrar({
     }
     const g = grupo && GRUPOS[grupo] ? grupo : a.grupo;
     const { porAsignar, porQue, frecuenciaDicha, ...datos } = a;
-    const nuevo = { id: 'r' + uid(), ...datos, grupo: g, icono: g === a.grupo ? a.icono : (GRUPOS[g] || '🔔').split(' ')[0], vehiculo: g === 'moto' && vehiculo('moto') ? 'moto' : '', hechos: [] };
+    const nuevo = { id: 'r' + uid(), creado: iso(), ...datos, grupo: g, icono: g === a.grupo ? a.icono : (GRUPOS[g] || '🔔').split(' ')[0], vehiculo: g === 'moto' && vehiculo('moto') ? 'moto' : '', hechos: [] };
     r().lista.push(nuevo);
     abierto = { id: nuevo.id, que: 'editar' };
     guardar();
@@ -512,7 +513,7 @@ registrar({
       toast('Ya tienes «' + hay.nombre + '»: te lo dejo abierto');
       return;
     }
-    const nuevo = { id: 'r' + uid(), ...p, grupo, vehiculo: p.vehiculo && vehiculo(p.vehiculo) ? p.vehiculo : '', hechos: [] };
+    const nuevo = { id: 'r' + uid(), creado: iso(), ...p, grupo, vehiculo: p.vehiculo && vehiculo(p.vehiculo) ? p.vehiculo : '', hechos: [] };
     r().lista.push(nuevo);
     filtroEstado = '';
     // Lleva a la fila nueva, abierta y lista para editar

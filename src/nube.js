@@ -88,12 +88,23 @@ export async function sincronizar(silencio = false) {
       seguir(cuenta);
       let remoto = version === undefined ? await leerTodo() : null;
       seguir(cuenta);
-      const local = e(), base = local.nube && local.nube.usuario === nube.usuario.id ? local.nube.base : null;
+      // Lo de aquí se mira de nuevo después de cada espera: mientras baja lo de la nube se puede seguir anotando, y lo que
+      // se anote en ese rato no se puede pisar con lo que llega
+      const mirar = () => {
+        const local = e(), base = local.nube && local.nube.usuario === nube.usuario.id ? local.nube.base : null;
+        return { local, base, cambiosAqui: base == null ? tieneDatos(local) : local.cambio > base };
+      };
+      let { local, base, cambiosAqui } = mirar();
       const cambioRemoto = version === undefined ? (remoto ? Number(remoto.version) : null) : version;
       const hayRemoto = cambioRemoto != null;
-      const cambiosAqui = base == null ? tieneDatos(local) : local.cambio > base;
-      const cambiosAlla = hayRemoto && (base == null || cambioRemoto > base);
-      if (cambiosAlla && !remoto) { remoto = (await leerCambios(base)) || (seguir(cuenta), await leerTodo()); seguir(cuenta); }
+      let cambiosAlla = hayRemoto && (base == null || cambioRemoto > base);
+      if (cambiosAlla && !remoto) {
+        remoto = (await leerCambios(base)) || (seguir(cuenta), await leerTodo());
+        seguir(cuenta);
+        ({ local, base, cambiosAqui } = mirar());
+        // Otra pestaña de este equipo pudo bajar eso mismo (o algo más nuevo) mientras tanto
+        if (base != null && remoto && Number(remoto.version) <= base) cambiosAlla = false;
+      }
 
       if (cambiosAlla && remoto && cambiosAqui) {
         // Los dos lados cambiaron desde la última vez: se combinan, y solo en lo que chocan gana lo último guardado
@@ -109,7 +120,9 @@ export async function sincronizar(silencio = false) {
         await subir(local, cuenta, previo ? { version: base, datos: previo } : null);
       }
       nube.ultima = Date.now();
-      if (!silencio || nube.estado !== 'al-dia') poner('al-dia');
+      // Lo anotado mientras se subía sigue pendiente: no se dice «al día» y se programa su subida
+      if (e().nube && e().cambio > e().nube.base) { poner('pendiente'); programar(); }
+      else if (!silencio || nube.estado !== 'al-dia') poner('al-dia');
       subirErrores();
     } catch (err) {
       if (err instanceof CambioDeCuenta) return;
@@ -162,7 +175,10 @@ function bajar(remoto) {
 async function subir(local, cuenta, previo = null) {
   seguir(cuenta);
   const cambio = local.cambio || Date.now();
-  let datos = datosParaNube();
+  // Copia completa: datosParaNube() comparte los días y las listas con el estado, y lo que se anotara durante la espera se
+  // metía en la copia de base como si ya hubiera subido
+  const foto = () => JSON.parse(JSON.stringify(datosParaNube()));
+  let datos = foto();
   // Freno: si esto quitaría de la nube muchos registros de golpe (una copia vieja de este equipo), no se borra nada: se
   // junta con lo de la nube (lo de los dos lados) y se avisa. Borrar todo desde Ajustes sí pasa
   if (previo && previo.datos && !tomarBorradoAProposito()) {
@@ -170,8 +186,8 @@ async function subir(local, cuenta, previo = null) {
     if (q.total > LIMITE_QUITAR) {
       guardarAntes(datos);
       reemplazar(limpiarRepetidos(combinarEstado({}, datos, previo.datos, true)));
-      datos = datosParaNube();
-      const que = [['dias', 'días'], ['movimientos', 'movimientos'], ['recordatorios', 'de recordatorios'], ['notas', 'notas'], ['gym', 'del gym']].filter(([k]) => q[k]).map(([k, t]) => q[k] + ' ' + t).join(', ');
+      datos = foto();
+      const que = [['dias', 'días'], ['movimientos', 'movimientos'], ['recordatorios', 'de recordatorios'], ['notas', 'notas'], ['clientes', 'clientes'], ['gym', 'del gym']].filter(([k]) => q[k]).map(([k, t]) => q[k] + ' ' + t).join(', ');
       toast('☁️ Este equipo tenía una copia vieja: en vez de borrar ' + que + ' de la nube, se juntó con lo de la nube. Revisa que esté todo.');
     }
   }

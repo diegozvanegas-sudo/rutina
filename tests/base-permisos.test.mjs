@@ -131,6 +131,26 @@ test('entrenador y cliente: solo ellos dos, y el resumen se borra al terminar', 
   assert.deepEqual(rows, [{ estado: 'terminado', resumen: null }]);
 });
 
+test('a quien le quitan el rol de entrenador deja de ver a sus clientes y no publica; al devolvérselo sigue igual', async () => {
+  await invitar(ENT2, 'z1');
+  await como(ENT2, `select public.rutina_coach_publicar('z1', '{"nombre":"Z"}'::jsonb)`);
+  await db.query(`update rutina.perfiles set rol = 'estudiante' where usuario = $1`, [ENT2]);
+  await assert.rejects(como(ENT2, 'select public.rutina_coach_clientes()'), /rol de entrenador/);
+  await assert.rejects(como(ENT2, `select public.rutina_coach_publicar('z1', '{"nombre":"Y"}'::jsonb)`), /rol de entrenador/);
+  await db.query(`update rutina.perfiles set rol = 'entrenador' where usuario = $1`, [ENT2]);
+  assert.equal((await como(ENT2, 'select public.rutina_coach_clientes()')).length, 1);
+  await como(ENT2, `select public.rutina_coach_terminar('z1')`);
+});
+
+test('la protección cuenta los clientes, y de las notas que se quitan queda una copia', async () => {
+  const lista = (n) => Array.from({ length: n }, (_, i) => ({ id: 'c' + i })), notas = (n) => Object.fromEntries(lista(n).map((x) => [x.id, { titulo: 'n' }]));
+  await guardar(BETO, { clientes: lista(12), notas: notas(40) }, 9e12);
+  await assert.rejects(guardar(BETO, { clientes: [], notas: notas(40) }, 9e12 + 1), /Protección.*clientes: 12 → 0/);
+  assert.equal(Number(await guardar(BETO, { clientes: lista(11), notas: {} }, 9e12 + 2)), 9e12 + 2);
+  const { rows } = await db.query(`select motivo, cuenta->>'notas' n from rutina.historial where usuario = $1 order by guardado desc, id desc limit 1`, [BETO]);
+  assert.deepEqual(rows, [{ motivo: 'quita datos', n: '40' }]);
+});
+
 test('un código vencido no sirve y al volver a invitar sale otro; los de antes no vencen', async () => {
   const inv = await invitar(ENT, 'c2');
   await db.query(`update rutina.asignaciones set vence = now() - interval '1 minute' where codigo = $1`, [inv.codigo]);

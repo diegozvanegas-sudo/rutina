@@ -18,7 +18,7 @@ import { Ajustar } from '../ui/Rapido';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 const VISTA = 'metas';
-const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
+const FILA = { display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '2px 10px' };
 const UNIDAD: Record<string, string> = { agua: 'ml', pasos: '', calorias: 'kcal', lectura: 'min', pantalla: 'min' };
 const formato = (k: string, v: number | null | undefined) => (k === 'pantalla' && v == null ? '—' : k === 'agua' ? ((v || 0) / 1000).toLocaleString('es-CO', { maximumFractionDigits: 2 }) + ' L' : miles(v) + (UNIDAD[k] ? ' ' + UNIDAD[k] : ''));
 const nombres = NOMBRES as Record<string, string>;
@@ -45,15 +45,15 @@ function controles(e: Fin, k: string) {
   if (k === 'calorias') return (
     <>
       <Box sx={DOS}>
-        <Campo etiqueta="Fuera del plan" type="number" inputMode="numeric" min={0} data-cambio="meta" data-k="calorias" defaultValue={m.calorias || ''} placeholder="0" />
-        <Campo etiqueta="Sumar comida" type="number" inputMode="numeric" min={0} data-cambio="comida" dePaso placeholder="kcal" />
+        <Campo etiqueta="Fuera del plan" inputMode="numeric" data-cambio="meta" data-k="calorias" defaultValue={m.calorias || ''} placeholder="0" />
+        <Campo etiqueta="Sumar comida" inputMode="numeric" data-cambio="comida" dePaso placeholder="kcal" />
       </Box>
       <Link href="#dieta" sx={{ display: 'block', mt: '6px', fontSize: 14, color: 'text.secondary' }}>Las comidas del plan se marcan en 🥗 Dieta y se suman solas.</Link>
     </>
   );
   if (k === 'pantalla') return (
     <>
-      <Campo etiqueta="Minutos de redes y entretenimiento hoy" type="number" inputMode="numeric" min={0} data-cambio="meta-pantalla" defaultValue={m.pantalla ?? ''} placeholder="Ej.: 90" />
+      <Campo etiqueta="Minutos de redes y entretenimiento hoy" inputMode="numeric" data-cambio="meta-pantalla" defaultValue={m.pantalla ?? ''} placeholder="Ej.: 90" />
       <Nota>Míralo en Ajustes del celular → Bienestar digital (o Tiempo en pantalla). Anótalo en la noche: aquí menos es mejor.</Nota>
     </>
   );

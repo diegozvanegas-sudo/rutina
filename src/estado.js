@@ -15,6 +15,7 @@ import { limpiarRepetidos } from './combinar.js';
 import { usarCuentaUso } from './uso.js';
 import { usarCuentaIA } from './ia-uso.js';
 import { quitarFichasVacias } from './deudas.js';
+import { ponerCreados } from './recordatorios.js';
 
 const BASE = 'rutina_v1';
 let CLAVE = BASE, escribible = true;
@@ -177,6 +178,12 @@ export function calentamientoPeso(est) {
 }
 const leerClave = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (err) { return null; } };
 
+// Poner el tope de una máquina desde Editar sin haber abierto Gym dejaba una semana llamada «null» (sin nada anotado)
+function quitarSemanaNula(est) {
+  const mala = (est.semanas || {}).null;
+  if (mala && !Object.values(mala).some((r) => r && r.reps)) delete est.semanas.null;
+}
+
 export function cargar() {
   const guardado = leerClave(CLAVE);
   estado = guardado && guardado.version === 1 ? { ...inicial(), ...guardado } : nuevo();
@@ -209,6 +216,8 @@ export function cargar() {
   }
   if (!estado.recordatorios) estado.recordatorios = RECORDATORIOS();
   estado.recordatorios.eventos ??= [];
+  ponerCreados(estado.recordatorios.lista);
+  quitarSemanaNula(estado);
   sembrarLugares(estado);
   estado.libros ??= {};
   estado.estudio ??= { cursos: {}, tarjetas: {}, dias: {} };
@@ -355,13 +364,22 @@ function sumarSesiones() {
 // Al llegar los libros (después de abrir la app), sus sesiones entran como antes entraban al cargar
 alCargarContenidos(() => { if (sumarSesiones()) escribir(); });
 
-let pendiente = null, alGuardar = [];
+let alGuardar = [], sinEspacio = false;
+// Guarda y, si el navegador está lleno, va quitando las copias internas de esta cuenta (en ese orden) hasta que quepa:
+// «:antes» es solo por si acaso (también hay copias diarias) y «:base» se vuelve a crear al sincronizar
+function ponerConEspacio(clave, texto, sobran) {
+  for (const s of [null, ...sobran]) {
+    try { if (s) localStorage.removeItem(CLAVE + s); localStorage.setItem(clave, texto); return true; } catch (err) {}
+  }
+  return false;
+}
 function escribir() {
   if (!escribible) return;
-  try { localStorage.setItem(CLAVE, JSON.stringify(estado)); } catch (err) {
-    clearTimeout(pendiente);
-    // Sin ventana (pruebas) no hay a quién avisar
-    if (typeof alert === 'function') pendiente = setTimeout(() => alert('No se pudo guardar en el celular. Exporta una copia en Ajustes.'), 50);
+  if (ponerConEspacio(CLAVE, JSON.stringify(estado), [':antes', ':base'])) sinEspacio = false;
+  else {
+    // Un solo aviso hasta que vuelva a caber. Sin ventana (pruebas) no hay a quién avisar
+    if (!sinEspacio && typeof alert === 'function') setTimeout(() => alert('Este equipo no tiene espacio: lo que anotes ahora se pierde al cerrar la app. Exporta una copia en Ajustes y libera espacio.'), 50);
+    sinEspacio = true;
   }
 }
 // Cada cambio real queda marcado con la hora (cambio) y avisa a la nube y a la hoja (alGuardarse)
@@ -407,8 +425,7 @@ export function marcarNube(nube) { estado.nube = nube; escribir(); }
 // de otra y subía sus recordatorios viejos encima de los nuevos (23 nov 2026: se perdieron los hechos del 13 al 22 nov)
 const versionBase = () => (estado && estado.nube && estado.nube.base) || null;
 export function guardarBase(datos) {
-  try { localStorage.setItem(CLAVE + ':base', JSON.stringify({ baseV2: true, version: versionBase(), datos })); }
-  catch (err) { try { localStorage.removeItem(CLAVE + ':base'); } catch (e2) {} }
+  if (!ponerConEspacio(CLAVE + ':base', JSON.stringify({ baseV2: true, version: versionBase(), datos }), [':antes'])) try { localStorage.removeItem(CLAVE + ':base'); } catch (err) {}
 }
 export function leerBase() {
   const b = leerClave(CLAVE + ':base');
@@ -591,9 +608,15 @@ export function comidasDelDia(fecha = iso()) {
 
 // ---------- Copia de seguridad ----------
 export function exportar() { return JSON.stringify(estado, null, 1); }
+// Una copia con la rutina rota dejaba la app en blanco al recargar: se revisa antes de reemplazar nada
+const esObjeto = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+const copiaValida = (d) => esObjeto(d) && d.version === 1 && Array.isArray(d.rutina)
+  && d.rutina.every((x) => esObjeto(x) && Array.isArray(x.ejercicios) && x.ejercicios.every((ej) => esObjeto(ej) && Array.isArray(ej.filas)))
+  && ['semanas', 'dias', 'config', 'finanzas', 'dieta', 'recordatorios'].every((k) => d[k] == null || esObjeto(d[k]))
+  && ['habitos', 'sesiones'].every((k) => d[k] == null || Array.isArray(d[k]));
 export function importar(texto) {
   const datos = JSON.parse(texto);
-  if (!datos || datos.version !== 1 || !datos.rutina) throw new Error('El archivo no es una copia de esta app.');
+  if (!copiaValida(datos)) throw new Error('El archivo no es una copia de esta app o está dañado. No se cambió nada.');
   estado = { ...inicial(), ...datos, nube: estado.nube };
   sembrarLugares(estado);
   for (const [k, v] of Object.entries(CONFIG_NUEVA())) estado.config[k] ??= v;

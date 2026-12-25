@@ -42,11 +42,11 @@ export function DiaHoras({ e, ahora = new Date() }: { e: Fin; ahora?: Date }) {
         {vistos.map((x) => {
           const n = lista.indexOf(x), paso = n < i, actual = n === i, abiertoEste = abierto === x.k;
           return (
-            <Box key={x.k} data-bloque={x.k} sx={{ borderRadius: '12px', bgcolor: actual ? tokens.brandSoft : x.tipo === 'bloque' ? tokens.surface2 : 'transparent', opacity: paso ? 0.55 : 1 }}>
+            <Box key={x.k} data-bloque={x.k} sx={{ borderRadius: '12px', bgcolor: actual ? tokens.brandSoft : x.tipo === 'bloque' && !paso ? tokens.surface2 : 'transparent' }}>
               <ButtonBase disabled={!x.mover} onClick={() => abrir(abiertoEste ? null : x.k)} aria-expanded={x.mover ? abiertoEste : undefined}
                 sx={{ width: '100%', display: 'grid', gridTemplateColumns: '52px minmax(0,1fr) auto', gap: '8px', alignItems: 'center', textAlign: 'left', minHeight: x.tipo === 'bloque' ? 44 : 36, p: '4px 10px', font: 'inherit', color: 'text.primary' }}>
-                <Box component="b" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: 15 }}>{x.hora}</Box>
-                <Box component="span" sx={{ minWidth: 0, fontSize: x.tipo === 'bloque' ? 16 : 14, color: x.tipo === 'bloque' ? 'text.primary' : 'text.secondary' }}>
+                <Box component="b" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: 15, ...(paso ? { color: 'text.secondary', fontWeight: 400 } : null) }}>{x.hora}</Box>
+                <Box component="span" sx={{ minWidth: 0, fontSize: x.tipo === 'bloque' ? 16 : 14, color: x.tipo === 'bloque' && !paso ? 'text.primary' : 'text.secondary' }}>
                   {x.icono} {x.nombre}{x.fin ? <Box component="small" sx={{ color: 'text.secondary' }}> · hasta {x.fin}</Box> : null}{actual ? <Box component="small" sx={{ color: 'primary.main', fontWeight: 700 }}> · ahora</Box> : null}
                 </Box>
                 {x.mover ? <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary', fontSize: 13 }}>{abiertoEste ? '▴' : '✎'}</Box> : <span />}

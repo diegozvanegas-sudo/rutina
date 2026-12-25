@@ -133,7 +133,7 @@ export function Kilometraje({ est }: { est: Fin }) {
         const actual = kmActual(v.km) as number | null;
         return (
           <Fila key={v.id} titulo={v.icono + ' ' + v.nombre + ': ' + (actual != null ? actual.toLocaleString('es-CO') + ' km' : 'sin km')}>
-            <Campo etiqueta="Km del odómetro hoy" type="number" inputMode="numeric" min={0} data-cambio="rec-km" data-v={v.id} data-t="anotar-km" enterKeyHint="done"
+            <Campo etiqueta="Km del odómetro hoy" inputMode="numeric" data-cambio="rec-km" data-v={v.id} data-t="anotar-km" enterKeyHint="done"
               onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); ev.currentTarget.blur(); } }} defaultValue="" placeholder={String(actual ?? 'km')} />
           </Fila>
         );

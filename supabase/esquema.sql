@@ -69,7 +69,9 @@ as $$
     'habitos', rutina.n_lista(d->'habitos'),
     'rutina', rutina.n_lista(d->'rutina'),
     'recordatorios', rutina.n_lista(d->'recordatorios'->'lista') + rutina.n_lista(d->'recordatorios'->'eventos'),
-    'visitas', coalesce((select sum(rutina.n_lista(l->'visitas')) from jsonb_array_elements(case when jsonb_typeof(d->'lugares'->'lista') = 'array' then d->'lugares'->'lista' else '[]'::jsonb end) l), 0)
+    'visitas', coalesce((select sum(rutina.n_lista(l->'visitas')) from jsonb_array_elements(case when jsonb_typeof(d->'lugares'->'lista') = 'array' then d->'lugares'->'lista' else '[]'::jsonb end) l), 0),
+    'notas', rutina.n_llaves(d->'notas'),
+    'clientes', rutina.n_lista(d->'clientes')
   );
 $$;
 
@@ -80,7 +82,8 @@ language sql immutable set search_path = ''
 as $$ select coalesce(sum(v::int), 0)::int from jsonb_each_text(rutina.conteo(d)) as t(k, v); $$;
 
 -- La primera parte que una subida dejaría con menos de la mitad (solo partes con 6 o más cosas); null si ninguna.
--- Solo lo que nunca se borra de golpe a propósito: hábitos, rutina, libros y recordatorios sí se pueden limpiar
+-- Solo lo que nunca se borra de golpe a propósito: hábitos, rutina, libros, recordatorios y notas (vaciar la papelera) sí se
+-- pueden limpiar; de esos queda una copia antes («quita datos» en guardar_en)
 create or replace function rutina.parte_perdida(antes jsonb, ahora jsonb)
 returns text
 language sql immutable set search_path = ''
@@ -88,7 +91,7 @@ as $$
   select a.k || ': ' || a.v || ' → ' || coalesce(b.v, '0')
   from jsonb_each_text(rutina.conteo(antes)) a(k, v)
   left join jsonb_each_text(rutina.conteo(ahora)) b(k, v) on b.k = a.k
-  where a.k in ('dias', 'gym', 'finanzas', 'estudio', 'visitas') and a.v::int >= 6 and coalesce(b.v::int, 0) * 2 < a.v::int
+  where a.k in ('dias', 'gym', 'finanzas', 'estudio', 'visitas', 'clientes') and a.v::int >= 6 and coalesce(b.v::int, 0) * 2 < a.v::int
   order by a.k limit 1;
 $$;
 
@@ -781,6 +784,7 @@ as $$
 declare v bigint := (extract(epoch from now()) * 1000)::bigint; n int;
 begin
   perform rutina.exigir_acceso();
+  if not rutina.puede_entrenar() then raise exception 'Para publicar planes necesitas el rol de entrenador'; end if;
   if jsonb_typeof(p_plan) is distinct from 'object' then raise exception 'El plan no es válido'; end if;
   if octet_length(p_plan::text) > 500000 then raise exception 'El plan es demasiado grande'; end if;
   update rutina.asignaciones a set plan = p_plan, plan_version = v
@@ -798,6 +802,8 @@ language plpgsql stable security definer set search_path = ''
 as $$
 begin
   perform rutina.exigir_acceso();
+  -- A quien le quitan el rol deja de ver a sus clientes (si se lo devuelven, la relación sigue como estaba)
+  if not rutina.puede_entrenar() then raise exception 'Para ver a tus clientes necesitas el rol de entrenador'; end if;
   return (
     select coalesce(jsonb_agg(jsonb_build_object(
       'local', a.cliente_local, 'codigo', a.codigo, 'estado', a.estado, 'vence', a.vence, 'correo', case when a.estado = 'activo' then u.email end,

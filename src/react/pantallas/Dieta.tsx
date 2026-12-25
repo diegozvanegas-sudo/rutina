@@ -69,8 +69,8 @@ function Controles({ lista, i, total, nombre, borrar = 'Borrar' }: { lista: stri
 }
 // Número que guarda al salir en su ruta (los campos de la fórmula y de los alimentos)
 const Numero = ({ titulo, ruta, valor, paso = '1', solo }: { titulo: string; ruta: string; valor: Fin; paso?: string; solo?: string }) => (solo
-  ? <CampoSolo noVaciar aria-label={solo} inputMode="decimal" min={0} step={paso} data-cambio="ed" data-tipo="num" data-ruta={ruta} defaultValue={valor ?? ''} sx={{ minHeight: 40, '& input': { height: 40, p: '6px 8px' } }} />
-  : <Campo etiqueta={titulo} inputMode="decimal" min={0} step={paso} data-cambio="ed" data-tipo="num" data-ruta={ruta} defaultValue={valor ?? ''} />);
+  ? <CampoSolo noVaciar aria-label={solo} inputMode="decimal" min={0} step={paso} data-cambio="ed" data-tipo="num" data-ruta={ruta} defaultValue={coma(valor ?? '')} sx={{ minHeight: 40, '& input': { height: 40, p: '6px 8px' } }} />
+  : <Campo etiqueta={titulo} inputMode="decimal" min={0} step={paso} data-cambio="ed" data-tipo="num" data-ruta={ruta} defaultValue={coma(valor ?? '')} />);
 const Barra = ({ parte }: { parte: number }) => <Avance parte={parte} />;
 
 // ---------- 🍽 Hoy ----------
@@ -100,7 +100,7 @@ export function comidasHoy(e: Fin, compacta = false) {
                 {marca ? '✓' : ''}
               </IconButton>
               <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: '4px', pt: '2px' }}>
-                <Box sx={FILA}><Box component="b" sx={marca ? { color: 'text.secondary' } : null}>{c.nombre}</Box><Corta>{miles(t.kcal)} kcal · P {r0(t.p)}</Corta></Box>
+                <Box sx={{ ...FILA, flexWrap: 'wrap', gap: '2px 10px' }}><Box component="b" sx={marca ? { color: 'text.secondary' } : null}>{c.nombre}</Box><Corta>{miles(t.kcal)} kcal · P {r0(t.p)}</Corta></Box>
                 {marca ? <Corta>Comida a las {hora(marca.ts)}</Corta> : null}
                 {compacta ? null : <Corta>{items.join(' · ')}</Corta>}
                 {compacta ? null : (
@@ -172,15 +172,17 @@ export function EditorComidas({ e, ruta, plan }: { e: Fin; ruta: string; plan: F
                 const a = alimento(it.alimento), v = valoresItem(it, alimentos) as Fin;
                 return (
                   <Box key={j} sx={{ display: 'grid', gridTemplateColumns: '1fr 110px 90px 44px', gap: '8px', alignItems: 'center', p: '6px 0', borderBottom: '1px solid', borderColor: 'divider',
-                    [CELULAR]: { gridTemplateColumns: '1fr 100px 40px', '& .kcal': { gridColumn: '1 / 3', textAlign: 'left', display: 'flex', gap: '8px' }, '& .quitar': { gridRow: 1, gridColumn: 3 } } }}>
-                    <Box component="span" sx={{ fontWeight: 600, minWidth: 0, display: 'flex', alignItems: 'center', gap: '4px' }}>
+                    [CELULAR]: { gridTemplateColumns: '1fr 100px 40px', '& .kcal': { gridColumn: '1 / 3', textAlign: 'left', display: 'flex', gap: '8px' }, '& .quitar': { gridRow: 1, gridColumn: 3 } },
+                    // En un celular chico el nombre ocupa el renglón y la cantidad baja al lado de las calorías
+                    '@media (max-width: 400px)': { '& .nombre': { gridColumn: '1 / 3' }, '& .kcal': { gridColumn: '1 / 2', gridRow: 2, display: 'grid' }, '& .cantidad': { gridColumn: '2 / 4', gridRow: 2 } } }}>
+                    <Box component="span" className="nombre" sx={{ fontWeight: 600, minWidth: 0, display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <span>{a ? a.nombre : it.alimento}</span>
                       {/* 🔄 Cambiarlo por otro (solo en tus planes, no en los de un cliente) */}
                       {a && a.por !== 'libre' && ruta.startsWith('dieta.planes.') ? <IconButton data-accion="dieta-equiv-abrir" data-tipo={ruta.split('.')[2]} data-i={i} data-j={j} data-origen="planes" aria-label={'Cambiar ' + a.nombre + ' por otro alimento'} title="Cambiar por otro alimento" sx={{ minWidth: 36, minHeight: 36, fontSize: 16, flex: 'none' }}>🔄</IconButton> : null}
                     </Box>
                     {a && a.por !== 'libre'
-                      ? <Box component="label" sx={{ display: 'flex', alignItems: 'center', gap: '4px', '& > span': { color: 'text.secondary', fontSize: 13 } }}>
-                          <CampoSolo noVaciar aria-label="Cantidad" inputMode="decimal" min={0} step={String(a.paso || (a.por === 'g' ? 5 : 1))} data-cambio="ed" data-tipo="num" data-ruta={rc + '.items.' + j + '.cant'} defaultValue={it.cant} sx={{ minHeight: 44, '& input': { height: 44, p: '8px' } }} />
+                      ? <Box component="label" className="cantidad" sx={{ display: 'flex', alignItems: 'center', gap: '4px', '& > span': { color: 'text.secondary', fontSize: 13 } }}>
+                          <CampoSolo noVaciar aria-label="Cantidad" inputMode="decimal" min={0} step={String(a.paso || (a.por === 'g' ? 5 : 1))} data-cambio="ed" data-tipo="num" data-ruta={rc + '.items.' + j + '.cant'} defaultValue={coma(it.cant ?? '')} sx={{ minHeight: 44, '& input': { height: 44, p: '8px' } }} />
                           <span>{unidad(a)}</span>
                         </Box>
                       : <Corta>libre</Corta>}
@@ -213,7 +215,7 @@ function planes(e: Fin, vista: string | null) {
     <>
       <Opciones nombre="Plan" activa={tipo} opciones={Object.entries(TIPOS)} datos={(k) => ({ 'data-accion': 'dieta-plan', 'data-tipo': k })} />
       <Card component="section" sx={{ mb: '14px' }}>
-        <Box sx={{ ...FILA, mb: '6px' }}><b>{plan.nombre}</b><Macros t={total} /></Box>
+        <Box sx={{ ...FILA, flexWrap: 'wrap', mb: '6px' }}><b>{plan.nombre}</b><Macros t={total} /></Box>
         <Corta>Con <b>{coma(peso)} kg</b> el objetivo es <b>≈ {miles(obj.kcal)} kcal</b>: proteína <b>{obj.p} g</b>{obj.c != null ? <>, carbos <b>{obj.c} g</b>, grasa <b>{obj.g} g</b></> : null}. <Enlace href="#dieta/peso">Cambiar la fórmula</Enlace></Corta>
         <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap', my: '8px' }}>
           <Button data-accion="dieta-recalcular" data-tipo={tipo}>⚖️ Recalcular este plan</Button>
@@ -310,7 +312,7 @@ function peso(e: Fin) {
       <TarjetaPlegable vista={VISTA} clave="📏 Medidas" titulo="📏 Medidas" lado={<Button color="secondary" data-accion="sesion" data-sesion="medidas">¿Cómo me mido?</Button>}>
         <Nota>Una vez por semana, en cm. La cintura es la que más dice si estás perdiendo grasa.</Nota>
         <Box sx={DOS}>
-          {MEDIDAS.map(([k, t]) => <Campo key={k} etiqueta={t} inputMode="decimal" min={0} step="0.1" data-cambio="dieta-medida" data-k={k} defaultValue={(hoyD.medidas || {})[k] ?? ''} />)}
+          {MEDIDAS.map(([k, t]) => <Campo key={k} etiqueta={t} inputMode="decimal" min={0} step="0.1" data-cambio="dieta-medida" data-k={k} defaultValue={coma((hoyD.medidas || {})[k] ?? '')} />)}
         </Box>
         {medidas.length ? <Lista filas={medidas.slice(-6).reverse().map((m) => ({ k: m.fecha, izq: fechaCorta(m.fecha), der: <>{MEDIDAS.filter(([k]) => m[k] > 0).map(([k, t], n) => <span key={k}>{n ? ' · ' : ''}{t} <b>{f1(m[k])}</b></span>)}</> }))} /> : null}
       </TarjetaPlegable>
@@ -343,7 +345,7 @@ function peso(e: Fin) {
           <Numero titulo="Proteína fija (g al día; 0 = según el peso)" ruta="dieta.config.protFija" valor={c.protFija || 0} />
           <Corta>Por cada kg de peso, cada plan apunta a (gramos por kg):</Corta>
           <Box sx={{ overflowX: 'auto' }}>
-            <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, '& th, & td': { p: '6px 4px', textAlign: 'center' }, '& td': { minWidth: 58 }, '& td input': { textAlign: 'center' }, '& tbody th': { textAlign: 'left', fontWeight: 600, lineHeight: 1.25 } }}>
+            <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, '& th, & td': { p: '6px 4px', textAlign: 'center' }, '& td': { minWidth: 58 }, '& td input': { textAlign: 'center' }, '& tbody th': { textAlign: 'left', fontWeight: 600, lineHeight: 1.25 }, '& th': { overflowWrap: 'break-word' } }}>
               <thead><tr><th></th><th>Proteína</th><th>Carbos</th><th>Grasa</th><th>≈ kcal / kg</th></tr></thead>
               <tbody>
                 {Object.entries(TIPOS).map(([k, t]) => {

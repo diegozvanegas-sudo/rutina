@@ -129,3 +129,10 @@ export function explicarError(mensaje) {
   if (/autoriza|authoriz|permission|permiso/i.test(m)) return 'Falta autorizar el script: en el editor, ejecuta una vez «doPost» o vuelve a Implementar y acepta los permisos de Drive.';
   return m;
 }
+
+// Agrega varias una por una: si una está dañada o no cabe, sigue con las demás. fallaron: los nombres de las que no entraron
+export async function agregarUnaPorUna(archivos, agregarUna) {
+  const nuevas = [], fallaron = [];
+  for (const a of archivos) { try { nuevas.push(await agregarUna(a)); } catch (err) { fallaron.push((a && a.name) || 'imagen'); } }
+  return { nuevas, fallaron };
+}

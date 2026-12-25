@@ -204,6 +204,9 @@ test('biseries: el ejercicio marcado va con el siguiente, y el nombre "A / b" se
   assert.deepEqual(nombresBiserie('Laterales máquina / posterior'), ['Laterales máquina', 'Posterior máquina']);
   assert.deepEqual(nombresBiserie('Curl bíceps / tríceps polea'), ['Curl bíceps', 'Tríceps polea']);
   assert.equal(nombresBiserie('Press plano'), null);
+  // Una barra entre paréntesis o un medio no son dos ejercicios
+  assert.equal(nombresBiserie('Press plano (barra/máquina)'), null);
+  assert.equal(nombresBiserie('Elevación 1/2 rango'), null);
 });
 
 test('imagen de la rutina semanal: los 7 días, fútbol, descanso, metas y balance por músculo', async () => {

@@ -42,6 +42,14 @@ export function proximaAnual(mmdd, desde = iso()) {
   }
 }
 
+// Los de fecha fija (día del mes o una al año) cuentan desde el día en que se crearon: así uno que se vence sin registro
+// sigue vencido. A los de antes, que no traen esa fecha, se les pone la de hoy. Devuelve a cuántos
+export function ponerCreados(lista, hoy = iso()) {
+  let n = 0;
+  for (const x of lista || []) if ((x.diaMes || x.fechaAnual) && !x.creado) { x.creado = hoy; n++; }
+  return n;
+}
+
 // El estado sin pausar ni posponer: lo que pase primero, los km o el tiempo
 function estadoBase(rec, vehiculo, hoy) {
   const ultimo = rec.hechos.length ? rec.hechos[rec.hechos.length - 1] : null, avisar = Number(rec.avisarDias);
@@ -70,13 +78,13 @@ function estadoBase(rec, vehiculo, hoy) {
     const siguiente = (f) => fechaPago(rec.diaMes, mesDe(sumarMeses(f.slice(0, 7) + '-01', 1)));
     let proxFecha;
     if (ultimo) { proxFecha = fechaPago(rec.diaMes, mesDe(ultimo.fecha)); if (diasEntre(ultimo.fecha, proxFecha) <= 14) proxFecha = siguiente(ultimo.fecha); }
-    else { proxFecha = fechaPago(rec.diaMes, mesDe(hoy)); if (proxFecha < hoy) proxFecha = siguiente(hoy); }
+    else { const desde = rec.creado || hoy; proxFecha = fechaPago(rec.diaMes, mesDe(desde)); if (proxFecha < desde) proxFecha = siguiente(desde); }
     const faltaDias = diasEntre(hoy, proxFecha);
     return { estado: faltaDias < 0 ? 'vencido' : faltaDias <= conAviso(7) ? 'pronto' : 'al-dia', ultimo, proxFecha, faltaDias };
   }
   if (rec.fechaAnual && !rec.cadaKm) {
     // Una fecha al año (cumpleaños, SOAT): lo hecho hasta 60 días antes o después cuenta para ese año
-    const proxFecha = proximaAnual(rec.fechaAnual, ultimo ? sumarDias(ultimo.fecha, 61) : hoy);
+    const proxFecha = proximaAnual(rec.fechaAnual, ultimo ? sumarDias(ultimo.fecha, 61) : rec.creado || hoy);
     const faltaDias = diasEntre(hoy, proxFecha);
     return { estado: faltaDias < 0 ? 'vencido' : faltaDias <= conAviso(14) ? 'pronto' : 'al-dia', ultimo, proxFecha, faltaDias };
   }

@@ -2,13 +2,14 @@
 // (GymPlan12.tsx). React pinta; anotar,
 // elegir y cambiar son las acciones de siempre (src/vistas/gym.js y plan12.js).
 import { useState, type ReactNode } from 'react';
-import { Box, Button, ButtonBase, Card, Chip, NativeSelect, OutlinedInput, Typography } from '@mui/material';
+import { Box, Button, ButtonBase, Card, Chip, IconButton, Menu, MenuItem, NativeSelect, OutlinedInput, Typography } from '@mui/material';
 import { semanaQuitable } from '../../estado.js';
 import { iso, semanaDe, lunesDe, sumarDias, fechaCorta, diaSemana } from '../../fechas.js';
 import { resumenSemana, progresoMes, records, historial, lineasFuerza, registrosRaros, seriesRaras, ultimoRegistro, varianteDe, nombreConVariante,
   varianteActual, consejoRir, formatoPeso, numero, registrosDeFila, tieneVariantes } from '../../gym.js';
 import { queTeHaceRendir, pesoCorporalEn } from '../../entrenador.js';
-import { piezasGym, diasEnOrden, diaDeHoy } from '../../vistas/gym.js';
+import { planNuevo } from '../../coach.js';
+import { piezasGym, diasEnOrden, diaDeHoy, entrenoHoy } from '../../vistas/gym.js';
 import { accion } from '../acciones';
 import { tokens } from '../tema';
 import { usarEstado } from '../usarEstado';
@@ -385,8 +386,36 @@ function RutinaDeEsaSemana({ estado, sem }: { estado: Fin; sem: number }) {
     </Box>
   );
 }
-// Sin descarga ni sugerencia: un botón al lado de "＋ Nueva semana" (solo en la semana actual)
+// Sin descarga ni sugerencia: una opción al lado de "＋ Nueva semana" (solo en la semana actual)
 const conBotonDescarga = (estado: Fin, sem: number, actual: number) => sem === actual && !origenDescarga(sem, estado) && !sugerirDescarga(sem, estado);
+
+// ⋯ Lo que se hace de vez en cuando con la semana. El menú va dentro de #vista, como los demás (recordatoriosPiezas.tsx)
+function MasDeLaSemana({ descarga, quitar }: { descarga: boolean; quitar: number | null }) {
+  const [ancla, poner] = useState<HTMLElement | null>(null);
+  const op = (texto: string, t: string, hacer: () => void) => <MenuItem data-t={t} onClick={() => { poner(null); hacer(); }} sx={{ minHeight: 44, fontSize: 15 }}>{texto}</MenuItem>;
+  return (
+    <>
+      <IconButton aria-label="Más de la semana" aria-haspopup="menu" aria-expanded={!!ancla} data-t="semana-mas" onClick={(ev) => poner(ev.currentTarget)} sx={{ width: 44, height: 44, color: 'text.secondary', fontSize: 20 }}>⋯</IconButton>
+      <Menu anchorEl={ancla} open={!!ancla} onClose={() => poner(null)} container={() => document.getElementById('vista')} disableScrollLock>
+        {op('＋ Nueva semana', 'semana-nueva', () => accion('semana-nueva'))}
+        {descarga ? op('🔻 Semana de descarga', 'descarga-activar', () => accion('gym-descarga', { v: 'si' })) : null}
+        {quitar ? op('Quitar semana ' + quitar, 'semana-quitar', () => accion('semana-quitar')) : null}
+      </Menu>
+    </>
+  );
+}
+
+// 📬 El entrenador mandó un plan nuevo: el cliente entra directo aquí y no pasa por Mi entrenador. Entrenando no sale
+function PlanNuevo({ estado }: { estado: Fin }) {
+  const x = entrenoHoy() as Fin, nuevos = (((estado.miEntrenador || {}).lista || []) as Fin[]).filter((a) => planNuevo(estado, a));
+  if (!nuevos.length || (x && !x.fin)) return null;
+  return (
+    <Box data-t="plan-nuevo" sx={{ m: '0 0 12px', p: '8px 12px', borderRadius: '12px', bgcolor: tokens.brandSoft, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+      <Box component="span" sx={{ flex: '1 1 180px', minWidth: 0, overflowWrap: 'anywhere' }}>📬 {nuevos[0].entrenador || 'Tu entrenador'} te mandó un plan nuevo.</Box>
+      <Button href="#entrenador" sx={{ minHeight: 44 }}>Ver el plan</Button>
+    </Box>
+  );
+}
 
 export default function Gym() {
   const estado = usarEstado() as Fin, ver = G.ver(), actual: number = ver.actual, sem: number = ver.semana, lunes = lunesDe(sem);
@@ -411,13 +440,11 @@ export default function Gym() {
         </NativeSelect>}
       </Box>
       {foco ? null : <>
-      <Box sx={{ ...FILA, flexWrap: 'wrap', gap: '8px', m: '-6px 0 10px' }}>
+      <Box sx={{ ...FILA, flexWrap: 'wrap', gap: '8px', m: '2px 0 10px' }}>
         <Box component="p" sx={{ color: 'text.secondary', m: 0 }}>
           {fechaCorta(lunes)} – {fechaCorta(sumarDias(lunes, 6))}{sem < actual ? <> · <b>semana pasada</b></> : sem > semanaDe() ? <> · <b>abierta antes de tiempo</b></> : null}
         </Box>
-        {sem === actual && <Button color="secondary" onClick={() => accion('semana-nueva')} sx={{ minHeight: 44 }}>＋ Nueva semana</Button>}
-        {conBotonDescarga(estado, sem, actual) && <Button color="secondary" data-t="descarga-activar" onClick={() => accion('gym-descarga', { v: 'si' })} sx={{ minHeight: 44 }}>🔻 Descarga</Button>}
-        {sem === actual && semanaQuitable() === actual && <Button color="secondary" onClick={() => accion('semana-quitar')} sx={{ minHeight: 44 }}>Quitar semana {actual}</Button>}
+        {sem === actual && <MasDeLaSemana descarga={conBotonDescarga(estado, sem, actual)} quitar={semanaQuitable() === actual ? actual : null} />}
       </Box>
       {(estado.rutina as Fin[]).some((x) => x.id !== 'core' && x.ejercicios.length) ? null : (
         <Card component="section" sx={{ mb: '14px', borderColor: 'primary.main', display: 'grid', gap: '8px' }}>
@@ -434,6 +461,7 @@ export default function Gym() {
       <Descarga estado={estado} sem={sem} actual={actual} />
       <DescansosSemana sem={sem} />
       </>}
+      <PlanNuevo estado={estado} />
       <Opciones nombre="Día" activa={ver.dia} opciones={dias} datos={ir} marcada={deHoy ? { id: deHoy.id, titulo: 'Hoy' } : null} sx={{ pb: '8px' }} />
       <Opciones nombre="Vista" activa={ver.dia} opciones={vistas} datos={ir} chica />
       {ver.dia === 'plan12' ? plan12(estado) : ver.dia === 'casa' ? casa(estado) : hoyDia ? dia(hoyDia, sem) : resumen(estSem, sem, actual, ver)}

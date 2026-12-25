@@ -41,7 +41,7 @@ export function precioDe(texto) {
   if (!s) return null;
   const mil = /k$/.test(s);
   s = s.replace(/k$/, '');
-  if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 12.500
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(s)) s = s.replace(/\./g, ''); // 12.500 y 119.900,00
   s = s.replace(',', '.');
   const n = Number(s);
   return isFinite(n) && n >= 0 ? Math.round(n * (mil ? 1000 : 1)) : null;

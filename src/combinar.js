@@ -69,10 +69,10 @@ export function tieneDatosPropios(est) {
 }
 
 // Lo que se quitaría de la nube al subir "aqui" encima de "nube": días con algo anotado, movimientos, recordatorios y sus
-// "hecho", notas y registros del gym. Una persona borra uno o dos a la vez; muchos de golpe es una copia vieja
+// "hecho", notas (sin las de la papelera, que se vacía de un toque), clientes y registros del gym. Una persona borra uno o dos a la vez; muchos de golpe es una copia vieja
 export const LIMITE_QUITAR = 5;
 export function registrosQuitados(nube, aqui) {
-  const d = { dias: 0, movimientos: 0, recordatorios: 0, notas: 0, gym: 0 };
+  const d = { dias: 0, movimientos: 0, recordatorios: 0, notas: 0, clientes: 0, gym: 0 };
   const o = (x) => (esObjeto(x) ? x : {});
   for (const [k, v] of Object.entries(o(nube.dias))) if (lleno(v) && !lleno(o(aqui.dias)[k])) d.dias++;
   const movs = new Set(((aqui.finanzas && aqui.finanzas.movimientos) || []).map((m) => m.id));
@@ -84,7 +84,9 @@ export function registrosQuitados(nube, aqui) {
     const fechas = new Set((y.hechos || []).map((h) => h.fecha));
     d.recordatorios += (x.hechos || []).filter((h) => !fechas.has(h.fecha)).length;
   }
-  for (const k of Object.keys(o(nube.notas))) if (!(k in o(aqui.notas))) d.notas++;
+  for (const [k, n] of Object.entries(o(nube.notas))) if (!(k in o(aqui.notas)) && !(n && n.borrada)) d.notas++;
+  const cls = new Set((aqui.clientes || []).map((c) => c.id));
+  for (const c of nube.clientes || []) if (c.id != null && !cls.has(c.id)) d.clientes++;
   for (const [s, regs] of Object.entries(o(nube.semanas))) for (const k of Object.keys(o(regs))) if (!(k in o(o(aqui.semanas)[s]))) d.gym++;
   return { total: Object.values(d).reduce((a, b) => a + b, 0), ...d };
 }

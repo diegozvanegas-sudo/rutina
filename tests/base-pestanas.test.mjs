@@ -41,10 +41,13 @@ test('freno: cuenta lo que una copia vieja borraría de la nube', async () => {
   const vieja = { dias: {}, finanzas: { movimientos: [{ id: 'm1' }] }, recordatorios: { lista: [{ id: 'r1', hechos: [] }] }, notas: {}, semanas: { 7: {} } };
   const q = registrosQuitados(nube, vieja);
   // el día vacío (22 nov) no cuenta: la app lo crea sola al pintar
-  assert.deepEqual(q, { total: 2 + 2 + 3 + 1 + 2, dias: 2, movimientos: 2, recordatorios: 3, notas: 1, gym: 2 });
+  assert.deepEqual(q, { total: 2 + 2 + 3 + 1 + 2, dias: 2, movimientos: 2, recordatorios: 3, notas: 1, clientes: 0, gym: 2 });
   assert.ok(q.total > LIMITE_QUITAR);
   // Borrar uno a mano no frena
   assert.equal(registrosQuitados(nube, { ...nube, finanzas: { movimientos: [{ id: 'm1' }, { id: 'm2' }] } }).total, 1);
+  // Los clientes cuentan; vaciar la papelera de notas no
+  assert.equal(registrosQuitados({ clientes: [{ id: 'a' }, { id: 'b' }] }, { clientes: [{ id: 'b' }] }).clientes, 1);
+  assert.equal(registrosQuitados({ notas: { a: { borrada: 5 }, b: {} } }, { notas: {} }).notas, 1);
   // Lo que hace el freno: juntar los dos lados, sin perder nada
   const junto = combinarEstado({}, vieja, nube, true);
   assert.equal(registrosQuitados(nube, junto).total, 0);

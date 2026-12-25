@@ -3,6 +3,7 @@
 // que usan Clientes y Hoy (TIPOS_PLAN, pesoActual)
 import { e, guardar, repintar, dia, tipoDieta, tipoDietaAuto, planDieta } from '../estado.js';
 import { iso } from '../fechas.js';
+import { leerDecimal } from '../numeros.js';
 import { totalComida, objetivo, recalcular, pesos, tendencia, ajusteCarbos } from '../dieta.js';
 import { registrar, toast, miles, copiarTexto } from '../ui.js';
 import { resumenDieta, textoDieta, compartirDieta } from '../imagen-dieta.js';
@@ -87,13 +88,17 @@ registrar({
     guardar();
   },
   'dieta-peso'(ds, el) {
-    const n = Number(String(el.value).replace(',', '.'));
+    // Fuera de 20-300 kg es un error de dedo (805 por 80,5): no se guarda, porque con el primer peso se calculan los planes
+    const vacio = !String(el.value ?? '').trim(), n = leerDecimal(el.value, 20, 300);
+    if (!vacio && n == null) { toast('Ese peso no parece correcto: escribe entre 20 y 300 kg'); repintar(); return; }
     const hoy = dia();
-    if (n > 0) hoy.peso = Math.round(n * 10) / 10; else delete hoy.peso;
+    if (n) hoy.peso = Math.round(n * 10) / 10; else delete hoy.peso;
     // El primer peso de una cuenta nueva es su peso de inicio, y los planes de comida (que eran de ejemplo) se calculan con él
     const c = d().config;
-    if (n > 0 && !c.pesoInicio) {
+    // Si ese primer peso se corrige el mismo día, se vuelve a calcular todo con el corregido
+    if (n && (!c.pesoInicio || c.pesoInicioFecha === iso()) && c.pesoInicio !== hoy.peso) {
       c.pesoInicio = hoy.peso;
+      c.pesoInicioFecha = iso();
       for (const t of Object.keys(TIPOS)) if (d().planes[t]) d().planes[t] = recalcular(d().planes[t], d().alimentos, objetivo(c, t, hoy.peso)).plan;
       c.pesoBase = hoy.peso;
       toast('🥗 Tus planes de comida quedaron calculados con ' + String(hoy.peso).replace('.', ',') + ' kg');

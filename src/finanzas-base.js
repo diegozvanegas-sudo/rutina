@@ -20,13 +20,33 @@ export function sumarMeses(fecha, n) {
 export function fechaPago(dia, mes) {
   return mes + '-' + String(Math.min(Number(dia) || 1, diasDelMes(mes))).padStart(2, '0');
 }
+// ¿Ese movimiento paga ese mes? mesFijo: cuando se pagó por adelantado o atrasado, el mes que cubre (si no, el de su fecha)
+export const cubreMes = (m, clave, mes) => m.fijo === clave && (m.mesFijo || mesDe(m.fecha)) === mes;
 export function estadoFijo(fin, fijo, hoy = iso()) {
   const mes = mesDe(hoy), fecha = fechaPago(fijo.dia, mes);
-  const pago = fin.movimientos.find((m) => m.fijo === fijo.id && mesDe(m.fecha) === mes);
+  const pago = fin.movimientos.find((m) => cubreMes(m, fijo.id, mes));
   if (pago) return { estado: 'pagado', fecha, pago };
   const faltan = diasEntre(hoy, fecha);
   return { estado: faltan < 0 ? 'vencido' : faltan <= 5 ? 'pronto' : 'pendiente', fecha, faltan };
 }
+// Lo que falta pagar de uno fijo, mirando también el mes de al lado: lo del mes pasado sin pagar (hasta 15 días después, si
+// ya se había pagado antes: uno nuevo no nace vencido) y, con este mes ya pagado, el próximo si cae en 7 días o menos.
+// mes: el que se está pagando. Con todo al día devuelve el estado de este mes ('pagado')
+export function pagoPendiente(fin, fijo, hoy = iso()) {
+  const mes = mesDe(hoy), en = (n) => mesDe(sumarMeses(mes + '-01', n)), previo = en(-1), sigue = en(1), movs = fin.movimientos;
+  const fPrevia = fechaPago(fijo.dia, previo), atraso = diasEntre(fPrevia, hoy);
+  const venia = movs.some((m) => m.fijo === fijo.id && (m.mesFijo || mesDe(m.fecha)) < previo);
+  const aMano = fijo.categoria && movs.some((m) => !m.fijo && m.categoria === fijo.categoria && mesDe(m.fecha) === previo && Math.abs(m.monto - fijo.monto) <= fijo.monto * 0.1);
+  if (atraso > 0 && atraso <= 15 && venia && !aMano && !movs.some((m) => cubreMes(m, fijo.id, previo))) return { estado: 'vencido', fecha: fPrevia, faltan: -atraso, mes: previo };
+  const s = estadoFijo(fin, fijo, hoy);
+  if (s.estado === 'pagado') {
+    const fecha = fechaPago(fijo.dia, sigue), faltan = diasEntre(hoy, fecha);
+    if (faltan <= 7 && !movs.some((m) => cubreMes(m, fijo.id, sigue))) return { estado: faltan <= 5 ? 'pronto' : 'pendiente', fecha, faltan, mes: sigue };
+  }
+  return { ...s, mes };
+}
+export const claveDeuda = (d) => ({ id: 'deuda:' + d.id, dia: d.dia });
+export const clavePrestamo = (p) => ({ id: 'prestamo:' + p.id, dia: p.dia });
 export function estadoDeuda(fin, deuda, hoy = iso()) {
   return estadoFijo(fin, { id: 'deuda:' + deuda.id, dia: deuda.dia }, hoy);
 }
@@ -44,16 +64,17 @@ export function ritmoKm(lecturas, hoy = iso()) {
 export const kmActual = (lecturas) => (lecturas.length ? Math.max(...lecturas.map((x) => x.km)) : null);
 
 // Recordatorios que salen solos de Finanzas: pagos fijos, cuotas de deudas e intereses por cobrar de este mes
+// (y lo del mes pasado sin pagar o lo de los primeros días del que viene: pagoPendiente)
 export function recordatoriosAutomaticos(fin, hoy = iso()) {
   const lista = [];
   for (const f of fin.fijos) {
     if (f.tipo === 'ingreso') continue; // el salario no es un pago
-    const s = estadoFijo(fin, f, hoy);
+    const s = pagoPendiente(fin, f, hoy);
     if (s.estado !== 'pagado') lista.push({ tipo: 'fijo', id: f.id, nombre: f.nombre, monto: f.monto, ...s });
   }
   for (const d of fin.deudas) {
     if (!(d.saldo > 0) || !d.dia) continue;
-    const s = estadoDeuda(fin, d, hoy);
+    const s = pagoPendiente(fin, claveDeuda(d), hoy);
     if (s.estado !== 'pagado') lista.push({ tipo: 'deuda', id: d.id, nombre: 'Cuota ' + d.nombre, monto: d.cuota, ...s });
   }
   // Corte de las tarjetas, 3 días antes: lo que compres hasta ese día entra en el próximo pago
@@ -64,7 +85,7 @@ export function recordatoriosAutomaticos(fin, hoy = iso()) {
   }
   for (const p of fin.prestamos || []) {
     if (p.saldado || !(p.monto > 0) || !p.tasa || !p.dia) continue;
-    const s = estadoCobro(fin, p, hoy);
+    const s = pagoPendiente(fin, clavePrestamo(p), hoy);
     if (s.estado !== 'pagado') lista.push({ tipo: 'cobro', id: p.id, nombre: 'Cobrar intereses: ' + p.nombre, monto: interesPrestamo(p), ...s });
   }
   return lista.sort((a, b) => a.fecha.localeCompare(b.fecha));

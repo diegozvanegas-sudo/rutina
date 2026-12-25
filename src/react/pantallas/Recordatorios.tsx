@@ -37,7 +37,7 @@ const DIAS = ['', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const etiquetaDe = (estado: string) => (estado === 'pronto' || estado === 'vencido' || estado === 'al-dia' ? estado : estado === 'pendiente' ? 'pronto' : 'gris');
 // «Toca ya» = lo de hoy (diarios) + lo vencido
 const grupoEstado = (est: string) => (est === 'pendiente' || est === 'vencido' ? 'ya' : est);
-const ENLACE = { p: 0, border: 0, bgcolor: 'transparent', color: 'info.main', font: 'inherit', textDecoration: 'underline', cursor: 'pointer', minHeight: 32 };
+const ENLACE = { p: 0, border: 0, bgcolor: 'transparent', color: 'info.main', font: 'inherit', textDecoration: 'underline', cursor: 'pointer', minHeight: 44 };
 
 // ---------- 🔧 Una fila de mis recordatorios ----------
 function principal(x: Fin, s: Fin, actual: number | null) {
@@ -63,7 +63,7 @@ function panelHecho(x: Fin, actual: number | null) {
     <Box data-rec={x.id} sx={{ display: 'grid', gap: '8px' }}>
       <Box sx={DOS}>
         <Campo etiqueta="Fecha" type="date" name="fecha" defaultValue={desde} max={hoy} />
-        {x.cadaKm ? <Campo etiqueta="Km de la moto" type="number" inputMode="numeric" name="km" defaultValue={actual ?? ''} placeholder="km" /> : null}
+        {x.cadaKm ? <Campo etiqueta="Km de la moto" inputMode="numeric" name="km" defaultValue={actual ?? ''} placeholder="km" /> : null}
         <Campo etiqueta="Costo (opcional)" inputMode="numeric" data-pesos="" name="costo" placeholder="$ 0" defaultValue={Number(x.monto) > 0 ? Math.round(x.monto).toLocaleString('es-CO') : ''} />
       </Box>
       <Button fullWidth data-accion="rec-hecho" data-id={x.id}>Guardar</Button>
@@ -175,7 +175,7 @@ function vehiculos(estado: Fin) {
         return (
           <TarjetaPlegable key={v.id} vista={VISTA} clave={v.icono + ' ' + v.nombre} titulo={v.icono + ' ' + v.nombre} lado={<b>{actual != null ? R.km(actual) : 'sin km'}</b>}>
             <Box sx={{ display: 'grid', gap: '6px' }}>
-              <Campo etiqueta="Km del odómetro hoy" type="number" inputMode="numeric" min={0} data-cambio="rec-km" data-v={v.id} enterKeyHint="done"
+              <Campo etiqueta="Km del odómetro hoy" inputMode="numeric" data-cambio="rec-km" data-v={v.id} enterKeyHint="done"
                 // Enter guarda los km ahí mismo (al soltar el campo se dispara el guardado) en vez de saltar al campo siguiente
                 onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); ev.currentTarget.blur(); } }} defaultValue="" placeholder={String(actual ?? 'km')} style={{ fontSize: 24, fontWeight: 800, height: 52 }} />
               <Corta>{ritmo ? 'Andas unos ' + Math.round(ritmo) + ' km por día' + (gastado ? ' · este año: ' + pesos(gastado) : '') : 'Anota los km de vez en cuando (por ejemplo cada semana) para estimar cuándo toca cada cambio.'}</Corta>
@@ -480,7 +480,7 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
 
   // 📋 Resumen: las 4 cifras llevan a Todos con ese estado
   const cifras = (
-    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '6px', mb: '12px' }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', '@media (max-width: 400px)': { gridTemplateColumns: 'repeat(auto-fit, minmax(76px, 1fr))' }, gap: '6px', mb: '12px' }}>
       {([['ya', 'Toca ya'], ['pronto', 'Pronto'], ['al-dia', 'Al día'], ['sin-dato', 'Sin empezar']] as [string, string][]).map(([k, t]) => (
         <ButtonBase key={k} data-accion="rec-ir" data-v={k} aria-label={t + ': ' + cuenta(k) + '. Ver la lista'}
           sx={{ display: 'grid', justifyItems: 'start', p: '8px 10px', minHeight: 56, borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', font: 'inherit', color: 'text.primary', textAlign: 'left', '&:hover': { borderColor: 'primary.main' } }}>
@@ -568,7 +568,7 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
   const pestanas: [string, ReactNode][] = [['resumen', '📋 Resumen'], ['todos', '🔧 Todos (' + lista.length + ')'], ['historial', '🕘 Historial'], ['tareas', '✅ Tareas' + (nTareas ? ' (' + nTareas + ')' : '')]];
   return (
     <>
-      <Box sx={{ ...FILA, mb: '6px' }}>
+      <Box sx={{ ...FILA, flexWrap: 'wrap', mb: '6px' }}>
         <TituloPantalla>Recordatorios</TituloPantalla>
         <Button data-accion="rec-abrir-agregar" data-teclado="#rec-buscar" sx={{ flexShrink: 0, minHeight: 44 }}>＋ Nuevo</Button>
       </Box>

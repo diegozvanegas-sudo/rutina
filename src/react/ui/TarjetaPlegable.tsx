@@ -33,8 +33,8 @@ export function TarjetaPlegable({ vista, clave, titulo, lado, sx, children, cerr
   if (!cerrada && !vista_) ponerVista(true);
   return (
     <Card component="section" data-t="tarjeta" data-plegable={k} data-estado={cerrada ? 'cerrada' : 'abierta'} sx={[{ mb: '14px' }, cerrada ? { py: '4px', mb: '10px' } : null, ...(Array.isArray(sx) ? sx : [sx])]}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px' }}>
-        <Typography component="h2" variant="h2" sx={{ flex: 1, minWidth: 0, m: 0 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0 10px' }}>
+        <Typography component="h2" variant="h2" sx={{ flex: '1 1 120px', minWidth: 0, m: 0, hyphens: 'auto' }}>
           <ButtonBase data-t="plegar" aria-expanded={!cerrada} onClick={alternar}
             sx={{ width: '100%', justifyContent: 'flex-start', gap: '4px', font: 'inherit', color: 'inherit', textAlign: 'left', borderRadius: '8px', minHeight: 44, ml: '-6px', pl: '2px', pr: '6px',
               '&:hover .flecha': { color: 'text.primary' }, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>

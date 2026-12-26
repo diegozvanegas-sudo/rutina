@@ -37,6 +37,46 @@ test('F13 · pasos, comida, pantalla y kilómetros con punto de miles', () => {
   hacer('rec-km', { v: moto.id }, 'x'); assert.equal(moto.km.length, 1);
 });
 
+test('⛽ tanqueo: guarda km, galones y gasto; deshacer y borrar quitan los tres', async () => {
+  const { guardarTanqueo } = await import('../src/vistas/recordatorios.js');
+  limpio();
+  const moto = e().recordatorios.vehiculos[0], fin = e().finanzas, n = fin.movimientos.length, ayer = sumarDias(iso(), -9);
+  moto.km = [{ fecha: ayer, km: 22690 }];
+  moto.tanqueos = [{ id: 'a', fecha: ayer, km: 22690, gal: 2, lleno: true, pago: 0 }];
+  const con = (d) => guardarTanqueo({ v: moto.id, lleno: true, ...d });
+  // Lo que no se entiende no guarda nada
+  assert.equal(con({ km: '', gal: '2' }), false);
+  assert.equal(con({ km: '22.921', gal: 'x' }), false);
+  assert.equal(con({ km: '22.921', gal: '', pago: '30.000' }), false);
+  respuesta = false; assert.equal(con({ km: '22.921', gal: '21' }), false); // 11 km por galón: preguntó
+  assert.equal(con({ km: '22.000', gal: '2,1' }), false); // menos km que antes: preguntó
+  assert.deepEqual([moto.tanqueos.length, moto.km.length, fin.movimientos.length, preguntas.length], [1, 1, n, 2]);
+  respuesta = true; preguntas = [];
+  assert.equal(con({ km: '22.921', gal: '2,1', pago: '33.600' }), true);
+  const t = moto.tanqueos.at(-1), m = fin.movimientos.at(-1);
+  assert.deepEqual([t.km, t.gal, t.pago, t.mov, moto.km.at(-1).km], [22921, 2.1, 33600, m.id, 22921]);
+  assert.deepEqual([m.monto, m.categoria, m.fecha, fin.movimientos.length, preguntas.length], [33600, 'gasolina', iso(), n + 1, 0]);
+  // Borrar quita también la lectura y el gasto; Deshacer los devuelve
+  hacer('rec-borrar-tanqueo', { v: moto.id, id: t.id });
+  assert.deepEqual([moto.tanqueos.length, moto.km.at(-1).km, fin.movimientos.length], [1, 22690, n]);
+  hacer('toast-deshacer');
+  assert.deepEqual([moto.tanqueos.length, moto.km.at(-1).km, fin.movimientos.at(-1).id], [2, 22921, m.id]);
+  // Solo los km: ni tanqueo ni gasto, y una sola lectura por día
+  assert.equal(con({ km: '22.930' }), true);
+  assert.deepEqual([moto.tanqueos.length, moto.km.filter((k) => k.fecha === iso()).length, moto.km.at(-1).km, fin.movimientos.length], [2, 1, 22930, n + 1]);
+});
+
+test('⛽ tanqueo: el mismo pago ya anotado a mano hoy no se repite', async () => {
+  const { guardarTanqueo } = await import('../src/vistas/recordatorios.js');
+  limpio();
+  const moto = e().recordatorios.vehiculos[0], fin = e().finanzas;
+  moto.km = []; moto.tanqueos = [];
+  hacer('fin-rapido', { texto: '33.600 gasolina' });
+  const n = fin.movimientos.length;
+  guardarTanqueo({ v: moto.id, km: '100', gal: '2', pago: '33.600', lleno: true });
+  assert.deepEqual([fin.movimientos.length, moto.tanqueos[0].mov], [n, fin.movimientos.at(-1).id]);
+});
+
 test('F12 · el primer peso mal escrito no entra, y corregirlo el mismo día recalcula los planes', () => {
   limpio(false);
   const c = () => e().dieta.config, tipo = Object.keys(e().dieta.planes)[0];

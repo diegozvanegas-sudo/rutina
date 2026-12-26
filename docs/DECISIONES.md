@@ -1,5 +1,9 @@
 # Decisiones
 
+## 2026-12-26 · ⛽ Tanqueos de la moto
+- Van dentro del vehículo (`tanqueos`), no como movimientos de Finanzas con campos de más: el gasto es un movimiento normal y `t.mov` los une. Si el gasto se corrige o se borra en Finanzas, la tarjeta usa ese valor.
+- El rendimiento solo sale de tanque lleno a tanque lleno; lo que se eche sin llenar se suma al siguiente. No se guarda calculado, así borrar uno no deja números viejos.
+
 ## 2026-12-24 · 🤝 Me deben: intereses que se suman
 - Se elige en cada préstamo: no se suma, simple o compuesto. El total se calcula con los movimientos (`cuentaPrestamo`, finanzas-base.js) y no se guarda: así un pago borrado o dos equipos no lo descuadran. `p.monto` sigue siendo solo lo prestado.
 - Suma por mes cumplido desde `p.desde`; lo que entra o sale a mitad de mes cuenta por sus días. Quien paga todo no debe el mes sin cumplir.

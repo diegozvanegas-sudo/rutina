@@ -31,6 +31,7 @@ import {
 } from './recordatoriosPiezas';
 import { PanelNuevo } from './recordatoriosNuevo';
 import { Tareas } from './RecordatoriosTareas';
+import { Tanqueos } from './RecordatoriosTanqueos';
 import { esTarea, resumenTareas, tareasDe } from '../../tareas.js';
 
 const DIAS = ['', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
@@ -179,6 +180,7 @@ function vehiculos(estado: Fin) {
                 // Enter guarda los km ahí mismo (al soltar el campo se dispara el guardado) en vez de saltar al campo siguiente
                 onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); ev.currentTarget.blur(); } }} defaultValue="" placeholder={String(actual ?? 'km')} style={{ fontSize: TAMANO.icono, fontWeight: 800, height: 52 }} />
               <Corta>{ritmo ? 'Andas unos ' + Math.round(ritmo) + ' km por día' + (gastado ? ' · este año: ' + pesos(gastado) : '') : 'Anota los km de vez en cuando (por ejemplo cada semana) para estimar cuándo toca cada cambio.'}</Corta>
+              <Tanqueos v={v} fin={estado.finanzas} />
               {porKm.length ? (
                 <Box sx={{ display: 'grid', gap: '2px', mt: '4px' }}>
                   {porKm.map(({ x, s }) => {

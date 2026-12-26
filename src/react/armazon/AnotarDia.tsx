@@ -1,6 +1,6 @@
 // 📋 Lo de cada día dentro de ＋ Anotar rápido: un desplegable con lo que se llena a diario (peso, comida, pasos, agua,
 // sueño, ánimo, dolor y hábitos). Cada cosa usa la acción de su sección (dieta-peso, meta, sueno, animo, dolor-manana,
-// marcar), así que se guarda igual que allá. 🏍️ El kilometraje va aparte (rec-km de Recordatorios).
+// marcar), así que se guarda igual que allá. 🏍️ El kilometraje va aparte (AnotarMoto.tsx).
 import { TAMANO } from '../tema';
 import type { ReactNode } from 'react';
 import { Box, Button, Chip } from '@mui/material';
@@ -10,9 +10,7 @@ import { comidasDelDia } from '../../control.js';
 import { horasSueno } from '../../registro.js';
 import { CARAS } from '../../mivida.js';
 import { planesActivos, tituloZona } from '../../dolor.js';
-import { kmActual } from '../../finanzas.js';
 import { accion } from '../acciones';
-import { Campo } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
 import { Opciones } from '../ui/Varios';
 import { Ajustar, Hora, horasDeSiempre } from '../ui/Rapido';
@@ -121,24 +119,5 @@ export function LoDeCadaDia({ est }: { est: Fin }) {
         ) : null}
       </Box>
     </Desplegable>
-  );
-}
-
-// 🏍️ Km del odómetro de hoy, por vehículo (misma acción y mismo campo que en Recordatorios)
-export function Kilometraje({ est }: { est: Fin }) {
-  const vs = (((est.recordatorios || {}).vehiculos) || []) as Fin[];
-  if (!vs.length) return null;
-  return (
-    <>
-      {vs.map((v) => {
-        const actual = kmActual(v.km) as number | null;
-        return (
-          <Fila key={v.id} titulo={v.icono + ' ' + v.nombre + ': ' + (actual != null ? actual.toLocaleString('es-CO') + ' km' : 'sin km')}>
-            <Campo etiqueta="Km del odómetro hoy" inputMode="numeric" data-cambio="rec-km" data-v={v.id} data-t="anotar-km" enterKeyHint="done"
-              onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); ev.currentTarget.blur(); } }} defaultValue="" placeholder={String(actual ?? 'km')} />
-          </Fila>
-        );
-      })}
-    </>
   );
 }

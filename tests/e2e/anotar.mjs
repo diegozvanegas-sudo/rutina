@@ -210,7 +210,8 @@ export default async (p) => {
   falla(dentro.includes('Sueño') && dentro.includes('Ánimo') && dentro.includes('Molestias'), 'faltan cosas en el desplegable: ' + dentro.slice(0, 200));
   if (await p.cuantos('[data-t=anotar-km]')) {
     await a.escribir('[data-t=anotar-km]', '12345');
-    await a.salir();
+    await a.dormir(200);
+    await p.tocar('[data-t=anotar-tanqueo]');
     await a.dormir(300);
     const km = await p.ev(`(async()=>{ const { e } = await import('/src/estado.js'); const v = (e().recordatorios.vehiculos || [])[0]; return v ? (v.km.at(-1) || {}).km : null; })()`);
     falla(km === 12345, 'no guardó los km: ' + km);

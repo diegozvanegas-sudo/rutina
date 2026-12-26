@@ -13,6 +13,10 @@ import { PLANTILLAS_RECORDATORIO, RUTINA_HOGAR } from '../datos_finanzas.js';
 import { registrar, toast } from '../ui.js';
 import { leerEntero } from '../numeros.js';
 import { nuevoMovimiento } from './finanzas.js';
+import { metodoRapido } from '../anotar-rapido.js';
+import { leerTanqueo, previaTanqueo, resumenTanqueos, noCuadra, categoriaGasolina, gastoRepetido } from '../tanqueos.js';
+import { basePlegable } from '../plegables.js';
+import { ve } from '../permisos.js';
 import { pendientesCirculo, cumplesCerca } from '../vida.js';
 
 const r = () => e().recordatorios;
@@ -153,7 +157,78 @@ export function diariosDeHoy() {
   });
 }
 
+// ⛽ Un tanqueo (o solo los km). Devuelve true si guardó. Con pago, el gasto queda también en Finanzas (t.mov los une)
+export function guardarTanqueo({ v, ...datos }) {
+  const w = vehiculo(v), x = leerTanqueo(datos);
+  if (!w) return false;
+  const p = previaTanqueo(w, x, e().finanzas);
+  if (p.tipo === 'sin-km') { toast('Escribe los km de la moto'); return false; }
+  if (p.tipo === 'galones-mal') { toast('Revisa los galones, por ejemplo: 2,1'); return false; }
+  if (x.gal == null && x.pago) { toast('Escribe también cuántos galones echaste'); return false; }
+  const anterior = kmActual(w.km);
+  if (anterior != null && x.km < anterior && !confirm('Es menos que lo último anotado (' + km(anterior) + '). ¿Guardar igual?')) return false;
+  if (p.tramo && noCuadra(p.tramo.rinde, resumenTanqueos(w, e().finanzas).promedio) && !confirm('Daría ' + Math.round(p.tramo.rinde) + ' km por galón. ¿Están bien los km y los galones?')) return false;
+  if (x.pago && x.pago < 1000 && !confirm('¿Pagaste solo $ ' + x.pago + '?')) return false;
+  const lecturas = [...w.km], hoy = iso();
+  const ponerKm = () => { w.km = [...w.km.filter((k) => k.fecha !== hoy), { fecha: hoy, km: x.km }]; };
+  if (x.gal == null) {
+    ponerKm();
+    guardar();
+    toast(w.nombre + ': ' + km(x.km), () => { w.km = lecturas; guardar(); });
+    return true;
+  }
+  const fin = e().finanzas, conFinanzas = x.pago > 0 && ve('seccion', 'finanzas');
+  // El mismo pago ya anotado a mano hoy: se une a ese gasto en vez de repetirlo
+  const mismo = conFinanzas ? gastoRepetido(fin, r().vehiculos, x.pago) : null;
+  const unir = mismo && confirm('Hoy ya anotaste un gasto de gasolina por ese valor. ¿Es este mismo? (Aceptar: no se repite)');
+  const mov = conFinanzas && !unir ? agregarMovimiento(fin, { tipo: 'gasto', monto: x.pago, categoria: categoriaGasolina(fin), metodo: metodoRapido(fin), nota: 'Tanqueo ' + w.nombre, fecha: hoy }, hoy) : null;
+  const t = { id: 'tq' + uid(), fecha: hoy, km: x.km, gal: x.gal, lleno: x.lleno, pago: x.pago, ...(mov || unir ? { mov: (mov || mismo).id } : {}) };
+  ponerKm();
+  (w.tanqueos ||= []).push(t);
+  guardar();
+  toast('⛽ ' + x.gal.toLocaleString('es-CO') + ' gal' + (p.tramo ? ' · ' + Math.round(p.tramo.rinde) + ' km por galón' : '') + (mov ? ' · gasto anotado' : ''), () => {
+    w.tanqueos = w.tanqueos.filter((y) => y.id !== t.id);
+    w.km = lecturas;
+    if (mov) quitarMovimiento(fin, mov.id);
+    guardar();
+  });
+  return true;
+}
+
 registrar({
+  // Borra el tanqueo, su lectura del odómetro y su gasto en Finanzas; Deshacer devuelve los tres
+  'rec-borrar-tanqueo'({ v, id }) {
+    const w = vehiculo(v), t = w && (w.tanqueos || []).find((y) => y.id === id), fin = e().finanzas;
+    if (!t) return;
+    const hayGasto = t.mov && fin.movimientos.some((m) => m.id === t.mov);
+    if (!confirm('¿Borrar el tanqueo del ' + fechaCorta(t.fecha) + ' (' + km(t.km) + ')?' + (hayGasto ? '\nTambién se borra su gasto en Finanzas.' : ''))) return;
+    const lecturas = [...w.km], tanqueos = [...w.tanqueos];
+    w.tanqueos = w.tanqueos.filter((y) => y.id !== id);
+    // Si ese día hubo otro tanqueo, su lectura vuelve a ser la del día
+    if (w.km.some((k) => k.fecha === t.fecha && k.km === t.km)) {
+      const otros = w.tanqueos.filter((y) => y.fecha === t.fecha).map((y) => y.km);
+      w.km = [...w.km.filter((k) => k.fecha !== t.fecha), ...(otros.length ? [{ fecha: t.fecha, km: Math.max(...otros) }] : [])];
+    }
+    const mov = hayGasto ? quitarMovimiento(fin, t.mov) : null;
+    guardar();
+    toast('🗑 Tanqueo borrado' + (mov ? ' con su gasto' : ''), () => { w.tanqueos = tanqueos; w.km = lecturas; if (mov) agregarMovimiento(fin, mov, mov.fecha); guardar(); });
+  },
+  // «Ver más →» de ＋ Anotar: la tarjeta de la moto en 📋 Resumen, abierta y a la vista
+  'rec-ver-vehiculo'({ v }) {
+    const w = vehiculo(v);
+    if (!w) return;
+    pestana = 'resumen';
+    if (location.hash !== '#recordatorios') location.hash = '#recordatorios'; else repintar();
+    const clave = basePlegable('recordatorios', w.icono + ' ' + w.nombre);
+    let veces = 0;
+    const ir = () => {
+      const c = [...document.querySelectorAll('[data-plegable]')].find((x) => x.dataset.plegable === clave);
+      if (!c) { if (++veces < 20) setTimeout(ir, 150); return; }
+      if (c.dataset.estado === 'cerrada') c.querySelector('[data-t=plegar]').click();
+      setTimeout(() => c.scrollIntoView({ block: 'start', behavior: 'smooth' }), 200);
+    };
+    setTimeout(ir, 150);
+  },
   // 🔔 ✅ ＋ Anotar rápido: un recordatorio de una vez (con fecha) o una tarea (sin fecha), con solo el texto
   'rec-rapido'({ texto, fecha, hora }) {
     const x = recordatorioRapido(texto, { fecha, hora });

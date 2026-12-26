@@ -15,7 +15,8 @@ import { Campo } from '../ui/Campo';
 import { gymRapidoDeHoy } from '../../vistas/gym.js';
 import { ve } from '../../permisos.js';
 import { usarEstado } from '../usarEstado';
-import { LoDeCadaDia, Kilometraje } from './AnotarDia';
+import { LoDeCadaDia } from './AnotarDia';
+import { AnotarMoto } from './AnotarMoto';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -319,7 +320,7 @@ export default function Anotar() {
       </Box>
       {ve('seccion', 'finanzas') ? <GastoRapido est={est} /> : null}
       {ve('seccion', 'recordatorios') ? <RecordatorioRapido /> : null}
-      {ve('seccion', 'recordatorios') ? <Kilometraje est={est} /> : null}
+      {ve('seccion', 'recordatorios') ? <AnotarMoto est={est} alIr={() => poner(false)} /> : null}
       <LoDeCadaDia est={est} />
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', pt: '12px' }}>
         {ve('seccion', 'recordatorios') ? <Button color="secondary" href="#recordatorios" data-t="anotar-recordatorios">🔔 Recordatorios</Button> : null}

@@ -52,5 +52,19 @@ export default async (p) => {
   await p.computador();
   await p.tocar('#flotante [aria-label="Terminar"]');
   falla(!(await activo()) && !(await visible()), '✕ no terminó el descanso');
-  console.log('✓ Cronómetro');
+
+  // «Guardar gasto» queda libre de los botones redondos (el 🏋️ se fuerza: solo sale el día que toca entrenar)
+  await p.ir('finanzas/registrar'); await a.esperar('#vista h1');
+  await a.dormir(500);
+  await p.ev(`(()=>{if(!document.getElementById('boton-gym')){const b=document.createElement('button');b.id='boton-gym';b.className='boton-notas boton-gym';b.textContent='🏋️';document.getElementById('boton-notas').after(b)}})()`);
+  for (const [modo, clases] of [['normal', []], ['una mano', ['una-mano']], ['mano izquierda', ['una-mano', 'mano-izquierda']]]) for (const w of [320, 390]) {
+    await p.pantalla(w, w === 320 ? 640 : 844, true);
+    await p.ev(`(()=>{document.activeElement.blur();document.body.classList.remove('una-mano','mano-izquierda');document.body.classList.add(...${JSON.stringify(clases)})})()`);
+    await a.dormir(250);
+    const m = await p.ev(`(()=>{const b=[...document.querySelectorAll('#vista button')].find((x)=>x.innerText.trim().startsWith('Guardar')),r=b.getBoundingClientRect();let tapado=0;for(let x=r.left+2;x<r.right;x+=3)if(!b.contains(document.elementFromPoint(x,r.top+r.height/2)))tapado++;return {tapado,ancho:Math.round(r.width)}})()`);
+    falla(m.tapado === 0 && m.ancho >= 100, 'Guardar queda tapado o aplastado (' + modo + ', ' + w + ' px): ' + JSON.stringify(m));
+  }
+  await p.ev(`document.body.classList.remove('una-mano','mano-izquierda')`);
+  await paso('guardar libre');
+  console.log('✓ Cronómetro y botones redondos');
 };

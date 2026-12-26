@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Box, Button, ButtonBase, Chip, Link } from '@mui/material';
 import { iso, fechaCorta, sumarDias } from '../../fechas.js';
 import { AREAS_META, MAX_METAS, iconoArea, metasGrandes, activas, avance, tiempo, ritmo, diasQuedan, semanaDePaso, esDomingo, pasoDe, constancia, pasosDeHoy } from '../../metas-grandes.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { Campo, CampoLista } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
@@ -57,8 +57,8 @@ function Fila({ m, hoy }: { m: Fin; hoy: string }) {
             {esDomingo(hoy) ? <Paso m={m} lunes={sumarDias(lunes, 7)} etiqueta="👣 Paso de la semana que viene" marcar={false} /> : null}
           </> : <Nota sx={{ m: 0 }}>La lograste el {fechaCorta(m.lograda)}. 🏆</Nota>}
           <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <Button variant="text" data-accion="meta-g-lograda" data-id={m.id} sx={{ fontWeight: 400, fontSize: 14 }}>{m.lograda ? '↺ No la he logrado' : '🏆 La logré'}</Button>
-            <Button variant="text" data-accion="meta-g-borrar" data-id={m.id} sx={{ color: 'text.secondary', fontWeight: 400, fontSize: 14 }}>🗑 Borrar</Button>
+            <Button variant="text" data-accion="meta-g-lograda" data-id={m.id} sx={{ fontWeight: 400, fontSize: TAMANO.nota }}>{m.lograda ? '↺ No la he logrado' : '🏆 La logré'}</Button>
+            <Button variant="text" data-accion="meta-g-borrar" data-id={m.id} sx={{ color: 'text.secondary', fontWeight: 400, fontSize: TAMANO.nota }}>🗑 Borrar</Button>
           </Box>
         </Box>
       </Desplegable>
@@ -72,10 +72,10 @@ export function MetasGrandes({ e, Plegable }: { e: Fin; Plegable: (p: { titulo: 
   return (
     <Plegable titulo="🎯 Metas grandes" lado={act.length ? <Chip size="small" label={sinPaso ? sinPaso + ' sin paso' : act.length + ' / ' + MAX_METAS} sx={sinPaso ? { bgcolor: tokens.amarilloFondo, color: 'warning.main', fontWeight: 700 } : { fontWeight: 700 }} /> : null}>
       <Nota sx={{ mt: 0 }}>Máximo {MAX_METAS} metas de meses (plata, cuerpo, carrera) y <b>un paso por semana</b> para cada una. El domingo eliges el de la semana que viene; en Hoy lo marcas cuando lo hagas.</Nota>
-      {act.length || logradas.length ? <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '8px', '& > li': { p: '8px 12px', borderRadius: '12px', bgcolor: tokens.surface2 } }}>
+      {act.length || logradas.length ? <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '8px', '& > li': { p: '8px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 } }}>
         {[...act, ...logradas].map((m) => <Fila key={m.id} m={m} hoy={hoy} />)}
       </Box> : null}
-      {act.length < MAX_METAS ? <Box data-meta-g-nueva="" key={'nueva' + todas.length} sx={{ display: 'grid', gap: '8px', mt: '8px', p: '10px 12px', borderRadius: '12px', border: '1px dashed', borderColor: 'divider' }}>
+      {act.length < MAX_METAS ? <Box data-meta-g-nueva="" key={'nueva' + todas.length} sx={{ display: 'grid', gap: '8px', mt: '8px', p: '10px 12px', borderRadius: ESQUINA.boton, border: '1px dashed', borderColor: 'divider' }}>
         <Box component="b">＋ Nueva meta</Box>
         <CampoLista etiqueta="Área" name="area" defaultValue={AREAS_META[act.length] ? AREAS_META[act.length][0] : 'otra'} opciones={AREAS_META.map(([k, i, n]) => [k, i + ' ' + n] as [string, string])} />
         <Campo etiqueta="¿Qué quieres lograr?" name="texto" placeholder="Ej.: ahorrar 5 millones para el colchón" />
@@ -98,15 +98,15 @@ export function MetasGrandesHoy({ e, Tarjeta }: { e: Fin; Tarjeta: (p: { titulo?
   if (!l.length) return null;
   const hechos = l.filter((x) => x.paso && x.paso.hecho).length;
   return (
-    <Tarjeta titulo="🎯 Metas grandes" lado={<Link href="#vida" sx={{ fontSize: 14, color: 'text.secondary' }}>{hechos} / {l.length} esta semana</Link>}>
+    <Tarjeta titulo="🎯 Metas grandes" lado={<Link href="#vida" sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>{hechos} / {l.length} esta semana</Link>}>
       <Box sx={{ display: 'grid', gap: '8px' }} data-t="metas-grandes-hoy">
         {l.map(({ m, lunes, paso, proxima, pasoProxima }) => {
           const hecho = !!(paso && paso.hecho), a = avance(m) as number | null;
           return (
             <Box key={m.id} sx={{ display: 'grid', gap: '6px' }}>
               {paso ? <ButtonBase data-accion="meta-g-marcar" data-id={m.id} data-l={lunes} aria-pressed={hecho}
-                sx={{ display: 'grid', gridTemplateColumns: '28px minmax(0,1fr)', gap: '8px', alignItems: 'center', textAlign: 'left', minHeight: 48, p: '6px 10px', borderRadius: '12px', bgcolor: tokens.surface2, font: 'inherit', color: 'text.primary' }}>
-                <Box component="span" sx={{ fontSize: 20, color: hecho ? 'success.main' : 'text.secondary' }}>{hecho ? '✓' : '○'}</Box>
+                sx={{ display: 'grid', gridTemplateColumns: '28px minmax(0,1fr)', gap: '8px', alignItems: 'center', textAlign: 'left', minHeight: 48, p: '6px 10px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, font: 'inherit', color: 'text.primary' }}>
+                <Box component="span" sx={{ fontSize: TAMANO.cifra, color: hecho ? 'success.main' : 'text.secondary' }}>{hecho ? '✓' : '○'}</Box>
                 <Box component="span" sx={{ minWidth: 0 }}>
                   <Box component="span" sx={{ display: 'block', textDecoration: hecho ? 'line-through' : 'none', color: hecho ? 'text.secondary' : 'text.primary' }}>{paso.texto}</Box>
                   <Box component="small" sx={{ color: 'text.secondary' }}>{iconoArea(m.area)} {m.texto}{a != null ? ' · ' + Math.round(a * 100) + ' %' : ''}</Box>

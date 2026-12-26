@@ -4,7 +4,7 @@
 // las de editar (ed, ed-mover, ed-borrar, ed-agregar). "＋ Agregar" de una comida lee el alimento elegido de su lado:
 // por eso lleva data-accion y main.js lo despacha con el botón de verdad.
 import { useState, type ReactNode } from 'react';
-import { Box, Button, Card, IconButton, Link, NativeSelect, OutlinedInput } from '@mui/material';
+import { Box, Button, ButtonBase, Card, IconButton, Link, NativeSelect, OutlinedInput } from '@mui/material';
 import { tipoDieta, tipoDietaAuto, comidasDelDia, semanaActual, planDieta as planDelDia } from '../../estado.js';
 import { progresoMes } from '../../gym.js';
 import { iso, hora, fechaCorta, diaSemana } from '../../fechas.js';
@@ -13,8 +13,9 @@ import { totalPlan, totalComida, valoresItem, objetivo, pesos, tendencia, revisi
 import { esDescarga, sinDescargas } from '../../descarga.js';
 import { plan12, SEMANAS_PLAN, semanaPlan, faseDe, gastoEstimado, kcalPromedioPlan, pesoEsperado, comoVaPeso } from '../../plan12.js';
 import { miles } from '../../ui.js';
+import { piezasEditar } from '../../vistas/editar.js';
 import { piezasDieta, pesoActual, TIPOS_PLAN } from '../../vistas/dieta.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLista, CampoSolo, DOS } from '../ui/Campo';
@@ -22,6 +23,8 @@ import { TituloPantalla, Nota } from '../ui/Textos';
 import { Opciones, Avance, Cifras, PestanasConMas } from '../ui/Varios';
 import { principalesDe } from '../../uso.js';
 import { Ajustar } from '../ui/Rapido';
+import { Controles } from '../ui/Controles';
+import { Flecha } from '../ui/Flecha';
 import { Barras } from '../ui/Graficos';
 import { MetaPeso } from './DietaMeta';
 import { SugerenciaComida } from './Control';
@@ -54,19 +57,8 @@ const Enlace = ({ href, accion, datos, children }: { href: string; accion?: stri
 );
 // "2.636 kcal · P 172 · G 50 · C 302" (el total de un plan o una comida)
 export const Macros = ({ t, sx }: { t: Fin; sx?: object }) => (
-  <Box component="span" sx={{ fontSize: 13, color: 'text.secondary', textAlign: 'right', '& b': { color: 'text.primary' }, ...sx }}><b>{miles(t.kcal)}</b> kcal · P {r0(t.p)} · G {r0(t.g)} · C {r0(t.c)}</Box>
+  <Box component="span" sx={{ fontSize: TAMANO.chica, color: 'text.secondary', textAlign: 'right', '& b': { color: 'text.primary' }, ...sx }}><b>{miles(t.kcal)}</b> kcal · P {r0(t.p)} · G {r0(t.g)} · C {r0(t.c)}</Box>
 );
-// Subir, bajar y borrar (ed-mover y ed-borrar de siempre, con data-accion)
-const ICONO = { minWidth: 44, minHeight: 44, bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', fontSize: 18, '&.Mui-disabled': { opacity: 0.3, color: 'text.primary' } };
-function Controles({ lista, i, total, nombre, borrar = 'Borrar' }: { lista: string; i: number; total: number; nombre: string; borrar?: string }) {
-  return (
-    <Box component="span" sx={{ display: 'flex', gap: '4px', flex: 'none' }}>
-      <IconButton data-accion="ed-mover" data-lista={lista} data-i={i} data-n="-1" aria-label="Subir" disabled={i === 0} sx={ICONO}>↑</IconButton>
-      <IconButton data-accion="ed-mover" data-lista={lista} data-i={i} data-n="1" aria-label="Bajar" disabled={i >= total - 1} sx={ICONO}>↓</IconButton>
-      <IconButton data-accion="ed-borrar" data-lista={lista} data-i={i} data-nombre={nombre} aria-label={borrar} sx={{ ...ICONO, color: 'error.main' }}>🗑</IconButton>
-    </Box>
-  );
-}
 // Número que guarda al salir en su ruta (los campos de la fórmula y de los alimentos)
 const Numero = ({ titulo, ruta, valor, paso = '1', solo }: { titulo: string; ruta: string; valor: Fin; paso?: string; solo?: string }) => (solo
   ? <CampoSolo noVaciar aria-label={solo} inputMode="decimal" min={0} step={paso} data-cambio="ed" data-tipo="num" data-ruta={ruta} defaultValue={coma(valor ?? '')} sx={{ minHeight: 40, '& input': { height: 40, p: '6px 8px' } }} />
@@ -83,7 +75,7 @@ export function comidasHoy(e: Fin, compacta = false) {
     <>
       <Box sx={{ ...FILA, mb: '6px' }}><span>{TIPOS[tipo]}</span><span><b>{miles(comido.kcal)}</b> / {miles(total.kcal)} kcal</span></Box>
       <Barra parte={total.kcal ? comido.kcal / total.kcal : 0} />
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', m: '4px 0 6px', fontSize: 13, color: 'text.secondary', '& b': { color: 'text.primary', fontSize: 15 }, '& [role=progressbar]': { m: '4px 0 0', height: 6 } }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', m: '4px 0 6px', fontSize: TAMANO.chica, color: 'text.secondary', '& b': { color: 'text.primary', fontSize: TAMANO.media }, '& [role=progressbar]': { m: '4px 0 0', height: 6 } }}>
         {([['Proteína', 'p'], ['Carbos', 'c'], ['Grasa', 'g']] as [string, string][]).map(([t, k]) => (
           <div key={k}><Box component="small" sx={{ display: 'block' }}>{t}</Box><b>{r0(comido[k])}</b> / {r0(total[k])} g<Barra parte={total[k] ? comido[k] / total[k] : 0} /></div>
         ))}
@@ -94,9 +86,9 @@ export function comidasHoy(e: Fin, compacta = false) {
           const items = (c.items as Fin[]).map((it) => { const a = alimento(it.alimento); return (a ? a.nombre : it.alimento) + (a && a.por !== 'libre' ? ' ' + coma(it.cant) + ' ' + unidad(a) : ''); });
           const detalle = c.nombre + ' · ' + miles(t.kcal) + ' kcal\nProteína ' + r0(t.p) + ' g · Carbos ' + r0(t.c) + ' g · Grasa ' + r0(t.g) + ' g\n\n' + items.map((x) => '• ' + x).join('\n');
           return (
-            <Box key={i} data-tip={detalle} sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', p: compacta ? '6px 8px' : '10px', borderRadius: '12px', bgcolor: 'background.default', ...(compacta ? { '& .MuiIconButton-root': { width: 44, height: 44 } } : null) }}>
+            <Box key={i} data-tip={detalle} sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', p: compacta ? '6px 8px' : '10px', borderRadius: ESQUINA.boton, bgcolor: 'background.default', ...(compacta ? { '& .MuiIconButton-root': { width: 44, height: 44 } } : null) }}>
               <IconButton data-accion="dieta-comer" data-i={i} aria-pressed={!!marca} aria-label={c.nombre}
-                sx={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', border: '2px solid', fontSize: 18, fontWeight: 800, ...(marca ? { bgcolor: 'primary.main', borderColor: 'primary.main', color: 'primary.contrastText', '&:hover': { bgcolor: 'primary.main' } } : { bgcolor: 'transparent', borderColor: 'divider' }) }}>
+                sx={{ flex: 'none', width: 44, height: 44, borderRadius: '50%', border: '2px solid', fontSize: TAMANO.destacado, fontWeight: 800, ...(marca ? { bgcolor: 'primary.main', borderColor: 'primary.main', color: 'primary.contrastText', '&:hover': { bgcolor: 'primary.main' } } : { bgcolor: 'transparent', borderColor: 'divider' }) }}>
                 {marca ? '✓' : ''}
               </IconButton>
               <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: '4px', pt: '2px' }}>
@@ -125,7 +117,7 @@ function proteina() {
   const grafico = <Barras datos={s.dias.map((x: Fin) => ({ etiqueta: letra(x.fecha), v: x.parte * 100, tip: fechaCorta(x.fecha) + ': ' + r0(x.comido) + ' de ' + r0(x.meta) + ' g' }))}
     alto={90} max={Math.max(100, ...s.dias.map((x: Fin) => x.parte * 100))} formato={(n) => Math.round(n) + ' %'} meta={{ v: 90, texto: '90 %' }} />;
   return (
-    <TarjetaPlegable vista={VISTA} clave="🍗 Proteína de la semana" titulo="🍗 Proteína de la semana" lado={<Box component="span" sx={{ fontSize: 22, fontWeight: 800 }}>{s.cumplidos}/7</Box>}>
+    <TarjetaPlegable vista={VISTA} clave="🍗 Proteína de la semana" titulo="🍗 Proteína de la semana" lado={<Box component="span" sx={{ fontSize: TAMANO.cifraGrande, fontWeight: 800 }}>{s.cumplidos}/7</Box>}>
       <Nota>Días que llegaste al 90 % de la proteína del plan. Promedio: <b>{r0(s.gramos)} g</b> al día ({Math.round(s.parte * 100)} % de la meta).</Nota>
       <Box>{grafico}</Box>
       <Nota>{s.cumplidos < 5 ? 'Para subir: proteína en cada comida (huevos, pollo, carne o el scoop) y no te saltes la última del día.' : '¡Bien! Así la fuerza tiene con qué subir.'}</Nota>
@@ -164,7 +156,7 @@ export function EditorComidas({ e, ruta, plan }: { e: Fin; ruta: string; plan: F
         return (
           <Card component="section" key={i} sx={{ mb: '14px', display: 'grid', gap: '10px' }}>
             <Box sx={{ ...FILA, gap: '8px' }}>
-              <CampoSolo noVaciar aria-label="Nombre de la comida" data-cambio="ed" data-ruta={rc + '.nombre'} defaultValue={c.nombre} sx={{ '& input': { fontWeight: 700, fontSize: 17 } }} />
+              <CampoSolo noVaciar aria-label="Nombre de la comida" data-cambio="ed" data-ruta={rc + '.nombre'} defaultValue={c.nombre} sx={{ '& input': { fontWeight: 700, fontSize: TAMANO.titulo } }} />
               <Controles lista={ruta + '.comidas'} i={i} total={plan.comidas.length} nombre={c.nombre} borrar="Borrar comida" />
             </Box>
             <div>
@@ -178,15 +170,15 @@ export function EditorComidas({ e, ruta, plan }: { e: Fin; ruta: string; plan: F
                     <Box component="span" className="nombre" sx={{ fontWeight: 600, minWidth: 0, display: 'flex', alignItems: 'center', gap: '4px' }}>
                       <span>{a ? a.nombre : it.alimento}</span>
                       {/* 🔄 Cambiarlo por otro (solo en tus planes, no en los de un cliente) */}
-                      {a && a.por !== 'libre' && ruta.startsWith('dieta.planes.') ? <IconButton data-accion="dieta-equiv-abrir" data-tipo={ruta.split('.')[2]} data-i={i} data-j={j} data-origen="planes" aria-label={'Cambiar ' + a.nombre + ' por otro alimento'} title="Cambiar por otro alimento" sx={{ minWidth: 36, minHeight: 36, fontSize: 16, flex: 'none' }}>🔄</IconButton> : null}
+                      {a && a.por !== 'libre' && ruta.startsWith('dieta.planes.') ? <IconButton data-accion="dieta-equiv-abrir" data-tipo={ruta.split('.')[2]} data-i={i} data-j={j} data-origen="planes" aria-label={'Cambiar ' + a.nombre + ' por otro alimento'} title="Cambiar por otro alimento" sx={{ minWidth: 40, minHeight: 40, fontSize: TAMANO.base, flex: 'none' }}>🔄</IconButton> : null}
                     </Box>
                     {a && a.por !== 'libre'
-                      ? <Box component="label" className="cantidad" sx={{ display: 'flex', alignItems: 'center', gap: '4px', '& > span': { color: 'text.secondary', fontSize: 13 } }}>
+                      ? <Box component="label" className="cantidad" sx={{ display: 'flex', alignItems: 'center', gap: '4px', '& > span': { color: 'text.secondary', fontSize: TAMANO.chica } }}>
                           <CampoSolo noVaciar aria-label="Cantidad" inputMode="decimal" min={0} step={String(a.paso || (a.por === 'g' ? 5 : 1))} data-cambio="ed" data-tipo="num" data-ruta={rc + '.items.' + j + '.cant'} defaultValue={coma(it.cant ?? '')} sx={{ minHeight: 44, '& input': { height: 44, p: '8px' } }} />
                           <span>{unidad(a)}</span>
                         </Box>
                       : <Corta>libre</Corta>}
-                    <Box component="span" className="kcal" sx={{ display: 'grid', fontSize: 14, textAlign: 'right', '& small': { color: 'text.secondary', fontSize: 12 } }}>{miles(v.kcal)} kcal<small>P {r0(v.p)} · C {r0(v.c)}</small></Box>
+                    <Box component="span" className="kcal" sx={{ display: 'grid', fontSize: TAMANO.nota, textAlign: 'right', '& small': { color: 'text.secondary', fontSize: TAMANO.mini } }}>{miles(v.kcal)} kcal<small>P {r0(v.p)} · C {r0(v.c)}</small></Box>
                     <IconButton className="quitar" data-accion="ed-borrar" data-lista={rc + '.items'} data-i={j} data-nombre={a ? a.nombre : ''} aria-label="Quitar" sx={{ minWidth: 40, minHeight: 40, color: 'error.main' }}>✕</IconButton>
                   </Box>
                 );
@@ -198,11 +190,11 @@ export function EditorComidas({ e, ruta, plan }: { e: Fin; ruta: string; plan: F
               </NativeSelect>
               <Button color="secondary" data-accion="dieta-item" data-ruta={rc}>＋ Agregar</Button>
             </Box>
-            <Box sx={{ ...FILA, fontSize: 14, color: 'text.secondary' }}><span>Total</span><Macros t={totalComida(c, alimentos)} /></Box>
+            <Box sx={{ ...FILA, fontSize: TAMANO.nota, color: 'text.secondary' }}><span>Total</span><Macros t={totalComida(c, alimentos)} /></Box>
           </Card>
         );
       })}
-      <Button fullWidth color="secondary" data-accion="ed-agregar" data-lista={ruta + '.comidas'} sx={{ minHeight: 56, fontSize: 17, mb: '14px' }}>＋ Comida</Button>
+      <Button fullWidth color="secondary" data-accion="ed-agregar" data-lista={ruta + '.comidas'} sx={{ minHeight: 56, fontSize: TAMANO.titulo, mb: '14px' }}>＋ Comida</Button>
     </>
   );
 }
@@ -265,7 +257,7 @@ function planDieta(e: Fin, hoy = iso()) {
         </> : null}
         {f ? <p><b>Semana {s} · {f.nombre}:</b> {f.dieta}</p> : !p.inicio ? <Corta>Cuando empieces el plan en Gym → 📆 12 semanas, aquí verás qué hacer con la comida en cada fase.</Corta> : null}
         {meta ? <Corta>Meta realista a la semana 12: <b>{f1(meta.max)} a {f1(meta.min)} kg</b> (empezaste con {f1(p.pesoInicio)}). Más rápido que eso suele ser músculo y agua.</Corta> : null}
-        {va && va.estado !== 'pronto' ? <Box component="p" sx={va.estado === 'bien' ? { fontSize: 17, fontWeight: 700 } : { color: 'warning.main' }}>
+        {va && va.estado !== 'pronto' ? <Box component="p" sx={va.estado === 'bien' ? { fontSize: TAMANO.titulo, fontWeight: 700 } : { color: 'warning.main' }}>
           {va.estado === 'bien' ? '✅ Vas en el rango esperado' : va.estado === 'lento' ? '🐢 Vas por encima del rango' : '⚡ Vas más rápido de lo sano'} ({f1(va.ahora)} kg; esperado {f1(va.esperado.max)} a {f1(va.esperado.min)}).
         </Box> : null}
       </Box>
@@ -300,7 +292,7 @@ function peso(e: Fin) {
         <Barra parte={avance} />
         {grafico(c.meta || null, lista)}
         {prom && Math.abs(prom - c.pesoBase) >= 1 ? (
-          <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14, mb: 0 }}>
+          <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, mb: 0 }}>
             Tu promedio cambió {f1(Math.abs(prom - c.pesoBase))} kg desde que se calcularon los planes ({f1(c.pesoBase)} kg). <Enlace href="#dieta" accion="dieta-ir-planes">Recalcular los planes con {f1(prom)} kg →</Enlace>
           </Box>) : null}
       </Card>
@@ -324,7 +316,7 @@ function peso(e: Fin) {
           { titulo: 'Energía', valor: sen.energia == null ? '—' : f1(sen.energia) + ' / 5' }, { titulo: 'Hambre', valor: sen.hambre == null ? '—' : f1(sen.hambre) + ' / 5' },
         ]} />
         <Box component="p" sx={{ my: '8px' }}>{sug.texto}</Box>
-        {esDescarga(semanaActual(), e) ? <Box component="p" data-t="dieta-descarga" sx={{ my: '8px', p: '8px 10px', borderRadius: '10px', bgcolor: tokens.moradoFondo, color: tokens.moradoInk, fontSize: 14 }}>🔻 Esta semana es de descarga en el Gym: <b>no recortes comida</b>. Si el peso sube un poco, es agua; la revisión que cuenta es la de la próxima semana.</Box> : null}
+        {esDescarga(semanaActual(), e) ? <Box component="p" data-t="dieta-descarga" sx={{ my: '8px', p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.moradoFondo, color: tokens.moradoInk, fontSize: TAMANO.nota }}>🔻 Esta semana es de descarga en el Gym: <b>no recortes comida</b>. Si el peso sube un poco, es agua; la revisión que cuenta es la de la próxima semana.</Box> : null}
         {sug.gramos ? <>
           <Button fullWidth data-accion="dieta-aplicar" data-g={sug.gramos}>{(sug.gramos > 0 ? 'Sumar ' : 'Quitar ') + Math.abs(sug.gramos) + ' g de carbos a los planes'}</Button>
           <Nota>Antes de cambiar te muestra cuánto queda, y lo puedes deshacer en Planes.</Nota>
@@ -345,7 +337,7 @@ function peso(e: Fin) {
           <Numero titulo="Proteína fija (g al día; 0 = según el peso)" ruta="dieta.config.protFija" valor={c.protFija || 0} />
           <Corta>Por cada kg de peso, cada plan apunta a (gramos por kg):</Corta>
           <Box sx={{ overflowX: 'auto' }}>
-            <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, '& th, & td': { p: '6px 4px', textAlign: 'center' }, '& td': { minWidth: 58 }, '& td input': { textAlign: 'center' }, '& tbody th': { textAlign: 'left', fontWeight: 600, lineHeight: 1.25 }, '& th': { overflowWrap: 'break-word' } }}>
+            <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: TAMANO.nota, '& th, & td': { p: '6px 4px', textAlign: 'center' }, '& td': { minWidth: 58 }, '& td input': { textAlign: 'center' }, '& tbody th': { textAlign: 'left', fontWeight: 600, lineHeight: 1.25 }, '& th': { overflowWrap: 'break-word' } }}>
               <thead><tr><th></th><th>Proteína</th><th>Carbos</th><th>Grasa</th><th>≈ kcal / kg</th></tr></thead>
               <tbody>
                 {Object.entries(TIPOS).map(([k, t]) => {
@@ -356,7 +348,7 @@ function peso(e: Fin) {
                       <td>{c.protFija ? <b>{c.protFija} g</b> : <Numero titulo="" solo={'Proteína · ' + t} ruta={'dieta.config.protKg.' + k} valor={c.protKg[k]} paso="0.01" />}</td>
                       <td><Numero titulo="" solo={'Carbos · ' + t} ruta={'dieta.config.carbKg.' + k} valor={(c.carbKg || {})[k]} paso="0.01" /></td>
                       <td><Numero titulo="" solo={'Grasa · ' + t} ruta={'dieta.config.grasaKg.' + k} valor={(c.grasaKg || {})[k]} paso="0.01" /></td>
-                      <Box component="td" sx={{ textAlign: 'left !important', '& small': { display: 'block', color: 'text.secondary', fontSize: 11 } }}><b>{(Math.round(kcalKg * 10) / 10).toLocaleString('es-CO')}</b><small>{miles(kcal)} kcal con {f1(ref)} kg</small></Box>
+                      <Box component="td" sx={{ textAlign: 'left !important', '& small': { display: 'block', color: 'text.secondary', fontSize: TAMANO.mini } }}><b>{(Math.round(kcalKg * 10) / 10).toLocaleString('es-CO')}</b><small>{miles(kcal)} kcal con {f1(ref)} kg</small></Box>
                     </tr>
                   );
                 })}
@@ -379,33 +371,46 @@ const Lista = ({ filas }: { filas: { k: string; izq: ReactNode; der: ReactNode }
 
 // ---------- 🥚 Alimentos ----------
 function alimentos(e: Fin) {
-  const lista = e.dieta.alimentos as Fin[];
+  const lista = e.dieta.alimentos as Fin[], abierta = piezasEditar.ver().itemAbierto as string | null;
   return (
     <>
-      <Nota>Valores por 100 g, por unidad o por porción fija. Al recalcular, la proteína queda en su cantidad fija (o sigue al peso, si la pones en 0) y los carbohidratos ajustan las calorías.</Nota>
-      {lista.map((a, i) => {
-        const r = 'dieta.alimentos.' + i;
-        return (
-          <Card component="section" key={i} sx={{ mb: '14px', display: 'grid', gap: '10px' }}>
-            <Box sx={{ ...FILA, gap: '8px' }}>
-              <CampoSolo noVaciar aria-label="Nombre" data-cambio="ed" data-ruta={r + '.nombre'} defaultValue={a.nombre} sx={{ '& input': { fontWeight: 700, fontSize: 17 } }} />
-              <Controles lista="dieta.alimentos" i={i} total={lista.length} nombre={a.nombre} />
+      <Nota>Toca un alimento para cambiarlo. Valores por 100 g, por unidad o por porción fija. Al recalcular, la proteína queda en su cantidad fija (o sigue al peso, si la pones en 0) y los carbohidratos ajustan las calorías.</Nota>
+      <Card component="section" sx={{ mb: '14px', p: '4px 14px' }}>
+        {lista.map((a, i) => {
+          const r = 'dieta.alimentos.' + i, abierto = abierta === r, medida = (POR.find(([k]) => k === a.por) || ['', ''])[1];
+          return (
+            <Box key={i} data-t="alimento" data-ed-item={abierto ? '' : undefined} sx={{ borderBottom: i < lista.length - 1 ? '1px solid' : 0, borderColor: 'divider', pb: abierto ? '14px' : 0 }}>
+              <ButtonBase data-accion="ed-abrir" data-r={r} aria-expanded={abierto} sx={{ width: '100%', minHeight: 52, py: '6px', justifyContent: 'flex-start', gap: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', borderRadius: ESQUINA.chico, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+                <Flecha abierta={abierto} />
+                <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'grid' }}>
+                  <b>{a.nombre || 'Sin nombre'}</b>
+                  <Box component="span" sx={{ fontSize: TAMANO.chica, color: 'text.secondary' }}>{miles(a.kcal)} kcal {medida} · P {coma(a.p ?? 0)} · G {coma(a.g ?? 0)} · C {coma(a.c ?? 0)}</Box>
+                </Box>
+              </ButtonBase>
+              {abierto ? (
+                <Box sx={{ display: 'grid', gap: '10px' }}>
+                  <Box sx={{ ...FILA, gap: '8px' }}>
+                    <CampoSolo noVaciar aria-label="Nombre" data-cambio="ed" data-ruta={r + '.nombre'} defaultValue={a.nombre} sx={{ '& input': { fontWeight: 700, fontSize: TAMANO.titulo } }} />
+                    <Controles lista="dieta.alimentos" i={i} total={lista.length} nombre={a.nombre} />
+                  </Box>
+                  <Box sx={DOS}>
+                    <CampoLista etiqueta="Medida" data-cambio="ed" data-ruta={r + '.por'} defaultValue={a.por} opciones={POR} />
+                    <CampoLista etiqueta="Grupo" data-cambio="ed" data-ruta={r + '.grupo'} defaultValue={a.grupo} opciones={GRUPOS} />
+                  </Box>
+                  <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', [CELULAR]: { gridTemplateColumns: '1fr 1fr' } }}>
+                    <Numero titulo="kcal" ruta={r + '.kcal'} valor={a.kcal} />
+                    <Numero titulo="Proteína" ruta={r + '.p'} valor={a.p} paso="0.1" />
+                    <Numero titulo="Grasa" ruta={r + '.g'} valor={a.g} paso="0.1" />
+                    <Numero titulo="Carbos" ruta={r + '.c'} valor={a.c} paso="0.1" />
+                  </Box>
+                  {a.etiquetaId ? <FichaEtiqueta datos={ALIMENTOS_ETIQUETA.find((x) => x.id === a.etiquetaId)} /> : null}
+                </Box>
+              ) : null}
             </Box>
-            <Box sx={DOS}>
-              <CampoLista etiqueta="Medida" data-cambio="ed" data-ruta={r + '.por'} defaultValue={a.por} opciones={POR} />
-              <CampoLista etiqueta="Grupo" data-cambio="ed" data-ruta={r + '.grupo'} defaultValue={a.grupo} opciones={GRUPOS} />
-            </Box>
-            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', [CELULAR]: { gridTemplateColumns: '1fr 1fr' } }}>
-              <Numero titulo="kcal" ruta={r + '.kcal'} valor={a.kcal} />
-              <Numero titulo="Proteína" ruta={r + '.p'} valor={a.p} paso="0.1" />
-              <Numero titulo="Grasa" ruta={r + '.g'} valor={a.g} paso="0.1" />
-              <Numero titulo="Carbos" ruta={r + '.c'} valor={a.c} paso="0.1" />
-            </Box>
-            {a.etiquetaId ? <FichaEtiqueta datos={ALIMENTOS_ETIQUETA.find((x) => x.id === a.etiquetaId)} /> : null}
-          </Card>
-        );
-      })}
-      <Button fullWidth data-accion="ed-agregar" data-lista="dieta.alimentos" sx={{ minHeight: 56, fontSize: 17, mb: '14px' }}>＋ Alimento</Button>
+          );
+        })}
+      </Card>
+      <Button fullWidth data-accion="ed-agregar" data-lista="dieta.alimentos" sx={{ minHeight: 56, fontSize: TAMANO.titulo, mb: '14px' }}>＋ Alimento</Button>
     </>
   );
 }
@@ -419,7 +424,7 @@ export default function Dieta({ pestana }: { pestana?: string }) {
       <TituloPantalla>Dieta</TituloPantalla>
       {!e.dieta.config.pesoInicio && !(pesos(e.dias) as Fin[]).length ? (
         <Card component="section" sx={{ mb: '14px', borderColor: 'primary.main', display: 'grid', gap: '8px' }}>
-          <Box component="h2" sx={{ m: 0, fontSize: 18 }}>🥗 Empieza por tu peso</Box>
+          <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>🥗 Empieza por tu peso</Box>
           <Box component="ol" sx={{ m: 0, pl: '22px', display: 'grid', gap: '4px' }}>
             <li>En ⚖️ Peso anota tu peso de hoy: con él se calculan tus planes de comida (calorías y proteína a tu medida).</li>
             <li>En 📋 Planes → ajustes pon tu meta y tu estatura.</li>
@@ -429,7 +434,7 @@ export default function Dieta({ pestana }: { pestana?: string }) {
           {ver.pestana === 'peso' ? null : <Button data-accion="dieta-pestana" data-p="peso" sx={{ justifySelf: 'start' }}>Anotar mi peso →</Button>}
         </Card>
       ) : null}
-      <PestanasConMas nombre="Pestañas de Dieta" activa={ver.pestana} opciones={PESTANAS} principales={principalesDe(e.config, 'dieta', PESTANAS.map(([k]) => k), ['hoy', 'planes', 'peso']) as string[]} orden={{ seccion: 'dieta', config: e.config }} datos={(k) => ({ 'data-accion': 'dieta-pestana', 'data-p': k })} sx={{ '& .MuiChip-root': { fontSize: 15 } }} />
+      <PestanasConMas nombre="Pestañas de Dieta" activa={ver.pestana} opciones={PESTANAS} principales={principalesDe(e.config, 'dieta', PESTANAS.map(([k]) => k), ['hoy', 'planes', 'peso']) as string[]} orden={{ seccion: 'dieta', config: e.config }} datos={(k) => ({ 'data-accion': 'dieta-pestana', 'data-p': k })} sx={{ '& .MuiChip-root': { fontSize: TAMANO.media } }} />
       {ver.pestana === 'planes' ? planes(e, ver.planVista) : ver.pestana === 'peso' ? peso(e) : ver.pestana === 'alimentos' ? alimentos(e) : ver.pestana === 'equivalencias' ? <Equivalencias key={JSON.stringify(D.cambio())} e={e} cambio={D.cambio()} /> : ver.pestana === 'corte' ? <Corte e={e} /> : ver.pestana === 'antojos' ? <Antojos e={e} /> : ver.pestana === 'jugos' ? <Jugos /> : hoyDieta(e)}
     </>
   );

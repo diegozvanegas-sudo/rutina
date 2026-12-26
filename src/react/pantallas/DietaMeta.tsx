@@ -10,7 +10,7 @@ import { sinDescargas } from '../../descarga.js';
 import { semanaActual } from '../../estado.js';
 import { juegaEl } from '../../futbol.js';
 import { caminoMeta, promedioMovil, semanas, proteinaDia, consejosMeta, RITMOS, ritmoIdeal, comoVaRitmo } from '../../meta-peso.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
@@ -23,13 +23,13 @@ const VISTA = 'dieta';
 const f1 = (n: number) => (Math.round(n * 10) / 10).toLocaleString('es-CO');
 const kg = (n: number) => f1(n) + ' kg';
 const kg2 = (n: number) => (Math.round(n * 100) / 100).toLocaleString('es-CO') + ' kg';
-const GRIS = { color: 'text.secondary', fontSize: 14 };
+const GRIS = { color: 'text.secondary', fontSize: TAMANO.nota };
 const semanasTexto = (s: number) => (s < 1.5 ? '1 semana' : Math.round(s) + ' semanas') + (s >= 8 ? ' (~' + f1(s / 4.345) + ' meses)' : '');
 const fechaLarga = (f: string) => new Date(f + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function Fila({ izq, der, sub, color }: { izq: ReactNode; der: ReactNode; sub?: ReactNode; color?: string }) {
   return (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', py: '7px', borderBottom: '1px solid', borderColor: 'divider', fontSize: 14 }}>
+    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', py: '7px', borderBottom: '1px solid', borderColor: 'divider', fontSize: TAMANO.nota }}>
       <Box sx={{ minWidth: 0 }}>{izq}{sub ? <Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{sub}</Box> : null}</Box>
       <Box component="b" sx={{ flex: 'none', textAlign: 'right', color }}>{der}</Box>
     </Box>
@@ -44,7 +44,7 @@ function Camino({ c }: { c: Fin }) {
     : (c.ritmo < 0 ? 'Bajas ' : 'Subes ') + kg(Math.abs(c.ritmo)) + ' por semana' + (hacia ? ': vas hacia la meta.' : ': vas al revés de la meta.');
   return (
     <Card component="section" data-t="camino-meta" sx={{ mb: '14px', display: 'grid', gap: '10px' }}>
-      <Box component="h2" sx={{ m: 0, fontSize: 18 }}>🎯 Camino a la meta</Box>
+      <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>🎯 Camino a la meta</Box>
       <Cifras datos={[{ titulo: 'Empezaste', valor: kg(c.inicio) }, { titulo: 'Hoy (promedio 7 días)', valor: kg(c.ahora) }, { titulo: 'Meta', valor: kg(c.meta) }, { titulo: c.llego ? '¡Llegaste!' : 'Te falta', valor: c.llego ? '🏁' : kg(c.falta) }]} />
       {c.avance != null ? (
         <Box>
@@ -54,13 +54,13 @@ function Camino({ c }: { c: Fin }) {
             : <>Llevas el <b>{Math.round(c.avance * 100)} %</b> del camino ({kg(Math.abs(c.inicio - c.ahora))} de {kg(Math.abs(c.inicio - c.meta))}).</>}</Box>
         </Box>
       ) : null}
-      <Box sx={{ p: '8px 10px', borderRadius: '10px', bgcolor: hacia === false ? tokens.amarilloFondo : tokens.surface2, color: hacia === false ? 'warning.main' : 'text.primary', fontSize: 14 }}>
+      <Box sx={{ p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: hacia === false ? tokens.amarilloFondo : tokens.surface2, color: hacia === false ? 'warning.main' : 'text.primary', fontSize: TAMANO.nota }}>
         {ritmoTxt}{c.real ? <> A ese ritmo llegas en <b>{semanasTexto(c.real.semanas)}</b>{c.real.fecha ? <>, hacia el <b>{fechaLarga(c.real.fecha)}</b></> : null}.</> : null}
       </Box>
       <RitmoIdeal c={c} />
       {!c.llego && c.escenarios.length ? (
         <Box>
-          <Box component="b" sx={{ fontSize: 14 }}>¿Y si bajas a otro ritmo?</Box>
+          <Box component="b" sx={{ fontSize: TAMANO.nota }}>¿Y si bajas a otro ritmo?</Box>
           {(c.escenarios as Fin[]).map((s) => (
             <Fila key={s.ritmo} izq={kg2(s.ritmo) + ' por semana' + (s.ritmo === 0.5 ? ' · el ideal' : s.ritmo === RITMOS[0] ? ' · suave' : ' · rápido')} sub={'Déficit de unas ' + s.kcalDia.toLocaleString('es-CO') + ' kcal al día'}
               der={<>{fechaLarga(s.fecha)}<Box component="small" sx={{ display: 'block', fontWeight: 400, color: 'text.secondary' }}>{semanasTexto(s.semanas)}</Box></>} />
@@ -83,7 +83,7 @@ function RitmoIdeal({ c }: { c: Fin }) {
   if (!r || !c.bajar || c.llego) return null;
   const kg2 = (n: number) => (Math.round(n * 100) / 100).toLocaleString('es-CO') + ' kg';
   return (
-    <Box data-t="ritmo-ideal" sx={{ p: '10px 12px', borderRadius: '10px', bgcolor: tokens.subeFondo, fontSize: 14, display: 'grid', gap: '4px' }}>
+    <Box data-t="ritmo-ideal" sx={{ p: '10px 12px', borderRadius: ESQUINA.campo, bgcolor: tokens.subeFondo, fontSize: TAMANO.nota, display: 'grid', gap: '4px' }}>
       <b>🎯 Tu ritmo ideal: {kg2(r.min)} a {kg2(r.max)} por semana</b>
       <span>Es el <b>0,5 % a 0,75 % de tu peso</b> ({f1(c.ahora)} kg): bajas grasa sin perder fuerza, rindes en el gym y en la cancha, y es fácil de sostener. Pide un déficit de unas <b>{r.kcalMin.toLocaleString('es-CO')} a {r.kcalMax.toLocaleString('es-CO')} kcal al día</b>.</span>
       <Box component="span" sx={{ color: 'text.secondary' }}>Hasta {kg2(r.tope)} por semana (1 %) todavía es aceptable; más que eso se lleva músculo y fuerza. Cuando bajes de peso, el ritmo ideal también baja: la app lo recalcula sola.</Box>
@@ -146,11 +146,11 @@ function Consejos({ lista }: { lista: Fin[] }) {
   if (!lista.length) return null;
   return (
     <Card component="section" data-t="consejos-meta" sx={{ mb: '14px', display: 'grid', gap: '8px' }}>
-      <Box component="h2" sx={{ m: 0, fontSize: 18 }}>💡 Lo que haría ahora</Box>
+      <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>💡 Lo que haría ahora</Box>
       {lista.slice(0, 5).map((x, i) => (
-        <Box key={x.t} sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '10px', p: '8px 10px', borderRadius: '10px', bgcolor: i === 0 ? tokens.subeFondo : tokens.surface2 }}>
-          <Box component="span" aria-hidden="true" sx={{ fontSize: 20 }}>{x.ic}</Box>
-          <Box sx={{ minWidth: 0 }}><b>{x.t}</b><Box sx={{ fontSize: 14, color: 'text.secondary', mt: '2px' }}>{x.d}</Box></Box>
+        <Box key={x.t} sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '10px', p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: i === 0 ? tokens.subeFondo : tokens.surface2 }}>
+          <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.cifra }}>{x.ic}</Box>
+          <Box sx={{ minWidth: 0 }}><b>{x.t}</b><Box sx={{ fontSize: TAMANO.nota, color: 'text.secondary', mt: '2px' }}>{x.d}</Box></Box>
         </Box>
       ))}
     </Card>
@@ -229,7 +229,7 @@ function Saber() {
     <TarjetaPlegable vista={VISTA} clave="📚 Para llegar a la meta" titulo="📚 Para llegar a la meta">
       {SABER.map(([t, puntos]) => (
         <Desplegable key={t} titulo={t} perezoso>
-          <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '6px', fontSize: 14 }}>{puntos.map((p) => <li key={p}>{p}</li>)}</Box>
+          <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '6px', fontSize: TAMANO.nota }}>{puntos.map((p) => <li key={p}>{p}</li>)}</Box>
         </Desplegable>
       ))}
     </TarjetaPlegable>

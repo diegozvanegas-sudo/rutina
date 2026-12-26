@@ -7,7 +7,7 @@ import { Box, Button, Card } from '@mui/material';
 import { nube } from '../../nube.js';
 import { bloqueo } from '../../bloqueo.js';
 import { modoSesion, datosSesion } from '../armazon.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { Campo } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
@@ -17,10 +17,10 @@ import Presentacion from './Presentacion';
 type Fin = any;
 const N = nube as Fin, B = bloqueo as Fin;
 const Aviso = ({ alerta = false, children }: { alerta?: boolean; children: ReactNode }) => (
-  <Box component="p" role={alerta ? 'alert' : undefined} sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14, m: 0 }}>{children}</Box>
+  <Box component="p" role={alerta ? 'alert' : undefined} sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, m: 0 }}>{children}</Box>
 );
 // El formulario con un borde que brilla, para que se vea dónde entrar
-const TARJETA = { display: 'grid', gap: '12px', width: '100%', borderColor: 'primary.main', boxShadow: `0 0 0 1px ${tokens.prBordeVerde}, 0 18px 40px ${tokens.prSombra}`, '& h2': { m: 0, fontSize: 22 } };
+const TARJETA = { display: 'grid', gap: '12px', width: '100%', borderColor: 'primary.main', boxShadow: `0 0 0 1px ${tokens.prBordeVerde}, 0 18px 40px ${tokens.prSombra}`, '& h2': { m: 0, fontSize: TAMANO.cifraGrande } };
 // Celular: una columna (titular, formulario, lo demás). Desde 900 px: la presentación a la izquierda y el formulario fijo
 // a la derecha. Desde 1200 px: 12 columnas; cada parte de la presentación dice cuáles ocupa
 const PAGINA = {
@@ -30,7 +30,7 @@ const PAGINA = {
   '@media (min-width: 1200px)': { maxWidth: 'min(1560px, 94vw)', gridTemplateColumns: 'repeat(12, minmax(0, 1fr))', gap: '28px', pt: '40px',
     '& > [data-formulario]': { gridColumn: '9 / 13', gridRow: 1, alignSelf: 'center' } },
 };
-const GRANDE = { minHeight: 56, fontSize: 17, width: '100%' };
+const GRANDE = { minHeight: 56, fontSize: TAMANO.titulo, width: '100%' };
 // El navegador que abre los enlaces dentro de WhatsApp, Instagram o Facebook: ahí la huella no funciona
 const navegadorDeApp = () => typeof navigator !== 'undefined' && /WhatsApp|FBAN|FBAV|Instagram|Line\//i.test(navigator.userAgent || '');
 

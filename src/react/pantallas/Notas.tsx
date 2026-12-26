@@ -10,7 +10,7 @@ import { fechaCorta } from '../../fechas.js';
 import { toast, copiarTexto } from '../../ui.js';
 import { Reconocedor } from '../../voz.js';
 import * as N from '../../notas.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { Desplegable } from '../ui/Desplegable';
 import { TituloPantalla, Nota } from '../ui/Textos';
@@ -20,7 +20,7 @@ import CarpetaVidrio, { hashString, type ArtPreset } from '../ui/CarpetaVidrio';
 type Fin = any;
 type Filtro = { carpeta: string; etiquetas: string[]; buscar: string };
 const FILA = { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' };
-const CAMPO = { font: 'inherit', fontSize: 16, color: 'text.primary', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px 12px', minHeight: 44, minWidth: 0, boxSizing: 'border-box' };
+const CAMPO = { font: 'inherit', fontSize: TAMANO.base, color: 'text.primary', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, p: '10px 12px', minHeight: 44, minWidth: 0, boxSizing: 'border-box' };
 const cuando = (ts: number) => {
   const d = new Date(ts), f = new Date(ts - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   return f === new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10) ? d.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' }) : fechaCorta(f);
@@ -34,7 +34,7 @@ function Chip({ t, activa, alTocar, chica = false }: { t: Fin; activa?: boolean;
       <span>{t.nombre}</span>
     </>
   );
-  const sx = { display: 'inline-flex', alignItems: 'center', gap: '6px', borderRadius: '999px', border: '1px solid', borderColor: activa ? t.color : 'divider',
+  const sx = { display: 'inline-flex', alignItems: 'center', gap: '6px', borderRadius: ESQUINA.pildora, border: '1px solid', borderColor: activa ? t.color : 'divider',
     bgcolor: activa ? tokens.surface2 : 'transparent', color: 'text.primary', font: 'inherit', fontSize: chica ? 12 : 14, p: chica ? '1px 8px' : '6px 12px', minHeight: chica ? 0 : 36, whiteSpace: 'nowrap' };
   if (!alTocar) return <Box component="span" sx={sx}>{cuerpo}</Box>;
   return <Box component="button" type="button" aria-pressed={!!activa} onClick={alTocar} sx={{ ...sx, cursor: 'pointer', '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>{cuerpo}</Box>;
@@ -45,8 +45,8 @@ function Chip({ t, activa, alTocar, chica = false }: { t: Fin; activa?: boolean;
 function BotonCarpeta({ activa, alTocar, children, ...resto }: { activa: boolean; alTocar: () => void; children: ReactNode; [k: string]: Fin }) {
   return (
     <Box component="button" type="button" role="radio" aria-checked={activa} onClick={alTocar} {...resto}
-      sx={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flex: 'none', borderRadius: '999px', border: '1px solid', borderColor: activa ? 'primary.main' : 'divider', bgcolor: activa ? tokens.brandSoft : 'transparent',
-        color: activa ? 'primary.main' : 'text.primary', font: 'inherit', fontSize: 14, fontWeight: activa ? 700 : 400, p: '6px 12px', minHeight: 40, whiteSpace: 'nowrap', cursor: 'pointer', '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+      sx={{ display: 'inline-flex', alignItems: 'center', gap: '4px', flex: 'none', borderRadius: ESQUINA.pildora, border: '1px solid', borderColor: activa ? 'primary.main' : 'divider', bgcolor: activa ? tokens.brandSoft : 'transparent',
+        color: activa ? 'primary.main' : 'text.primary', font: 'inherit', fontSize: TAMANO.nota, fontWeight: activa ? 700 : 400, p: '6px 12px', minHeight: 40, whiteSpace: 'nowrap', cursor: 'pointer', '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
       {children}
     </Box>
   );
@@ -105,14 +105,14 @@ function Fila({ n, est, alAbrir, conCarpeta = true }: { n: Fin; est: Fin; alAbri
     <Box component="li" data-nota={n.id}>
       {/* Como en un bloc de notas: arriba el título y la fecha; debajo, en gris, el comienzo del texto */}
       <Box component="button" type="button" onClick={alAbrir}
-        sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'grid', gap: '2px', p: '10px 14px', minHeight: 56, borderRadius: '12px', bgcolor: tokens.surface2, '&:hover': { bgcolor: tokens.line }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+        sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'grid', gap: '2px', p: '10px 14px', minHeight: 56, borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, '&:hover': { bgcolor: tokens.line }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
         <Box component="span" sx={{ display: 'flex', alignItems: 'baseline', gap: '8px', minWidth: 0 }}>
           {n.fijada ? <span title="Fijada" aria-label="Fijada">📌</span> : null}
-          <Box component="b" data-t="titulo" sx={{ fontWeight: 700, fontSize: 16, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{N.tituloDe(n)}</Box>
+          <Box component="b" data-t="titulo" sx={{ fontWeight: 700, fontSize: TAMANO.base, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{N.tituloDe(n)}</Box>
           <Box component="small" sx={{ color: 'text.secondary', whiteSpace: 'nowrap', flex: 'none' }}>{cuando(n.editada || n.creada)}</Box>
         </Box>
         {resumen || carpeta || tags.length ? (
-          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, color: 'text.secondary', fontSize: 14 }}>
+          <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, color: 'text.secondary', fontSize: TAMANO.nota }}>
             {tags.slice(0, 3).map((t: Fin) => <Box key={t.id} component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: t.color, flex: 'none' }} />)}
             {carpeta ? <Box component="span" data-t="carpeta" sx={{ flex: 'none', maxWidth: '45%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📁 {carpeta}{resumen ? ' ·' : ''}</Box> : null}
             <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{resumen}</Box>
@@ -142,7 +142,7 @@ function Filtros({ est, f, poner }: { est: Fin; f: Filtro; poner: (f: Filtro) =>
         ) : null}
       </Box>
       {abierto ? (
-        <Box sx={{ display: 'grid', gap: '8px', p: '10px', borderRadius: '12px', bgcolor: tokens.surface2 }}>
+        <Box sx={{ display: 'grid', gap: '8px', p: '10px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 }}>
           <ElegirCarpeta est={est} valor={f.carpeta} alElegir={(id) => poner({ ...f, carpeta: id })} filtro nombre="Carpeta" />
           {etiquetas.length ? (
             <Box role="group" aria-label="Filtrar por etiqueta" sx={{ display: 'flex', gap: '6px', overflowX: 'auto', pb: '2px', scrollbarWidth: 'none' }}>
@@ -274,13 +274,13 @@ function Papelera({ est, alVolver }: { est: Fin; alVolver: () => void }) {
     <>
       <Box sx={{ ...FILA, mb: '10px' }}>
         <Button color="secondary" onClick={alVolver}>← Notas</Button>
-        <Box component="h2" sx={{ m: 0, fontSize: 20 }}>🗑 Papelera</Box>
+        <Box component="h2" sx={{ m: 0, fontSize: TAMANO.cifra }}>🗑 Papelera</Box>
       </Box>
       <Nota sx={{ mt: 0 }}>Las notas se borran solas a los {N.DIAS_PAPELERA} días de estar aquí.</Nota>
       {!lista.length ? <Nota>La papelera está vacía.</Nota> : (
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '6px' }}>
           {lista.map((n: Fin) => (
-            <Box component="li" key={n.id} data-papelera={n.id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', alignItems: 'center', gap: '6px', p: '6px 6px 6px 12px', borderRadius: '12px', bgcolor: tokens.surface2 }}>
+            <Box component="li" key={n.id} data-papelera={n.id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto', alignItems: 'center', gap: '6px', p: '6px 6px 6px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 }}>
               <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 <b>{N.tituloDe(n)}</b> <Box component="small" sx={{ color: 'text.secondary' }}>· quedan {N.diasEnPapelera(n)} días</Box>
               </Box>
@@ -313,7 +313,7 @@ function Boton({ titulo, activo, alTocar, children }: { titulo: string; activo?:
   return (
     <Box component="button" type="button" aria-label={titulo} title={titulo} aria-pressed={activo}
       onPointerDown={(ev: Fin) => ev.preventDefault()} onMouseDown={(ev: Fin) => ev.preventDefault()} onClick={alTocar}
-      sx={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', minWidth: 40, height: 40, px: '6px', display: 'grid', placeItems: 'center', borderRadius: '8px', fontSize: 16, fontWeight: 700, color: 'text.primary', flex: 'none',
+      sx={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', minWidth: 40, height: 40, px: '6px', display: 'grid', placeItems: 'center', borderRadius: ESQUINA.chico, fontSize: TAMANO.base, fontWeight: 700, color: 'text.primary', flex: 'none',
         ...(activo ? ACTIVO : {}), '&:hover': { bgcolor: tokens.line }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>{children}</Box>
   );
 }
@@ -493,13 +493,13 @@ function Editor({ n, est, alCerrar }: { n: Fin; est: Fin; alCerrar: () => void }
         <Box sx={{ ...FILA, gap: '4px' }}>
           <Box component="small" data-t="guardado" aria-live="polite" sx={{ color: 'text.secondary', mr: '4px' }}>{estado === 'guardando' ? 'Guardando…' : '✓ Guardado'}</Box>
           <Button color="secondary" aria-pressed={!!n.fijada} aria-label={n.fijada ? 'Quitar de fijadas' : 'Fijar arriba'} onClick={() => N.guardarNota(n.id, { fijada: !n.fijada })} sx={n.fijada ? ACTIVO : undefined}>📌</Button>
-          <Button color="secondary" aria-label="Más opciones de la nota" aria-expanded={detalles} data-t="opciones" onClick={() => ponerDetalles(!detalles)} sx={{ minWidth: 44, fontSize: 20, ...(detalles ? ACTIVO : {}) }}>⋯</Button>
+          <Button color="secondary" aria-label="Más opciones de la nota" aria-expanded={detalles} data-t="opciones" onClick={() => ponerDetalles(!detalles)} sx={{ minWidth: 44, fontSize: TAMANO.cifra, ...(detalles ? ACTIVO : {}) }}>⋯</Button>
         </Box>
       </Box>
 
       {/* ⋯ Opciones: carpeta, etiquetas, copiar, WhatsApp y borrar; cerradas para que la nota sea solo título y texto */}
       {detalles ? (
-        <Box data-t="panel-opciones" sx={{ display: 'grid', gap: '10px', p: '12px', mb: '10px', borderRadius: '12px', bgcolor: tokens.surface2 }}>
+        <Box data-t="panel-opciones" sx={{ display: 'grid', gap: '10px', p: '12px', mb: '10px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 }}>
           <Box sx={{ display: 'grid', gap: '4px' }}>
             <Box component="small" sx={{ color: 'text.secondary' }}>📁 Carpeta</Box>
             <ElegirCarpeta est={est} valor={n.carpeta && N.carpetaDe(est, n.carpeta) ? n.carpeta : ''} alElegir={(id) => N.guardarNota(n.id, { carpeta: id || null })} nombre="Carpeta de la nota" />
@@ -524,11 +524,11 @@ function Editor({ n, est, alCerrar }: { n: Fin; est: Fin; alCerrar: () => void }
       <Box component="input" key={'t' + n.id} defaultValue={n.titulo} placeholder="Título" aria-label="Título de la nota"
         onInput={(ev: Fin) => { const v = ev.target.value; ponerEstado('guardando'); clearTimeout(espera.current); espera.current = setTimeout(() => { N.guardarNota(n.id, { titulo: v }); guardarYa(); }, 600); }}
         onKeyDown={(ev: Fin) => { if (ev.key === 'Enter') { ev.preventDefault(); caja.current?.focus(); } }}
-        sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', fontSize: 22, fontWeight: 700, p: '6px 2px', '&::placeholder': { color: 'text.secondary', opacity: 0.7 } }} />
+        sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', fontSize: TAMANO.cifraGrande, fontWeight: 700, p: '6px 2px', '&::placeholder': { color: 'text.secondary', opacity: 0.7 } }} />
 
       {/* Carpeta y etiquetas puestas, en una línea chica (se cambian en ⋯) */}
       {(n.carpeta && N.carpetaDe(est, n.carpeta)) || suyas.length ? (
-        <Box sx={{ ...FILA, gap: '6px', mb: '4px', color: 'text.secondary', fontSize: 13 }}>
+        <Box sx={{ ...FILA, gap: '6px', mb: '4px', color: 'text.secondary', fontSize: TAMANO.chica }}>
           {n.carpeta && N.carpetaDe(est, n.carpeta) ? <span>📁 {N.rutaCarpeta(est, n.carpeta)}</span> : null}
           {suyas.map((id) => N.etiquetaDe(est, id)).filter(Boolean).map((t: Fin) => <Chip key={t.id} t={t} chica />)}
         </Box>
@@ -537,7 +537,7 @@ function Editor({ n, est, alCerrar }: { n: Fin; est: Fin; alCerrar: () => void }
       {/* Barra de formato: arriba del texto; en el celular con el teclado abierto, pegada encima del teclado */}
       <Box role="toolbar" aria-label="Formato" data-t="barra"
         sx={{ display: 'flex', gap: '2px', flexWrap: masFormato ? 'wrap' : 'nowrap', overflowX: 'auto', scrollbarWidth: 'none', p: '4px', bgcolor: tokens.surface, borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider', zIndex: 30,
-          ...(barraFija ? { position: 'fixed', left: 0, right: 0, bottom: abajo + 'px' } : { position: 'sticky', top: arriba + 'px', mx: '-4px', borderRadius: '10px', border: '1px solid', borderColor: 'divider' }) }}>
+          ...(barraFija ? { position: 'fixed', left: 0, right: 0, bottom: abajo + 'px' } : { position: 'sticky', top: arriba + 'px', mx: '-4px', borderRadius: ESQUINA.campo, border: '1px solid', borderColor: 'divider' }) }}>
         {enlace != null ? (
           <Box sx={{ display: 'flex', gap: '6px', alignItems: 'center', width: '100%' }}>
             <Box component="input" autoFocus type="url" inputMode="url" placeholder="https://…" aria-label="Dirección del enlace" value={enlace} onChange={(ev: Fin) => ponerEnlace(ev.target.value)}
@@ -568,21 +568,21 @@ function Editor({ n, est, alCerrar }: { n: Fin; est: Fin; alCerrar: () => void }
           </>
         )}
       </Box>
-      {oyendo ? <Box role="status" data-t="oyendo" sx={{ fontSize: 14, color: 'text.secondary', p: '6px 2px' }}>🔴 Escuchando… {parcial}</Box> : null}
+      {oyendo ? <Box role="status" data-t="oyendo" sx={{ fontSize: TAMANO.nota, color: 'text.secondary', p: '6px 2px' }}>🔴 Escuchando… {parcial}</Box> : null}
 
       <Box ref={caja} contentEditable suppressContentEditableWarning role="textbox" aria-multiline="true" aria-label="Texto de la nota" data-t="texto" spellCheck
         onInput={cambio} onBlur={() => { ponerFoco(false); if (espera.current) guardarYa(); }} onFocus={() => ponerFoco(true)}
         onPaste={alPegar} onClick={alTocar} onKeyDown={alTeclear}
-        sx={{ minHeight: '40vh', outline: 'none', p: '10px 2px', fontSize: 17, lineHeight: 1.55, overflowWrap: 'anywhere', mb: barraFija ? '64px' : 0,
+        sx={{ minHeight: '40vh', outline: 'none', p: '10px 2px', fontSize: TAMANO.titulo, lineHeight: 1.55, overflowWrap: 'anywhere', mb: barraFija ? '64px' : 0,
           '&:empty::before': { content: '"Escribe aquí…"', color: 'text.secondary' },
-          '& p': { m: '0 0 6px' }, '& h2': { fontSize: 22, m: '12px 0 6px' }, '& h3': { fontSize: 18, m: '10px 0 4px' },
+          '& p': { m: '0 0 6px' }, '& h2': { fontSize: TAMANO.cifraGrande, m: '12px 0 6px' }, '& h3': { fontSize: TAMANO.destacado, m: '10px 0 4px' },
           '& ul, & ol': { m: '0 0 6px', pl: '24px' }, '& a': { color: 'primary.main' }, '& mark': { bgcolor: '#fff59d', color: '#111', borderRadius: '2px' },
           '& span[style*="background"]': { color: '#111' }, '& blockquote': { borderLeft: '3px solid', borderColor: 'divider', m: '0 0 6px', pl: '10px', color: 'text.secondary' },
           '& ul[data-tipo="checks"]': { listStyle: 'none', pl: '2px' },
           '& ul[data-tipo="checks"] > li': { position: 'relative', pl: '32px', minHeight: 28 },
           '& ul[data-tipo="checks"] > li::before': { content: '""', position: 'absolute', left: 2, top: 2, width: 20, height: 20, boxSizing: 'border-box', border: '2px solid', borderColor: 'text.secondary', borderRadius: '5px', cursor: 'pointer' },
           '& ul[data-tipo="checks"] > li[data-hecho="1"]': { textDecoration: 'line-through', color: 'text.secondary' },
-          '& ul[data-tipo="checks"] > li[data-hecho="1"]::before': { content: '"✓"', bgcolor: 'primary.main', borderColor: 'primary.main', color: tokens.brandInk, fontSize: 14, fontWeight: 900, lineHeight: '16px', textAlign: 'center' } }} />
+          '& ul[data-tipo="checks"] > li[data-hecho="1"]::before': { content: '"✓"', bgcolor: 'primary.main', borderColor: 'primary.main', color: tokens.brandInk, fontSize: TAMANO.nota, fontWeight: 900, lineHeight: '16px', textAlign: 'center' } }} />
     </Box>
   );
 }

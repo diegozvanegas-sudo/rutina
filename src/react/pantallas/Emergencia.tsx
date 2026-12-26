@@ -1,4 +1,5 @@
 // 🆘 Si me pasa algo (🧭 Vida adulta → Emergencia): el formulario y compartir. Se guarda solo en este equipo (src/emergencia.js)
+import { TAMANO } from '../tema';
 import { useState } from 'react';
 import { Box, Button, FormControl, FormLabel, OutlinedInput } from '@mui/material';
 import { toast, copiarTexto } from '../../ui.js';
@@ -21,12 +22,12 @@ export function Emergencia({ vista }: { vista: string }) {
   };
   return (
     <TarjetaPlegable vista={vista} clave="🆘 Mis datos de emergencia" titulo="🆘 Mis datos de emergencia"
-      lado={<Box component="span" sx={{ flex: 'none', fontSize: 13, fontWeight: 700, color: 'text.secondary', whiteSpace: 'nowrap' }}>{n}/{CAMPOS.length}</Box>}>
+      lado={<Box component="span" sx={{ flex: 'none', fontSize: TAMANO.chica, fontWeight: 700, color: 'text.secondary', whiteSpace: 'nowrap' }}>{n}/{CAMPOS.length}</Box>}>
       <Box data-t="emergencia" sx={{ display: 'grid', gap: '10px' }}>
         <Nota sx={{ m: 0 }}>🔒 Se guarda solo en este celular: no se sube a la nube ni pasa a tus otros equipos. Cada campo se guarda al salir de él.</Nota>
         {(CAMPOS as [string, string, string, boolean][]).map(([id, etiqueta, ejemplo, largo]) => (
           <FormControl key={id} fullWidth>
-            <FormLabel htmlFor={'em-' + id} sx={{ fontSize: 14, mb: '4px' }}>{etiqueta}</FormLabel>
+            <FormLabel htmlFor={'em-' + id} sx={{ fontSize: TAMANO.nota, mb: '4px' }}>{etiqueta}</FormLabel>
             <OutlinedInput id={'em-' + id} fullWidth multiline={largo} minRows={largo ? 2 : undefined} defaultValue={d[id] || ''} placeholder={ejemplo}
               inputProps={{ maxLength: 500, autoComplete: 'off' }} onBlur={(ev) => guardarCampo(id, ev.target.value)} />
           </FormControl>

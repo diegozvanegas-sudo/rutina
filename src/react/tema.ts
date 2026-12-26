@@ -77,6 +77,13 @@ const CLARO: Partial<typeof OSCURO> = {
 };
 export const claro = temaClaro() as boolean;
 export const tokens = { ...OSCURO, ...(claro ? CLARO : {}) };
+// 🔤 Tamaños de letra de la app, en px. En una pantalla se usa el nombre (fontSize: TAMANO.nota), no el número
+export const TAMANO = {
+  mini: 12, chica: 13, nota: 14, media: 15, base: 16, titulo: 17, destacado: 18,
+  cifra: 20, cifraGrande: 22, icono: 24, pantalla: 26, enorme: 34,
+};
+// ⬜ Esquinas redondeadas (borderRadius: ESQUINA.campo). pildora: chips y etiquetas
+export const ESQUINA = { mini: '6px', chico: '8px', campo: '10px', boton: '12px', tarjeta: '14px', pildora: '999px' };
 const FUENTE = '"Twemoji Country Flags", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 export const tema = createTheme({
@@ -95,14 +102,14 @@ export const tema = createTheme({
   shape: { borderRadius: 12 },
   typography: {
     fontFamily: FUENTE,
-    fontSize: 16,
-    h1: { fontSize: 26, fontWeight: 700, lineHeight: 1.25 },
-    h2: { fontSize: 17, fontWeight: 700, lineHeight: 1.4 },
-    h3: { fontSize: 17, fontWeight: 700, lineHeight: 1.4 },
-    body1: { fontSize: 16, lineHeight: 1.4 },
-    body2: { fontSize: 14, lineHeight: 1.4 },
-    caption: { fontSize: 12, lineHeight: 1.3 },
-    button: { textTransform: 'none', fontWeight: 700, fontSize: 16 },
+    fontSize: TAMANO.base,
+    h1: { fontSize: TAMANO.pantalla, fontWeight: 700, lineHeight: 1.25 },
+    h2: { fontSize: TAMANO.titulo, fontWeight: 700, lineHeight: 1.4 },
+    h3: { fontSize: TAMANO.titulo, fontWeight: 700, lineHeight: 1.4 },
+    body1: { fontSize: TAMANO.base, lineHeight: 1.4 },
+    body2: { fontSize: TAMANO.nota, lineHeight: 1.4 },
+    caption: { fontSize: TAMANO.mini, lineHeight: 1.3 },
+    button: { textTransform: 'none', fontWeight: 700, fontSize: TAMANO.base },
   },
   components: {
     // Tarjetas con borde, sin sombra ni degradado (como .tarjeta)

@@ -19,7 +19,7 @@ import { libro } from '../../contenidos.js';
 import { predicciones, promptSemanal, textoPrueba } from '../../prediccion.js';
 import { copiarTexto } from '../../ui.js';
 import { piezasGym } from '../../vistas/gym.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista } from '../ui/Campo';
@@ -52,12 +52,12 @@ const kg = (n: number) => (Math.round(n * 10) / 10).toLocaleString('es-CO');
 const millones = (n: number) => (n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString('es-CO') + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n)));
 // El gráfico y su tabla van juntos en un bloque, como antes
 const G = ({ children }: { children: ReactNode }) => <Box>{children}</Box>;
-const Lista = ({ children }: { children: ReactNode }) => <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '8px', '& > li': { display: 'grid', gap: '2px', p: '8px 12px', borderRadius: '12px', bgcolor: tokens.surface2 } }}>{children}</Box>;
+const Lista = ({ children }: { children: ReactNode }) => <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '8px', '& > li': { display: 'grid', gap: '2px', p: '8px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 } }}>{children}</Box>;
 // La tarjeta de un gráfico: el título se pliega y la › lleva a la sección de donde salen los datos
 function Grafica({ titulo, ir, nota, children }: { titulo: string; ir?: string; nota?: ReactNode; children: ReactNode }) {
   return (
     <TarjetaPlegable cerradaAlInicio vista={VISTA} clave={titulo} titulo={titulo} sx={{ m: { md: 0 } }}
-      lado={ir ? <Link href={ir} aria-label={'Ir a ' + titulo} sx={{ color: 'primary.main', fontSize: 22, lineHeight: 1, textDecoration: 'none', minWidth: 44, minHeight: 44, display: 'inline-grid', placeItems: 'center', borderRadius: '10px' }}>›</Link> : undefined}>
+      lado={ir ? <Link href={ir} aria-label={'Ir a ' + titulo} sx={{ color: 'primary.main', fontSize: TAMANO.cifraGrande, lineHeight: 1, textDecoration: 'none', minWidth: 44, minHeight: 44, display: 'inline-grid', placeItems: 'center', borderRadius: ESQUINA.campo }}>›</Link> : undefined}>
       {nota ? <Nota sx={{ mt: 0 }}>{nota}</Nota> : null}
       {children}
     </TarjetaPlegable>
@@ -81,9 +81,9 @@ function indicadores(e: Fin) {
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px', mb: '14px' }}>
       {tiles.map(([t, v, s, href]) => (
         <Box component="a" key={t} href={href} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '12px', display: 'grid', gap: '2px', textDecoration: 'none', color: 'text.primary', '&:hover, &:focus-visible': { borderColor: 'primary.main' } }}>
-          <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{t} <Box component="span" aria-hidden="true" sx={{ color: 'primary.main' }}>›</Box></Box>
-          <Box component="b" sx={{ fontSize: 26, fontVariantNumeric: 'tabular-nums' }}>{v}</Box>
-          {s ? <Box component="span" sx={{ color: 'text.secondary', fontSize: 13 }}>{s}</Box> : null}
+          <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{t} <Box component="span" aria-hidden="true" sx={{ color: 'primary.main' }}>›</Box></Box>
+          <Box component="b" sx={{ fontSize: TAMANO.pantalla, fontVariantNumeric: 'tabular-nums' }}>{v}</Box>
+          {s ? <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{s}</Box> : null}
         </Box>
       ))}
     </Box>
@@ -102,8 +102,8 @@ function mejora() {
         <Box component="ul" sx={{ listStyle: 'none', m: '10px 0', p: 0, display: 'grid', gap: '6px', gridTemplateColumns: { md: '1fr 1fr' } }}>
           {con.map((x) => (
             <li key={x.nombre}>
-              <Box component="a" href={x.ir} sx={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: 56, p: '8px 12px', borderRadius: '12px', bgcolor: tokens.surface2, color: 'text.primary', textDecoration: 'none', '& small': { color: 'text.secondary', fontSize: 13 } }}>
-                <Box component="span" aria-hidden="true" sx={{ fontSize: 22 }}>{x.icono}</Box>
+              <Box component="a" href={x.ir} sx={{ display: 'flex', alignItems: 'center', gap: '10px', minHeight: 56, p: '8px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, color: 'text.primary', textDecoration: 'none', '& small': { color: 'text.secondary', fontSize: TAMANO.chica } }}>
+                <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.cifraGrande }}>{x.icono}</Box>
                 <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'grid' }}><b>{x.nombre}</b><small>Antes {valor(x, x.antes)}</small></Box>
                 <Box component="span" sx={{ display: 'grid', textAlign: 'right' }}><b>{valor(x, x.ahora)}</b><Box component="small" sx={{ color: MARCA[x.estado][2] + ' !important', fontWeight: 800 }}>{MARCA[x.estado][0]} {MARCA[x.estado][1]}</Box></Box>
               </Box>
@@ -120,8 +120,8 @@ function mejora() {
 // Cada predicción se prueba contra tu pasado: si no le gana a "seguirás igual", no se muestra el número
 const fecha = (f: string) => String(fechaCorta(f));
 const Bloque = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
-  <Box component="section" sx={{ display: 'grid', gap: '4px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2, '& p': { m: 0 } }}>
-    <Box component="h3" sx={{ m: 0, fontSize: 16 }}>{titulo}</Box>
+  <Box component="section" sx={{ display: 'grid', gap: '4px', p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, '& p': { m: 0 } }}>
+    <Box component="h3" sx={{ m: 0, fontSize: TAMANO.base }}>{titulo}</Box>
     {children}
   </Box>
 );
@@ -131,7 +131,7 @@ const Prueba = ({ p, unidad, v }: { p: Fin; unidad: string; v: string }) => (
 // El texto se arma solo al abrir "Ver el texto" (es largo)
 const TextoIA = ({ hoy }: { hoy: string }) => (
   <Box component="textarea" id="prompt-semanal" aria-label="Texto para Claude" readOnly rows={12} value={promptSemanal(hoy)}
-    sx={{ width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px' }} />
+    sx={{ width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, p: '10px' }} />
 );
 const NO_GANA = 'Con tus datos, esta predicción todavía no le gana a "seguirás igual", así que no te doy un número. Sigue anotando: se vuelve a probar sola.';
 function prediccionesCard(hoy = iso()) {
@@ -177,7 +177,7 @@ function prediccionesCard(hoy = iso()) {
         </Bloque>
       </Box>
       <Box sx={{ display: 'grid', gap: '6px', mt: '12px' }}>
-        <Box component="h3" sx={{ m: 0, fontSize: 16 }}>🤖 Revisión de la semana con una IA</Box>
+        <Box component="h3" sx={{ m: 0, fontSize: TAMANO.base }}>🤖 Revisión de la semana con una IA</Box>
         <Nota sx={{ m: 0 }}>Copia el texto y pégalo en Claude, ChatGPT o la que uses: lleva tu semana, tus predicciones y lo que tiene que responderte. No lleva tu nombre ni tu correo.</Nota>
         <Button onClick={() => copiarTexto(promptSemanal(), 'Revisión copiada: pégala en la IA que uses')}>📋 Copiar la revisión para la IA</Button>
         <Desplegable perezoso titulo="Ver el texto">
@@ -195,7 +195,7 @@ function revision() {
   return (
     <TarjetaPlegable cerradaAlInicio vista={VISTA} clave="📝 Revisión de la semana" titulo="📝 Revisión de la semana">
       {mejor.length || peor.length ? (
-        <Box sx={{ display: 'grid', gap: '4px', mb: '10px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2, '& p': { m: 0 } }}>
+        <Box sx={{ display: 'grid', gap: '4px', mb: '10px', p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, '& p': { m: 0 } }}>
           {mejor.length ? <p>▲ <b>Mejoró:</b> {mejor.map((x) => x.nombre).join(', ')}</p> : null}
           {peor.length ? <p>▼ <b>Bajó:</b> {peor.map((x) => x.nombre).join(', ')}</p> : null}
           <Box component="p" sx={{ mt: '6px !important', fontWeight: 700 }}>🤔 {pregunta}</Box>
@@ -203,8 +203,8 @@ function revision() {
       ) : null}
       <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: '10px', '& li': { display: 'flex', gap: '10px', alignItems: 'flex-start', lineHeight: 1.4 } }}>
         {(revisionSemanal() as Fin[]).map((f, i) => {
-          const cuerpo = <><Box component="span" sx={{ flex: 'none', fontSize: 18 }}>{f.icono}</Box><Box component="span" sx={{ flex: 1 }}>{f.texto}</Box>{f.ir ? <Box component="span" aria-hidden="true" sx={{ color: 'primary.main', fontSize: 20 }}>›</Box> : null}</>;
-          return <li key={i}>{f.ir ? <Box component="a" href={f.ir} sx={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flex: 1, textDecoration: 'none', color: 'text.primary', p: '6px 8px', m: '-6px -8px', borderRadius: '10px', minHeight: 40, '&:hover': { bgcolor: tokens.surface2 } }}>{cuerpo}</Box> : cuerpo}</li>;
+          const cuerpo = <><Box component="span" sx={{ flex: 'none', fontSize: TAMANO.destacado }}>{f.icono}</Box><Box component="span" sx={{ flex: 1 }}>{f.texto}</Box>{f.ir ? <Box component="span" aria-hidden="true" sx={{ color: 'primary.main', fontSize: TAMANO.cifra }}>›</Box> : null}</>;
+          return <li key={i}>{f.ir ? <Box component="a" href={f.ir} sx={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flex: 1, textDecoration: 'none', color: 'text.primary', p: '6px 8px', m: '-6px -8px', borderRadius: ESQUINA.campo, minHeight: 40, '&:hover': { bgcolor: tokens.surface2 } }}>{cuerpo}</Box> : cuerpo}</li>;
         })}
       </Box>
     </TarjetaPlegable>
@@ -222,7 +222,7 @@ function cierreSemana(e: Fin, hoy = iso()) {
         {campo('funciono', '✅ ¿Qué 20 % me dio el 80 % del avance?', 'Ej.: entrenar temprano, la comida preparada')}
         {campo('freno', '🧱 ¿Qué me frenó?', 'Ej.: me acosté tarde martes y jueves')}
         <CampoLista key={'ley' + s} etiqueta="⚖️ ¿Qué ley rompí o voy a trabajar?" data-cambio="cierre" data-s={s} data-k="ley" defaultValue={r.ley || ''} opciones={[['', 'Elige una ley…'], ...leyes.map((n) => [n, n] as [string, string])]} />
-        {r.ley ? <Link href="#libros/leyes" sx={{ fontSize: 14, color: 'text.secondary' }}>Releer cómo usar esa ley →</Link> : null}
+        {r.ley ? <Link href="#libros/leyes" sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>Releer cómo usar esa ley →</Link> : null}
         <Campo key={'foco' + s} etiqueta="🎯 Mi foco de la semana (una sola cosa)" data-cambio="cierre" data-s={s} data-k="foco" defaultValue={r.foco || ''} placeholder="Ej.: dormir antes de las 11 de domingo a jueves" />
         {anteriores.length ? <><Sub>Focos anteriores</Sub><Puntos items={anteriores.map(([n, x]) => <>Semana {n}: {x.foco}{x.ley ? <> <small>({x.ley})</small></> : null}</>)} /></> : null}
       </Box>
@@ -256,10 +256,10 @@ function experimentosAnteriores() {
 const duracion = (x: Fin) => (x.tipo === 'racha' ? x.dias + ' días seguidos' : 'Una vez');
 function filaReto(reto: Fin, activo: Fin, hoy: string) {
   const hecho = hechoDe(reto.id) as Fin, aviso = avisoFutbol(reto, undefined, hoy) as string, esActivo = activo && activo.reto === reto.id;
-  const suave = { justifySelf: 'start', minHeight: 44, p: '8px 6px', color: 'text.secondary', fontWeight: 400, fontSize: 14 };
+  const suave = { justifySelf: 'start', minHeight: 44, p: '8px 6px', color: 'text.secondary', fontWeight: 400, fontSize: TAMANO.nota };
   const acciones = hecho ? <>
     <CampoLargo key={hecho.id} etiqueta="¿Cómo te fue?" filas={2} data-cambio="reto-nota" data-id={hecho.id} placeholder="Qué sentiste, qué aprendiste" defaultValue={hecho.nota || ''} />
-    <Box component="button" type="button" data-accion="reto-quitar" data-id={hecho.id} sx={{ ...suave, bgcolor: 'transparent', border: 0, font: 'inherit', cursor: 'pointer', borderRadius: '10px', '&:hover': { bgcolor: tokens.surface2 } }}>↩ No lo hice</Box>
+    <Box component="button" type="button" data-accion="reto-quitar" data-id={hecho.id} sx={{ ...suave, bgcolor: 'transparent', border: 0, font: 'inherit', cursor: 'pointer', borderRadius: ESQUINA.campo, '&:hover': { bgcolor: tokens.surface2 } }}>↩ No lo hice</Box>
   </> : esActivo ? <Nota sx={{ m: 0 }}>Es tu reto activo (arriba).</Nota>
     : reto.tipo === 'racha'
       ? (activo ? <Nota sx={{ m: 0 }}>Termina o deja el reto activo para empezar este.</Nota> : <Chip clickable variant="outlined" data-accion="reto-empezar" data-id={reto.id} label="▶ Empezar hoy" sx={{ justifySelf: 'start' }} />)
@@ -267,10 +267,10 @@ function filaReto(reto: Fin, activo: Fin, hoy: string) {
   return (
     <Box component="li" key={reto.id} sx={{ gap: '6px !important' }}>
       <Box component="b" sx={hecho ? { color: 'text.secondary' } : null}>{(hecho ? '✅ ' : esActivo ? '🔥 ' : '') + reto.texto}</Box>
-      <Box component="span" sx={{ color: 'text.secondary', fontSize: 14 }}>{duracion(reto)}{hecho ? ' · hecho el ' + fechaCorta(hecho.fin) : ''}</Box>
-      {reto.nota ? <Box component="span" sx={{ color: 'text.secondary', fontSize: 13 }}>⚠️ {reto.nota}</Box> : null}
+      <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>{duracion(reto)}{hecho ? ' · hecho el ' + fechaCorta(hecho.fin) : ''}</Box>
+      {reto.nota ? <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>⚠️ {reto.nota}</Box> : null}
       {aviso && !hecho ? <Box component="span" sx={{ color: 'warning.main' }}>⚽ {aviso}</Box> : null}
-      {reto.ir && !hecho ? <Link href={reto.ir} sx={{ fontSize: 14, color: 'text.secondary' }}>Ir a Finanzas →</Link> : null}
+      {reto.ir && !hecho ? <Link href={reto.ir} sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>Ir a Finanzas →</Link> : null}
       {acciones}
     </Box>
   );
@@ -310,7 +310,7 @@ function constancia() {
   return (
     <Grafica titulo="🗓️ Constancia" ir="#hoy" nota="Cada cuadro es un día: entre más claro, más alto el puntaje (mañana, metas, gym y dieta).">
       <G><Calendario semanas={semanas} titulos={titulos} /></G>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 12, color: 'text.secondary', mt: '6px', '& i': { width: 14, height: 14, borderRadius: '3px', display: 'inline-block' } }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: TAMANO.mini, color: 'text.secondary', mt: '6px', '& i': { width: 14, height: 14, borderRadius: '3px', display: 'inline-block' } }}>
         <span>Menos</span>{[tokens.surface2, tokens.rampa1, tokens.rampa2, tokens.rampa3, tokens.rampa4].map((c) => <Box component="i" key={c} sx={{ bgcolor: c }} />)}<span>Más</span>
       </Box>
     </Grafica>
@@ -330,7 +330,7 @@ function anoDeportivo(e: Fin) {
   return (
     <Grafica titulo="📅 Tu año deportivo" ir="#gym" nota={'Cada cuadro es un día: entre más claro, más carga (series del gym y fútbol). En el año: ' + c.resumen.gym + ' días de gym y ' + c.resumen.futbol + ' de fútbol.'}>
       <Box data-t="ano-deportivo"><G><Calendario semanas={c.semanas} titulos={c.titulos} /></G></Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: 12, color: 'text.secondary', mt: '6px', '& i': { width: 14, height: 14, borderRadius: '3px', display: 'inline-block' } }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: TAMANO.mini, color: 'text.secondary', mt: '6px', '& i': { width: 14, height: 14, borderRadius: '3px', display: 'inline-block' } }}>
         <span>Descanso</span>{[tokens.surface2, tokens.rampa1, tokens.rampa2, tokens.rampa3, tokens.rampa4].map((x) => <Box component="i" key={x} sx={{ bgcolor: x }} />)}<span>Día fuerte</span>
       </Box>
     </Grafica>
@@ -379,7 +379,7 @@ function metas(e: Fin, dias: number) {
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
         {Object.entries(nombres).map(([k, t]) => {
           const datos = fs.map((f) => { const a = e.dias[f] ? avanceMetas(f) as Fin : null; return { etiqueta: corta(f), v: a ? Math.round(a.partes[k] * 100) : null, tip: fechaCorta(f) + ': ' + (a ? Math.round(a.partes[k] * 100) + ' % de la meta' : 'sin datos') }; });
-          return <div key={k}><Box component="h3" sx={{ fontSize: 13, color: 'text.secondary', m: '0 0 2px', fontWeight: 600 }}>{t}</Box><G><Barras datos={datos} alto={60} max={100} formato={(n) => n + '%'} sinEtiquetas /></G></div>;
+          return <div key={k}><Box component="h3" sx={{ fontSize: TAMANO.chica, color: 'text.secondary', m: '0 0 2px', fontWeight: 600 }}>{t}</Box><G><Barras datos={datos} alto={60} max={100} formato={(n) => n + '%'} sinEtiquetas /></G></div>;
         })}
       </Box>
     </Grafica>
@@ -398,7 +398,7 @@ function plata(e: Fin) {
   return (
     <>
       <Grafica titulo="💰 Ingresos y gastos por mes" ir="#finanzas/mes">
-        <Box sx={{ display: 'flex', gap: '12px', fontSize: 13, color: 'text.secondary', '& span': { display: 'inline-flex', alignItems: 'center', gap: '4px' } }}><span>{serie(tokens.serie1)}Ingresos</span><span>{serie(tokens.serie2)}Gastos</span></Box>
+        <Box sx={{ display: 'flex', gap: '12px', fontSize: TAMANO.chica, color: 'text.secondary', '& span': { display: 'inline-flex', alignItems: 'center', gap: '4px' } }}><span>{serie(tokens.serie1)}Ingresos</span><span>{serie(tokens.serie2)}Gastos</span></Box>
         <G>
           <BarrasAgrupadas grupos={grupos} series={[{ nombre: 'Ingresos', clase: 'serie-1' }, { nombre: 'Gastos', clase: 'serie-2' }]} formato={millones} />
           <TablaDatos columnas={['Mes', 'Ingresos', 'Gastos', 'Diferencia']} filas={res.map(([m, r]) => [NOM[Number(m.slice(5, 7)) - 1] + ' ' + m.slice(0, 4), pesos(r.ingresos), pesos(r.gastos), pesos(r.ingresos - r.gastos)])} />
@@ -456,7 +456,7 @@ export default function Progreso() {
       {queTeFunciona()}
       {experimentosAnteriores()}
       {retos()}
-      <Box sx={{ display: 'grid', gap: '14px', gridTemplateColumns: { md: '1fr 1fr' }, alignItems: 'start', '& > *': { mb: { md: '0 !important' } } }}>
+      <Box sx={{ display: 'grid', gap: '10px', gridTemplateColumns: { md: '1fr 1fr' }, alignItems: 'start', '& > *': { mb: '0 !important' } }}>
         {constancia()}
         {musculos(e, actual)}
         {anoDeportivo(e)}

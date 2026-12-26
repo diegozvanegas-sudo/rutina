@@ -91,3 +91,9 @@
   historial); la siguiente serie ajusta reps o descanso y el peso nuevo queda para la próxima vez.
 - Peso corporal: nunca sube el peso; se compara por reps (el peso del día cambia con la dieta). Sin asistidos ni lastre.
 - No aplica por ahora: libras, peso por lado, tablero con filtros y mapas de calor, explicaciones con IA.
+
+## 2026-12-25 · Frontend: mejorar por etapas, sin rediseñar
+- Ya había tema, piezas y pruebas: se unificó lo suelto en vez de rehacer. Letra y esquinas con nombre en `tema.ts`, con los mismos valores.
+- Lo secundario se pliega, no se quita: movilidad, articulaciones, ejercicios en Hoy, alimentos y las listas de Editar → Pantallas.
+- «Cuida tus articulaciones» viene cerrada y se abre si hay una molestia reciente. El perfil de Progreso sigue abierto mientras falten datos.
+- No aplica por ahora: otra librería de interfaz, de tablas, de formularios o de estado.

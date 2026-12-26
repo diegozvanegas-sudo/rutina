@@ -6,7 +6,7 @@ import { Box, ButtonBase, Card, Chip, Link } from '@mui/material';
 import { SECCIONES, GRUPOS, grupoDe, enOrden } from '../../orden.js';
 import { ve } from '../../permisos.js';
 import { SECCION, FLUJOS, DIA, DATOS, ROLES, ATAJOS } from '../../guia.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TituloPantalla, Nota } from '../ui/Textos';
 
@@ -14,20 +14,20 @@ import { TituloPantalla, Nota } from '../ui/Textos';
 type Fin = any;
 const PARTES: [string, string][] = [['mapa', '🗺️ Mapa'], ['conecta', '🔗 Cómo se conecta'], ['dia', '📅 Un día'], ['secciones', '📂 Cada sección'], ['datos', '☁️ Tus datos'], ['roles', '👥 Roles'], ['atajos', '💡 Atajos']];
 let parteVista = 'mapa';
-const CAJA = { p: '10px 12px', borderRadius: '12px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.default' };
-const Titulo = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: '0 0 10px', fontSize: 18, fontWeight: 700 }}>{children}</Box>;
+const CAJA = { p: '10px 12px', borderRadius: ESQUINA.boton, border: '1px solid', borderColor: 'divider', bgcolor: 'background.default' };
+const Titulo = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: '0 0 10px', fontSize: TAMANO.destacado, fontWeight: 700 }}>{children}</Box>;
 
 // Una caja de diagrama: icono grande, título y detalle
 const Paso = ({ ic, t, d }: { ic: string; t: string; d: string }) => (
   <Box sx={{ ...CAJA, flex: 1, minWidth: 0, display: 'grid', justifyItems: 'center', textAlign: 'center', gap: '2px' }}>
-    <Box component="span" aria-hidden="true" sx={{ fontSize: 26 }}>{ic}</Box>
+    <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.pantalla }}>{ic}</Box>
     <b>{t}</b>
-    <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{d}</Box>
+    <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{d}</Box>
   </Box>
 );
 // Flecha que apunta abajo en el celular y a la derecha en el computador
 const Flecha = () => (
-  <Box aria-hidden="true" sx={{ flex: 'none', alignSelf: 'center', color: 'primary.main', fontSize: 22, fontWeight: 800, transform: { xs: 'rotate(90deg)', sm: 'none' } }}>➜</Box>
+  <Box aria-hidden="true" sx={{ flex: 'none', alignSelf: 'center', color: 'primary.main', fontSize: TAMANO.cifraGrande, fontWeight: 800, transform: { xs: 'rotate(90deg)', sm: 'none' } }}>➜</Box>
 );
 function Flujo({ pasos }: { pasos: [string, string, string][] }) {
   return (
@@ -92,12 +92,12 @@ function UnDia() {
           <Box component="li" key={t} sx={{ display: 'grid', gridTemplateColumns: '40px 1fr', gap: '10px' }}>
             {/* La línea de tiempo: el icono en un círculo y la raya hasta el siguiente */}
             <Box sx={{ display: 'grid', justifyItems: 'center', gridTemplateRows: '40px 1fr' }}>
-              <Box aria-hidden="true" sx={{ width: 40, height: 40, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: tokens.surface2, border: '2px solid', borderColor: 'primary.main', fontSize: 20 }}>{ic}</Box>
+              <Box aria-hidden="true" sx={{ width: 40, height: 40, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: tokens.surface2, border: '2px solid', borderColor: 'primary.main', fontSize: TAMANO.cifra }}>{ic}</Box>
               {i < DIA.length - 1 ? <Box sx={{ width: '2px', bgcolor: 'divider', minHeight: 16 }} /> : null}
             </Box>
             <Box sx={{ pb: '14px', pt: '8px' }}>
               <b>{t}</b>
-              <Box sx={{ color: 'text.secondary', fontSize: 14, mt: '2px' }}>{d} <Link href={ir} sx={{ whiteSpace: 'nowrap' }}>Ir →</Link></Box>
+              <Box sx={{ color: 'text.secondary', fontSize: TAMANO.nota, mt: '2px' }}>{d} <Link href={ir} sx={{ whiteSpace: 'nowrap' }}>Ir →</Link></Box>
             </Box>
           </Box>
         ))}
@@ -118,23 +118,23 @@ function Secciones({ config, visibles }: { config: Fin; visibles: string[] }) {
         if (!ids.length) return null;
         return (
           <Box key={g} sx={{ mb: '10px' }}>
-            <Box sx={{ fontSize: 13, fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '.04em', m: '8px 0 2px' }}>{ic} {nombre}</Box>
+            <Box sx={{ fontSize: TAMANO.chica, fontWeight: 800, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '.04em', m: '8px 0 2px' }}>{ic} {nombre}</Box>
             {ids.map((id) => {
               const s = (SECCION as Fin)[id], [icono, titulo] = (SECCIONES as Fin)[id], si = abierta === id;
               return (
                 <Box key={id} data-t="seccion-guia" data-id={id} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
                   <ButtonBase aria-expanded={si} onClick={() => poner(si ? null : id)}
-                    sx={{ display: 'flex', width: '100%', justifyContent: 'flex-start', alignItems: 'center', gap: '10px', minHeight: 52, py: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', borderRadius: '8px', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-                    <Box component="span" aria-hidden="true" sx={{ flex: 'none', width: 30, fontSize: 22, textAlign: 'center' }}>{icono}</Box>
+                    sx={{ display: 'flex', width: '100%', justifyContent: 'flex-start', alignItems: 'center', gap: '10px', minHeight: 52, py: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', borderRadius: ESQUINA.chico, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+                    <Box component="span" aria-hidden="true" sx={{ flex: 'none', width: 30, fontSize: TAMANO.cifraGrande, textAlign: 'center' }}>{icono}</Box>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Box sx={{ fontWeight: 700 }}>{titulo}</Box>
-                      <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{s.para}</Box>
+                      <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{s.para}</Box>
                     </Box>
                     <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary' }}>{si ? '▾' : '▸'}</Box>
                   </ButtonBase>
                   {si ? (
                     <Box sx={{ p: '0 0 12px 40px', display: 'grid', gap: '8px' }}>
-                      <Box component="ul" sx={{ m: 0, pl: '18px', display: 'grid', gap: '4px', fontSize: 15 }}>{(s.puedes as string[]).map((x) => <li key={x}>{x}</li>)}</Box>
+                      <Box component="ul" sx={{ m: 0, pl: '18px', display: 'grid', gap: '4px', fontSize: TAMANO.media }}>{(s.puedes as string[]).map((x) => <li key={x}>{x}</li>)}</Box>
                       <Link href={'#' + id} sx={{ fontWeight: 700 }}>Abrir {titulo} →</Link>
                     </Box>
                   ) : null}
@@ -154,12 +154,12 @@ function Datos() {
       <Titulo>☁️ Dónde están tus datos</Titulo>
       <Box data-t="datos" sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, alignItems: 'stretch', gap: '6px' }}>
         <Paso ic="📱" t="Tu celular" d="Guarda todo y funciona sin internet" />
-        <Box aria-hidden="true" sx={{ alignSelf: 'center', color: 'primary.main', fontSize: 22, fontWeight: 800, transform: { xs: 'rotate(90deg)', sm: 'none' } }}>⇄</Box>
+        <Box aria-hidden="true" sx={{ alignSelf: 'center', color: 'primary.main', fontSize: TAMANO.cifraGrande, fontWeight: 800, transform: { xs: 'rotate(90deg)', sm: 'none' } }}>⇄</Box>
         <Paso ic="☁️" t="La nube" d="Sincroniza, guarda historial y te protege de borrados" />
-        <Box aria-hidden="true" sx={{ alignSelf: 'center', color: 'primary.main', fontSize: 22, fontWeight: 800, transform: { xs: 'rotate(90deg)', sm: 'none' } }}>⇄</Box>
+        <Box aria-hidden="true" sx={{ alignSelf: 'center', color: 'primary.main', fontSize: TAMANO.cifraGrande, fontWeight: 800, transform: { xs: 'rotate(90deg)', sm: 'none' } }}>⇄</Box>
         <Paso ic="💻" t="Tu computador" d="Lo mismo, al día" />
       </Box>
-      <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '6px', fontSize: 15 }}>{(DATOS as string[]).map((x) => <li key={x}>{x}</li>)}</Box>
+      <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '6px', fontSize: TAMANO.media }}>{(DATOS as string[]).map((x) => <li key={x}>{x}</li>)}</Box>
     </Card>
   );
 }
@@ -184,8 +184,8 @@ function Atajos() {
       <Box data-t="atajos" sx={{ display: 'grid' }}>
         {(ATAJOS as [string, string, string][]).map(([ic, t, d]) => (
           <Box key={t} sx={{ display: 'flex', gap: '10px', py: '8px', borderBottom: '1px solid', borderColor: 'divider' }}>
-            <Box component="span" aria-hidden="true" sx={{ flex: 'none', width: 30, fontSize: 22, textAlign: 'center' }}>{ic}</Box>
-            <span><b>{t}</b><Box component="span" sx={{ display: 'block', color: 'text.secondary', fontSize: 14 }}>{d}</Box></span>
+            <Box component="span" aria-hidden="true" sx={{ flex: 'none', width: 30, fontSize: TAMANO.cifraGrande, textAlign: 'center' }}>{ic}</Box>
+            <span><b>{t}</b><Box component="span" sx={{ display: 'block', color: 'text.secondary', fontSize: TAMANO.nota }}>{d}</Box></span>
           </Box>
         ))}
       </Box>

@@ -9,16 +9,17 @@ import { analizar, consejos } from '../../extracto.js';
 import { extracto, personas, compras, tasaTarjeta, nombreTarjeta } from '../../vistas/extracto.js';
 import { detalleCompra, porPersona, quienDe, textoPersona } from '../../cuotas.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { CampoLargoSolo, CampoSolo } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
+import { Desplegable } from '../ui/Desplegable';
 import { Cifras, Avance } from '../ui/Varios';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Fin = any;
 const VISTA = 'finanzas-extracto';
-const GRIS = { color: 'text.secondary', fontSize: 14 };
+const GRIS = { color: 'text.secondary', fontSize: TAMANO.nota };
 const nombreSub = (id: string) => id.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
 const FILTROS: [string, string][] = [['todos', 'Todos'], ['pasar', 'Por pasar'], ['ya', 'Ya anotados'], ['no', 'No se pasan']];
 
@@ -35,7 +36,7 @@ function Cargar({ f, x }: { f: Fin; x: Fin }) {
   const metodo = x.metodo || ((f.metodos as Fin[]).find((m) => m.id === 'debito') || f.metodos[0] || {}).id;
   return (
     <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '10px' }}>
-      <Box component="h2" sx={{ m: 0, fontSize: 18 }}>🏦 Analizar el extracto del banco</Box>
+      <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>🏦 Analizar el extracto del banco</Box>
       <Nota sx={{ m: 0 }}>Sube el extracto (PDF o CSV) o pega su texto. Leo cada movimiento, le pongo categoría y te digo qué encontré. El extracto se queda en tu equipo: solo se guardan los movimientos que decidas pasar.</Nota>
       <Box sx={{ display: 'grid', gap: '4px' }}>
         <Box component="label" htmlFor="ext-metodo" sx={GRIS}>¿De qué cuenta o tarjeta es?</Box>
@@ -48,20 +49,19 @@ function Cargar({ f, x }: { f: Fin; x: Fin }) {
         <input hidden type="file" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" aria-label="Extracto del banco" data-cambio="ext-archivo" />
       </Button>
       {x.pideClave ? (
-        <Box data-t="ext-clave" sx={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px', p: '10px', borderRadius: '10px', bgcolor: tokens.surface2 }}>
-          <Box sx={{ gridColumn: '1 / -1', fontSize: 14 }}>🔒 <b>{x.nombre || 'El PDF'}</b> tiene clave. Casi siempre es tu número de cédula.</Box>
+        <Box data-t="ext-clave" sx={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '8px', p: '10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2 }}>
+          <Box sx={{ gridColumn: '1 / -1', fontSize: TAMANO.nota }}>🔒 <b>{x.nombre || 'El PDF'}</b> tiene clave. Casi siempre es tu número de cédula.</Box>
           <CampoSolo aria-label="Clave del PDF" type="password" inputMode="numeric" autoComplete="off" enterKeyHint="go" placeholder="Clave del PDF" />
           <Button onClick={() => accion('ext-clave')} sx={{ minHeight: 44 }}>Abrir</Button>
           <Box component="small" sx={{ gridColumn: '1 / -1', color: 'text.secondary' }}>La clave solo se usa para abrir el archivo aquí: no se guarda.</Box>
         </Box>
       ) : null}
-      <details>
-        <Box component="summary" sx={{ cursor: 'pointer', minHeight: 32, fontSize: 14, color: 'text.secondary' }}>O pega el texto del extracto</Box>
+      <Desplegable titulo="O pega el texto del extracto">
         <Box sx={{ display: 'grid', gap: '8px', mt: '8px' }}>
           <CampoLargoSolo filas={5} aria-label="Texto del extracto" data-cambio="ext-texto" defaultValue={x.texto} placeholder={'02/11/2026 COMPRA EN D1 -85.400 4.414.600\n03/11/2026 PAGO NETFLIX -44.900 4.369.700'} />
           <Button color="secondary" onClick={() => accion('ext-leer')} sx={{ justifySelf: 'start', minHeight: 44 }}>Leer el texto</Button>
         </Box>
-      </details>
+      </Desplegable>
       <Box component="small" sx={{ color: 'text.secondary' }}>Lo descargas en la app o la página de tu banco (Bancolombia, Davivienda, Nequi, BBVA…): «Extractos» o «Movimientos» → PDF o Excel/CSV. Si es de Excel, guárdalo como CSV.</Box>
     </Card>
   );
@@ -72,7 +72,7 @@ function Analisis({ f, movs }: { f: Fin; movs: Fin[] }) {
   const a = analizar(movs) as Fin, tips = consejos(a) as string[];
   const cats = Object.entries(a.porCategoria as Record<string, number>).sort((p, q) => q[1] - p[1]);
   const fila = (k: string, izq: ReactNode, der: ReactNode, extra?: ReactNode) => (
-    <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', py: '6px', borderBottom: '1px solid', borderColor: 'divider', fontSize: 14 }}>
+    <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', py: '6px', borderBottom: '1px solid', borderColor: 'divider', fontSize: TAMANO.nota }}>
       <Box sx={{ minWidth: 0 }}>{izq}{extra ? <Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{extra}</Box> : null}</Box><Box component="b" sx={{ flex: 'none' }}>{der}</Box>
     </Box>
   );
@@ -80,14 +80,14 @@ function Analisis({ f, movs }: { f: Fin; movs: Fin[] }) {
     <>
       <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '10px' }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
-          <Box component="h2" sx={{ m: 0, fontSize: 18 }}>📊 Lo que dice el extracto</Box>
+          <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>📊 Lo que dice el extracto</Box>
           {a.desde ? <Box component="span" sx={GRIS}>{fechaCorta(a.desde)} – {fechaCorta(a.hasta)} · {movs.length} movimientos</Box> : null}
         </Box>
         <Cifras datos={[{ titulo: 'Salió', valor: pesos(a.gastos), color: tokens.rojoSuave }, { titulo: 'Entró', valor: pesos(a.ingresos) }, { titulo: 'Diferencia', valor: (a.neto < 0 ? '−' : '') + pesos(Math.abs(a.neto)), color: a.neto < 0 ? tokens.rojoSuave : undefined }]} />
         {tips.length ? (
           <Box data-t="ext-consejos" sx={{ display: 'grid', gap: '6px' }}>
             <b>💡 Lo que encontré</b>
-            {tips.map((t) => <Box key={t} sx={{ p: '8px 10px', borderRadius: '10px', bgcolor: tokens.surface2, fontSize: 14 }}>{t}</Box>)}
+            {tips.map((t) => <Box key={t} sx={{ p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, fontSize: TAMANO.nota }}>{t}</Box>)}
           </Box>
         ) : <Nota sx={{ m: 0 }}>✅ No vi cobros raros, dobles ni del banco.</Nota>}
         {a.internos ? <Nota sx={{ m: 0 }}>{a.internos} {a.internos === 1 ? 'movimiento parece' : 'movimientos parecen'} entre tus cuentas o pago de tarjeta: no los cuento como gasto ni los paso (ábrelos abajo si no es así).</Nota> : null}
@@ -96,7 +96,7 @@ function Analisis({ f, movs }: { f: Fin; movs: Fin[] }) {
         <TarjetaPlegable vista={VISTA} clave="En qué se fue" titulo="🧾 En qué se fue">
           {cats.map(([id, v]) => { const c = catDe(f, { tipo: 'gasto', categoria: id }); return (
             <Box key={id} sx={{ py: '4px' }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: 14 }}><span>{c.icono} {c.nombre}</span><b>{pesos(v)} · {Math.round(v / a.gastos * 100)} %</b></Box>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: TAMANO.nota }}><span>{c.icono} {c.nombre}</span><b>{pesos(v)} · {Math.round(v / a.gastos * 100)} %</b></Box>
               <Avance parte={v / a.gastos} />
             </Box>
           ); })}
@@ -134,16 +134,16 @@ function Movimiento({ f, m, abierto }: { f: Fin; m: Fin; abierto: boolean }) {
     <Box data-t="ext-mov" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: 52 }}>
         <ButtonBase aria-pressed={!!m.pasar} aria-label={(m.pasar ? 'No pasar ' : 'Pasar ') + m.desc} disabled={m.ya === 'pasado'} onClick={() => accion('ext-pasar', { id: m.id })}
-          sx={{ flex: 'none', width: 44, height: 44, borderRadius: '10px', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-          <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 24, height: 24, borderRadius: '6px', border: '2px solid', fontWeight: 800, borderColor: m.pasar ? 'primary.main' : 'divider', bgcolor: m.pasar ? 'primary.main' : 'transparent', color: 'primary.contrastText' }}>{m.pasar ? '✓' : ''}</Box>
+          sx={{ flex: 'none', width: 44, height: 44, borderRadius: ESQUINA.campo, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+          <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 24, height: 24, borderRadius: ESQUINA.mini, border: '2px solid', fontWeight: 800, borderColor: m.pasar ? 'primary.main' : 'divider', bgcolor: m.pasar ? 'primary.main' : 'transparent', color: 'primary.contrastText' }}>{m.pasar ? '✓' : ''}</Box>
         </ButtonBase>
         <ButtonBase aria-expanded={abierto} onClick={() => accion('ext-abrir', { id: m.id })}
-          sx={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'space-between', gap: '8px', py: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', borderRadius: '8px', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+          sx={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'space-between', gap: '8px', py: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', borderRadius: ESQUINA.chico, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
           <Box sx={{ minWidth: 0 }}>
-            <Box sx={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.icono} {m.desc}</Box>
-            <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>{fechaCorta(m.fecha)} · {c.nombre}{estado ? ' · ' + estado : ''}{m.banco ? ' · 🏦 del banco' : ''}</Box>
+            <Box sx={{ fontSize: TAMANO.nota, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.icono} {m.desc}</Box>
+            <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>{fechaCorta(m.fecha)} · {c.nombre}{estado ? ' · ' + estado : ''}{m.banco ? ' · 🏦 del banco' : ''}</Box>
           </Box>
-          <Box component="b" sx={{ flex: 'none', fontSize: 14, color: m.tipo === 'ingreso' ? 'primary.main' : 'text.primary' }}>{m.tipo === 'ingreso' ? '+' : '−'}{pesos(m.monto)}</Box>
+          <Box component="b" sx={{ flex: 'none', fontSize: TAMANO.nota, color: m.tipo === 'ingreso' ? 'primary.main' : 'text.primary' }}>{m.tipo === 'ingreso' ? '+' : '−'}{pesos(m.monto)}</Box>
         </ButtonBase>
       </Box>
       {abierto ? (
@@ -171,7 +171,7 @@ function Movimientos({ f, x }: { f: Fin; x: Fin }) {
   return (
     <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '8px' }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-        <Box component="h2" sx={{ m: 0, fontSize: 18 }}>📋 Movimientos</Box>
+        <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>📋 Movimientos</Box>
         <Box sx={{ display: 'flex', gap: '6px' }}>
           <Button size="small" variant="text" onClick={() => accion('ext-todos', { v: 'si' })} sx={{ minHeight: 40 }}>Marcar todos</Button>
           <Button size="small" variant="text" onClick={() => accion('ext-todos', { v: 'no' })} sx={{ minHeight: 40 }}>Ninguno</Button>
@@ -182,8 +182,8 @@ function Movimientos({ f, x }: { f: Fin; x: Fin }) {
       </Box>
       <Box>{vistos.map((m) => <Movimiento key={m.id} f={f} m={m} abierto={x.abierto === m.id} />)}</Box>
       {!vistos.length ? <Nota>Nada en esta lista.</Nota> : null}
-      <Box sx={{ position: 'sticky', bottom: { xs: 72, md: 8 }, zIndex: 2, display: 'grid', gap: '6px', p: '10px', borderRadius: '12px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
-        <Button data-t="ext-importar" onClick={() => accion('ext-importar')} disabled={!pasar.length} sx={{ minHeight: 52, fontSize: 16 }}>
+      <Box sx={{ position: 'sticky', bottom: 'calc(8px + var(--abajo, 0px) + env(safe-area-inset-bottom))', mr: 'var(--redondos-der, 0px)', ml: 'var(--redondos-izq, 0px)', zIndex: 2, display: 'grid', gap: '6px', p: '10px', borderRadius: ESQUINA.boton, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
+        <Button data-t="ext-importar" onClick={() => accion('ext-importar')} disabled={!pasar.length} sx={{ minHeight: 52, fontSize: TAMANO.base }}>
           {pasar.length ? '✓ Pasar ' + pasar.length + ' a Finanzas' + (total ? ' · ' + pesos(total) + ' en gastos' : '') : 'Marca los que quieres pasar'}
         </Button>
         <Box component="small" sx={{ color: 'text.secondary', textAlign: 'center' }}>Quedan en la cuenta del extracto, con la descripción del banco como nota. Puedes deshacerlo en el aviso.</Box>
@@ -226,7 +226,7 @@ function TasaTarjeta({ f, t }: { f: Fin; t: Fin }) {
 }
 const x0 = () => extracto() as Fin;
 function Cifra({ t, v, color }: { t: string; v: ReactNode; color?: string }) {
-  return <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: 14, py: '3px' }}><Box component="span" sx={{ color: 'text.secondary' }}>{t}</Box><Box component="b" sx={{ color, textAlign: 'right' }}>{v}</Box></Box>;
+  return <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', fontSize: TAMANO.nota, py: '3px' }}><Box component="span" sx={{ color: 'text.secondary' }}>{t}</Box><Box component="b" sx={{ color, textAlign: 'right' }}>{v}</Box></Box>;
 }
 // 📅 Las cuotas una por una: el mes, el capital, el interés, lo que se paga y lo que queda. La de este extracto resaltada
 const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -242,8 +242,8 @@ function PlanCompra({ c, d, abierto, partes }: { c: Fin; d: Fin; abierto: boolea
         {abierto ? '▾ Esconder las cuotas' : '📅 Ver las ' + d.n + ' cuotas, una por una'}
       </Button>
       {abierto ? (
-        <Box data-t="cu-plan" sx={{ mt: '8px', maxHeight: 380, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: '10px' }}>
-          <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, '& th': { ...celda, position: 'sticky', top: 0, bgcolor: 'background.paper', color: 'text.secondary', fontWeight: 600 }, '& td': celda, '& tr > :first-of-type': { textAlign: 'left' } }}>
+        <Box data-t="cu-plan" sx={{ mt: '8px', maxHeight: 380, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo }}>
+          <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: TAMANO.chica, '& th': { ...celda, position: 'sticky', top: 0, bgcolor: 'background.paper', color: 'text.secondary', fontWeight: 600 }, '& td': celda, '& tr > :first-of-type': { textAlign: 'left' } }}>
             <thead><tr><th>Cuota</th><th>Mes</th><th>Capital</th><th>Interés</th><th>Pagas</th><th>Queda</th></tr></thead>
             <tbody>
               {(d.plan as Fin[]).map((x) => {
@@ -271,20 +271,20 @@ function Compra({ c, lista, abierta }: { c: Fin; lista: string[]; abierta: boole
   const d = detalleCompra(c) as Fin, quien = quienDe(c, lista) as string[];
   if (!d) return null;
   const campo = (k: string, et: string, v: string, modo = 'decimal') => (
-    <Box sx={{ display: 'grid', gap: '2px' }}><Box component="span" sx={{ fontSize: 12, color: 'text.secondary' }}>{et}</Box>
+    <Box sx={{ display: 'grid', gap: '2px' }}><Box component="span" sx={{ fontSize: TAMANO.mini, color: 'text.secondary' }}>{et}</Box>
       <CampoSolo key={k + v} aria-label={et} inputMode={modo as 'decimal'} data-cambio="cu-campo" data-id={c.id} data-k={k} defaultValue={v} /></Box>
   );
   return (
     <Box data-t="cu-compra" sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
       <ButtonBase aria-expanded={abierta} onClick={() => accion('cu-abrir', { id: c.id })}
-        sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px', width: '100%', minHeight: 52, py: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', borderRadius: '8px', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+        sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px', width: '100%', minHeight: 52, py: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', borderRadius: ESQUINA.chico, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
         <Box sx={{ minWidth: 0 }}>
-          <Box sx={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.desc}</Box>
-          <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>{fechaCorta(c.fecha)} · {d.n > 1 ? 'Cuota ' + d.k + ' de ' + d.n : '1 cuota'} · {quien.join(' + ')}</Box>
+          <Box sx={{ fontSize: TAMANO.nota, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.desc}</Box>
+          <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>{fechaCorta(c.fecha)} · {d.n > 1 ? 'Cuota ' + d.k + ' de ' + d.n : '1 cuota'} · {quien.join(' + ')}</Box>
         </Box>
         <Box sx={{ flex: 'none', textAlign: 'right' }}>
-          <Box component="b" sx={{ fontSize: 14 }}>{pesos(d.mes)}</Box>
-          {d.interes > 0 ? <Box component="small" sx={{ display: 'block', fontSize: 12, color: tokens.rojoSuave }}>{pesos(d.interes)} interés</Box> : null}
+          <Box component="b" sx={{ fontSize: TAMANO.nota }}>{pesos(d.mes)}</Box>
+          {d.interes > 0 ? <Box component="small" sx={{ display: 'block', fontSize: TAMANO.mini, color: tokens.rojoSuave }}>{pesos(d.interes)} interés</Box> : null}
         </Box>
       </ButtonBase>
       {abierta ? (
@@ -294,7 +294,7 @@ function Compra({ c, lista, abierta }: { c: Fin; lista: string[]; abierta: boole
             {lista.map((p) => { const si = quien.includes(p); return <Chip key={p} clickable aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={p} onClick={() => accion('cu-quien', { id: c.id, p })} sx={{ minHeight: 36 }} />; })}
             {quien.length > 1 ? <Box component="small" sx={{ flexBasis: '100%', color: 'text.secondary' }}>Dividida en {quien.length}: a cada uno le toca {pesos(d.mes / quien.length)} este mes.</Box> : null}
           </Box>
-          <Box sx={{ p: '8px 10px', borderRadius: '10px', bgcolor: tokens.surface2 }}>
+          <Box sx={{ p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2 }}>
             <Cifra t="Valor de la compra" v={pesos(c.original)} />
             {d.n > 1 ? <>
               <Cifra t={'Cuota ' + d.k + ' de ' + d.n + ': capital'} v={pesos(d.capital)} />
@@ -309,7 +309,7 @@ function Compra({ c, lista, abierta }: { c: Fin; lista: string[]; abierta: boole
             </> : null}
           </Box>
           {d.cargoEsCapital && d.interes ? <Box component="small" sx={{ color: 'text.secondary' }}>El extracto trae solo el capital de la cuota ({pesos(d.capital)}); el interés ({pesos(d.interes)}) lo calculo con la tasa de {numeroCorto(d.tasa, 4)} % mensual sobre lo que se debía.</Box> : null}
-          {d.n > 1 && d.cuotasFaltan ? <Box data-t="cu-abono" sx={{ p: '8px 10px', borderRadius: '10px', bgcolor: tokens.surface2, fontSize: 14 }}>💡 Si después de esta cuota la pagas toda (abono a capital), pagas <b>{pesos(d.saldo)}</b> y te ahorras <b>{pesos(d.interesesFaltan)}</b> de intereses. Cada abono a capital baja los intereses de todas las cuotas que siguen.</Box> : null}
+          {d.n > 1 && d.cuotasFaltan ? <Box data-t="cu-abono" sx={{ p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, fontSize: TAMANO.nota }}>💡 Si después de esta cuota la pagas toda (abono a capital), pagas <b>{pesos(d.saldo)}</b> y te ahorras <b>{pesos(d.interesesFaltan)}</b> de intereses. Cada abono a capital baja los intereses de todas las cuotas que siguen.</Box> : null}
           {d.n > 1 ? <PlanCompra c={c} d={d} abierto={x0().planAbierto === c.id} partes={quien.length} /> : null}
           <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr 1fr', sm: 'repeat(4, 1fr)' }, gap: '8px' }}>
             {campo('original', 'Valor original', Math.round(c.original).toLocaleString('es-CO'), 'numeric')}
@@ -330,7 +330,7 @@ function Cuotas({ f, x }: { f: Fin; x: Fin }) {
   const orden = [...cs].sort((a, b) => (detalleCompra(b) as Fin).mes - (detalleCompra(a) as Fin).mes);
   return (
     <Card component="section" data-t="cuotas" sx={{ mb: '14px', display: 'grid', gap: '12px', '& > *': { minWidth: 0 } }}>
-      <Box component="h2" sx={{ m: 0, fontSize: 18 }}>💳 Cuotas y quién paga</Box>
+      <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>💳 Cuotas y quién paga</Box>
       <Cifras datos={[{ titulo: 'Este mes', valor: pesos(total) }, { titulo: 'De eso, intereses', valor: pesos(intereses), color: intereses ? tokens.rojoSuave : undefined }, { titulo: 'Falta después', valor: pesos(falta) }]} />
       <Personas lista={lista} />
       <TasaTarjeta f={f} t={t} />
@@ -338,8 +338,8 @@ function Cuotas({ f, x }: { f: Fin; x: Fin }) {
         <Box sx={{ display: 'grid', gap: '8px' }}>
           <b>👥 Lo de cada uno</b>
           {pp.filter((p) => p.compras.length).map((p) => (
-            <Box key={p.nombre} data-t="cu-persona-resumen" sx={{ p: '10px', borderRadius: '10px', bgcolor: tokens.surface2, display: 'grid', gap: '4px' }}>
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'baseline' }}><b>{p.nombre}</b><Box component="b" sx={{ fontSize: 17 }}>{pesos(p.mes)}</Box></Box>
+            <Box key={p.nombre} data-t="cu-persona-resumen" sx={{ p: '10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, display: 'grid', gap: '4px' }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px', alignItems: 'baseline' }}><b>{p.nombre}</b><Box component="b" sx={{ fontSize: TAMANO.titulo }}>{pesos(p.mes)}</Box></Box>
               <Box component="small" sx={{ color: 'text.secondary' }}>{p.compras.length} {p.compras.length === 1 ? 'compra' : 'compras'} · {pesos(p.capital)} de capital + {pesos(p.interes)} de intereses{p.faltaPagar > 0 ? ' · después le falta ' + pesos(p.faltaPagar) + ' (' + pesos(p.interesesFaltan) + ' de intereses)' : ''}</Box>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', mt: '4px' }}>
                 <Button size="small" color="secondary" onClick={() => accion('cu-copiar', { p: p.nombre })} sx={{ minHeight: 40 }}>📋 Copiar su detalle</Button>

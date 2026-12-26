@@ -14,7 +14,7 @@ import { piezasVida, revisionesIA } from '../../vistas/mivida.js';
 import { claveIA, MODELO } from '../../ia';
 import { esCuentaCliente } from '../../permisos.js';
 import { leerIA, resumenIA } from '../../ia-uso.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista } from '../ui/Campo';
@@ -38,8 +38,8 @@ let medidaElegida: 'puntaje' | 'animo' = 'puntaje';
 const Plegable = ({ titulo, lado, cerrada = false, children }: { titulo: string; lado?: ReactNode; cerrada?: boolean; children: ReactNode }) => (
   <TarjetaPlegable cerradaAlInicio={cerrada} vista={VISTA} clave={titulo} titulo={titulo} lado={lado} sx={{ m: { md: 0 } }}>{children}</TarjetaPlegable>
 );
-const Lista = ({ children }: { children: ReactNode }) => <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '8px', '& > li': { display: 'grid', gap: '2px', p: '8px 12px', borderRadius: '12px', bgcolor: tokens.surface2 } }}>{children}</Box>;
-const Caja = ({ children, sx }: { children: ReactNode; sx?: object }) => <Box sx={{ display: 'grid', gap: '4px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2, '& p': { m: 0 }, ...sx }}>{children}</Box>;
+const Lista = ({ children }: { children: ReactNode }) => <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '8px', '& > li': { display: 'grid', gap: '2px', p: '8px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 } }}>{children}</Box>;
+const Caja = ({ children, sx }: { children: ReactNode; sx?: object }) => <Box sx={{ display: 'grid', gap: '4px', p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, '& p': { m: 0 }, ...sx }}>{children}</Box>;
 
 // ---------- De un vistazo ----------
 function vistazo(e: Fin) {
@@ -54,9 +54,9 @@ function vistazo(e: Fin) {
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px', mb: '14px' }}>
       {tiles.map(([titulo, v, s, href]) => (
         <Box component="a" key={titulo} href={href} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '12px', display: 'grid', gap: '2px', textDecoration: 'none', color: 'text.primary', '&:hover, &:focus-visible': { borderColor: 'primary.main' } }}>
-          <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{titulo}</Box>
-          <Box component="b" sx={{ fontSize: 26, fontVariantNumeric: 'tabular-nums' }}>{v}</Box>
-          <Box component="span" sx={{ color: 'text.secondary', fontSize: 13 }}>{s}</Box>
+          <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{titulo}</Box>
+          <Box component="b" sx={{ fontSize: TAMANO.pantalla, fontVariantNumeric: 'tabular-nums' }}>{v}</Box>
+          <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{s}</Box>
         </Box>
       ))}
     </Box>
@@ -91,8 +91,8 @@ function curva(e: Fin) {
   return (
     <Plegable cerrada titulo="📈 La curva del 1 %">
       <Box sx={{ display: 'grid', gap: '8px', gridTemplateColumns: '1fr 1fr' }}>
-        <Caja><Box component="b" sx={{ fontSize: 26, color: 'primary.main' }}>{f1(curvaUno(365))}×</Box><Nota sx={{ m: 0 }}>1 % mejor cada día durante un año</Nota></Caja>
-        <Caja><Box component="b" sx={{ fontSize: 26, color: 'warning.main' }}>{(curvaUno(365, -0.01)).toFixed(2).replace('.', ',')}×</Box><Nota sx={{ m: 0 }}>1 % peor cada día durante un año</Nota></Caja>
+        <Caja><Box component="b" sx={{ fontSize: TAMANO.pantalla, color: 'primary.main' }}>{f1(curvaUno(365))}×</Box><Nota sx={{ m: 0 }}>1 % mejor cada día durante un año</Nota></Caja>
+        <Caja><Box component="b" sx={{ fontSize: TAMANO.pantalla, color: 'warning.main' }}>{(curvaUno(365, -0.01)).toFixed(2).replace('.', ',')}×</Box><Nota sx={{ m: 0 }}>1 % peor cada día durante un año</Nota></Caja>
       </Box>
       <Linea puntos={puntos} formato={(n) => f1(n) + '×'} margenEje={0} />
       {c.listo ? <Caja>
@@ -135,7 +135,7 @@ function Radar({ r, antes }: { r: Fin; antes: Fin }) {
   const punto = (i: number, v: number) => { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n; return [cx + Math.cos(ang) * R * (v / 10), cy + Math.sin(ang) * R * (v / 10)]; };
   const forma = (x: Fin) => (AREAS as Fin[]).map(([k], i) => punto(i, x.notas[k] || 0).join(',')).join(' ');
   return (
-    <Box sx={{ maxWidth: 300, mx: 'auto', '& .aro': { fill: 'none', stroke: tokens.line }, '& .antes': { fill: 'none', stroke: tokens.serie2, strokeDasharray: '4 3', strokeWidth: 1.5 }, '& .ahora': { fill: tokens.brandSoft, stroke: tokens.brand, strokeWidth: 2 }, '& text': { fontSize: 15, fill: 'currentColor' } }}>
+    <Box sx={{ maxWidth: 300, mx: 'auto', '& .aro': { fill: 'none', stroke: tokens.line }, '& .antes': { fill: 'none', stroke: tokens.serie2, strokeDasharray: '4 3', strokeWidth: 1.5 }, '& .ahora': { fill: tokens.brandSoft, stroke: tokens.brand, strokeWidth: 2 }, '& text': { fontSize: TAMANO.media, fill: 'currentColor' } }}>
       <svg viewBox="0 0 220 220" role="img" aria-label="Rueda de la vida">
         {[2.5, 5, 7.5, 10].map((v) => <polygon key={v} className="aro" points={(AREAS as Fin[]).map((_, i) => punto(i, v).join(',')).join(' ')} />)}
         {antes ? <polygon className="antes" points={forma(antes)} /> : null}
@@ -165,7 +165,7 @@ function rueda(e: Fin) {
         <Box sx={{ display: 'grid', gap: '10px' }}>
           {(AREAS as Fin[]).map(([k, i, n]) => (
             <Box key={k}>
-              <Box sx={{ ...FILA, fontSize: 15 }}><span>{i} {n}</span>{antes && antes.notas[k] ? <Nota sx={{ m: 0 }}>antes {antes.notas[k]}</Nota> : null}</Box>
+              <Box sx={{ ...FILA, fontSize: TAMANO.media }}><span>{i} {n}</span>{antes && antes.notas[k] ? <Nota sx={{ m: 0 }}>antes {antes.notas[k]}</Nota> : null}</Box>
               <Opciones nombre={'Rueda: ' + n} activa={notas[k] ? String(notas[k]) : null} opciones={Array.from({ length: 10 }, (_, x) => [String(x + 1), String(x + 1)] as [string, string])} datos={(v) => ({ 'data-accion': 'rueda-nota', 'data-k': k, 'data-v': v })} chica envolver
                 sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(5, 1fr)', sm: 'repeat(10, 1fr)' }, '& .MuiChip-root': { minHeight: 40 } }} />
             </Box>
@@ -207,7 +207,7 @@ function trabajo(e: Fin) {
         {ahora.acciones ? <Nota sx={{ m: 0 }}>{(ACCIONES_INGRESO as Fin[]).filter(([k]) => ahora.porTipo[k]).map(([k, i, n]) => i + ' ' + n + ': ' + ahora.porTipo[k]).join(' · ')}</Nota> : null}
         {ahora.acciones < 5 ? <Nota sx={{ m: 0 }}>La plata llega por acciones, no por intenciones: apunta a 1 acción al día (5 a la semana).</Nota> : <Nota sx={{ m: 0 }}>Buen ritmo. Lo que se mide se repite.</Nota>}
       </Caja>
-      <Link href="#finanzas/planb" sx={{ fontSize: 14, color: 'text.secondary', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Ir al Plan B de Finanzas →</Link>
+      <Link href="#finanzas/planb" sx={{ fontSize: TAMANO.nota, color: 'text.secondary', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Ir al Plan B de Finanzas →</Link>
     </Plegable>
   );
 }
@@ -224,7 +224,7 @@ function filaDecision(d: Fin, hoy: string) {
           <Nota sx={{ m: 0 }}>{d.salio ? 'Revisada el ' + fechaCorta(d.revisada || d.revisar) + '.' : toca ? 'Ya toca revisarla: ¿cómo salió?' : 'Se revisa el ' + fechaCorta(d.revisar) + '. Puedes revisarla antes.'}</Nota>
           <Opciones nombre={'Cómo salió: ' + d.texto} activa={d.salio || null} opciones={SALIO} datos={(v) => ({ 'data-accion': 'decision-salio', 'data-id': d.id, 'data-v': v })} chica envolver />
           <CampoLargo key={'res' + d.id} etiqueta="¿Qué pasó y qué aprendí?" filas={2} data-cambio="decision-resultado" data-id={d.id} defaultValue={d.resultado || ''} placeholder="Lo que salió, lo que no vi venir" />
-          <Button variant="text" data-accion="decision-borrar" data-id={d.id} sx={{ justifySelf: 'start', color: 'text.secondary', fontWeight: 400, fontSize: 14 }}>🗑 Borrar</Button>
+          <Button variant="text" data-accion="decision-borrar" data-id={d.id} sx={{ justifySelf: 'start', color: 'text.secondary', fontWeight: 400, fontSize: TAMANO.nota }}>🗑 Borrar</Button>
         </Box>
       </Desplegable>
     </Box>
@@ -240,7 +240,7 @@ function diarioDecisiones(e: Fin) {
         {c.sobre ? <Nota sx={{ m: 0 }}>Te tienes más confianza de la que aciertas: antes de decidir, busca la razón por la que podrías estar equivocado.</Nota> : c.bajo ? <Nota sx={{ m: 0 }}>Aciertas más de lo que crees: confía un poco más en tu juicio.</Nota> : <Nota sx={{ m: 0 }}>Tu confianza va con tus aciertos. Buen criterio.</Nota>}
       </Caja> : null}
       {lista.length ? <Lista>{[...pend, ...resto].map((d) => filaDecision(d, hoy))}</Lista> : null}
-      <Box data-decision-nueva="" key={'nueva' + lista.length} sx={{ display: 'grid', gap: '8px', mt: '8px', p: '10px 12px', borderRadius: '12px', border: '1px dashed', borderColor: 'divider' }}>
+      <Box data-decision-nueva="" key={'nueva' + lista.length} sx={{ display: 'grid', gap: '8px', mt: '8px', p: '10px 12px', borderRadius: ESQUINA.boton, border: '1px dashed', borderColor: 'divider' }}>
         <Box component="b">＋ Nueva decisión</Box>
         <Campo etiqueta="¿Qué decidí?" name="texto" placeholder="Ej.: aceptar el trabajo de medio tiempo" />
         <Campo etiqueta="¿Qué espero que pase?" name="espero" placeholder="Ej.: en 3 meses gano 2 millones y me queda tiempo para estudiar" />
@@ -285,16 +285,16 @@ function revisionIA() {
           <Button data-accion="ia-pedir" disabled={ia.pidiendo} sx={{ minHeight: 48 }}>{ia.pidiendo ? '⏳ Pensando… (puede tardar un minuto)' : '🤖 Pedir la revisión de esta semana'}</Button>
           <Nota sx={{ m: 0 }}>🔑 Clave guardada en este equipo</Nota>
         </Box>
-        {ia.error ? <Box component="p" role="alert" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14 }}>{ia.error}</Box> : null}
+        {ia.error ? <Box component="p" role="alert" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota }}>{ia.error}</Box> : null}
       </> : null}
       {ultima ? (
         <Caja sx={{ mt: '10px' }}>
           <Box component="b">Revisión del {fechaCorta(ultima.fecha)}</Box>
-          <Box data-revision-ia="" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: 15 }}>{ultima.texto}</Box>
+          <Box data-revision-ia="" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: TAMANO.media }}>{ultima.texto}</Box>
         </Caja>
       ) : null}
       {lista.length > 1 ? <Desplegable titulo={'Revisiones anteriores (' + (lista.length - 1) + ')'}>
-        <Box sx={{ display: 'grid', gap: '8px' }}>{lista.slice(1).map((x, i) => <Desplegable key={i} titulo={'Revisión del ' + fechaCorta(x.fecha)}><Box sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: 14 }}>{x.texto}</Box></Desplegable>)}</Box>
+        <Box sx={{ display: 'grid', gap: '8px' }}>{lista.slice(1).map((x, i) => <Desplegable key={i} titulo={'Revisión del ' + fechaCorta(x.fecha)}><Box sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: TAMANO.nota }}>{x.texto}</Box></Desplegable>)}</Box>
       </Desplegable> : null}
       {esCuentaCliente() ? null : <Desplegable abiertoAlInicio={!clave} titulo={clave ? '🔑 Cambiar o borrar la clave' : '🔑 Conectar tu clave de Anthropic'}>
         <Box sx={{ display: 'grid', gap: '6px', pt: '4px' }}>

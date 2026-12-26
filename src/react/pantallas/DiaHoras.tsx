@@ -8,7 +8,7 @@ import { gymDelDia } from '../../control.js';
 import { AVISOS, HORAS_AVISOS, avisosDelDia, horaCama } from '../../registro.js';
 import { recordatoriosConHoraHoy } from '../../recordatorios.js';
 import { diaPorHoras, indiceAhora, BLOQUES } from '../../dia-horas.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { Nota } from '../ui/Textos';
 import { Hora } from '../ui/Rapido';
 import { Tarjeta } from './HoyTarjetas';
@@ -42,19 +42,19 @@ export function DiaHoras({ e, ahora = new Date() }: { e: Fin; ahora?: Date }) {
         {vistos.map((x) => {
           const n = lista.indexOf(x), paso = n < i, actual = n === i, abiertoEste = abierto === x.k;
           return (
-            <Box key={x.k} data-bloque={x.k} sx={{ borderRadius: '12px', bgcolor: actual ? tokens.brandSoft : x.tipo === 'bloque' && !paso ? tokens.surface2 : 'transparent' }}>
+            <Box key={x.k} data-bloque={x.k} sx={{ borderRadius: ESQUINA.boton, bgcolor: actual ? tokens.brandSoft : x.tipo === 'bloque' && !paso ? tokens.surface2 : 'transparent' }}>
               <ButtonBase disabled={!x.mover} onClick={() => abrir(abiertoEste ? null : x.k)} aria-expanded={x.mover ? abiertoEste : undefined}
                 sx={{ width: '100%', display: 'grid', gridTemplateColumns: '52px minmax(0,1fr) auto', gap: '8px', alignItems: 'center', textAlign: 'left', minHeight: x.tipo === 'bloque' ? 44 : 36, p: '4px 10px', font: 'inherit', color: 'text.primary' }}>
-                <Box component="b" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: 15, ...(paso ? { color: 'text.secondary', fontWeight: 400 } : null) }}>{x.hora}</Box>
+                <Box component="b" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: TAMANO.media, ...(paso ? { color: 'text.secondary', fontWeight: 400 } : null) }}>{x.hora}</Box>
                 <Box component="span" sx={{ minWidth: 0, fontSize: x.tipo === 'bloque' ? 16 : 14, color: x.tipo === 'bloque' && !paso ? 'text.primary' : 'text.secondary' }}>
                   {x.icono} {x.nombre}{x.fin ? <Box component="small" sx={{ color: 'text.secondary' }}> · hasta {x.fin}</Box> : null}{actual ? <Box component="small" sx={{ color: 'primary.main', fontWeight: 700 }}> · ahora</Box> : null}
                 </Box>
-                {x.mover ? <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary', fontSize: 13 }}>{abiertoEste ? '▴' : '✎'}</Box> : <span />}
+                {x.mover ? <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{abiertoEste ? '▴' : '✎'}</Box> : <span />}
               </ButtonBase>
               {abiertoEste ? <Box sx={{ display: 'grid', gap: '6px', p: '4px 10px 10px' }}>
                 <Hora etiqueta={'Hora de: ' + x.nombre} valor={x.hora} porDefecto={x.hora} accion="dia-hora" datos={{ k: x.k }} />
                 {x.k === 'futbol' || x.k === 'cama' ? <Nota sx={{ m: 0 }}>Cambia también la hora de sus avisos.</Nota> : null}
-                {x.k !== 'cama' ? <Button variant="text" data-accion="dia-quitar" data-k={x.k} sx={{ justifySelf: 'start', color: 'text.secondary', fontWeight: 400, fontSize: 14 }}>Quitar de mi día</Button> : null}
+                {x.k !== 'cama' ? <Button variant="text" data-accion="dia-quitar" data-k={x.k} sx={{ justifySelf: 'start', color: 'text.secondary', fontWeight: 400, fontSize: TAMANO.nota }}>Quitar de mi día</Button> : null}
               </Box> : null}
             </Box>
           );

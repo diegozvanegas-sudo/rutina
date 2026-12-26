@@ -8,7 +8,7 @@ import { toast as avisar } from '../../ui.js';
 import { planDe } from '../../desempleo.js';
 import { creativoDe, avanceReto, avanceCreativo, PREGUNTAS_RUTINA, IDEAS_RETO, HERRAMIENTAS_NINO, NORMAS_EJEMPLO, CONCLUSIONES } from '../../creativo.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoSolo } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
@@ -77,7 +77,7 @@ export function creativo(estado: Fin) {
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px' }}>
                   {(IDEAS_RETO as string[]).filter((x) => !c.reto.some((o: Fin) => o.actividad === x)).slice(0, 4).map((x) => (
                     <Button key={x} size="small" color="secondary" onClick={() => accion('cr-idea', { i, v: x })}
-                      sx={{ minHeight: 32, p: '4px 10px', borderRadius: 999, fontWeight: 400, fontSize: 13, lineHeight: 1.3, textAlign: 'left', justifyContent: 'flex-start' }}>{x}</Button>
+                      sx={{ minHeight: 32, p: '4px 10px', borderRadius: 999, fontWeight: 400, fontSize: TAMANO.chica, lineHeight: 1.3, textAlign: 'left', justifyContent: 'flex-start' }}>{x}</Button>
                   ))}
                 </Box>
               )}
@@ -114,10 +114,10 @@ export function creativo(estado: Fin) {
             const si = c.elegida === i;
             return (
               <Box key={i} sx={{ display: 'grid', gridTemplateColumns: '30px minmax(0, 1fr) 44px', gap: '6px', alignItems: 'center' }}>
-                <Box component="span" sx={{ display: 'grid', placeItems: 'center', width: 28, height: 28, borderRadius: '50%', bgcolor: tokens.surface2, fontWeight: 700, fontSize: 13 }}>{i + 1}</Box>
+                <Box component="span" sx={{ display: 'grid', placeItems: 'center', width: 28, height: 28, borderRadius: '50%', bgcolor: tokens.surface2, fontWeight: 700, fontSize: TAMANO.chica }}>{i + 1}</Box>
                 <CampoSolo noVaciar aria-label={'Solución ' + (i + 1)} data-cambio="cr-sol" data-i={i} defaultValue={s || ''} placeholder={'Solución ' + (i + 1)}
                   sx={si ? { '& .MuiOutlinedInput-notchedOutline, &:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'warning.main' } } : undefined} />
-                <IconButton aria-pressed={si} aria-label={'Elegir la solución ' + (i + 1)} onClick={() => accion('cr-elegir', { i })} sx={{ fontSize: 20, color: si ? undefined : 'text.secondary' }}>{si ? '⭐' : '☆'}</IconButton>
+                <IconButton aria-pressed={si} aria-label={'Elegir la solución ' + (i + 1)} onClick={() => accion('cr-elegir', { i })} sx={{ fontSize: TAMANO.cifra, color: si ? undefined : 'text.secondary' }}>{si ? '⭐' : '☆'}</IconButton>
               </Box>
             );
           })}

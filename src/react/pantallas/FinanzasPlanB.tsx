@@ -13,7 +13,7 @@ import {
   planDe, diaPlan, colchon, avanceBusqueda, diarioEmociones, RECURSOS, INGRESOS_ALT, EMOCIONES, BLOQUES, RED, CARACTERISTICAS, PLAZOS, liderDe, analisisLider, venceAccion, cambiosLider,
 } from '../../desempleo.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista, DOS } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
@@ -45,7 +45,7 @@ function desempleo(estado: Fin) {
   const contador = (k: 'hojas' | 'contactos', valor: number, meta: number, que: string) => (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: '8px', alignItems: 'center', my: '8px' }}>
       <Button color="secondary" disabled={!valor} aria-label={'Quitar un' + (k === 'hojas' ? 'a hoja de vida' : ' contacto')} onClick={() => accion('pb-contar', { k, n: -1 })} sx={{ minWidth: 56 }}>−</Button>
-      <Box component="span" sx={{ display: 'grid', textAlign: 'center' }}><Box component="b" sx={{ fontSize: 20, color: valor >= meta ? 'success.main' : undefined }}>{valor} / {meta}</Box><Chico>{que}</Chico></Box>
+      <Box component="span" sx={{ display: 'grid', textAlign: 'center' }}><Box component="b" sx={{ fontSize: TAMANO.cifra, color: valor >= meta ? 'success.main' : undefined }}>{valor} / {meta}</Box><Chico>{que}</Chico></Box>
       <Button onClick={() => accion('pb-contar', { k, n: 1 })}>＋ {k === 'hojas' ? 'Hoja de vida' : 'Contacto'}</Button>
     </Box>
   );
@@ -80,7 +80,7 @@ function desempleo(estado: Fin) {
         {textoDia('siento', 'Hoy siento…', 'Sin filtro: nadie más lo lee. Escribir lo que sientes le baja el volumen.')}
         {diario.length > 0 && (
           <Desplegable titulo={'📓 Días anteriores (' + diario.length + ')'}>
-            <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: '6px', fontSize: 14 }}>
+            <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: '6px', fontSize: TAMANO.nota }}>
               {diario.map((x) => <li key={x.fecha}><b>{fechaCorta(x.fecha)}</b> {x.emociones.join(' ')}{x.siento ? <Box component="span" sx={{ display: 'block', color: 'text.secondary' }}>{x.siento}</Box> : null}</li>)}
             </Box>
           </Desplegable>
@@ -91,8 +91,8 @@ function desempleo(estado: Fin) {
       </Punto>
 
       <Punto n={2} titulo="Evalúa tu situación financiera">
-        <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, mb: '8px' }}>
-          <thead><tr><Box component="th" scope="col" sx={{ textAlign: 'left', color: 'text.secondary', fontSize: 13, pb: '4px' }}>Categoría</Box><Box component="th" scope="col" sx={{ textAlign: 'right', color: 'text.secondary', fontSize: 13, pb: '4px' }}>Por mes</Box></tr></thead>
+        <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: TAMANO.media, mb: '8px' }}>
+          <thead><tr><Box component="th" scope="col" sx={{ textAlign: 'left', color: 'text.secondary', fontSize: TAMANO.chica, pb: '4px' }}>Categoría</Box><Box component="th" scope="col" sx={{ textAlign: 'right', color: 'text.secondary', fontSize: TAMANO.chica, pb: '4px' }}>Por mes</Box></tr></thead>
           <tbody>
             {filaTabla('Disponible (ahorros y recursos)', pesos(c.disponible))}
             {c.ingresos ? filaTabla('Ingresos alternativos', pesos(c.ingresos)) : null}
@@ -128,7 +128,7 @@ function desempleo(estado: Fin) {
         {contador('hojas', b.hojasHoy, b.metaHojas, 'hojas de vida hoy')}
         {contador('contactos', d.contactos || 0, Math.max(1, b.metaContactos - (b.contactosSemana - (d.contactos || 0))), 'contactos hoy · ' + b.contactosSemana + ' de ' + b.metaContactos + ' en la semana')}
         <Nota>Esta semana: {b.hojasSemana} hojas de vida · {b.diasConMeta} de {b.diasSemana} días cumpliste la meta.</Nota>
-        <Box component="h3" sx={{ fontSize: 17, m: '10px 0 8px' }}>Tu horario de hoy</Box>
+        <Box component="h3" sx={{ fontSize: TAMANO.titulo, m: '10px 0 8px' }}>Tu horario de hoy</Box>
         <div>{(BLOQUES as [string, string][]).map(([k, t]) => <Marcable key={k} hecho={!!d.bloques[k]} alTocar={() => accion('pb-bloque', { k })}>{t}</Marcable>)}</div>
         <Desplegable titulo="🎯 Cambiar las metas">
           <Box sx={DOS}>
@@ -218,7 +218,7 @@ function liderazgo(estado: Fin) {
 
       <Punto n={2} titulo="Análisis de resultados: reconoce patrones">
         {a.completo
-          ? <Box sx={{ bgcolor: 'background.default', borderRadius: '10px', p: '8px 12px', mb: '8px' }}><Box component="p" sx={{ my: '6px' }}>💪 <b>Tus 3 mayores fortalezas:</b> {listaCar(a.fuertes)}</Box><Box component="p" sx={{ my: '6px' }}>📈 <b>Tus 3 áreas de mejora:</b> {listaCar(a.mejora)}</Box></Box>
+          ? <Box sx={{ bgcolor: 'background.default', borderRadius: ESQUINA.campo, p: '8px 12px', mb: '8px' }}><Box component="p" sx={{ my: '6px' }}>💪 <b>Tus 3 mayores fortalezas:</b> {listaCar(a.fuertes)}</Box><Box component="p" sx={{ my: '6px' }}>📈 <b>Tus 3 áreas de mejora:</b> {listaCar(a.mejora)}</Box></Box>
           : <Aviso>Califica las {a.total} características del punto 1 y aquí salen tus fortalezas y tus áreas de mejora ({a.respondidas} de {a.total}).</Aviso>}
         <Box sx={CAMPOS}>
           {textoL('fortalezas', '¿Cómo puedo aprovechar mejor mis fortalezas?', 'Ej.: "Mi empatía me ayuda a conectar con los demás. Puedo usarla para motivar a mi equipo en momentos difíciles".')}
@@ -232,11 +232,11 @@ function liderazgo(estado: Fin) {
         {l.acciones.length ? (
           <Box sx={{ display: 'grid', gap: '12px' }}>
             {(l.acciones as Fin[]).map((x, i) => (
-              <Box key={x.id} data-t="accion-lider" sx={{ display: 'grid', gap: '8px', p: '10px', borderRadius: '12px', border: '1px solid', borderColor: x.hecho ? 'primary.main' : 'divider', bgcolor: 'background.default' }}>
+              <Box key={x.id} data-t="accion-lider" sx={{ display: 'grid', gap: '8px', p: '10px', borderRadius: ESQUINA.boton, border: '1px solid', borderColor: x.hecho ? 'primary.main' : 'divider', bgcolor: 'background.default' }}>
                 <Box sx={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '8px', alignItems: 'end' }}>
                   <CampoLista etiqueta="Área de mejora" data-cambio="pb-accion" data-i={i} data-k="area" defaultValue={x.area} opciones={areas} />
                   <Box sx={{ width: 120, '& > button': { mb: 0 } }}><Marcable hecho={!!x.hecho} alTocar={() => accion('pb-accion-hecha', { i })}>Hecha</Marcable></Box>
-                  <IconButton aria-label="Borrar esta acción" onClick={() => accion('pb-accion-borrar', { i })} sx={{ fontSize: 20, color: 'error.main', mb: '2px' }}>🗑</IconButton>
+                  <IconButton aria-label="Borrar esta acción" onClick={() => accion('pb-accion-borrar', { i })} sx={{ fontSize: TAMANO.cifra, color: 'error.main', mb: '2px' }}>🗑</IconButton>
                 </Box>
                 <CampoLargo etiqueta="Acción concreta" filas={2} data-cambio="pb-accion" data-i={i} data-k="accion" defaultValue={x.accion || ''} placeholder="Ej.: practicar respiración profunda y meditación en situaciones difíciles" />
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px' }}>

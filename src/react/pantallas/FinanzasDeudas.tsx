@@ -1,6 +1,7 @@
 // 💰 Finanzas: 💳 Deudas (tarjetas, préstamos y deudas con personas; una fila cada una y el detalle al tocarla) y 🤝 Me deben
 // (plata prestada y pendientes). React pinta; agregar, pagar, cobrar, prestar y saldar son las acciones de src/vistas/finanzas.js.
 // La lógica de los tipos, la E.A. y el resumen está en src/deudas.js.
+import { TAMANO } from '../tema';
 import { Box, Button, ButtonBase, Card } from '@mui/material';
 import { iso, fechaCorta } from '../../fechas.js';
 import { todas } from '../../imagenes.js';
@@ -242,7 +243,7 @@ function fila(f: Fin, d: Fin, i: number) {
         sx={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '10px', p: '10px 14px', minHeight: 60, textAlign: 'left', font: 'inherit', color: 'text.primary',
           '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2 } }}>
         <Flecha abierta={abierta} />
-        <Box component="span" aria-hidden="true" sx={{ fontSize: 22, flex: 'none' }}>{TIPOS[t].icono}</Box>
+        <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.cifraGrande, flex: 'none' }}>{TIPOS[t].icono}</Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Box sx={{ fontWeight: 800, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflowWrap: 'anywhere' }}>{d.nombre}</Box>
           {sub && <Detalle>{sub}</Detalle>}
@@ -303,7 +304,7 @@ export function deudas(f: Fin) {
       {!todas.length && !deudaVista.form && <Vacio icono="💳">Anota tus tarjetas, créditos y lo que le debes a otras personas: verás cuánto debes, cuándo pagas y cuánto te cuestan los intereses.</Vacio>}
       {grupos.map((g) => (
         <Box key={g.t} component="section" aria-label={TIPOS[g.t].grupo}>
-          <Box component="h2" sx={{ ...FILA, fontSize: 15, fontWeight: 800, color: 'text.secondary', m: '14px 2px 8px' }}>
+          <Box component="h2" sx={{ ...FILA, fontSize: TAMANO.media, fontWeight: 800, color: 'text.secondary', m: '14px 2px 8px' }}>
             <span>{TIPOS[g.t].icono} {TIPOS[g.t].grupo} ({g.filas.length})</span>
             <span>{pesos(g.filas.reduce((s, { d }) => s + Math.max(0, d.saldo || 0), 0))}</span>
           </Box>

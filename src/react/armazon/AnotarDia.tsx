@@ -1,6 +1,7 @@
 // 📋 Lo de cada día dentro de ＋ Anotar rápido: un desplegable con lo que se llena a diario (peso, comida, pasos, agua,
 // sueño, ánimo, dolor y hábitos). Cada cosa usa la acción de su sección (dieta-peso, meta, sueno, animo, dolor-manana,
 // marcar), así que se guarda igual que allá. 🏍️ El kilometraje va aparte (rec-km de Recordatorios).
+import { TAMANO } from '../tema';
 import type { ReactNode } from 'react';
 import { Box, Button, Chip } from '@mui/material';
 import { iso } from '../../fechas.js';
@@ -23,7 +24,7 @@ const f1 = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: 1 }
 export function Fila({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <Box sx={{ display: 'grid', gap: '6px', py: '10px', borderBottom: '1px solid', borderColor: 'divider', minWidth: 0 }}>
-      <Box component="b" sx={{ fontSize: 16, minWidth: 0, overflowWrap: 'anywhere' }}>{titulo}</Box>
+      <Box component="b" sx={{ fontSize: TAMANO.base, minWidth: 0, overflowWrap: 'anywhere' }}>{titulo}</Box>
       {children}
     </Box>
   );
@@ -53,7 +54,7 @@ export function LoDeCadaDia({ est }: { est: Fin }) {
   for (const x of habitos) piezas.push(!!marcados[x.id]);
   const llenas = piezas.filter(Boolean).length;
   return (
-    <Desplegable titulo={<Box component="b" data-t="anotar-dia" sx={{ fontSize: 16 }}>{'📋 Lo de cada día · ' + llenas + ' de ' + piezas.length}</Box>} sx={{ my: '8px' }}>
+    <Desplegable titulo={<Box component="b" data-t="anotar-dia" sx={{ fontSize: TAMANO.base }}>{'📋 Lo de cada día · ' + llenas + ' de ' + piezas.length}</Box>} sx={{ my: '8px' }}>
       <Box sx={{ display: 'grid', minWidth: 0 }}>
         {ve('seccion', 'dieta') ? (
           <Fila titulo={d.peso ? '⚖️ Peso de hoy: ' + f1(d.peso) + ' kg' : '⚖️ Peso de hoy'}>
@@ -96,7 +97,7 @@ export function LoDeCadaDia({ est }: { est: Fin }) {
         </Fila>
         <Fila titulo="🤕 Molestias y dolor">
           {planes.length ? planes.map((p) => (
-            <Box key={p.zona} role="group" data-t="anotar-dolor" aria-label={'¿Cómo amaneció ' + tituloZona(p.zona) + '?'} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: 0, fontSize: 14, color: 'text.secondary' }}>
+            <Box key={p.zona} role="group" data-t="anotar-dolor" aria-label={'¿Cómo amaneció ' + tituloZona(p.zona) + '?'} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: 0, fontSize: TAMANO.nota, color: 'text.secondary' }}>
               <Box component="span" sx={{ minWidth: 0, flexBasis: '100%' }}>{'🌅 ¿Cómo amaneció ' + tituloZona(p.zona) + '? (0 = nada · 10 = mucho)'}</Box>
               {Array.from({ length: 11 }, (_, n) => {
                 const si = dm[p.zona] === n;

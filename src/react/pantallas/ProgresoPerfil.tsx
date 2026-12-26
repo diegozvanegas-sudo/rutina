@@ -1,5 +1,6 @@
 // 🏅 Tu perfil de deportista (📈 Progreso): lo que el análisis necesita saber de ti y no sale de lo que anotas cada día.
 // Se guarda en e().config.deportista (la estatura, en dieta.config, donde ya estaba). Acción 'dep-poner' (src/vistas/gym.js).
+import { TAMANO } from '../tema';
 import { useState } from 'react';
 import { Box, Chip } from '@mui/material';
 import { OBJETIVOS, LUGARES } from '../../contexto.js';
@@ -10,7 +11,7 @@ import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 const SEXOS: Record<string, string> = { H: 'Hombre', M: 'Mujer' };
-const ETIQUETA = { flexBasis: '100%', fontSize: 14, color: 'text.secondary' };
+const ETIQUETA = { flexBasis: '100%', fontSize: TAMANO.nota, color: 'text.secondary' };
 
 function Elegir({ k, nombre, opciones, activa }: { k: string; nombre: string; opciones: Record<string, string>; activa?: string }) {
   return (
@@ -30,7 +31,7 @@ export function PerfilDeportista({ e }: { e: Fin }) {
     <TarjetaPlegable cerradaAlInicio={completoAlAbrir} vista="progreso" clave="perfil-deportista" titulo="🏅 Tu perfil de deportista"
       lado={<Box component="small" data-t="perfil-llenos" sx={{ color: llenos === 7 ? 'text.secondary' : 'warning.main' }}>{llenos} de 7</Box>} sx={{ mb: '14px' }}>
       <Box data-t="perfil" sx={{ display: 'grid', gap: '12px' }}>
-        <Box sx={{ color: 'text.secondary', fontSize: 14 }}>Con esto el motor y el texto para Claude no adivinan: tu objetivo, desde cuándo entrenas y qué lesiones cuidar.</Box>
+        <Box sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>Con esto el motor y el texto para Claude no adivinan: tu objetivo, desde cuándo entrenas y qué lesiones cuidar.</Box>
         <Elegir k="objetivo" nombre="Mi objetivo principal" opciones={OBJETIVOS} activa={d.objetivo} />
         <Elegir k="lugar" nombre="Entreno en" opciones={LUGARES} activa={d.lugar} />
         <Elegir k="sexo" nombre="Sexo (para el gasto calórico)" opciones={SEXOS} activa={d.sexo} />

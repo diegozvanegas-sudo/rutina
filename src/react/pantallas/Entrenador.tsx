@@ -11,7 +11,7 @@ import { pesos } from '../../finanzas.js';
 import { MarcaCabecera } from '../ui/Marca';
 import { esCuentaCliente } from '../../permisos.js';
 import { piezasEntrenador } from '../../vistas/entrenador.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { accion } from '../acciones';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
@@ -27,7 +27,7 @@ const OBJ = OBJETIVOS_CLIENTE as Record<string, (string | number)[]>;
 const cuantos = (n: number, uno: string, varios: string) => n + ' ' + (n === 1 ? uno : varios);
 const fecha = (ms: unknown) => (ms ? fechaCorta(iso(new Date(Number(ms)))) : '');
 const Aviso = ({ children }: { children: ReactNode }) => (
-  <Box sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14, my: '8px' }}>{children}</Box>
+  <Box sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, my: '8px' }}>{children}</Box>
 );
 const Botones = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', my: '8px' }}>{children}</Box>;
 
@@ -64,7 +64,7 @@ function Plan({ e, a }: { e: Fin; a: Fin }) {
           {p.nota ? <Nota>📝 {p.nota}</Nota> : null}
         </>
       )}
-      {m.antes ? <Link component="button" type="button" data-accion="ent-volver" sx={{ color: 'primary.main', textAlign: 'left', font: 'inherit', fontSize: 15, minHeight: 40 }}>↶ Volver a mi rutina y mis comidas de antes ({fechaCorta(m.antes.fecha)})</Link> : null}
+      {m.antes ? <Link component="button" type="button" data-accion="ent-volver" sx={{ color: 'primary.main', textAlign: 'left', font: 'inherit', fontSize: TAMANO.media, minHeight: 40 }}>↶ Volver a mi rutina y mis comidas de antes ({fechaCorta(m.antes.fecha)})</Link> : null}
     </TarjetaPlegable>
   );
 }
@@ -96,12 +96,12 @@ function MisPagos({ lista }: { lista: Fin[] }) {
           <Box key={a.id} data-t="mis-pagos" sx={{ display: 'grid', gap: '6px' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <span><b>{pesos(p.precio)}</b> {PERIODO[p.cada] || ''}</span>
-              <Box component="span" sx={{ fontSize: 13, fontWeight: 800, p: '2px 10px', borderRadius: 999, bgcolor: fondo, color: tinta }}>{texto}</Box>
+              <Box component="span" sx={{ fontSize: TAMANO.chica, fontWeight: 800, p: '2px 10px', borderRadius: 999, bgcolor: fondo, color: tinta }}>{texto}</Box>
             </Box>
             {p.proximo && p.estado !== 'pausa' ? <Nota sx={{ m: 0 }}>{p.estado === 'vencido' ? 'Tocaba el ' : 'Próximo pago: '}<b>{fechaCorta(p.proximo)}</b></Nota> : null}
             {p.pagos && p.pagos.length ? (
               <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-                {(p.pagos as Fin[]).map((x) => <Box component="li" key={x.fecha} sx={{ display: 'flex', justifyContent: 'space-between', p: '6px 0', borderBottom: '1px solid', borderColor: 'divider', fontSize: 14 }}><span>{fechaCorta(x.fecha)}</span><b>{pesos(x.monto)}</b></Box>)}
+                {(p.pagos as Fin[]).map((x) => <Box component="li" key={x.fecha} sx={{ display: 'flex', justifyContent: 'space-between', p: '6px 0', borderBottom: '1px solid', borderColor: 'divider', fontSize: TAMANO.nota }}><span>{fechaCorta(x.fecha)}</span><b>{pesos(x.monto)}</b></Box>)}
               </Box>
             ) : null}
             <Nota sx={{ m: 0 }}>Lo anota tu entrenador{p.actualizado ? ' (al día al ' + fechaCorta(p.actualizado) + ')' : ''}. Si ya pagaste y no aparece, avísale.</Nota>
@@ -123,7 +123,7 @@ function MisValoraciones({ lista }: { lista: Fin[] }) {
       {cambios.length ? (
         <Box data-t="mis-valoraciones" component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
           {cambios.map((x) => (
-            <Box component="li" key={x.k} sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', p: '6px 0', borderBottom: '1px solid', borderColor: 'divider', fontSize: 14 }}>
+            <Box component="li" key={x.k} sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', p: '6px 0', borderBottom: '1px solid', borderColor: 'divider', fontSize: TAMANO.nota }}>
               <span>{x.nombre}</span>
               <span>{String(x.antes).replace('.', ',')} → <b>{String(x.ahora).replace('.', ',')} {x.u}</b> <Box component="small" sx={{ color: 'text.secondary' }}>({x.cambio > 0 ? '+' : ''}{String(x.cambio).replace('.', ',')})</Box></span>
             </Box>
@@ -131,7 +131,7 @@ function MisValoraciones({ lista }: { lista: Fin[] }) {
         </Box>
       ) : (
         <Box data-t="mis-valoraciones" component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
-          {Object.entries(ult).filter(([k]) => nombres[k]).map(([k, v]) => <Box component="li" key={k} sx={{ display: 'flex', justifyContent: 'space-between', p: '6px 0', borderBottom: '1px solid', borderColor: 'divider', fontSize: 14 }}><span>{nombres[k][0]}</span><b>{String(v).replace('.', ',')} {nombres[k][1]}</b></Box>)}
+          {Object.entries(ult).filter(([k]) => nombres[k]).map(([k, v]) => <Box component="li" key={k} sx={{ display: 'flex', justifyContent: 'space-between', p: '6px 0', borderBottom: '1px solid', borderColor: 'divider', fontSize: TAMANO.nota }}><span>{nombres[k][0]}</span><b>{String(v).replace('.', ',')} {nombres[k][1]}</b></Box>)}
         </Box>
       )}
     </TarjetaPlegable>

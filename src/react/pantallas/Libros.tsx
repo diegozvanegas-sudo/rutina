@@ -10,7 +10,7 @@ import { delDia, lecturaQueToca, leidas, racha, afirmacionDelDia, buscar, result
 import { ve } from '../../permisos.js';
 import { librosVisibles } from '../../vistas/estudiar.js';
 import { piezasLibros } from '../../vistas/libros.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo } from '../ui/Campo';
@@ -27,14 +27,14 @@ const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'ce
 const Tarjeta = ({ children, sx, component = 'section' }: { children: ReactNode; sx?: object; component?: string }) => <Card component={component as 'section'} sx={{ mb: '14px', ...sx }}>{children}</Card>;
 const Botones = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap', my: '8px' }}>{children}</Box>;
 const Sesion = ({ id, texto }: { id: string; texto: string }) => <Button color="secondary" data-accion="sesion" data-sesion={id}>{texto}</Button>;
-const Grande = { minHeight: 56, fontSize: 17 };
+const Grande = { minHeight: 56, fontSize: TAMANO.titulo };
 const Enlace = ({ n, children }: { n: number; children: ReactNode }) => <Link href="#libros" data-accion="libro-abrir" data-n={n} sx={{ color: 'primary.main' }}>{children}</Link>;
 // Algo que se abre y se cierra y lo recuerda al repintar (libro-desplegar). tarjeta: con el aspecto de una tarjeta
 function Abrible({ clave, titulo, abierto, tarjeta = false, children }: { clave: string; titulo: ReactNode; abierto: boolean; tarjeta?: boolean; children: ReactNode }) {
   return (
-    <Box component="section" sx={tarjeta ? { mb: '14px', p: '14px', borderRadius: tokens.radio + 'px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' } : { border: '1px solid', borderColor: 'divider', borderRadius: '12px', p: '8px 12px', mt: '10px' }}>
+    <Box component="section" sx={tarjeta ? { mb: '14px', p: '14px', borderRadius: tokens.radio + 'px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' } : { border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.boton, p: '8px 12px', mt: '10px' }}>
       <ButtonBase data-accion="libro-desplegar" data-clave={clave} aria-expanded={abierto}
-        sx={{ width: '100%', justifyContent: 'flex-start', gap: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', minHeight: 32, borderRadius: '8px', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+        sx={{ width: '100%', justifyContent: 'flex-start', gap: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', minHeight: 32, borderRadius: ESQUINA.chico, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
         <Flecha abierta={abierto} />{titulo}
       </ButtonBase>
       <Collapse in={abierto} timeout={150}><Box sx={{ pt: tarjeta ? '10px' : '4px', display: 'grid', gap: '10px' }}>{children}</Box></Collapse>
@@ -58,11 +58,11 @@ function lectura(l: Fin, n: number) {
   return (
     <Tarjeta component="article" sx={{ '& p': { lineHeight: 1.55 } }}>
       <Box sx={FILA}>
-        <Box component="span" sx={{ color: tokens.dorado, fontWeight: 800, fontSize: 13, letterSpacing: '.06em' }}>{l.unidad.toUpperCase()} {String(n).padStart(2, '0')} DE {total}</Box>
+        <Box component="span" sx={{ color: tokens.dorado, fontWeight: 800, fontSize: TAMANO.chica, letterSpacing: '.06em' }}>{l.unidad.toUpperCase()} {String(n).padStart(2, '0')} DE {total}</Box>
         {leida ? <Nota sx={{ m: 0 }}>✓ leída el {fechaCorta(leida)}</Nota> : null}
       </Box>
       <Typography component="h2" sx={{ fontSize: 23, fontWeight: 700, m: '4px 0 10px' }}>{d.titulo}</Typography>
-      <Box component="p" sx={{ fontSize: 17, fontWeight: 600, borderLeft: '3px solid', borderColor: 'primary.main', pl: '10px', m: '0 0 10px' }}>{d.idea}</Box>
+      <Box component="p" sx={{ fontSize: TAMANO.titulo, fontWeight: 600, borderLeft: '3px solid', borderColor: 'primary.main', pl: '10px', m: '0 0 10px' }}>{d.idea}</Box>
       <p>{d.intro}</p>
       {(d.bloques as [string, string[]][]).map(([t, puntos], i) => <div key={i}><Sub>{t}</Sub><Puntos items={puntos} /></div>)}
       {(d.formulas || []).length ? <Caja titulo="Fórmulas" formula>{(d.formulas as string[]).map((x, i) => <div key={i}>{x}</div>)}</Caja> : null}
@@ -120,12 +120,12 @@ function lecturas(l: Fin) {
   const P = B.P(), toca = lecturaQueToca(l, P);
   return (
     <Tarjeta>
-      <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '6px', '& small': { display: 'block', mt: '2px', color: 'text.secondary', fontSize: 13 } }}>
+      <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '6px', '& small': { display: 'block', mt: '2px', color: 'text.secondary', fontSize: TAMANO.chica } }}>
         {(l.lecturas as Fin[]).map((d) => {
           const leida = P.leidos[d.n], p = Object.keys(P.practica[d.n] || {}).length;
           return (
             <li key={d.n}>
-              <ButtonBase data-accion="libro-abrir" data-n={d.n} sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', justifyContent: 'flex-start', width: '100%', textAlign: 'left', p: '10px', borderRadius: '12px', border: '1px solid', borderColor: !leida && d.n === toca ? tokens.dorado : 'divider', bgcolor: tokens.surface2, color: 'text.primary', font: 'inherit' }}>
+              <ButtonBase data-accion="libro-abrir" data-n={d.n} sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', justifyContent: 'flex-start', width: '100%', textAlign: 'left', p: '10px', borderRadius: ESQUINA.boton, border: '1px solid', borderColor: !leida && d.n === toca ? tokens.dorado : 'divider', bgcolor: tokens.surface2, color: 'text.primary', font: 'inherit' }}>
                 <Box component="span" sx={{ flex: 'none', width: 32, height: 32, borderRadius: '50%', display: 'grid', placeItems: 'center', border: '1px solid', fontWeight: 800, ...(leida ? { bgcolor: 'primary.main', borderColor: 'primary.main', color: 'primary.contrastText' } : { bgcolor: 'background.paper', borderColor: 'divider' }) }}>{leida ? '✓' : d.n}</Box>
                 <span><b>{d.titulo}</b><small>{d.idea}</small>{p ? <small>Práctica {p}/{d.practica.length}{P.notas[d.n] ? ' · con nota' : ''}</small> : null}</span>
               </ButtonBase>
@@ -159,7 +159,7 @@ const conceptoDe = (l: Fin, c: Fin, k: number) => (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>{(c.dias as number[]).map((n) => <Chip key={n} clickable size="small" variant="outlined" data-accion="libro-abrir" data-n={n} label={l.unidad + ' ' + n} />)}</Box>
   </Box>
 );
-const TituloGrupo = ({ children }: { children: ReactNode }) => <Typography component="h2" sx={{ m: '18px 0 8px', color: 'text.secondary', fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>{children}</Typography>;
+const TituloGrupo = ({ children }: { children: ReactNode }) => <Typography component="h2" sx={{ m: '18px 0 8px', color: 'text.secondary', fontSize: TAMANO.media, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>{children}</Typography>;
 function resultados(l: Fin, r: Fin) {
   if (!r.consejos.length && !r.lecturas.length && !r.conceptos.length) return <Tarjeta><Parrafo sx={{ m: 0 }}>No encontré eso en el libro. Prueba con otra palabra o elige una situación abajo.</Parrafo></Tarjeta>;
   return (
@@ -182,7 +182,7 @@ function preguntar(l: Fin, ver: Fin) {
   const r = ver.consulta ? buscar(l, ver.consulta) as Fin : null, sel = (l.consejos as Fin[]).find((c) => c.id === ver.consejo);
   const boton = (c: Fin) => (
     <Chip key={c.id} clickable data-accion="libro-consejo" data-c={c.id} color={c.id === ver.consejo ? 'primary' : 'default'} variant={c.id === ver.consejo ? 'filled' : 'outlined'} label={c.icono + ' ' + c.texto}
-      sx={{ height: 'auto', minHeight: 44, borderRadius: '12px', justifyContent: 'flex-start', '& .MuiChip-label': { whiteSpace: 'normal', py: '8px', textAlign: 'left' } }} />
+      sx={{ height: 'auto', minHeight: 44, borderRadius: ESQUINA.boton, justifyContent: 'flex-start', '& .MuiChip-label': { whiteSpace: 'normal', py: '8px', textAlign: 'left' } }} />
   );
   const rejilla = (cs: Fin[]) => <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '8px', mb: '14px' }}>{cs.map(boton)}</Box>;
   return (
@@ -293,7 +293,7 @@ function evaluacion(l: Fin, id: string) {
 function herramientas(e: Fin, l: Fin, ver: Fin) {
   const P = B.P(), D = ver.desplegados as Set<string>;
   const bloque = (id: string, titulo: string, contenido: ReactNode) => (
-    <Abrible key={id} tarjeta clave={id} abierto={D.has(id)} titulo={<Box component="h2" sx={{ display: 'inline', m: 0, fontSize: 17 }}>{titulo}</Box>}>{contenido}</Abrible>
+    <Abrible key={id} tarjeta clave={id} abierto={D.has(id)} titulo={<Box component="h2" sx={{ display: 'inline', m: 0, fontSize: TAMANO.titulo }}>{titulo}</Box>}>{contenido}</Abrible>
   );
   return (
     <>
@@ -319,7 +319,7 @@ function biblioteca() {
           <Card key={l.id} component={ButtonBase} data-accion="libro-elegir" data-id={l.id}
             sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', justifyContent: 'flex-start', width: '100%', textAlign: 'left', color: 'text.primary', font: 'inherit', mb: '14px' }}>
             <Box component="span" sx={{ fontSize: 32, lineHeight: 1 }}>{l.icono}</Box>
-            <Box component="span" sx={{ flex: 1, display: 'grid', gap: '4px', '& small': { color: 'text.secondary', fontSize: 14 }, '& [role=progressbar]': { m: 0 } }}>
+            <Box component="span" sx={{ flex: 1, display: 'grid', gap: '4px', '& small': { color: 'text.secondary', fontSize: TAMANO.nota }, '& [role=progressbar]': { m: 0 } }}>
               <b>{l.titulo}</b><small>{l.autor} · {l.descripcion}</small>
               <small>{toca ? 'Toca: ' + l.unidad.toLowerCase() + ' ' + toca + ' · ' : '¡Completo! · '}{n}/{total}</small>
               <Avance parte={n / total} />
@@ -345,7 +345,7 @@ export default function Libros({ pestana }: { pestana?: string }) {
       {LIBROS.length > 1 ? <Button color="secondary" data-accion="libro-elegir" data-id="" sx={{ mb: '8px' }}>← Biblioteca</Button> : null}
       <TituloPantalla>{l.icono} {l.titulo}</TituloPantalla>
       <Box component="p" sx={{ color: 'text.secondary', m: '-8px 0 12px' }}>{l.autor} · {l.descripcion}</Box>
-      <Opciones nombre="Pestañas del libro" activa={ver.pestana} opciones={tabs} datos={(k) => ({ 'data-accion': 'libro-pestana', 'data-p': k })} sx={{ '& .MuiChip-root': { fontSize: 15 } }} />
+      <Opciones nombre="Pestañas del libro" activa={ver.pestana} opciones={tabs} datos={(k) => ({ 'data-accion': 'libro-pestana', 'data-p': k })} sx={{ '& .MuiChip-root': { fontSize: TAMANO.media } }} />
       {p === 'lecturas' ? lecturas(l) : p === 'preguntar' ? preguntar(l, ver) : p === 'herramientas' ? herramientas(e, l, ver) : p === 'rutina' ? rutina(l) : p === 'conceptos' ? conceptos(l) : hoy(e, l, ver)}
     </>
   );

@@ -17,13 +17,14 @@ import { miles } from '../../ui.js';
 import { piezasClientes } from '../../vistas/clientes.js';
 import { TIPOS_PLAN } from '../../vistas/dieta.js';
 import { tipoElegido } from '../../vistas/ciclo-cliente.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { accion } from '../acciones';
 import { Campo, CampoLargo, CampoLista, DOS } from '../ui/Campo';
 import { TituloPantalla, Nota, Parrafo } from '../ui/Textos';
 import { Opciones, Cifras, Avance } from '../ui/Varios';
 import { Linea } from '../ui/Graficos';
+import { Desplegable } from '../ui/Desplegable';
 import { Ordenable } from '../ui/Ordenable';
 import { EditorEjercicios, Interruptor, Chips } from './Editar';
 import { EditorComidas, Macros } from './Dieta';
@@ -37,15 +38,15 @@ const PESTANAS: [string, string][] = [['datos', '📋 Datos'], ['cobro', '💳 P
 const PC = 'md'; // desde 900 px, como las filas de Recordatorios
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' };
 const BOTONES = { display: 'flex', flexWrap: 'wrap', gap: '8px' };
-const ICONO = { minWidth: 44, minHeight: 44, bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', fontSize: 18, '&.Mui-disabled': { opacity: 0.3, color: 'text.primary' } };
+const ICONO = { minWidth: 44, minHeight: 44, bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', fontSize: TAMANO.destacado, '&.Mui-disabled': { opacity: 0.3, color: 'text.primary' } };
 
 const Tarjeta = ({ children, sx }: { children: ReactNode; sx?: object }) => <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '10px', ...sx }}>{children}</Card>;
-const H2 = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: 0, fontSize: 17 }}>{children}</Box>;
-const H3 = ({ children }: { children: ReactNode }) => <Box component="h3" sx={{ m: '6px 0 0', fontSize: 15 }}>{children}</Box>;
+const H2 = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: 0, fontSize: TAMANO.titulo }}>{children}</Box>;
+const H3 = ({ children }: { children: ReactNode }) => <Box component="h3" sx={{ m: '6px 0 0', fontSize: TAMANO.media }}>{children}</Box>;
 const Corta = ({ children, sx }: { children: ReactNode; sx?: object }) => <Nota sx={{ m: 0, ...sx }}>{children}</Nota>;
-const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14, m: 0 }}>{children}</Box>;
+const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, m: 0 }}>{children}</Box>;
 const Plegable = ({ titulo, children }: { titulo: ReactNode; children: ReactNode }) => (
-  <Box component="details" sx={{ mb: '14px', '& > summary': { cursor: 'pointer', py: '8px', color: 'text.secondary' }, '& > :not(summary)': { mt: '8px' } }}><summary>{titulo}</summary>{children}</Box>
+  <Desplegable titulo={titulo} sx={{ mb: '14px' }}>{children}</Desplegable>
 );
 const Rojo = { color: 'error.main' };
 // Renglones de "fecha · valor · 🗑"
@@ -55,7 +56,7 @@ const Lista = ({ filas }: { filas: { k: string | number; izq: ReactNode; der: Re
   </Box>
 );
 const Borrar = ({ etiqueta, datos }: { etiqueta: string; datos: Record<string, string | number> }) => (
-  <IconButton aria-label={etiqueta} {...datos} sx={{ minWidth: 40, minHeight: 40, color: 'error.main', fontSize: 16 }}>🗑</IconButton>
+  <IconButton aria-label={etiqueta} {...datos} sx={{ minWidth: 40, minHeight: 40, color: 'error.main', fontSize: TAMANO.base }}>🗑</IconButton>
 );
 // Estado del cobro (etiqueta de color)
 const COLOR: Record<string, object> = {
@@ -64,15 +65,15 @@ const COLOR: Record<string, object> = {
 };
 const BORDE: Record<string, string> = { 'al-dia': tokens.brand, pronto: tokens.amarillo, vencido: tokens.rojo, programado: tokens.azul };
 const Estado = ({ clase, children }: { clase: string; children: ReactNode }) => (
-  <Box component="span" sx={{ fontSize: 12, fontWeight: 800, p: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap', ...COLOR[clase] }}>{children}</Box>
+  <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap', ...COLOR[clase] }}>{children}</Box>
 );
 // Campo de un formulario que se lee al tocar su botón (por id): queda vacío cuando la app guarda
 const Suelto = ({ id, titulo, ph = '', modo = 'decimal', enter }: { id: string; titulo: string; ph?: string; modo?: string; enter?: string }) => (
   <Campo etiqueta={titulo} id={id} dePaso inputMode={modo as 'decimal'} placeholder={ph} enterKeyHint={enter ? 'done' : 'next'} data-enter={enter} />
 );
 const ENTRADA = {
-  width: '100%', minWidth: 0, minHeight: 44, p: '8px 10px', font: 'inherit', fontSize: 16, color: 'text.primary', bgcolor: 'background.default',
-  border: '1px solid', borderColor: 'divider', borderRadius: '10px', boxSizing: 'border-box', '&:focus': { outline: '2px solid', outlineColor: 'primary.main', borderColor: 'transparent' },
+  width: '100%', minWidth: 0, minHeight: 44, p: '8px 10px', font: 'inherit', fontSize: TAMANO.base, color: 'text.primary', bgcolor: 'background.default',
+  border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, boxSizing: 'border-box', '&:focus': { outline: '2px solid', outlineColor: 'primary.main', borderColor: 'transparent' },
 };
 
 // ---------- La lista ----------
@@ -114,17 +115,17 @@ function ListaClientes({ e }: { e: Fin }) {
             const o = (OBJETIVOS_CLIENTE as Fin)[c.objetivo], w = semanaDeCiclo(c.ciclo) as Fin, [clase, texto] = C.ESTADO_COBRO[s.estado], ultimo = (c.checkins || []).slice(-1)[0];
             const cuando = [c.peso ? kg(c.peso) + ' kg' : 'sin peso', w && w.n ? 'semana ' + w.n + ' · ' + w.fase.nombre : w && w.antes ? 'empieza en ' + w.faltan + ' días' : '', ultimo ? 'check-in ' + fechaCorta(ultimo.fecha) : 'sin check-in'].filter(Boolean).join(' · ');
             return (
-              <Box component="section" key={c.id} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderLeft: '4px solid', borderLeftColor: BORDE[clase] || tokens.line, borderRadius: '12px', p: '6px 8px 6px 4px' }}>
+              <Box component="section" key={c.id} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderLeft: '4px solid', borderLeftColor: BORDE[clase] || tokens.line, borderRadius: ESQUINA.boton, p: '6px 8px 6px 4px' }}>
                 <ButtonBase data-accion="cl-abrir" data-id={c.id}
-                  sx={{ display: 'grid', width: '100%', alignItems: 'center', justifyContent: 'stretch', textAlign: 'left', font: 'inherit', color: 'text.primary', minHeight: 48, p: '4px 6px', borderRadius: '8px', columnGap: { xs: '8px', [PC]: '12px' }, rowGap: '2px',
+                  sx={{ display: 'grid', width: '100%', alignItems: 'center', justifyContent: 'stretch', textAlign: 'left', font: 'inherit', color: 'text.primary', minHeight: 48, p: '4px 6px', borderRadius: ESQUINA.chico, columnGap: { xs: '8px', [PC]: '12px' }, rowGap: '2px',
                     gridTemplateColumns: { xs: '30px minmax(0, 1fr) 14px', [PC]: '30px minmax(0, 1.2fr) minmax(0, 1.2fr) auto 14px' }, gridTemplateAreas: { xs: '"ic nombre flecha" "ic cuando flecha"', [PC]: '"ic nombre cuando estado flecha"' },
                     '&:hover': { bgcolor: tokens.surface2 }, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-                  <Box component="span" aria-hidden="true" sx={{ gridArea: 'ic', fontSize: 20, textAlign: 'center' }}>👤</Box>
+                  <Box component="span" aria-hidden="true" sx={{ gridArea: 'ic', fontSize: TAMANO.cifra, textAlign: 'center' }}>👤</Box>
                   <Box component="b" sx={{ gridArea: 'nombre', minWidth: 0, overflowWrap: 'anywhere' }}>{c.nombre} <Box component="small" sx={{ fontWeight: 400, color: 'text.secondary' }}>{o ? o[0] : ''}</Box></Box>
                   {/* En el celular la etiqueta y el detalle van en el mismo renglón de texto, no en dos columnas angostas */}
                   <Box component="span" sx={{ gridArea: 'cuando', minWidth: 0, display: { [PC]: 'contents' } }}>
                     <Box component="span" sx={{ gridArea: 'estado', justifySelf: 'start', display: 'inline-block', mr: { xs: '8px', [PC]: 0 } }}><Estado clase={clase}>{texto}{s.proximo && s.estado !== 'al-dia' ? ' · ' + fechaCorta(s.proximo) : ''}</Estado></Box>
-                    <Box component="span" sx={{ gridArea: 'cuando', color: 'text.secondary', fontSize: 14, minWidth: 0, overflowWrap: 'break-word' }}>{cuando}</Box>
+                    <Box component="span" sx={{ gridArea: 'cuando', color: 'text.secondary', fontSize: TAMANO.nota, minWidth: 0, overflowWrap: 'break-word' }}>{cuando}</Box>
                   </Box>
                   <Box component="span" aria-hidden="true" sx={{ gridArea: 'flecha', color: 'text.secondary' }}>▸</Box>
                 </ButtonBase>
@@ -134,12 +135,11 @@ function ListaClientes({ e }: { e: Fin }) {
         </Box>
       ) : <Corta sx={{ textAlign: 'center', my: '12px' }}>Aún no tienes clientes. Escribe un nombre arriba y empieza.</Corta>}
       {pls.length ? (
-        <Card component="details" sx={{ mb: '14px', '& > summary': { cursor: 'pointer' } }}>
-          <summary><Box component="h2" sx={{ display: 'inline', fontSize: 17 }}>📚 Plantillas ({pls.length})</Box></summary>
-          <Box sx={{ mt: '8px' }}>
+        <Card component="section" sx={{ mb: '14px' }}>
+          <Desplegable titulo={<>📚 Plantillas ({pls.length})</>}>
             <Lista filas={pls.map((p, i) => ({ k: p.id, izq: <>{p.nombre}<Box component="small" sx={{ display: 'inline !important' }}> · {p.rutina.length} días · {Object.keys(p.dieta.planes || {}).length} planes</Box></>,
               der: <Borrar etiqueta={'Borrar ' + p.nombre} datos={{ 'data-accion': 'ed-borrar', 'data-lista': 'plantillasCliente', 'data-i': i, 'data-nombre': p.nombre }} /> }))} />
-          </Box>
+          </Desplegable>
         </Card>
       ) : null}
     </>
@@ -259,7 +259,7 @@ function Rutina({ e, c, k }: { e: Fin; c: Fin; k: number }) {
 // ---------- 📆 Ciclo: macrociclo → mesociclos (fases) → semanas ----------
 const proximoLunes = () => { const d = new Date(), n = (8 - (d.getDay() || 7)) % 7; d.setDate(d.getDate() + n); return iso(d); };
 const Mini = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
-  <Box component="label" sx={{ display: 'grid', gap: '2px', fontSize: 12, color: 'text.secondary', '& input': { textAlign: 'center' } }}>{titulo}{children}</Box>
+  <Box component="label" sx={{ display: 'grid', gap: '2px', fontSize: TAMANO.mini, color: 'text.secondary', '& input': { textAlign: 'center' } }}>{titulo}{children}</Box>
 );
 const Entrada = (props: Record<string, Fin>) => <Box component="input" type="text" autoComplete="off" key={String(props.defaultValue ?? '')} sx={ENTRADA} {...props} />;
 
@@ -283,7 +283,7 @@ function Ciclo({ e, c, k }: { e: Fin; c: Fin; k: number }) {
         <Box role="list" aria-label="Semanas del ciclo" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(34px, 1fr))', gap: '4px' }}>
           {t.map((x) => (
             <Box component="span" role="listitem" key={x.n} title={'Semana ' + x.n + ': ' + x.fase.nombre + ', ' + fechaCorta(x.desde) + ' – ' + fechaCorta(x.hasta) + (x.revision ? ' · revisión' : '')}
-              sx={{ position: 'relative', display: 'grid', placeItems: 'center', minHeight: 34, borderRadius: '8px', fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums', bgcolor: tokens.surface2,
+              sx={{ position: 'relative', display: 'grid', placeItems: 'center', minHeight: 34, borderRadius: ESQUINA.chico, fontSize: TAMANO.chica, fontWeight: 700, fontVariantNumeric: 'tabular-nums', bgcolor: tokens.surface2,
                 boxShadow: 'inset 0 -3px 0 ' + colorDe(fases, x.k), opacity: x.pasada ? 0.45 : 1, outline: x.actual ? '2px solid ' + tokens.ink : undefined }}>
               {x.n}{x.revision ? <Box component="i" aria-hidden="true" sx={{ position: 'absolute', top: 0, right: 4, fontStyle: 'normal', color: 'warning.main' }}>•</Box> : null}
             </Box>
@@ -291,7 +291,7 @@ function Ciclo({ e, c, k }: { e: Fin; c: Fin; k: number }) {
         </Box>
         <Corta>• = semana de revisión (la primera y la última de cada fase): pide valoración y check-in.</Corta>
       </Tarjeta>
-      <Box component="h2" sx={{ m: '18px 0 8px', color: 'text.secondary', fontSize: 15, textTransform: 'uppercase', letterSpacing: '.04em' }}>Fases (mesociclos)</Box>
+      <Box component="h2" sx={{ m: '18px 0 8px', color: 'text.secondary', fontSize: TAMANO.media, textTransform: 'uppercase', letterSpacing: '.04em' }}>Fases (mesociclos)</Box>
       <Ordenable n={fases.length} clave={(i) => fases[i].id || i} alSoltar={(orden) => accion('ed-ordenar', { lista: r + '.fases', orden: orden.join(',') })} datos={{ 'data-orden-lista': r + '.fases' }}>
         {(i, asa) => {
           const x = fases[i], rf = r + '.fases.' + i;
@@ -304,7 +304,7 @@ function Ciclo({ e, c, k }: { e: Fin; c: Fin; k: number }) {
                 <Entrada data-cambio="ed" data-ruta={rf + '.nombre'} defaultValue={x.nombre} aria-label="Nombre de la fase" style={{ fontWeight: 700 }} />
                 <Mini titulo="Semanas"><Entrada inputMode="numeric" data-cambio="cl-fase-semanas" data-i={i} defaultValue={x.semanas} aria-label={'Semanas de ' + x.nombre} /></Mini>
                 <Mini titulo="RIR"><Entrada data-cambio="ed" data-ruta={rf + '.rir'} defaultValue={x.rir} aria-label={'Reps en reserva de ' + x.nombre} /></Mini>
-                <IconButton data-accion="cl-fase-borrar" data-i={i} aria-label={'Borrar la fase ' + x.nombre} sx={{ minWidth: 44, minHeight: 44, color: 'error.main', fontSize: 16 }}>🗑</IconButton>
+                <IconButton data-accion="cl-fase-borrar" data-i={i} aria-label={'Borrar la fase ' + x.nombre} sx={{ minWidth: 44, minHeight: 44, color: 'error.main', fontSize: TAMANO.base }}>🗑</IconButton>
               </Box>
               <Box sx={DOS}>
                 <Mini titulo="Reps"><Entrada data-cambio="ed" data-ruta={rf + '.reps'} defaultValue={x.reps || ''} placeholder="Ej.: 8-12" aria-label={'Reps de ' + x.nombre} /></Mini>
@@ -450,7 +450,7 @@ function App({ c }: { c: Fin }) {
   if (a.estado === 'invitado') return (
     <Tarjeta>
       <H2>🔗 Invitación enviada</H2>
-      <Parrafo sx={{ m: 0, minWidth: 0 }}>Código: <Box component="b" sx={{ fontSize: 22, letterSpacing: '.06em', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{a.codigo}</Box></Parrafo>
+      <Parrafo sx={{ m: 0, minWidth: 0 }}>Código: <Box component="b" sx={{ fontSize: TAMANO.cifraGrande, letterSpacing: '.06em', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{a.codigo}</Box></Parrafo>
       <Corta>Cuando lo acepte, aquí ves su correo y su avance.{a.vence ? ' El código sirve hasta el ' + fechaCorta(iso(new Date(a.vence))) + '.' : ''}</Corta>
       <Box sx={BOTONES}>
         <Button data-accion="cl-invitacion-enviar" data-codigo={a.codigo}>📤 Mandarle la invitación</Button>
@@ -480,8 +480,8 @@ function App({ c }: { c: Fin }) {
             <Corta>Actualizado el {fechaCorta(r.actualizado)} · semana {r.semana} de su Gym{r.sueno ? ' · duerme ' + String(r.sueno).replace('.', ',') + ' h en promedio' : ''}</Corta>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(70px, 1fr))', gap: '6px' }}>
               {sem.map((x) => (
-                <Box key={x.n} sx={{ display: 'grid', gap: '2px', p: '6px 8px', borderRadius: '8px', bgcolor: 'background.default' }}>
-                  <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>S{x.n}</Box><b>{x.hechas}/{x.plan}</b><Avance parte={x.plan ? x.hechas / x.plan : 0} />
+                <Box key={x.n} sx={{ display: 'grid', gap: '2px', p: '6px 8px', borderRadius: ESQUINA.chico, bgcolor: 'background.default' }}>
+                  <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>S{x.n}</Box><b>{x.hechas}/{x.plan}</b><Avance parte={x.plan ? x.hechas / x.plan : 0} />
                 </Box>
               ))}
             </Box>
@@ -522,10 +522,9 @@ function Compartir({ e, c }: { e: Fin; c: Fin }) {
         </Box>
         <Corta>En 🖨️ PDF elige "Guardar como PDF" y mándaselo.</Corta>
         {(c.rutina as Fin[]).some((d) => d.ejercicios.length && !d.diaSemana) ? <Corta>La imagen muestra solo los días con día de la semana asignado (en 🏋️ Rutina).</Corta> : null}
-        <Box component="details" sx={{ '& > summary': { cursor: 'pointer', py: '8px', color: 'text.secondary' } }}>
-          <summary>Ver el texto</summary>
-          <Box component="pre" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit', fontSize: 14, bgcolor: 'background.default', p: '10px', borderRadius: '10px', m: '8px 0 0' }}>{texto}</Box>
-        </Box>
+        <Desplegable titulo="Ver el texto">
+          <Box component="pre" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontFamily: 'inherit', fontSize: TAMANO.nota, bgcolor: 'background.default', p: '10px', borderRadius: ESQUINA.campo, m: '8px 0 0' }}>{texto}</Box>
+        </Desplegable>
       </Tarjeta>
       <Tarjeta>
         <H2>📚 Guardar como plantilla</H2>

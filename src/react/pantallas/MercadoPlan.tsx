@@ -1,5 +1,6 @@
 // 🛒 El mercado de tu plan: lo que comes en los próximos días según el plan de Dieta de cada día, sumado y listo para pasar
 // a la lista del mercado. Va en 🛒 Compras (Mercado) y en 🧭 Vida adulta → Compras. La lógica está en src/mercado-plan.js
+import { TAMANO } from '../tema';
 import { useState } from 'react';
 import { Box, Button, Chip } from '@mui/material';
 import { e, guardar, planDieta, tipoDieta } from '../../estado.js';
@@ -28,9 +29,9 @@ export function MercadoPlan({ vista, estado }: { vista: string; estado: Fin }) {
   };
   return (
     <TarjetaPlegable vista={vista} clave="🥗 El mercado de tu plan de Dieta" titulo="🥗 El mercado de tu plan de Dieta" cerradaAlInicio>
-      <Box data-t="mercado-plan" sx={{ display: 'grid', gap: '8px', fontSize: 15 }}>
+      <Box data-t="mercado-plan" sx={{ display: 'grid', gap: '8px', fontSize: TAMANO.media }}>
         <Box role="group" aria-label="Días" sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
-          <Box component="span" sx={{ color: 'text.secondary', fontSize: 14 }}>Para</Box>
+          <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>Para</Box>
           {OPC.map((n) => <Chip key={n} clickable aria-pressed={dias === n} color={dias === n ? 'primary' : 'default'} variant={dias === n ? 'filled' : 'outlined'} label={n + ' días'} onClick={() => ponerDias(n)} sx={{ minHeight: 36 }} />)}
         </Box>
         <Nota sx={{ m: 0 }}>Desde hoy, con el plan que toca cada día: {Object.entries(tipos).map(([n, c]) => c + ' ' + n.toLowerCase()).join(', ')}.</Nota>

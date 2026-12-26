@@ -3,7 +3,7 @@
 import { Box, Button } from '@mui/material';
 import { fichaEtiqueta } from '../../etiqueta-info.js';
 import { Desplegable } from '../ui/Desplegable';
-import { tokens } from '../tema';
+import { tokens, TAMANO } from '../tema';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -18,14 +18,14 @@ export function FichaEtiqueta({ datos, abierta = false, agregar }: { datos: Fin;
         <Box component="small" sx={{ color: 'text.secondary' }}>{f.marca} · {f.resumen}</Box>
         {f.puntos.map((x: Fin, i: number) => (
           <Box key={i} data-k={x.k} sx={{ display: 'grid', gridTemplateColumns: '26px minmax(0, 1fr)', gap: '6px', alignItems: 'start' }}>
-            <Box component="span" aria-hidden="true" sx={{ fontSize: 18, lineHeight: '22px', textAlign: 'center' }}>{x.icono}</Box>
+            <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.destacado, lineHeight: '22px', textAlign: 'center' }}>{x.icono}</Box>
             <Box sx={{ minWidth: 0 }}>
               <Box component="b" sx={{ display: 'block' }}>{x.titulo}</Box>
-              <Box component="span" sx={{ color: 'text.secondary', fontSize: 14 }}>{x.texto}</Box>
+              <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>{x.texto}</Box>
             </Box>
           </Box>
         ))}
-        <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>Es informativo, no consejo médico: con presión alta o un problema de riñón, cuánto sodio comer lo dice tu médico.</Box>
+        <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>Es informativo, no consejo médico: con presión alta o un problema de riñón, cuánto sodio comer lo dice tu médico.</Box>
         {agregar ? <Button color="secondary" data-t="etiqueta-agregar" onClick={agregar} sx={{ justifySelf: 'start' }}>＋ Agregar a 🥚 Alimentos</Button> : null}
       </Box>
     </Desplegable>

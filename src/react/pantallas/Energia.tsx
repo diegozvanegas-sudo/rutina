@@ -7,7 +7,7 @@ import { iso } from '../../fechas.js';
 import { toast } from '../../ui.js';
 import { iniciar } from '../../temporizador.js';
 import { PRACTICAS, MOMENTOS, hechosHoy, marcar, favoritos, alternarFavorito, racha, masHechas, unaParaAhora, momentoDe } from '../../energia.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { TituloPantalla, Nota } from '../ui/Textos';
@@ -23,19 +23,19 @@ function Practica({ x, abierta, hecha, fav, alTocar }: { x: Fin; abierta: boolea
   return (
     <Box data-t="practica" data-id={x.id} sx={{ borderBottom: '1px solid', borderColor: 'divider' }}>
       <ButtonBase aria-expanded={abierta} onClick={alTocar}
-        sx={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: 56, py: '8px', font: 'inherit', color: 'text.primary', textAlign: 'left', borderRadius: '8px', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-        <Box component="span" aria-hidden="true" sx={{ flex: 'none', width: 32, fontSize: 22, textAlign: 'center' }}>{x.ic}</Box>
+        sx={{ display: 'flex', alignItems: 'center', gap: '10px', width: '100%', minHeight: 56, py: '8px', font: 'inherit', color: 'text.primary', textAlign: 'left', borderRadius: ESQUINA.chico, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+        <Box component="span" aria-hidden="true" sx={{ flex: 'none', width: 32, fontSize: TAMANO.cifraGrande, textAlign: 'center' }}>{x.ic}</Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Box sx={{ fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>{x.t}</Box>
-          <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>{minutos(x.min)} · {(x.m as string[]).map((m) => (MOMENTOS as Fin)[m].split(' ')[0]).join(' ')}{x.video ? ' · 🎬 del video' : ''}{fav ? ' · ⭐' : ''}</Box>
+          <Box sx={{ fontSize: TAMANO.media, fontWeight: 600, lineHeight: 1.3 }}>{x.t}</Box>
+          <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>{minutos(x.min)} · {(x.m as string[]).map((m) => (MOMENTOS as Fin)[m].split(' ')[0]).join(' ')}{x.video ? ' · 🎬 del video' : ''}{fav ? ' · ⭐' : ''}</Box>
         </Box>
         {hecha ? <Box component="span" aria-label="Hecha hoy" sx={{ flex: 'none', fontWeight: 800, color: 'success.main' }}>✓</Box> : null}
       </ButtonBase>
       {abierta ? (
         <Box sx={{ display: 'grid', gap: '10px', p: '0 0 14px 42px' }}>
-          <Box component="ol" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px', fontSize: 14 }}>{(x.pasos as string[]).map((s) => <li key={s}>{s}</li>)}</Box>
-          <Box sx={{ p: '8px 10px', borderRadius: '10px', bgcolor: tokens.surface2, fontSize: 14 }}><b>Por qué funciona:</b> {x.porque}</Box>
-          {x.ojo ? <Box data-t="ojo" sx={{ p: '8px 10px', borderRadius: '10px', bgcolor: tokens.amarilloFondo, color: 'warning.main', fontSize: 14 }}>⚠️ <b>Ojo:</b> {x.ojo}</Box> : null}
+          <Box component="ol" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px', fontSize: TAMANO.nota }}>{(x.pasos as string[]).map((s) => <li key={s}>{s}</li>)}</Box>
+          <Box sx={{ p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, fontSize: TAMANO.nota }}><b>Por qué funciona:</b> {x.porque}</Box>
+          {x.ojo ? <Box data-t="ojo" sx={{ p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.amarilloFondo, color: 'warning.main', fontSize: TAMANO.nota }}>⚠️ <b>Ojo:</b> {x.ojo}</Box> : null}
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <Button data-t="hecha" color={hecha ? 'secondary' : 'primary'} onClick={() => { const si = marcar(x.id); toast(si ? '✓ ' + x.t + ': hecha hoy' : 'Desmarcada'); }} sx={{ minHeight: 44 }}>{hecha ? '↺ Desmarcar' : '✓ Lo hice hoy'}</Button>
             <Button color="secondary" onClick={() => { iniciar('energia', x.min * 60, x.ic + ' ' + x.t); toast('⏱ ' + minutos(x.min) + ': ' + x.t); }} sx={{ minHeight: 44 }}>⏱ Empezar ({minutos(x.min)})</Button>
@@ -59,9 +59,9 @@ export default function Energia() {
       <TituloPantalla>Energía</TituloPantalla>
       <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '10px' }}>
         <Cifras datos={[{ titulo: 'Hechas hoy', valor: String(hechas.length) }, { titulo: 'Días seguidos', valor: String(r) }, { titulo: 'Prácticas', valor: String(PRACTICAS.length) }]} />
-        <Box data-t="sugerida" sx={{ p: '10px 12px', borderRadius: '10px', bgcolor: tokens.subeFondo, display: 'grid', gap: '8px' }}>
-          <Box sx={{ fontSize: 14, color: 'text.secondary' }}>Para ahora ({(MOMENTOS as Fin)[momento]}):</Box>
-          <Box sx={{ fontSize: 16, fontWeight: 700 }}>{sugerida.ic} {sugerida.t} · {minutos(sugerida.min)}</Box>
+        <Box data-t="sugerida" sx={{ p: '10px 12px', borderRadius: ESQUINA.campo, bgcolor: tokens.subeFondo, display: 'grid', gap: '8px' }}>
+          <Box sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>Para ahora ({(MOMENTOS as Fin)[momento]}):</Box>
+          <Box sx={{ fontSize: TAMANO.base, fontWeight: 700 }}>{sugerida.ic} {sugerida.t} · {minutos(sugerida.min)}</Box>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <Button onClick={() => { ponerFiltro('todas'); ponerAbierta(sugerida.id); setTimeout(() => document.querySelector('[data-id="' + sugerida.id + '"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); }} sx={{ minHeight: 44 }}>Ver cómo se hace</Button>
             <Button color="secondary" onClick={() => ponerAzar(Math.random())} sx={{ minHeight: 44 }}>🎲 Otra</Button>
@@ -81,7 +81,7 @@ export default function Energia() {
       </Card>
 
       <TarjetaPlegable vista={VISTA} clave="🎬 Lo del video, sin filtro" titulo="🎬 Lo del video, sin filtro">
-        <Box sx={{ display: 'grid', gap: '8px', fontSize: 14 }}>
+        <Box sx={{ display: 'grid', gap: '8px', fontSize: TAMANO.nota }}>
           <span>El video habla de "subir tu frecuencia". Lo que sí existe es el <b>estado de tu sistema nervioso</b>: activado (alerta, tenso, con prisa) o en calma. No resuena con "la suerte", pero sí cambia cómo duermes, cuánta energía tienes, cómo decides y cómo rindes en el gym y en la cancha.</span>
           <span>✅ <b>Funcionan</b>: tararear (exhalar largo), la gratitud diaria, ir más despacio, ensayar en la mente lo que vas a hacer y escribir al despertar.</span>
           <span>⚠️ <b>Exageran</b>: la luz no "activa la pineal" con los ojos cerrados (lo útil es la luz de la mañana con los ojos abiertos), y el cerebro sí distingue lo imaginado de lo real.</span>

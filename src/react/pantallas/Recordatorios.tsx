@@ -14,7 +14,7 @@ import {
 } from '../../recordatorios.js';
 import { RELACIONES, estadoContacto, pendientesCirculo, cumplesCerca } from '../../vida.js';
 import { ponerPestana } from '../../vistas/recordatorios.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { accion } from '../acciones';
 import { copiarTexto } from '../../ui.js';
@@ -104,7 +104,7 @@ function panelEditar(estado: Fin, x: Fin, i: number) {
       </Box>
       {Number(x.monto) > 0 ? <Corta>Con valor, «✓ Pagado» anota también el gasto en Finanzas (se puede deshacer).</Corta> : null}
       {Number(x.monto) > 0 && (estado.finanzas.fijos as Fin[]).some((f) => f.tipo !== 'ingreso' && R.llano(f.nombre) === R.llano(x.nombre))
-        ? <Box sx={{ color: tokens.amarillo, fontSize: 14 }}>⚠️ «{x.nombre}» ya está como pago fijo en Finanzas: el gasto quedaría doble. Quita el valor aquí o el fijo allá.</Box> : null}
+        ? <Box sx={{ color: tokens.amarillo, fontSize: TAMANO.nota }}>⚠️ «{x.nombre}» ya está como pago fijo en Finanzas: el gasto quedaría doble. Quita el valor aquí o el fijo allá.</Box> : null}
       {x.hora ? <Corta>⏰ Te avisa a las {horaBonita(x.hora)} si tienes los avisos activos (Ajustes) o lo llevas al calendario (📋 Resumen).</Corta> : null}
       <Interruptor texto="📌 Todos los días, hasta que lo marque (sale arriba en toda la app)" marcado={x.diario} datos={{ 'data-cambio': 'ed', 'data-tipo': 'bool', 'data-ruta': ruta + '.diario' }} />
       <CampoLargo etiqueta="Nota" filas={2} data-cambio="ed" data-ruta={ruta + '.nota'} defaultValue={x.nota || ''} />
@@ -177,7 +177,7 @@ function vehiculos(estado: Fin) {
             <Box sx={{ display: 'grid', gap: '6px' }}>
               <Campo etiqueta="Km del odómetro hoy" inputMode="numeric" data-cambio="rec-km" data-v={v.id} enterKeyHint="done"
                 // Enter guarda los km ahí mismo (al soltar el campo se dispara el guardado) en vez de saltar al campo siguiente
-                onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); ev.currentTarget.blur(); } }} defaultValue="" placeholder={String(actual ?? 'km')} style={{ fontSize: 24, fontWeight: 800, height: 52 }} />
+                onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); ev.currentTarget.blur(); } }} defaultValue="" placeholder={String(actual ?? 'km')} style={{ fontSize: TAMANO.icono, fontWeight: 800, height: 52 }} />
               <Corta>{ritmo ? 'Andas unos ' + Math.round(ritmo) + ' km por día' + (gastado ? ' · este año: ' + pesos(gastado) : '') : 'Anota los km de vez en cuando (por ejemplo cada semana) para estimar cuándo toca cada cambio.'}</Corta>
               {porKm.length ? (
                 <Box sx={{ display: 'grid', gap: '2px', mt: '4px' }}>
@@ -185,7 +185,7 @@ function vehiculos(estado: Fin) {
                     const p = proximoRecordatorio(x, s, actual) as Fin;
                     return (
                       <Box key={x.id}>
-                        <Box sx={{ ...FILA, fontSize: 14 }}><span>{x.icono} {x.nombre}</span><Box component="span" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{p.titulo}</Box></Box>
+                        <Box sx={{ ...FILA, fontSize: TAMANO.nota }}><span>{x.icono} {x.nombre}</span><Box component="span" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{p.titulo}</Box></Box>
                         <Avance parte={p.fraccion} color={BARRA[s.estado]} />
                       </Box>
                     );
@@ -216,7 +216,7 @@ function evento(x: Fin, i: number, s: Fin, abierto: Fin) {
   const [clase, texto] = R.ESTADO_EVENTO[s.estado] || ['programado', ''], ruta = 'recordatorios.eventos.' + i, enlace = R.enlaceSeguro(x.enlace);
   const id = x.id || 'ev-' + i, que = abierto.id === id ? abierto.que : null;
   const cuando = s.fecha ? fechaLarga(s.fecha) + (x.hora ? ' · ' + x.hora : '') : 'Aún no sabes cuándo es';
-  const chipEnlace = (href: string, t: string) => <Chip clickable component="a" href={href} target="_blank" rel="noopener" label={t} variant="outlined" sx={{ fontSize: 14 }} />;
+  const chipEnlace = (href: string, t: string) => <Chip clickable component="a" href={href} target="_blank" rel="noopener" label={t} variant="outlined" sx={{ fontSize: TAMANO.nota }} />;
   const detalle = (
     <>
       <Titulo>{cuando}</Titulo>
@@ -272,7 +272,7 @@ function eventos(estado: Fin, abierto: Fin) {
       </Box>
       {pasados.length ? (
         <Card component="section" sx={{ mb: '14px' }}>
-          <Desplegable titulo={<Box component="span" sx={{ fontSize: 17 }}>🕘 Ya pasaron ({pasados.length})</Box>}>
+          <Desplegable titulo={<Box component="span" sx={{ fontSize: TAMANO.titulo }}>🕘 Ya pasaron ({pasados.length})</Box>}>
             <ListaSimple filas={(pasados as Fin[]).map(({ x, i, s }) => ({ k: String(i), izq: (x.icono || '🎟️') + ' ' + x.nombre,
               der: <>{fechaCorta(s.fecha)} <Borrar data-lista="recordatorios.eventos" data-i={i} data-nombre={x.nombre} aria-label={'Borrar ' + x.nombre} /></> }))} />
           </Desplegable>
@@ -369,15 +369,15 @@ function Proximos7({ estado }: { estado: Fin }) {
           return (
             <Box key={d.fecha} data-dia={d.fecha}>
               <ButtonBase disabled={!n} onClick={() => poner(abre ? null : d.fecha)} aria-expanded={abre}
-                sx={{ width: '100%', display: 'grid', gridTemplateColumns: '78px minmax(0, 1fr) auto', alignItems: 'center', gap: '8px', minHeight: 40, p: '4px 8px', borderRadius: '8px', font: 'inherit', color: 'text.primary', textAlign: 'left', bgcolor: d.fecha === hoy ? tokens.surface2 : 'transparent' }}>
-                <Box component="b" sx={{ fontSize: 14 }}>{nombre}</Box>
-                <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: n ? 'text.primary' : 'text.secondary', fontSize: 14 }}>
+                sx={{ width: '100%', display: 'grid', gridTemplateColumns: '78px minmax(0, 1fr) auto', alignItems: 'center', gap: '8px', minHeight: 40, p: '4px 8px', borderRadius: ESQUINA.chico, font: 'inherit', color: 'text.primary', textAlign: 'left', bgcolor: d.fecha === hoy ? tokens.surface2 : 'transparent' }}>
+                <Box component="b" sx={{ fontSize: TAMANO.nota }}>{nombre}</Box>
+                <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: n ? 'text.primary' : 'text.secondary', fontSize: TAMANO.nota }}>
                   {n ? (d.cosas as Fin[]).map((c) => c.icono).join(' ') + (n === 1 ? ' ' + d.cosas[0].nombre : '') : 'Nada'}
                 </Box>
                 <Box component="small" sx={{ color: 'text.secondary' }}>{n > 1 ? n + ' ' + (abre ? '▾' : '▸') : ''}</Box>
               </ButtonBase>
               {abre ? (
-                <Box component="ul" sx={{ listStyle: 'none', m: '2px 0 6px', p: { xs: '0 8px 0 20px', md: '0 8px 0 94px' }, display: 'grid', gap: '2px', fontSize: 14 }}>
+                <Box component="ul" sx={{ listStyle: 'none', m: '2px 0 6px', p: { xs: '0 8px 0 20px', md: '0 8px 0 94px' }, display: 'grid', gap: '2px', fontSize: TAMANO.nota }}>
                   {(d.cosas as Fin[]).map((c, k) => (
                     <li key={k}>{c.tipo === 'recordatorio'
                       ? <ButtonBase data-accion="rec-abrir" data-id={c.id} sx={{ font: 'inherit', color: 'info.main', textDecoration: 'underline', minHeight: 32 }}>{c.icono} {c.nombre}</ButtonBase>
@@ -405,7 +405,7 @@ function estadisticas(estado: Fin) {
           { titulo: 'Diarios · semana', valor: e.semana.diarios != null ? e.semana.diarios + ' %' : '—', nota: e.mes.diarios != null ? e.mes.diarios + ' % del mes' : undefined },
           { titulo: 'Atrasados ahora', valor: e.vencidos, color: e.vencidos ? tokens.rojoSuave : undefined },
         ]} />
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'text.secondary', fontSize: 14, mb: '6px' }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'text.secondary', fontSize: TAMANO.nota, mb: '6px' }}>
           <Sparkline puntos={e.serie} texto={'Hechos por semana, las últimas 8: ' + e.serie.join(', ')} /> hechos por semana (8 semanas)
         </Box>
         {(e.sugerencias as string[]).map((t) => <Corta key={t}>💡 {t}</Corta>)}
@@ -430,11 +430,11 @@ function historial(estado: Fin, ver: Fin) {
           <TituloGrupo sx={{ m: '8px 0 6px' }}>{MESES[Number(m.slice(5)) - 1]} {m.slice(0, 4)} · {hs.filter((h) => h.tipo === 'hecho').length} hechos</TituloGrupo>
           <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: '4px' }}>
             {hs.map((h, k) => (
-              <Box component="li" key={k} data-t="rec-hist" sx={{ display: 'grid', gridTemplateColumns: '54px 26px minmax(0, 1fr) auto', alignItems: 'center', gap: '6px', minHeight: 40, p: '4px 8px', borderRadius: '8px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', fontSize: 14 }}>
+              <Box component="li" key={k} data-t="rec-hist" sx={{ display: 'grid', gridTemplateColumns: '54px 26px minmax(0, 1fr) auto', alignItems: 'center', gap: '6px', minHeight: 40, p: '4px 8px', borderRadius: ESQUINA.chico, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', fontSize: TAMANO.nota }}>
                 <Box component="span" sx={{ color: 'text.secondary' }}>{fechaCorta(h.fecha)}</Box>
                 <span aria-hidden="true">{h.icono}</span>
                 <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.nombre}</Box>
-                <Box component="span" sx={{ color: h.tipo === 'hecho' ? 'primary.main' : 'text.secondary', whiteSpace: 'nowrap', fontSize: 13 }}>
+                <Box component="span" sx={{ color: h.tipo === 'hecho' ? 'primary.main' : 'text.secondary', whiteSpace: 'nowrap', fontSize: TAMANO.chica }}>
                   {TIPO[h.tipo]}{h.tipo === 'pospuesto' ? ' → ' + fechaCorta(h.hasta) : ''}{h.costo ? ' · ' + pesos(h.costo) : ''}
                 </Box>
               </Box>
@@ -455,7 +455,7 @@ function AccesoTareas({ lista, etiquetas }: { lista: Fin[]; etiquetas: Fin[] }) 
     ...etiquetas.map((et) => (propias[et.id].length ? propias[et.id].length + ' en ' + et.nombre : ''))].filter(Boolean).join(' · ') || 'nada por hacer';
   return (
     <ButtonBase data-accion="rec-pestana" data-v="tareas" data-t="acceso-tareas" aria-label={'Tareas: ' + cuanto + '. Abrir'}
-      sx={{ ...FILA, width: '100%', minHeight: 52, p: '8px 12px', mb: '14px', borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', font: 'inherit', color: 'text.primary', textAlign: 'left', '&:hover': { borderColor: 'primary.main' } }}>
+      sx={{ ...FILA, width: '100%', minHeight: 52, p: '8px 12px', mb: '14px', borderRadius: ESQUINA.campo, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', font: 'inherit', color: 'text.primary', textAlign: 'left', '&:hover': { borderColor: 'primary.main' } }}>
       <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}><b>✅ Tareas</b> · {cuanto}{extra ? <Box component="span" sx={{ color: t.vencidas ? tokens.rojo : tokens.amarillo }}> · {extra}</Box> : null}</Box>
       <Box component="span" sx={{ color: 'primary.main', whiteSpace: 'nowrap' }}>Ver →</Box>
     </ButtonBase>
@@ -483,9 +483,9 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', '@media (max-width: 400px)': { gridTemplateColumns: 'repeat(auto-fit, minmax(76px, 1fr))' }, gap: '6px', mb: '12px' }}>
       {([['ya', 'Toca ya'], ['pronto', 'Pronto'], ['al-dia', 'Al día'], ['sin-dato', 'Sin empezar']] as [string, string][]).map(([k, t]) => (
         <ButtonBase key={k} data-accion="rec-ir" data-v={k} aria-label={t + ': ' + cuenta(k) + '. Ver la lista'}
-          sx={{ display: 'grid', justifyItems: 'start', p: '8px 10px', minHeight: 56, borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', font: 'inherit', color: 'text.primary', textAlign: 'left', '&:hover': { borderColor: 'primary.main' } }}>
-          <Box component="small" sx={{ color: 'text.secondary', fontSize: 12, lineHeight: 1.2 }}>{t}</Box>
-          <Box component="b" sx={{ fontSize: 22, color: cuenta(k) ? colorCifra[k] : undefined }}>{cuenta(k)}</Box>
+          sx={{ display: 'grid', justifyItems: 'start', p: '8px 10px', minHeight: 56, borderRadius: ESQUINA.campo, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', font: 'inherit', color: 'text.primary', textAlign: 'left', '&:hover': { borderColor: 'primary.main' } }}>
+          <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini, lineHeight: 1.2 }}>{t}</Box>
+          <Box component="b" sx={{ fontSize: TAMANO.cifraGrande, color: cuenta(k) ? colorCifra[k] : undefined }}>{cuenta(k)}</Box>
         </ButtonBase>
       ))}
     </Box>
@@ -539,7 +539,7 @@ export default function Recordatorios({ pestana: inicial }: { pestana?: string }
           <Opciones nombre="Categoría" chica activa={ver.filtroGrupo || null} opciones={gruposTengo.map((g) => [g, (GRUPOS as Record<string, string>)[g] || g] as [string, string])} datos={(g) => ({ 'data-accion': 'rec-filtro-grupo', 'data-v': g })} sx={{ mb: '6px' }} />
           <Opciones nombre="Frecuencia" chica activa={ver.filtroFrec || null} opciones={frecTengo.map((f) => [f, (FRECUENCIAS as Record<string, string>)[f]] as [string, string])} datos={(f) => ({ 'data-accion': 'rec-filtro-frec', 'data-v': f })} />
         </Box> : null}
-        {conFiltro ? <Box sx={{ ...FILA, mb: '8px', fontSize: 14, color: 'text.secondary' }}><span>{visibles.length} de {lista.length}</span><Button variant="text" data-accion="rec-limpiar-filtros" sx={{ minHeight: 36 }}>Limpiar filtros</Button></Box> : null}
+        {conFiltro ? <Box sx={{ ...FILA, mb: '8px', fontSize: TAMANO.nota, color: 'text.secondary' }}><span>{visibles.length} de {lista.length}</span><Button variant="text" data-accion="rec-limpiar-filtros" sx={{ minHeight: 36 }}>Limpiar filtros</Button></Box> : null}
       </> : null}
       {lista.length
         ? <Box sx={{ display: 'grid', gap: '6px' }}>

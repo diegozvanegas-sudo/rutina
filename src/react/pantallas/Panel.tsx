@@ -9,7 +9,7 @@ import { pesos } from '../../finanzas.js';
 import { planParaPublicar } from '../../coach.js';
 import { COLORES_MARCA } from '../../marca.js';
 import { pestanaPanel, marca as marcaActual } from '../../vistas/panel.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { accion } from '../acciones';
 import { Campo } from '../ui/Campo';
@@ -28,21 +28,21 @@ const BORDE: Record<string, string> = { 'al-dia': tokens.brand, pronto: tokens.a
 const TEXTO_COBRO: Record<string, [string, string]> = { 'sin-plan': ['gris', 'Sin cobro'], pausa: ['gris', 'En pausa'], 'al-dia': ['al-dia', 'Al día'], pronto: ['pronto', 'Paga pronto'], vencido: ['vencido', 'Vencido'] };
 const ORDEN_COBRO = ['vencido', 'pronto', 'al-dia', 'pausa', 'sin-plan'];
 const Etiqueta = ({ clase, children }: { clase: string; children: ReactNode }) => (
-  <Box component="span" sx={{ fontSize: 12, fontWeight: 800, p: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap', ...COLOR[clase] }}>{children}</Box>
+  <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, whiteSpace: 'nowrap', ...COLOR[clase] }}>{children}</Box>
 );
 const Tarjeta = ({ children }: { children: ReactNode }) => <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '10px' }}>{children}</Card>;
-const H2 = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: 0, fontSize: 17 }}>{children}</Box>;
+const H2 = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: 0, fontSize: TAMANO.titulo }}>{children}</Box>;
 
 // Una fila por cliente: nombre, detalle y etiqueta; al tocarla abre el cliente en la pestaña que toca
 function Fila({ c, tab, clase, etiqueta, detalle }: { c: Fin; tab: string; clase: string; etiqueta: ReactNode; detalle: ReactNode }) {
   return (
     <ButtonBase component="a" href={'#clientes/' + c.id + ':' + tab} data-t="fila-panel"
       sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto 14px', alignItems: 'center', gap: '10px', width: '100%', minHeight: 56, p: '8px 12px', textAlign: 'left', font: 'inherit', color: 'text.primary', textDecoration: 'none',
-        bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderLeft: '4px solid', borderLeftColor: BORDE[clase] || tokens.line, borderRadius: '12px',
+        bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderLeft: '4px solid', borderLeftColor: BORDE[clase] || tokens.line, borderRadius: ESQUINA.boton,
         '&:hover': { bgcolor: tokens.surface2 }, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
       <Box component="span" sx={{ display: 'grid', gap: '2px', minWidth: 0 }}>
         <b>{c.nombre}</b>
-        <Box component="span" sx={{ color: 'text.secondary', fontSize: 14, overflowWrap: 'anywhere' }}>{detalle}</Box>
+        <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.nota, overflowWrap: 'anywhere' }}>{detalle}</Box>
       </Box>
       <Etiqueta clase={clase}>{etiqueta}</Etiqueta>
       <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary' }}>▸</Box>
@@ -85,7 +85,7 @@ function Inicio({ e }: { e: Fin }) {
           { titulo: 'Por cobrar', valor: pesos(n.porCobrar), color: n.vencidos ? tokens.rojo : undefined, nota: n.vencidos + ' vencidos · ' + n.pronto + ' esta semana' },
         ]} />
       </Tarjeta>
-      <Box component="h2" sx={{ fontSize: 17, m: '0 0 8px' }}>📌 Para hoy {p.length ? '(' + p.length + ')' : ''}</Box>
+      <Box component="h2" sx={{ fontSize: TAMANO.titulo, m: '0 0 8px' }}>📌 Para hoy {p.length ? '(' + p.length + ')' : ''}</Box>
       {p.length ? <Filas>{p.map((x) => <Fila key={x.c.id + x.tab + x.etiqueta} c={x.c} tab={x.tab} clase={x.clase} etiqueta={x.etiqueta} detalle={x.detalle} />)}</Filas>
         : <Nota>✓ Todo al día: nadie debe, todos tienen su plan y te mandaron su check-in.</Nota>}
       {!m.negocio && !m.logo ? (
@@ -145,19 +145,19 @@ function Marca() {
         <Nota sx={{ m: 0 }}>Tus clientes la ven arriba de su menú y en «Mi entrenador», en vez de la de Rutina. Solo ven tu nombre de negocio, tu color y tu logo.</Nota>
         <Campo etiqueta="Nombre de tu negocio" data-cambio="marca-negocio" defaultValue={m.negocio || ''} placeholder="Ej.: Fit Lab Coaching" maxLength={40} />
         <Box>
-          <Box component="span" sx={{ display: 'block', fontSize: 14, color: 'text.secondary', mb: '6px' }}>Color</Box>
+          <Box component="span" sx={{ display: 'block', fontSize: TAMANO.nota, color: 'text.secondary', mb: '6px' }}>Color</Box>
           <Box role="group" aria-label="Color de tu marca" sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
             {(COLORES_MARCA as string[]).map((c) => (
               <ButtonBase key={c} aria-label={'Color ' + c} aria-pressed={m.color === c} onClick={() => accion('marca-color', { v: c })}
                 sx={{ width: 40, height: 40, borderRadius: '50%', bgcolor: c, border: '3px solid', borderColor: m.color === c ? 'text.primary' : 'transparent', outline: '1px solid', outlineColor: 'divider', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }} />
             ))}
-            <Box component="label" sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: 14, color: 'text.secondary', minHeight: 44 }}>
+            <Box component="label" sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: TAMANO.nota, color: 'text.secondary', minHeight: 44 }}>
               Otro <Box component="input" type="color" aria-label="Otro color" data-cambio="marca-color" defaultValue={m.color || '#3ddc84'} key={m.color || ''} sx={{ width: 44, height: 36, p: 0, border: 0, bgcolor: 'transparent' }} />
             </Box>
           </Box>
         </Box>
         <Box>
-          <Box component="span" sx={{ display: 'block', fontSize: 14, color: 'text.secondary', mb: '6px' }}>Logo</Box>
+          <Box component="span" sx={{ display: 'block', fontSize: TAMANO.nota, color: 'text.secondary', mb: '6px' }}>Logo</Box>
           <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
             <Button component="label" color="secondary" sx={{ minHeight: 44 }}>
               {m.logo ? '🖼️ Cambiar logo' : '🖼️ Subir logo'}
@@ -170,11 +170,11 @@ function Marca() {
       </Tarjeta>
       <Tarjeta>
         <H2>👀 Así lo ve tu cliente</H2>
-        <Box data-t="vista-previa" sx={{ p: '12px', borderRadius: '12px', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', display: 'grid', gap: '6px', maxWidth: 300 }}>
+        <Box data-t="vista-previa" sx={{ p: '12px', borderRadius: ESQUINA.boton, bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', display: 'grid', gap: '6px', maxWidth: 300 }}>
           <MarcaCabecera marca={m} sub="Tu entrenador" />
           <Box sx={{ height: 4, borderRadius: 999, bgcolor: m.color || tokens.brand, my: '4px' }} />
           {['🏠 Inicio', '🧑‍🏫 Mi entrenador', '🏋️ Mi entreno', '🥗 Nutrición'].map((t, i) => (
-            <Box key={t} sx={{ p: '8px 10px', borderRadius: '10px', fontWeight: 600, fontSize: 15, ...(i === 0 ? { bgcolor: tokens.surface2, boxShadow: 'inset 3px 0 0 ' + (m.color || tokens.brand) } : null) }}>{t}</Box>
+            <Box key={t} sx={{ p: '8px 10px', borderRadius: ESQUINA.campo, fontWeight: 600, fontSize: TAMANO.media, ...(i === 0 ? { bgcolor: tokens.surface2, boxShadow: 'inset 3px 0 0 ' + (m.color || tokens.brand) } : null) }}>{t}</Box>
           ))}
         </Box>
         <Button data-accion="marca-mandar" sx={{ justifySelf: 'start' }}>📲 Mandarla a mis clientes</Button>
@@ -191,7 +191,7 @@ export default function Panel({ pestana }: { pestana?: string }) {
   return (
     <>
       <TituloPantalla>Panel</TituloPantalla>
-      <Opciones nombre="Pestañas del panel" activa={p} opciones={PESTANAS} datos={(k) => ({ 'data-accion': 'panel-pestana', 'data-p': k })} sx={{ mb: '12px', '& .MuiChip-root': { fontSize: 15 } }} />
+      <Opciones nombre="Pestañas del panel" activa={p} opciones={PESTANAS} datos={(k) => ({ 'data-accion': 'panel-pestana', 'data-p': k })} sx={{ mb: '12px', '& .MuiChip-root': { fontSize: TAMANO.media } }} />
       {p === 'pagos' ? <Pagos e={e} /> : p === 'valoraciones' ? <Valoraciones e={e} /> : p === 'marca' ? <Marca /> : <Inicio e={e} />}
     </>
   );

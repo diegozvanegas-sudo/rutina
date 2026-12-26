@@ -7,14 +7,14 @@ import { MOVILIDAD, GRUPOS_MOVILIDAD, RUTINAS_MOVILIDAD, CONSEJOS_MOVILIDAD, ejM
 import { accion } from '../acciones';
 import { Desplegable } from '../ui/Desplegable';
 import { usarEstado } from '../usarEstado';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 
 type Fin = any;
-const GRIS = { color: 'text.secondary', fontSize: 13 };
+const GRIS = { color: 'text.secondary', fontSize: TAMANO.chica };
 const R = RUTINAS_MOVILIDAD as Record<string, { n: string; min: string; ids: string[]; img?: string }>;
 const Guia = ({ k }: { k: string }) => (
   <Box component="img" src={R[k].img} alt={'Guía de ' + R[k].n.replace(/^\S+\s/, '')} loading="lazy" data-t={'movi-img-' + k}
-    sx={{ width: '100%', maxWidth: 420, height: 'auto', borderRadius: '8px', display: 'block', bgcolor: '#fff' }} />
+    sx={{ width: '100%', maxWidth: 420, height: 'auto', borderRadius: ESQUINA.chico, display: 'block', bgcolor: '#fff' }} />
 );
 
 export function Movilidad({ sem }: { sem: number }) {
@@ -23,20 +23,22 @@ export function Movilidad({ sem }: { sem: number }) {
   const est = e() as Fin, hoy = movilidadDelDia(est, iso()), hechos = new Set(hoy.hechos), propia = usaMovilidad(est.config);
   const enLista = new Set(hoy.lista), suya = rutinaDeLista(hoy.lista);
   return (
-    <Box data-t="movilidad" sx={{ display: 'grid', gap: '8px', my: '8px', p: '10px', borderRadius: '10px', bgcolor: tokens.surface2 }}>
+    <Box data-t="movilidad" sx={{ display: 'grid', gap: '8px', my: '8px', p: '10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2 }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
         <b>🧘 Movilidad · {hoy.hechos.length}/{hoy.lista.length}</b>
         <Button size="small" color={hoy.completo ? 'primary' : 'secondary'} data-t="movi-todo" onClick={() => accion('movi-marcar', { id: '*' })} sx={{ ml: 'auto', minHeight: 40 }}>
           {hoy.completo ? '✓ Hecha' : '✓ Hice todo'}
         </Button>
       </Box>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+      <Desplegable titulo="Ver los ejercicios">
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px', mt: '6px' }}>
         {hoy.lista.map((id) => {
           const x = ejMovilidad(id) as Fin, si = hechos.has(id);
           return <Chip key={id} clickable data-t={'movi-' + id} aria-pressed={si} color={si ? 'success' : 'default'} variant={si ? 'filled' : 'outlined'}
             label={(si ? '✓ ' : '') + x.n + ' · ' + x.dosis} onClick={() => accion('movi-marcar', { id })} sx={{ minHeight: 40, maxWidth: '100%', '& .MuiChip-label': { whiteSpace: 'normal' } }} />;
         })}
       </Box>
+      </Desplegable>
       {suya ? <Desplegable titulo="🖼️ Ver la imagen"><Box sx={{ mt: '6px' }}><Guia k={suya} /></Box></Desplegable> : null}
       <Box sx={GRIS}>{propia ? 'Con la 🦵 vuelta suave activa, si no la marcas hoy no sube peso en lo que carga esa zona.' : 'Esta es la de pre-entreno. Elige la tuya en «Cambiar mi lista».'}</Box>
       <Desplegable titulo="Cambiar mi lista">
@@ -73,9 +75,9 @@ export function Movilidad({ sem }: { sem: number }) {
         <Box data-t="movi-completa" sx={{ display: 'grid', gap: '8px', mt: '6px' }}>
           {Object.entries(GRUPOS_MOVILIDAD).map(([g, t]) => (
             <Box key={g}>
-              <Box sx={{ fontWeight: 700, fontSize: 14 }}>{t}</Box>
+              <Box sx={{ fontWeight: 700, fontSize: TAMANO.nota }}>{t}</Box>
               {MOVILIDAD.filter((x) => x.g === g).map((x) => (
-                <Box key={x.id} sx={{ fontSize: 14, py: '2px' }}>{x.n} · <b>{x.dosis}</b> <Box component="span" sx={GRIS}>— {x.para}</Box></Box>
+                <Box key={x.id} sx={{ fontSize: TAMANO.nota, py: '2px' }}>{x.n} · <b>{x.dosis}</b> <Box component="span" sx={GRIS}>— {x.para}</Box></Box>
               ))}
             </Box>
           ))}

@@ -8,7 +8,7 @@ import { e } from '../../estado.js';
 import { ejecutar } from '../../ui.js';
 import { armarIndice, buscar } from '../../buscar.js';
 import { datosBuscar } from '../armazon.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { prepararTeclado } from '../../teclado.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -55,25 +55,25 @@ export default function Buscar() {
     <Dialog open={abierto} onClose={cerrar} fullScreen={celular} keepMounted disableAutoFocus aria-label="Buscar en la app" data-t="buscar"
       slotProps={{ transition: { onEntered: enfocar }, paper: { sx: { width: { md: 600 }, maxWidth: '100%', alignSelf: { md: 'flex-start' }, mt: { md: '10vh' }, bgcolor: 'background.paper', borderRadius: { xs: 0, md: '16px' }, p: 0 } } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', p: 'calc(10px + env(safe-area-inset-top)) 12px 10px', borderBottom: '1px solid', borderColor: 'divider' }}>
-        <Box component="span" aria-hidden="true" sx={{ fontSize: 20 }}>🔎</Box>
+        <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.cifra }}>🔎</Box>
         <InputBase autoFocus fullWidth inputRef={campo} value={texto} onChange={(ev) => { ponerTexto(ev.target.value); ponerElegido(0); }} onKeyDown={tecla}
           placeholder="Buscar: un recordatorio, una nota, un ejercicio, un gasto…" inputProps={{ 'aria-label': 'Buscar', 'data-t': 'buscar-campo', enterKeyHint: 'go' }}
-          sx={{ fontSize: 17, '& input': { border: 0, minHeight: 44, p: '8px 4px', bgcolor: 'transparent', outline: 'none !important' } }} />
-        <ButtonBase onClick={cerrar} aria-label="Cerrar" sx={{ flex: 'none', minWidth: 44, minHeight: 44, borderRadius: '10px', fontSize: 15, color: 'text.secondary', '&:hover': { bgcolor: tokens.surface2 } }}>{celular ? 'Cerrar' : 'Esc'}</ButtonBase>
+          sx={{ fontSize: TAMANO.titulo, '& input': { border: 0, minHeight: 44, p: '8px 4px', bgcolor: 'transparent', outline: 'none !important' } }} />
+        <ButtonBase onClick={cerrar} aria-label="Cerrar" sx={{ flex: 'none', minWidth: 44, minHeight: 44, borderRadius: ESQUINA.campo, fontSize: TAMANO.media, color: 'text.secondary', '&:hover': { bgcolor: tokens.surface2 } }}>{celular ? 'Cerrar' : 'Esc'}</ButtonBase>
       </Box>
       <Box ref={lista} role="listbox" aria-label="Resultados" sx={{ overflowY: 'auto', maxHeight: { md: '60vh' }, p: '6px' }}>
-        {!texto.trim() ? <Box component="p" sx={{ color: 'text.secondary', fontSize: 14, m: 0, p: '14px 10px' }}>Escribe una o más palabras. Busca en las secciones, tus recordatorios, notas, ejercicios, hábitos, gastos y compras.</Box>
-          : !resultados.length ? <Box component="p" sx={{ color: 'text.secondary', fontSize: 14, m: 0, p: '14px 10px' }}>Nada con «{texto.trim()}».</Box>
+        {!texto.trim() ? <Box component="p" sx={{ color: 'text.secondary', fontSize: TAMANO.nota, m: 0, p: '14px 10px' }}>Escribe una o más palabras. Busca en las secciones, tus recordatorios, notas, ejercicios, hábitos, gastos y compras.</Box>
+          : !resultados.length ? <Box component="p" sx={{ color: 'text.secondary', fontSize: TAMANO.nota, m: 0, p: '14px 10px' }}>Nada con «{texto.trim()}».</Box>
           : resultados.map((x, i) => (
             <ButtonBase key={i} role="option" aria-selected={i === elegido} data-elegido={i === elegido ? 'si' : undefined} data-t="buscar-resultado" onClick={() => elegir(x)} onMouseMove={() => i !== elegido && ponerElegido(i)}
-              sx={{ width: '100%', display: 'grid', gridTemplateColumns: '32px minmax(0, 1fr) auto', alignItems: 'center', gap: '8px', textAlign: 'left', minHeight: 52, p: '6px 10px', borderRadius: '10px', font: 'inherit', color: 'text.primary',
+              sx={{ width: '100%', display: 'grid', gridTemplateColumns: '32px minmax(0, 1fr) auto', alignItems: 'center', gap: '8px', textAlign: 'left', minHeight: 52, p: '6px 10px', borderRadius: ESQUINA.campo, font: 'inherit', color: 'text.primary',
                 bgcolor: i === elegido ? tokens.surface2 : 'transparent', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-              <Box component="span" aria-hidden="true" sx={{ fontSize: 20, textAlign: 'center' }}>{x.icono}</Box>
+              <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.cifra, textAlign: 'center' }}>{x.icono}</Box>
               <Box component="span" sx={{ display: 'grid', minWidth: 0 }}>
                 <Box component="b" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.titulo}</Box>
-                {x.sub ? <Box component="small" sx={{ color: 'text.secondary', fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.sub}</Box> : null}
+                {x.sub ? <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.sub}</Box> : null}
               </Box>
-              <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>{x.tipo}</Box>
+              <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>{x.tipo}</Box>
             </ButtonBase>
           ))}
       </Box>

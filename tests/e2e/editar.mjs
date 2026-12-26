@@ -140,6 +140,8 @@ export default async (p) => {
   await pestana('pantallas');
   await paso('pantallas');
   const oculto = async (id) => JSON.stringify(((await est()).config.ocultos || (await est()).config) || {}).includes(id);
+  // Las tres listas vienen cerradas: se abren como lo hace la persona
+  for (const k of ['ordenmenu', 'ordenhoy']) await p.tocar('#vista [data-plegable="editar|' + k + '"] [data-t=plegar]');
   await p.tocar('#vista [data-cambio=orden-ver][data-tipo=menu][data-id=lugares]');
   await paso('lugares escondido');
   await p.tocar('#vista [data-cambio=orden-ver][data-tipo=menu][data-id=lugares]');

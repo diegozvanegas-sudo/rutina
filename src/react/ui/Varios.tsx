@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, ButtonBase, Chip, Collapse } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { accion } from '../acciones';
 import { pestanasDe } from '../../orden-manual.js';
 
@@ -88,17 +88,17 @@ export function PestanasConMas({ opciones: todas, principales: porUso, activa, d
 }
 
 // ↕ Ordenar pestañas: ↑ ↓ y 📌 «siempre a la vista» (las demás van en «⋯ Más»)
-const FLECHA = { minWidth: 40, minHeight: 40, borderRadius: '10px', border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface2, fontSize: 16, '&.Mui-disabled': { opacity: 0.3 } };
+const FLECHA = { minWidth: 40, minHeight: 40, borderRadius: ESQUINA.campo, border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface2, fontSize: TAMANO.base, '&.Mui-disabled': { opacity: 0.3 } };
 function OrdenarPestanas({ opciones, principales, porUso, seccion, manual }: { opciones: [string, ReactNode][]; principales: string[]; porUso: string[]; seccion: string; manual: boolean }) {
   const datos = { seccion, ids: opciones.map(([id]) => id).join(','), uso: porUso.join(',') };
   return (
     <Box data-t="ordenar-pestanas" sx={{ display: 'grid', gap: '6px', mt: '10px' }}>
-      <Box sx={{ fontSize: 13, color: 'text.secondary' }}>📌 = siempre a la vista; las demás quedan en «⋯ Más». Ordenarlas a mano apaga el orden por uso en esta pantalla.</Box>
+      <Box sx={{ fontSize: TAMANO.chica, color: 'text.secondary' }}>📌 = siempre a la vista; las demás quedan en «⋯ Más». Ordenarlas a mano apaga el orden por uso en esta pantalla.</Box>
       {opciones.map(([id, t], i) => {
         const fija = principales.includes(id);
         return (
           <Box key={id} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto auto auto', gap: '6px', alignItems: 'center' }}>
-            <Box component="span" sx={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t}</Box>
+            <Box component="span" sx={{ fontSize: TAMANO.nota, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t}</Box>
             <ButtonBase aria-pressed={fija} aria-label={(fija ? 'Pasar a Más: ' : 'Siempre a la vista: ') + id} onClick={() => accion('pestana-fijar', { ...datos, id })} sx={{ ...FLECHA, opacity: fija ? 1 : 0.45 }}>📌</ButtonBase>
             <ButtonBase aria-label={'Subir ' + id} disabled={i === 0} onClick={() => accion('pestana-mover', { ...datos, id, n: -1 })} sx={FLECHA}>↑</ButtonBase>
             <ButtonBase aria-label={'Bajar ' + id} disabled={i === opciones.length - 1} onClick={() => accion('pestana-mover', { ...datos, id, n: 1 })} sx={FLECHA}>↓</ButtonBase>
@@ -119,10 +119,10 @@ export function Cifras({ datos }: { datos: { titulo: string; valor: ReactNode; n
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '8px', mb: '10px' }}>
       {datos.map((d) => (
-        <Box key={d.titulo} sx={{ bgcolor: 'background.default', borderRadius: '10px', p: '8px 10px', display: 'grid' }}>
-          <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{d.titulo}</Box>
-          <Box component="b" sx={{ fontSize: 20, color: d.color }}>{d.valor}</Box>
-          {d.nota != null && <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{d.nota}</Box>}
+        <Box key={d.titulo} sx={{ bgcolor: 'background.default', borderRadius: ESQUINA.campo, p: '8px 10px', display: 'grid' }}>
+          <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{d.titulo}</Box>
+          <Box component="b" sx={{ fontSize: TAMANO.cifra, color: d.color }}>{d.valor}</Box>
+          {d.nota != null && <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{d.nota}</Box>}
         </Box>
       ))}
     </Box>
@@ -143,10 +143,10 @@ export function Avance({ parte, rojo = false, color }: { parte: number; rojo?: b
 export function Marcable({ hecho, alTocar, children }: { hecho: boolean; alTocar: () => void; children: ReactNode }) {
   return (
     <ButtonBase aria-pressed={hecho} onClick={alTocar}
-      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '10px', width: '100%', minHeight: 48, p: '8px 10px', mb: '6px', borderRadius: '10px', border: '1px solid',
+      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '10px', width: '100%', minHeight: 48, p: '8px 10px', mb: '6px', borderRadius: ESQUINA.campo, border: '1px solid',
         borderColor: hecho ? 'primary.main' : 'divider', bgcolor: 'background.default', color: 'text.primary', font: 'inherit', textAlign: 'left',
         '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-      <Box component="span" aria-hidden="true" sx={{ flex: 'none', display: 'grid', placeItems: 'center', width: 24, height: 24, borderRadius: '6px', border: '2px solid', fontWeight: 800,
+      <Box component="span" aria-hidden="true" sx={{ flex: 'none', display: 'grid', placeItems: 'center', width: 24, height: 24, borderRadius: ESQUINA.mini, border: '2px solid', fontWeight: 800,
         borderColor: hecho ? 'primary.main' : 'divider', bgcolor: hecho ? 'primary.main' : 'transparent', color: 'primary.contrastText' }}>{hecho ? '✓' : ''}</Box>
       <Box component="span" sx={hecho ? { color: 'text.secondary', textDecoration: 'line-through' } : null}>{children}</Box>
     </ButtonBase>

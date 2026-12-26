@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { Box, ButtonBase } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 
 type Datos = Record<`data-${string}`, string | number>;
 type Props = {
@@ -20,7 +20,7 @@ type Props = {
 };
 
 const ASA = {
-  flex: 'none', minWidth: 34, minHeight: 44, borderRadius: '8px', color: 'text.secondary', fontSize: 20, lineHeight: 1, cursor: 'grab', touchAction: 'none',
+  flex: 'none', minWidth: 40, minHeight: 44, borderRadius: ESQUINA.chico, color: 'text.secondary', fontSize: TAMANO.cifra, lineHeight: 1, cursor: 'grab', touchAction: 'none',
   '&:hover': { color: 'text.primary', bgcolor: tokens.surface2 }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
 };
 

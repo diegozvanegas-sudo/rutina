@@ -7,7 +7,7 @@ import { Box, Button, ButtonBase } from '@mui/material';
 import { formatoPeso } from '../../gym.js';
 import { reloj } from '../../fechas.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 
 type Fin = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -29,11 +29,11 @@ export function GymDecision({ d, clave, pesoAnotado, corta = false, usar = true,
   const yaPuesto = pesoAnotado != null && d.peso != null && Math.abs(pesoAnotado - d.peso) < 0.01;
   return (
     <Box data-t="decision" data-decision={d.accion} data-confianza={d.confianza}
-      sx={{ display: 'grid', gap: '4px', p: '8px 10px', borderRadius: '10px', border: '1px solid', borderColor: 'divider', bgcolor: col.bg, fontSize: 14 }}>
+      sx={{ display: 'grid', gap: '4px', p: '8px 10px', borderRadius: ESQUINA.campo, border: '1px solid', borderColor: 'divider', bgcolor: col.bg, fontSize: TAMANO.nota }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '4px 8px' }}>
-        <Box component="b" sx={{ color: col.c, textTransform: 'uppercase', fontSize: 13, letterSpacing: '.02em' }}>{d.icono} {d.titulo}{d.accion === 'atencion' && d.sinAvanzar ? ': ' + d.sinAvanzar + ' entrenos' : ''}</Box>
+        <Box component="b" sx={{ color: col.c, textTransform: 'uppercase', fontSize: TAMANO.chica, letterSpacing: '.02em' }}>{d.icono} {d.titulo}{d.accion === 'atencion' && d.sinAvanzar ? ': ' + d.sinAvanzar + ' entrenos' : ''}</Box>
         {d.texto ? <Box component="b" sx={{ color: 'text.primary' }}>Hoy: {d.texto}</Box> : null}
-        {dif ? <Box component="span" sx={{ color: 'text.secondary', fontSize: 13 }}>{dif}</Box> : null}
+        {dif ? <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{dif}</Box> : null}
       </Box>
       {d.topeMaquina ? (
         <Box data-t="plan-b" sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>
@@ -64,12 +64,12 @@ export function GymDecision({ d, clave, pesoAnotado, corta = false, usar = true,
           <Button size="small" variant="text" data-t="tope-si" onClick={() => accion('gym-tope', { fila: clave, v: 'si' })} sx={{ minHeight: 44, justifyContent: 'flex-start', overflowWrap: 'anywhere' }}>Sí tiene más peso</Button>
         ) : null}
         {!corta ? (
-          <ButtonBase aria-expanded={abierto} onClick={() => abrir(!abierto)} sx={{ minHeight: 40, px: '4px', color: 'primary.main', fontSize: 13, fontWeight: 700 }}>{abierto ? '▾' : '▸'} Ver por qué</ButtonBase>
+          <ButtonBase aria-expanded={abierto} onClick={() => abrir(!abierto)} sx={{ minHeight: 40, px: '4px', color: 'primary.main', fontSize: TAMANO.chica, fontWeight: 700 }}>{abierto ? '▾' : '▸'} Ver por qué</ButtonBase>
         ) : null}
-        {directo ? null : <Box component="span" sx={{ color: 'text.secondary', fontSize: 12 }}>RIR {d.rir.min}-{d.rir.max}{d.descanso ? ' · descanso ' + reloj(d.descanso) : ''}</Box>}
+        {directo ? null : <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>RIR {d.rir.min}-{d.rir.max}{d.descanso ? ' · descanso ' + reloj(d.descanso) : ''}</Box>}
       </Box>
       {abierto && !corta ? (
-        <Box data-t="decision-detalle" component="ul" sx={{ m: 0, pl: '18px', fontSize: 13, color: 'text.secondary', display: 'grid', gap: '2px' }}>
+        <Box data-t="decision-detalle" component="ul" sx={{ m: 0, pl: '18px', fontSize: TAMANO.chica, color: 'text.secondary', display: 'grid', gap: '2px' }}>
           {directo && d.porque && !d.topeMaquina ? <li data-t="decision-porque">{d.porque}</li> : null}
           {(d.factores as string[]).map((x) => <li key={x}>{x}</li>)}
           <li>{CONFIANZA[d.confianza]}</li>
@@ -84,7 +84,7 @@ export function GymDecision({ d, clave, pesoAnotado, corta = false, usar = true,
 export function SiguienteSerie({ s }: { s: Fin }) {
   if (!s) return null;
   return (
-    <Box data-t="siguiente-serie" data-tipo={s.tipo} sx={{ fontSize: 14, p: '6px 10px', borderRadius: '10px', bgcolor: s.tipo === 'mas' ? tokens.subeFondo : tokens.amarilloFondo }}>
+    <Box data-t="siguiente-serie" data-tipo={s.tipo} sx={{ fontSize: TAMANO.nota, p: '6px 10px', borderRadius: ESQUINA.campo, bgcolor: s.tipo === 'mas' ? tokens.subeFondo : tokens.amarilloFondo }}>
       {s.icono} {s.texto}
     </Box>
   );

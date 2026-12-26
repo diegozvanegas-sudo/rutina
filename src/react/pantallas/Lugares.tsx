@@ -13,7 +13,7 @@ import { MAPAS } from '../../mapas/index.js';
 import { TIPOS_LUGAR } from '../../datos_lugares.js';
 import { proyectar, piezaDelLugar, lugaresDePieza, estadoPieza, resumenMapa, avanceGrupos, lineaTiempo, filtrar, ordenar, mapaHijo, migas, enlaceSeguro } from '../../lugares.js';
 import { piezasLugares } from '../../vistas/lugares.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista, CampoSolo } from '../ui/Campo';
@@ -85,10 +85,10 @@ function dibujo(e: Fin, ver: Fin) {
       </Box>
       <Box sx={{ position: 'absolute', top: 8, right: 8, display: 'grid', gap: '4px', [CELULAR]: { position: 'static', display: 'flex', justifyContent: 'flex-end', p: '6px' } }}>
         {([['lug-zoom', '1.5', 'Acercar', '＋'], ['lug-zoom', '0.66', 'Alejar', '－'], ['lug-grupo', '', 'Ver todo', '⤢']] as string[][]).map(([a, v, t, s]) => (
-          <IconButton key={t} data-accion={a} {...(a === 'lug-zoom' ? { 'data-f': v } : { 'data-g': v })} aria-label={t} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', fontSize: 20 }}>{s}</IconButton>
+          <IconButton key={t} data-accion={a} {...(a === 'lug-zoom' ? { 'data-f': v } : { 'data-g': v })} aria-label={t} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', fontSize: TAMANO.cifra }}>{s}</IconButton>
         ))}
       </Box>
-      <Box sx={{ position: 'absolute', left: 8, bottom: 8, display: 'flex', flexWrap: 'wrap', gap: '8px', p: '4px 8px', borderRadius: '10px', bgcolor: 'background.paper', fontSize: 12, color: 'text.secondary', pointerEvents: 'none',
+      <Box sx={{ position: 'absolute', left: 8, bottom: 8, display: 'flex', flexWrap: 'wrap', gap: '8px', p: '4px 8px', borderRadius: ESQUINA.campo, bgcolor: 'background.paper', fontSize: TAMANO.mini, color: 'text.secondary', pointerEvents: 'none',
         '& span': { display: 'flex', alignItems: 'center', gap: '4px' }, [CELULAR]: { position: 'static', bgcolor: 'transparent', p: '0 8px 8px' } }}>
         <span><Ley tipo="v" />Visitado</span><span><Ley tipo="q" />Quiero ir</span><span><Ley />Sin marcar</span>
       </Box>
@@ -104,7 +104,7 @@ function numeros(ver: Fin) {
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px', mb: '14px' }}>
       {kpis.map(([n, t], i) => (
         <Box key={i} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '12px', display: 'grid', gap: '2px' }}>
-          <Box component="b" sx={{ fontSize: 26, fontVariantNumeric: 'tabular-nums' }}>{n}</Box><Box component="span" sx={{ color: 'text.secondary', fontSize: 13 }}>{t}</Box>
+          <Box component="b" sx={{ fontSize: TAMANO.pantalla, fontVariantNumeric: 'tabular-nums' }}>{n}</Box><Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{t}</Box>
         </Box>
       ))}
     </Box>
@@ -116,9 +116,9 @@ function filaLugar(l: Fin, abierto: string | null) {
   const v = l.estado === 'visitado', detalle = [G.dondeEs(l), v ? ((l.visitas || []).length ? G.plural(l.visitas.length, 'visita') : '') : l.horas ? G.horas(l.horas) : ''].filter(Boolean).join(' · ');
   return (
     <li key={l.id}>
-      <ButtonBase data-accion="lug-abrir" data-id={l.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '10px', width: '100%', minHeight: 52, p: '8px', bgcolor: tokens.surface2, borderRadius: '12px', color: 'text.primary', font: 'inherit', textAlign: 'left', ...(l.id === abierto ? { outline: '2px solid', outlineColor: 'primary.main' } : null) }}>
-        <Box component="span" aria-hidden="true" sx={{ fontSize: 22, width: 30, textAlign: 'center' }}>{l.emoji || '📍'}</Box>
-        <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'grid', '& small': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary', fontSize: 13 } }}><b>{l.nombre}</b><small>{detalle}</small></Box>
+      <ButtonBase data-accion="lug-abrir" data-id={l.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: '10px', width: '100%', minHeight: 52, p: '8px', bgcolor: tokens.surface2, borderRadius: ESQUINA.boton, color: 'text.primary', font: 'inherit', textAlign: 'left', ...(l.id === abierto ? { outline: '2px solid', outlineColor: 'primary.main' } : null) }}>
+        <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.cifraGrande, width: 30, textAlign: 'center' }}>{l.emoji || '📍'}</Box>
+        <Box component="span" sx={{ flex: 1, minWidth: 0, display: 'grid', '& small': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'text.secondary', fontSize: TAMANO.chica } }}><b>{l.nombre}</b><small>{detalle}</small></Box>
         <Box component="span" sx={{ color: v ? 'primary.main' : 'warning.main' }}>{v ? '●' : '☆'}</Box>
       </ButtonBase>
     </li>
@@ -195,16 +195,16 @@ function detalle(ver: Fin) {
         <Button color="secondary" data-accion="lug-borrar" data-id={l.id}>🗑️ Borrar</Button>
       </Botones>
       {visitas.length ? <>
-        <Box component="h3" sx={{ fontSize: 17, m: '12px 0 4px' }}>Visitas</Box>
+        <Box component="h3" sx={{ fontSize: TAMANO.titulo, m: '12px 0 4px' }}>Visitas</Box>
         <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '6px' }}>
           {visitas.map((x, i) => (
-            <Box component="li" key={i} sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px', p: '8px', bgcolor: tokens.surface2, borderRadius: '12px', '& small': { display: 'block', color: 'text.secondary', fontSize: 13 }, '& p': { m: '4px 0 0' } }}>
+            <Box component="li" key={i} sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px', p: '8px', bgcolor: tokens.surface2, borderRadius: ESQUINA.boton, '& small': { display: 'block', color: 'text.secondary', fontSize: TAMANO.chica }, '& p': { m: '4px 0 0' } }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <b>{x.fecha ? fechaCorta(x.fecha) : 'Sin fecha'}</b> <Cal>{G.estrellas(x.calificacion)}</Cal>
                 <small>{[x.con ? 'Con ' + x.con : '', x.gasto ? pesos(x.gasto) : ''].filter(Boolean).join(' · ')}</small>
                 {x.nota ? <p>{x.nota}</p> : null}
                 {verFotos(x)}
-                <Desplegable titulo={<Box component="span" sx={{ fontSize: 14, fontWeight: 400, color: 'text.secondary' }}>🔗 {x.enlace ? 'Cambiar enlace' : 'Agregar enlace de fotos'}</Box>}>
+                <Desplegable titulo={<Box component="span" sx={{ fontSize: TAMANO.nota, fontWeight: 400, color: 'text.secondary' }}>🔗 {x.enlace ? 'Cambiar enlace' : 'Agregar enlace de fotos'}</Box>}>
                   <CampoSolo noVaciar type="url" inputMode="url" data-cambio="lug-enlace" data-id={l.id} data-i={i} placeholder="https://drive.google.com/…" aria-label="Enlace de las fotos" defaultValue={x.enlace || ''} />
                 </Desplegable>
               </Box>
@@ -273,7 +273,7 @@ function sorpresa(ver: Fin) {
       {!plan ? <Nota>Un plan de fin de semana entre los lugares de Antioquia que quieres conocer, según la distancia y la prioridad.</Nota>
         : !p ? <Nota>No hay lugares por visitar a menos de 4 horas. Agrega alguno.</Nota>
         : <>
-          <Box component="p" sx={{ fontSize: 20, fontWeight: 700, m: '6px 0 2px' }}>{(p.emoji || '📍') + ' ' + p.nombre}</Box>
+          <Box component="p" sx={{ fontSize: TAMANO.cifra, fontWeight: 700, m: '6px 0 2px' }}>{(p.emoji || '📍') + ' ' + p.nombre}</Box>
           <Nota>{G.dondeEs(p)} · {G.horas(p.horas)} · {plan.dias === 2 ? 'mejor con noche' : 'da para ir y volver el mismo día'}</Nota>
           {cerca.length ? <Nota>Cerca: {cerca.map((x) => x.nombre).join(', ')}</Nota> : null}
           <Button color="secondary" data-accion="lug-abrir" data-id={p.id}>Ver en el mapa</Button>
@@ -288,7 +288,7 @@ function grupos(ver: Fin) {
       <Nota>Toca una para acercarte en el mapa.</Nota>
       <Box sx={{ display: 'grid', gap: '4px', gridTemplateColumns: { md: '1fr 1fr' }, columnGap: { md: '16px' } }}>
         {filas.map((g) => (
-          <ButtonBase key={g.grupo} data-accion="lug-grupo" data-g={g.grupo} sx={{ display: 'block', width: '100%', p: '6px', borderRadius: '10px', color: 'text.primary', font: 'inherit', textAlign: 'left', '&:hover': { bgcolor: tokens.surface2 } }}>
+          <ButtonBase key={g.grupo} data-accion="lug-grupo" data-g={g.grupo} sx={{ display: 'block', width: '100%', p: '6px', borderRadius: ESQUINA.campo, color: 'text.primary', font: 'inherit', textAlign: 'left', '&:hover': { bgcolor: tokens.surface2 } }}>
             <Box component="span" sx={{ ...FILA, mb: '6px' }}><span>{g.grupo}</span><b>{g.hechas}/{g.total}</b></Box>
             <Avance parte={g.fraccion} />
           </ButtonBase>
@@ -305,7 +305,7 @@ function tiempo() {
         <Box component="ol" sx={{ listStyle: 'none', m: '8px 0 0', p: '0 0 0 14px', borderLeft: '2px solid', borderColor: 'divider', display: 'grid', gap: '6px' }}>
           {t.map(({ lugar: l, visita: v }, i) => (
             <li key={i}>
-              <ButtonBase data-accion="lug-abrir" data-id={l.id} sx={{ display: 'grid', gap: '2px', justifyItems: 'start', width: '100%', p: '8px', borderRadius: '10px', color: 'text.primary', font: 'inherit', textAlign: 'left', '&:hover': { bgcolor: tokens.surface2 }, '& small': { color: 'text.secondary', fontSize: 13 } }}>
+              <ButtonBase data-accion="lug-abrir" data-id={l.id} sx={{ display: 'grid', gap: '2px', justifyItems: 'start', width: '100%', p: '8px', borderRadius: ESQUINA.campo, color: 'text.primary', font: 'inherit', textAlign: 'left', '&:hover': { bgcolor: tokens.surface2 }, '& small': { color: 'text.secondary', fontSize: TAMANO.chica } }}>
                 <small>{fechaCorta(v.fecha)}</small><b>{(l.emoji || '📍') + ' ' + l.nombre}</b><Cal>{G.estrellas(v.calificacion)}</Cal>
                 {v.con || v.nota ? <small>{[v.con ? 'Con ' + v.con : '', v.nota].filter(Boolean).join(' · ')}</small> : null}
               </ButtonBase>
@@ -328,11 +328,11 @@ export default function Lugares() {
     </>
   );
   const mapa = ver.mapa, ruta = migas(MAPAS, mapa.id) as Fin[];
-  const miga = { minHeight: 44, p: '0 10px', borderRadius: '10px', color: 'primary.main', font: 'inherit', fontWeight: 600, '&:hover': { bgcolor: tokens.surface2 } };
+  const miga = { minHeight: 44, p: '0 10px', borderRadius: ESQUINA.campo, color: 'primary.main', font: 'inherit', fontWeight: 600, '&:hover': { bgcolor: tokens.surface2 } };
   return (
     <>
       <TituloPantalla>Lugares</TituloPantalla>
-      <Box component="nav" aria-label="Mapa abierto" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px', color: 'text.secondary', fontSize: 14, m: '-6px 0 10px' }}>
+      <Box component="nav" aria-label="Mapa abierto" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px', color: 'text.secondary', fontSize: TAMANO.nota, m: '-6px 0 10px' }}>
         {ruta.map((m, i) => (i === ruta.length - 1
           ? <Box component="span" key={m.id} aria-current="page" sx={{ p: '0 6px', color: 'text.primary', fontWeight: 700 }}>{m.icono} {m.nombre}</Box>
           : <Box component="span" key={m.id} sx={{ display: 'contents' }}><ButtonBase data-accion="lug-mapa" data-id={m.id} sx={miga}>{m.icono} {m.nombre}</ButtonBase><span aria-hidden="true">›</span></Box>))}
@@ -340,7 +340,7 @@ export default function Lugares() {
           : mapa.id === 'brasil' ? <ButtonBase data-accion="lug-mapa" data-id="colombia" sx={{ ...miga, ml: 'auto', color: 'text.secondary' }}>🇨🇴 Colombia</ButtonBase> : null}
       </Box>
       {numeros(ver)}
-      {ver.ubicando ? <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14 }}>📍 Toca el punto exacto en el mapa. <Button color="secondary" data-accion="lug-no-ubicar">Cancelar</Button></Box> : null}
+      {ver.ubicando ? <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota }}>📍 Toca el punto exacto en el mapa. <Button color="secondary" data-accion="lug-no-ubicar">Cancelar</Button></Box> : null}
       <Card component="section" sx={{ p: '8px', mb: '14px' }}>
         {dibujo(e, ver)}
         <Box sx={{ display: 'flex', gap: '8px', overflowX: 'auto', scrollbarWidth: 'none', mt: '8px', pb: '4px' }}>

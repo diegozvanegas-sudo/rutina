@@ -7,7 +7,7 @@ import { e as estado, guardar } from '../../estado.js';
 import { iso, fechaCorta } from '../../fechas.js';
 import { PARAMETROS, controlesDe, guardarControl, borrarControl, completar, comparar, conclusion, textoComparacion } from '../../composicion.js';
 import { toast, copiarTexto } from '../../ui.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, DOS } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
@@ -22,7 +22,7 @@ const n2 = (n: number) => (Math.round(n * 100) / 100).toLocaleString('es-CO');
 const valor = (p: Fin, v: number) => (p.k.endsWith('Kg') ? n2(v) : n1(v)) + (p.u === '%' ? ' %' : p.u ? ' ' + p.u : '');
 const VACIO = { fecha: '', peso: '', imc: '', grasa: '', musculo: '', visceral: '', cintura: '', quien: '', nota: '' };
 const CORTO: Record<string, string> = { grasa: '% Grasa', musculo: '% Músculo', visceral: 'Grasa visceral', imc: 'IMC' };
-const CELDA = { p: '6px 4px', fontSize: 14, textAlign: 'center' as const, fontVariantNumeric: 'tabular-nums', minWidth: 0 };
+const CELDA = { p: '6px 4px', fontSize: TAMANO.nota, textAlign: 'center' as const, fontVariantNumeric: 'tabular-nums', minWidth: 0 };
 
 // La fila de la tabla: parámetro, antes, ahora y la variación en verde (para bien) o rojo (para mal)
 function Fila({ p }: { p: Fin }) {
@@ -35,7 +35,7 @@ function Fila({ p }: { p: Fin }) {
       <Box component="td" sx={CELDA}>{valor(p, p.a)}</Box>
       <Box component="td" sx={{ ...CELDA, fontWeight: 700 }}>{valor(p, p.b)}</Box>
       <Box component="td" sx={CELDA}>
-        <Box component="span" sx={{ display: 'inline-block', p: '2px 6px', borderRadius: '8px', bgcolor: fondo, color, fontWeight: 700, whiteSpace: 'nowrap' }}>
+        <Box component="span" sx={{ display: 'inline-block', p: '2px 6px', borderRadius: ESQUINA.chico, bgcolor: fondo, color, fontWeight: 700, whiteSpace: 'nowrap' }}>
           {p.dif > 0 ? '▲ +' : p.dif < 0 ? '▼ −' : '= '}{dif}
         </Box>
       </Box>
@@ -44,7 +44,7 @@ function Fila({ p }: { p: Fin }) {
 }
 
 function Tabla({ cmp }: { cmp: Fin }) {
-  const cab = { ...CELDA, fontSize: 12, color: 'text.secondary', fontWeight: 600 };
+  const cab = { ...CELDA, fontSize: TAMANO.mini, color: 'text.secondary', fontWeight: 600 };
   return (
     <Box component="table" data-t="control-tabla" sx={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed', '& th:first-of-type': { width: '36%' } }}>
       <thead>
@@ -76,7 +76,7 @@ function Formulario({ inicial, id, alTerminar }: { inicial: Fin; id: string | nu
     guardar(); toast(id ? '✓ Control actualizado' : '🩺 Control anotado'); alTerminar();
   };
   return (
-    <Box ref={caja} data-t="control-form" sx={{ display: 'grid', gap: '10px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2, mb: '10px' }}>
+    <Box ref={caja} data-t="control-form" sx={{ display: 'grid', gap: '10px', p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, mb: '10px' }}>
       <Box sx={DOS}>
         <Campo etiqueta="Fecha del control" type="date" value={f.fecha} max={iso()} onChange={poner('fecha')} data-t="control-fecha" />
         {PARAMETROS.map((p) => (
@@ -100,7 +100,7 @@ function Control({ c, estatura, alEditar }: { c: Fin; estatura: number | null; a
   const resumen = [x.peso ? n1(x.peso) + ' kg' : '', x.grasa ? n1(x.grasa) + ' % grasa' : '', x.musculo ? n1(x.musculo) + ' % músc.' : ''].filter(Boolean).join(' · ');
   return (
     <Desplegable titulo={<><b>{fechaCorta(c.fecha)} {c.fecha.slice(0, 4)}</b> · {resumen || 'sin datos'}</>} sx={{ bgcolor: tokens.surface2 }}>
-      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '4px', fontSize: 14 }}>
+      <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '4px', fontSize: TAMANO.nota }}>
         {[...PARAMETROS, { k: 'grasaKg', t: 'Grasa en kg', u: 'kg', ic: '🧈' }, { k: 'musculoKg', t: 'Músculo en kg', u: 'kg', ic: '💪' }].filter((p) => x[p.k] != null).map((p) => (
           <Box component="li" key={p.k} sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}><span>{p.ic} {p.t}{p.k === 'imc' && c.imc == null ? ' (con tu estatura)' : ''}</span><b>{valor(p, x[p.k])}</b></Box>
         ))}
@@ -137,7 +137,7 @@ export function Controles({ e }: { e: Fin }) {
         {lista.length > 2 ? <Opciones nombre="Comparar contra" opciones={[['primero', 'Contra el primero'], ['anterior', 'Contra el anterior']]} activa={contra} alElegir={ponerContra} chica /> : null}
         <Nota sx={{ mt: 0 }}><b>{fechaCorta(cmp.a.fecha)} → {fechaCorta(cmp.b.fecha)}</b> · {cmp.dias} días</Nota>
         <Tabla cmp={cmp} />
-        <Box component="h3" sx={{ m: '14px 0 6px', fontSize: 16 }}>Qué dice de verdad</Box>
+        <Box component="h3" sx={{ m: '14px 0 6px', fontSize: TAMANO.base }}>Qué dice de verdad</Box>
         <Box data-t="control-conclusion" sx={{ display: 'grid', gap: '6px' }}>
           {conclu.map((x, i) => (
             <Desplegable key={x.tipo + i} abiertoAlInicio={i === 0} titulo={<><span aria-hidden>{x.ic} </span><b>{x.t}</b></>} sx={{ bgcolor: tokens.surface2 }}>
@@ -148,7 +148,7 @@ export function Controles({ e }: { e: Fin }) {
         <Button fullWidth color="secondary" sx={{ mt: '10px' }} onClick={compartir} data-t="control-compartir">📤 Compartir la evolución</Button>
       </Box> : null}
       {lista.length ? <>
-        <Box component="h3" sx={{ m: '14px 0 6px', fontSize: 16 }}>Tus controles</Box>
+        <Box component="h3" sx={{ m: '14px 0 6px', fontSize: TAMANO.base }}>Tus controles</Box>
         <Box sx={{ display: 'grid', gap: '6px' }}>
           {[...lista].reverse().map((x) => <Control key={x.id} c={x} estatura={estatura} alEditar={() => { ponerForm({ id: x.id, inicial: x }); }} />)}
         </Box>

@@ -9,7 +9,7 @@ import { fechaCorta } from '../../fechas.js';
 import { todas, enOrden, albumes, agregarAlbum, etiquetasEnUso, filtrar, porMes, editar } from '../../imagenes.js';
 import { agregar, url, urlLista, archivoDe, borrar, sincronizar, drive, driveListo, pendientesDrive } from '../../imagenes-equipo.js';
 import { usarEstado } from '../usarEstado';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TituloPantalla, Nota } from '../ui/Textos';
 import { Campo, CampoLargo, CampoLista, DOS } from '../ui/Campo';
 import { Opciones } from '../ui/Varios';
@@ -31,8 +31,8 @@ function Mini({ x, alto = 'auto', redondo = 10 }: { x: Fin; alto?: number | stri
   return (
     <Box sx={{ position: 'relative', width: '100%', height: alto, aspectRatio: alto === 'auto' ? '1' : undefined, borderRadius: redondo + 'px', overflow: 'hidden', bgcolor: tokens.surface2, display: 'grid', placeItems: 'center' }}>
       {src ? <Box component="img" src={src} alt={x.nombre} loading="lazy" sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-        : <Box component="span" aria-hidden="true" sx={{ fontSize: 22, color: 'text.secondary' }}>{falla ? '☁️' : '…'}</Box>}
-      {!x.driveId && driveListo() ? <Box component="span" title="Aún no sube a Drive" sx={{ position: 'absolute', top: 4, right: 4, fontSize: 12, bgcolor: tokens.velo, color: '#fff', borderRadius: 999, px: '6px' }}>⏳</Box> : null}
+        : <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.cifraGrande, color: 'text.secondary' }}>{falla ? '☁️' : '…'}</Box>}
+      {!x.driveId && driveListo() ? <Box component="span" title="Aún no sube a Drive" sx={{ position: 'absolute', top: 4, right: 4, fontSize: TAMANO.mini, bgcolor: tokens.velo, color: '#fff', borderRadius: 999, px: '6px' }}>⏳</Box> : null}
     </Box>
   );
 }
@@ -44,9 +44,9 @@ function Cuadricula({ lista, abrir, elegida }: { lista: Fin[]; abrir: (id: strin
         const marca = elegida ? elegida.indexOf(x.id) : -1;
         return (
           <ButtonBase key={x.id} data-t="imagen" data-id={x.id} onClick={() => abrir(x.id)} aria-label={x.nombre}
-            sx={{ display: 'block', borderRadius: '10px', position: 'relative', outline: marca >= 0 ? '3px solid' : 'none', outlineColor: 'primary.main', '&.Mui-focusVisible': { outline: '3px solid', outlineColor: 'primary.main' } }}>
+            sx={{ display: 'block', borderRadius: ESQUINA.campo, position: 'relative', outline: marca >= 0 ? '3px solid' : 'none', outlineColor: 'primary.main', '&.Mui-focusVisible': { outline: '3px solid', outlineColor: 'primary.main' } }}>
             <Mini x={x} />
-            {marca >= 0 ? <Box component="span" sx={{ position: 'absolute', left: 6, top: 6, bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 800, borderRadius: 999, px: '8px', fontSize: 13 }}>{marca ? 'B' : 'A'}</Box> : null}
+            {marca >= 0 ? <Box component="span" sx={{ position: 'absolute', left: 6, top: 6, bgcolor: 'primary.main', color: 'primary.contrastText', fontWeight: 800, borderRadius: 999, px: '8px', fontSize: TAMANO.chica }}>{marca ? 'B' : 'A'}</Box> : null}
           </ButtonBase>
         );
       })}
@@ -62,8 +62,8 @@ function Albumes({ est, alElegir }: { est: Fin; alElegir: (a: string) => void })
     <>
       <Box data-t="albumes" sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '10px', mb: '14px' }}>
         {grupos.filter(([k, , xs]) => k !== '-' || xs.length).map(([k, nombre, xs]) => (
-          <ButtonBase key={k} data-t="album" onClick={() => alElegir(k)} sx={{ display: 'grid', gap: '6px', textAlign: 'left', borderRadius: '12px', p: '6px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', '&:hover': { bgcolor: tokens.surface2 } }}>
-            {xs.length ? <Mini x={xs[0]} /> : <Box sx={{ aspectRatio: '1', borderRadius: '10px', bgcolor: tokens.surface2, display: 'grid', placeItems: 'center', fontSize: 30 }} aria-hidden="true">📁</Box>}
+          <ButtonBase key={k} data-t="album" onClick={() => alElegir(k)} sx={{ display: 'grid', gap: '6px', textAlign: 'left', borderRadius: ESQUINA.boton, p: '6px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', '&:hover': { bgcolor: tokens.surface2 } }}>
+            {xs.length ? <Mini x={xs[0]} /> : <Box sx={{ aspectRatio: '1', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, display: 'grid', placeItems: 'center', fontSize: 30 }} aria-hidden="true">📁</Box>}
             <Box component="span" sx={{ px: '4px', minWidth: 0 }}><b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{nombre}</b><Box component="small" sx={{ color: 'text.secondary' }}>{xs.length} {xs.length === 1 ? 'imagen' : 'imágenes'}</Box></Box>
           </ButtonBase>
         ))}
@@ -83,8 +83,8 @@ function Comparar({ lista }: { lista: Fin[] }) {
   const est = e() as Fin, A = par[0] && est.imagenes[par[0]], B = par[1] && est.imagenes[par[1]];
   const elegir = (id: string) => { const p = [...par]; p[lado] = id; recuerdo.comparar = p; ponerPar(p); ponerLado(lado ? 0 : 1); };
   const Lado = ({ x, k }: { x: Fin; k: number }) => (
-    <ButtonBase onClick={() => ponerLado(k)} aria-pressed={lado === k} sx={{ display: 'grid', gap: '4px', borderRadius: '12px', p: '4px', border: '2px solid', borderColor: lado === k ? 'primary.main' : 'divider', textAlign: 'left' }}>
-      {x ? <Grande x={x} /> : <Box sx={{ aspectRatio: '3 / 4', borderRadius: '10px', bgcolor: tokens.surface2, display: 'grid', placeItems: 'center', color: 'text.secondary', fontSize: 14, p: '8px', textAlign: 'center' }}>Toca una imagen abajo para {k ? 'B' : 'A'}</Box>}
+    <ButtonBase onClick={() => ponerLado(k)} aria-pressed={lado === k} sx={{ display: 'grid', gap: '4px', borderRadius: ESQUINA.boton, p: '4px', border: '2px solid', borderColor: lado === k ? 'primary.main' : 'divider', textAlign: 'left' }}>
+      {x ? <Grande x={x} /> : <Box sx={{ aspectRatio: '3 / 4', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, display: 'grid', placeItems: 'center', color: 'text.secondary', fontSize: TAMANO.nota, p: '8px', textAlign: 'center' }}>Toca una imagen abajo para {k ? 'B' : 'A'}</Box>}
       <Box component="small" sx={{ px: '4px', color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><b>{k ? 'B' : 'A'}</b>{x ? ' · ' + fechaCorta(x.fecha) + ' · ' + x.nombre : ''}</Box>
     </ButtonBase>
   );
@@ -102,8 +102,8 @@ function Comparar({ lista }: { lista: Fin[] }) {
 function Grande({ x }: { x: Fin }) {
   const [src, ponerSrc] = useState<string | null>(urlLista(x.id, false));
   useEffect(() => { let vivo = true; ponerSrc(urlLista(x.id, false)); url(x.id, false).then((u: string | null) => vivo && ponerSrc(u)).catch(() => {}); return () => { vivo = false; }; }, [x.id]);
-  return src ? <Box component="img" src={src} alt={x.nombre} sx={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: '10px', bgcolor: tokens.surface2, display: 'block' }} />
-    : <Box sx={{ aspectRatio: '3 / 4', borderRadius: '10px', bgcolor: tokens.surface2 }}><Mini x={x} alto="100%" /></Box>;
+  return src ? <Box component="img" src={src} alt={x.nombre} sx={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, display: 'block' }} />
+    : <Box sx={{ aspectRatio: '3 / 4', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2 }}><Mini x={x} alto="100%" /></Box>;
 }
 
 // El visor: la imagen grande (doble toque para acercar), ‹ › o deslizar para pasar, y sus datos para editar
@@ -130,10 +130,10 @@ function Visor({ lista, id, cerrar, cambiar, alComparar }: { lista: Fin[]; id: s
   return (
     <Dialog open fullScreen onClose={cerrar} aria-label={'Imagen: ' + x.nombre} data-t="visor" slotProps={{ paper: { sx: { bgcolor: 'background.default', p: 0 } } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', p: 'calc(6px + env(safe-area-inset-top)) 8px 6px', borderBottom: '1px solid', borderColor: 'divider' }}>
-        <IconButton onClick={cerrar} aria-label="Cerrar" sx={{ fontSize: 20 }}>✕</IconButton>
+        <IconButton onClick={cerrar} aria-label="Cerrar" sx={{ fontSize: TAMANO.cifra }}>✕</IconButton>
         <Box sx={{ flex: 1, minWidth: 0 }}><b style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{x.nombre}</b><Box component="small" sx={{ color: 'text.secondary' }}>{i + 1} de {lista.length}{x.album ? ' · 📁 ' + x.album : ''}</Box></Box>
-        <IconButton disabled={i <= 0} onClick={() => cambiar(lista[i - 1].id)} aria-label="Anterior" sx={{ fontSize: 22 }}>‹</IconButton>
-        <IconButton disabled={i >= lista.length - 1} onClick={() => cambiar(lista[i + 1].id)} aria-label="Siguiente" sx={{ fontSize: 22 }}>›</IconButton>
+        <IconButton disabled={i <= 0} onClick={() => cambiar(lista[i - 1].id)} aria-label="Anterior" sx={{ fontSize: TAMANO.cifraGrande }}>‹</IconButton>
+        <IconButton disabled={i >= lista.length - 1} onClick={() => cambiar(lista[i + 1].id)} aria-label="Siguiente" sx={{ fontSize: TAMANO.cifraGrande }}>›</IconButton>
       </Box>
       <Box sx={{ overflowY: 'auto', flex: 1, display: { md: 'grid' }, gridTemplateColumns: { md: 'minmax(0, 1fr) 360px' } }}>
         <Box data-t="visor-imagen" onDoubleClick={() => ponerCerca(!cerca)}
@@ -170,7 +170,7 @@ function EstadoDrive() {
   if (!driveListo()) return <Nota data-t="drive-estado">📱 Se guardan en este equipo. Para tenerlas siempre en tu Google Drive (y en tus otros equipos), conéctalo en <Link href="#ajustes" sx={{ color: 'primary.main' }}>⚙️ Ajustes → 🖼️ Google Drive</Link>.</Nota>;
   const D = drive as Fin;
   return (
-    <Box data-t="drive-estado" sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: 14, color: D.estado === 'error' ? 'error.main' : 'text.secondary', mb: '8px' }}>
+    <Box data-t="drive-estado" sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: TAMANO.nota, color: D.estado === 'error' ? 'error.main' : 'text.secondary', mb: '8px' }}>
       <span>{D.estado === 'trabajando' ? '⏳ Hablando con Drive…' : D.estado === 'error' ? '⚠️ Drive: ' + D.mensaje : n ? '⏳ ' + n + ' por llevar a Drive' : '☁️ Todo en tu Drive'}{D.estado === 'ok' && D.mensaje ? ' · ' + D.mensaje : ''}</span>
       {D.estado !== 'trabajando' ? <Button size="small" color="secondary" onClick={() => sincronizar({ traer: true })}>↻ {n ? 'Subir ahora' : 'Revisar Drive'}</Button> : null}
     </Box>
@@ -214,7 +214,7 @@ export default function Imagenes({ pestana }: { pestana?: string } = {}) {
   else if (!lista.length) cuerpo = <Box sx={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}><Nota sx={{ m: 0 }}>Ninguna imagen con ese filtro.</Nota><Button color="secondary" onClick={() => filtro({ album: '', etiqueta: '', buscar: '' })}>Quitar filtros</Button></Box>;
   else if (vista === 'tiempo') cuerpo = (porMes(lista) as [string, Fin[]][]).map(([m, xs]) => (
     <Box key={m} sx={{ mb: '14px' }}>
-      <Box component="h2" sx={{ fontSize: 15, color: 'text.secondary', textTransform: 'capitalize', m: '4px 0 8px' }}>{nombreMes(m)} · {xs.length}</Box>
+      <Box component="h2" sx={{ fontSize: TAMANO.media, color: 'text.secondary', textTransform: 'capitalize', m: '4px 0 8px' }}>{nombreMes(m)} · {xs.length}</Box>
       <Cuadricula lista={xs} abrir={ponerAbierta} />
     </Box>
   ));
@@ -222,7 +222,7 @@ export default function Imagenes({ pestana }: { pestana?: string } = {}) {
   return (
     <Box onDragOver={(ev) => { if ([...ev.dataTransfer.types].includes('Files')) { ev.preventDefault(); ponerArrastrando(true); } }} onDragLeave={(ev) => { if (ev.currentTarget === ev.target) ponerArrastrando(false); }}
       onDrop={(ev) => { ev.preventDefault(); ponerArrastrando(false); subir([...ev.dataTransfer.files]); }}
-      sx={{ position: 'relative', minHeight: '60vh', outline: arrastrando ? '3px dashed' : 'none', outlineColor: 'primary.main', borderRadius: '14px' }}>
+      sx={{ position: 'relative', minHeight: '60vh', outline: arrastrando ? '3px dashed' : 'none', outlineColor: 'primary.main', borderRadius: ESQUINA.tarjeta }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', mb: '8px' }}>
         <TituloPantalla sx={{ m: 0 }}>🖼️ Imágenes</TituloPantalla>
         <Button data-t="agregar-imagen" disabled={!!cargando} onClick={() => entrada.current && entrada.current.click()} sx={{ minHeight: 44 }}>{cargando ? 'Guardando ' + cargando + '…' : '＋ Agregar'}</Button>

@@ -26,7 +26,7 @@ import { curso } from '../../contenidos.js';
 import { leccion } from '../../estudio.js';
 import { lecturaQueToca } from '../../biblioteca.js';
 import { rachaEstudio } from '../../estudio.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { Desplegable } from '../ui/Desplegable';
 import { Campo, CampoLargo, CampoSolo } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
@@ -57,15 +57,15 @@ export function Tarjeta({ children, sx, datos, titulo, lado }: { children: React
     ? <TarjetaPlegable vista="hoy" clave={titulo} titulo={titulo} lado={lado} sx={sx}><Box {...datos} sx={{ display: 'grid', gap: '8px', '& p': { m: 0 } }}>{children}</Box></TarjetaPlegable>
     : <Card component="section" {...datos} sx={{ mb: '14px', display: 'grid', gap: '8px', '& p': { m: 0 }, ...sx }}>{children}</Card>;
 }
-export const H2 = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: 0, fontSize: 17, fontWeight: 700 }}>{children}</Box>;
-export const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14 }}>{children}</Box>;
-const Titulo = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ fontSize: 17, fontWeight: 700, '& small': { fontSize: 14, fontWeight: 400 } }}>{children}</Box>;
+export const H2 = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: 0, fontSize: TAMANO.titulo, fontWeight: 700 }}>{children}</Box>;
+export const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota }}>{children}</Box>;
+const Titulo = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ fontSize: TAMANO.titulo, fontWeight: 700, '& small': { fontSize: TAMANO.nota, fontWeight: 400 } }}>{children}</Box>;
 const Suave = ({ datos, children }: { datos: Record<string, string>; children: ReactNode }) => (
-  <Button variant="text" {...datos} sx={{ justifySelf: 'start', minHeight: 44, p: '8px 6px', color: 'text.secondary', fontWeight: 400, fontSize: 14, '&:hover': { bgcolor: tokens.surface2, color: 'text.primary' } }}>{children}</Button>
+  <Button variant="text" {...datos} sx={{ justifySelf: 'start', minHeight: 44, p: '8px 6px', color: 'text.secondary', fontWeight: 400, fontSize: TAMANO.nota, '&:hover': { bgcolor: tokens.surface2, color: 'text.primary' } }}>{children}</Button>
 );
 // Un enlace con forma de tarjeta (avisos, foco y estudio de hoy)
 export const TarjetaEnlace = ({ href, children, dorada = false, tip }: { href: string; children: ReactNode; dorada?: boolean; tip?: string }) => (
-  <Card component="a" href={href} data-tip={tip} sx={{ display: 'grid', gap: '4px', mb: '14px', textDecoration: 'none', color: 'text.primary', '& span': { color: 'text.secondary', fontSize: 14 }, ...(dorada ? { borderColor: tokens.dorado, bgcolor: tokens.amarilloFondo } : null) }}>{children}</Card>
+  <Card component="a" href={href} data-tip={tip} sx={{ display: 'grid', gap: '4px', mb: '14px', textDecoration: 'none', color: 'text.primary', '& span': { color: 'text.secondary', fontSize: TAMANO.nota }, ...(dorada ? { borderColor: tokens.dorado, bgcolor: tokens.amarilloFondo } : null) }}>{children}</Card>
 );
 // Una escala de 1 a n (sueño, esfuerzo, energía): la elegida en verde; tocarla otra vez la quita
 const Escala = ({ n, valor, accion, datos, etiqueta }: { n: number; valor: Fin; accion: string; datos: Record<string, string>; etiqueta: string }) => (
@@ -75,7 +75,7 @@ const ICONO_SESION: Record<string, string> = { checklist: '✅', calentamiento: 
 export function BotonSesion({ e, id, primario = false, texto = '' }: { e: Fin; id: string; primario?: boolean; texto?: string }) {
   const s = (e.sesiones as Fin[]).find((x) => x.id === id);
   if (!s) return null;
-  return <Button color={primario ? 'primary' : 'secondary'} data-accion="sesion" data-sesion={s.id} sx={{ minHeight: 56, fontSize: 17 }}>{(ICONO_SESION[s.tipo] || '▶') + ' ' + (texto || s.nombre)}</Button>;
+  return <Button color={primario ? 'primary' : 'secondary'} data-accion="sesion" data-sesion={s.id} sx={{ minHeight: 56, fontSize: TAMANO.titulo }}>{(ICONO_SESION[s.tipo] || '▶') + ' ' + (texto || s.nombre)}</Button>;
 }
 export const Botones = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap', my: '8px' }}>{children}</Box>;
 
@@ -147,11 +147,11 @@ export function ProximoEntreno({ e, max = Infinity }: { e: Fin; max?: number }) 
     if (!metas.length) return null;
     return (
       <>
-        <Box component="h3" sx={{ m: '10px 0 6px', fontSize: 16 }}>🎯 Tu próximo entreno: {d.nombre} <Box component="small" sx={{ fontWeight: 400, color: 'text.secondary' }}>{k === 0 ? 'hoy' : k === 1 ? 'mañana' : DIAS_CORTOS[d.diaSemana].toLowerCase()}</Box></Box>
+        <Box component="h3" sx={{ m: '10px 0 6px', fontSize: TAMANO.base }}>🎯 Tu próximo entreno: {d.nombre} <Box component="small" sx={{ fontWeight: 400, color: 'text.secondary' }}>{k === 0 ? 'hoy' : k === 1 ? 'mañana' : DIAS_CORTOS[d.diaSemana].toLowerCase()}</Box></Box>
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '8px' }}>
           {metas.slice(0, max).map(({ ej, m }) => (
             <Box component="li" key={ej.id} sx={FILA}>
-              <Box component="span" sx={{ display: 'grid', minWidth: 0 }}>{nombreConVariante(ej, varianteActual(ej))}<Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{m.motivo}</Box></Box>
+              <Box component="span" sx={{ display: 'grid', minWidth: 0 }}>{nombreConVariante(ej, varianteActual(ej))}<Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{m.motivo}</Box></Box>
               <Box component="b" sx={{ whiteSpace: 'nowrap', color: m.sube ? 'info.main' : undefined }}>{m.texto}{m.sube ? ' ⬆' : ''}</Box>
             </Box>
           ))}
@@ -174,15 +174,15 @@ export function Entrenador({ e }: { e: Fin }) {
   }
   const d = disposicion() as Fin, u = unicoMejorar() as Fin, carga = d.carga && d.carga.ratio != null && d.carga.estado !== 'ok' ? textoCarga(d.carga) : '';
   return (
-    <Tarjeta titulo="🧑‍🏫 Tu entrenador hoy" sx={{ borderColor: BORDE_ENTRENADOR[d.nivel], borderWidth: 2 }} lado={<Box component="span" data-t="listo-entrenar" aria-label={'Listo para entrenar: ' + d.puntos + ' de 100'} sx={{ fontWeight: 800, fontSize: 15, whiteSpace: 'nowrap', color: d.nivel === 'verde' ? 'success.main' : d.nivel === 'amarillo' ? 'warning.main' : 'error.main' }}>🔋 {d.puntos}/100</Box>}>
-      <Box sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', '& small': { color: 'text.secondary', fontSize: 13 } }}>
-        <Box component="span" aria-hidden="true" sx={{ fontSize: 34, lineHeight: 1 }}>{d.icono}</Box>
-        <div><Box component="b" sx={{ fontSize: 20 }}>{d.titulo}</Box><Box component="p" sx={{ m: '4px 0' }}>{d.consejo}</Box>
+    <Tarjeta titulo="🧑‍🏫 Tu entrenador hoy" sx={{ borderColor: BORDE_ENTRENADOR[d.nivel], borderWidth: 2 }} lado={<Box component="span" data-t="listo-entrenar" aria-label={'Listo para entrenar: ' + d.puntos + ' de 100'} sx={{ fontWeight: 800, fontSize: TAMANO.media, whiteSpace: 'nowrap', color: d.nivel === 'verde' ? 'success.main' : d.nivel === 'amarillo' ? 'warning.main' : 'error.main' }}>🔋 {d.puntos}/100</Box>}>
+      <Box sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', '& small': { color: 'text.secondary', fontSize: TAMANO.chica } }}>
+        <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.enorme, lineHeight: 1 }}>{d.icono}</Box>
+        <div><Box component="b" sx={{ fontSize: TAMANO.cifra }}>{d.titulo}</Box><Box component="p" sx={{ m: '4px 0' }}>{d.consejo}</Box>
           {d.razones.length ? <small>{(d.razones as string[]).join(' · ')}</small> : <small>{d.sinSueno ? 'Sin datos de sueño' : 'Sueño bien'}, sin partido ayer y sin molestias.</small>}</div>
       </Box>
       {d.sinSueno ? <Nota sx={{ m: 0 }}>Anota cómo dormiste en 🌙 Sueño y peso para que esto sea más preciso.</Nota> : null}
       {carga ? <Aviso>⚽ {carga}</Aviso> : null}
-      <Box component="a" href={u.ir} sx={{ display: 'grid', gap: '2px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.brandSoft, color: 'text.primary', textDecoration: 'none', '& small': { color: 'text.secondary', fontSize: 13 } }}>
+      <Box component="a" href={u.ir} sx={{ display: 'grid', gap: '2px', p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.brandSoft, color: 'text.primary', textDecoration: 'none', '& small': { color: 'text.secondary', fontSize: TAMANO.chica } }}>
         <small>Lo único que mejorar hoy</small><span>{u.icono} {u.texto}</span>
       </Box>
       <ProximoEntreno e={e} max={4} />
@@ -198,7 +198,7 @@ export function Foco({ e, hoy = iso() }: { e: Fin; hoy?: string }) {
   if (!foco || !foco.foco) return recordar;
   return (
     <>
-      <Card component="a" href="#progreso" sx={{ display: 'grid', gap: '2px', mb: '14px', textDecoration: 'none', color: 'text.primary', borderColor: 'primary.main', '& small': { color: 'text.secondary' }, '& b': { fontSize: 18 } }}>
+      <Card component="a" href="#progreso" sx={{ display: 'grid', gap: '2px', mb: '14px', textDecoration: 'none', color: 'text.primary', borderColor: 'primary.main', '& small': { color: 'text.secondary' }, '& b': { fontSize: TAMANO.destacado } }}>
         <small>🎯 Foco de la semana{foco.ley ? ' · ⚖️ ' + foco.ley : ''}</small><b>{foco.foco}</b>
       </Card>
       {recordar}
@@ -241,7 +241,7 @@ export function SuenoPeso({ e, fecha = iso() }: { e: Fin; fecha?: string }) {
       <Escala n={5} valor={s.calidad} accion="sueno-calidad" datos={{ 'data-f': fecha }} etiqueta="Calidad del sueño" />
       <Ajustar etiqueta="Peso en ayunas" valor={d.peso > 0 ? d.peso : null} base={ultimoPeso} paso={0.1} decimales={1} min={20} max={300} unidad="kg" accion="dieta-peso"
         fichas={ultimoPeso && d.peso !== ultimoPeso ? [[ultimoPeso, 'Igual que la última · ' + f1(ultimoPeso) + ' kg']] : []} />
-      <Link href="#dieta/peso" sx={{ fontSize: 14, color: 'text.secondary' }}>Ver la tendencia del peso →</Link>
+      <Link href="#dieta/peso" sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>Ver la tendencia del peso →</Link>
     </Tarjeta>
   );
 }
@@ -250,7 +250,7 @@ export function SuenoPeso({ e, fecha = iso() }: { e: Fin; fecha?: string }) {
 export function Partido({ e, fecha }: { e: Fin; fecha: string }) {
   const p = (e.dias[fecha] || {}).partido || {}, hecho = hayPartido(p), datos = { 'data-f': fecha };
   return (
-    <Tarjeta titulo={'⚽ ¿Cómo te fue' + (fecha === iso() ? ' hoy' : ' ayer') + '?'} sx={hecho ? { borderColor: 'primary.main' } : undefined} lado={hecho ? <Box component="span" sx={{ fontSize: 12, fontWeight: 800, p: '2px 8px', borderRadius: 999, bgcolor: tokens.brandSoft, color: tokens.brand }}>✓ Anotado</Box> : null}>
+    <Tarjeta titulo={'⚽ ¿Cómo te fue' + (fecha === iso() ? ' hoy' : ' ayer') + '?'} sx={hecho ? { borderColor: 'primary.main' } : undefined} lado={hecho ? <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, bgcolor: tokens.brandSoft, color: tokens.brand }}>✓ Anotado</Box> : null}>
       {fecha === iso() && !hecho ? <Nota sx={{ m: 0 }}>Anótalo después del partido (o mañana). Con esto se ve si la pierna te deja cansado para jugar.</Nota> : null}
       <Ajustar etiqueta="Minutos jugados" valor={p.minutos || null} base={60} paso={5} min={0} max={200} unidad="min" accion="partido" datos={{ f: fecha, k: 'minutos' }}
         fichas={[60, 70, 90].filter((n) => n !== p.minutos).map((n) => [n, n + ' min'] as [number, string])} />
@@ -283,12 +283,12 @@ export function Estandares({ e, fecha = iso() }: { e: Fin; fecha?: string }) {
   const libre = (t: string) => !lista.some((s) => s.texto === t);
   return (
     <Tarjeta titulo="🧭 Mis estándares" lado={lista.length ? <b>{n}/{lista.length}</b> : null}>
-      {perfil.proposito ? <Box component="p" sx={{ fontSize: 17, fontWeight: 600, borderLeft: '3px solid', borderColor: 'primary.main', pl: '10px' }}>{perfil.proposito}</Box>
+      {perfil.proposito ? <Box component="p" sx={{ fontSize: TAMANO.titulo, fontWeight: 600, borderLeft: '3px solid', borderColor: 'primary.main', pl: '10px' }}>{perfil.proposito}</Box>
         : <Nota sx={{ m: 0 }}><Link href="#libros/fenix">Escribe tu propósito</Link> en Libros → Fénix → Herramientas → Mi perfil Fénix, y aparecerá aquí.</Nota>}
       {lista.length ? <>
         <Nota sx={{ m: 0 }}>Lo que no negocias. Márcalos en la noche.</Nota>
         <Pasos>{lista.map((s) => <Paso key={s.id} hecho={!!hechos[s.id]} datos={{ 'data-accion': 'estandar', 'data-id': s.id, 'data-f': fecha }}>{s.texto}</Paso>)}</Pasos>
-        {semana && semana.dias ? <><Box sx={{ ...FILA, color: 'text.secondary', fontSize: 14 }}><span>Últimos 7 días</span><b>{Math.round(semana.fraccion * 100)} %</b></Box><Avance parte={semana.fraccion} /></> : null}
+        {semana && semana.dias ? <><Box sx={{ ...FILA, color: 'text.secondary', fontSize: TAMANO.nota }}><span>Últimos 7 días</span><b>{Math.round(semana.fraccion * 100)} %</b></Box><Avance parte={semana.fraccion} /></> : null}
       </> : <Nota sx={{ m: 0 }}>Elige 3 a 5 reglas que cumples pase lo que pase. Toca una idea o escribe la tuya.</Nota>}
       {editando ? <>
         {lista.length ? (
@@ -302,7 +302,7 @@ export function Estandares({ e, fecha = iso() }: { e: Fin; fecha?: string }) {
         </Box>
         {Object.entries(IDEAS_POR_TEMA as Record<string, string[]>).filter(([, ts]) => ts.some(libre)).map(([tema, ts]) => (
           <div key={tema}>
-            <Box component="h3" sx={{ fontSize: 13, color: 'text.secondary', m: '12px 0 6px', fontWeight: 600 }}>{tema}</Box>
+            <Box component="h3" sx={{ fontSize: TAMANO.chica, color: 'text.secondary', m: '12px 0 6px', fontWeight: 600 }}>{tema}</Box>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>{ts.filter(libre).map((t) => <Chip key={t} clickable size="small" variant="outlined" data-accion="estandar-agregar" data-t={t} label={t} sx={{ height: 'auto', minHeight: 36, '& .MuiChip-label': { whiteSpace: 'normal', py: '4px' } }} />)}</Box>
           </div>
         ))}
@@ -317,7 +317,7 @@ export function PlataHoy({ e }: { e: Fin }) {
   if (!e.finanzas) return null;
   const d = deseosDelMes(e.finanzas) as Fin;
   return (
-    <Tarjeta titulo="💰 Plata del mes" lado={<Link href="#finanzas/registrar" sx={{ fontSize: 14, color: 'text.secondary' }}>＋ Gasto</Link>}>
+    <Tarjeta titulo="💰 Plata del mes" lado={<Link href="#finanzas/registrar" sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>＋ Gasto</Link>}>
       <GastoDeHoy e={e} />
       {d ? <>
         {d.quedan >= 0
@@ -362,14 +362,14 @@ export function CierreHoy({ e, ahora = new Date() }: { e: Fin; ahora?: Date }) {
       <Box sx={FILA}><b>🌙 {s.nombre}</b><Box component="span" sx={a.completa ? { color: 'success.main' } : null}>{a.completa ? '✓ Lista' : a.hechos + ' / ' + a.total + ' hoy'}</Box></Box>
       <Avance parte={a.total ? a.hechos / a.total : 0} />
       <Box sx={{ display: 'grid', gap: '8px' }}>
-        <Box component="p" sx={{ fontSize: 16 }}>🛏️ A la cama a las <b>{cama}</b>{acoste ? <Box component="small" sx={{ color: 'text.secondary' }}> · anoche {acoste}{tarde > 10 ? ', ' + tarde + ' min tarde' : ' ✓'}</Box> : null} <Link href="#ajustes" sx={{ fontSize: 14, color: 'text.secondary' }}>cambiar</Link></Box>
+        <Box component="p" sx={{ fontSize: TAMANO.base }}>🛏️ A la cama a las <b>{cama}</b>{acoste ? <Box component="small" sx={{ color: 'text.secondary' }}> · anoche {acoste}{tarde > 10 ? ', ' + tarde + ' min tarde' : ' ✓'}</Box> : null} <Link href="#ajustes" sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>cambiar</Link></Box>
         {hayFutbol(hoy) ? <Aviso>⚽ Noche de partido: al llegar, ducha, cena de recuperación y cero pantallas. Mañana va la versión corta.</Aviso> : null}
-        {pr.total ? <Box sx={{ ...FILA, color: 'text.secondary', fontSize: 14 }}><span>🎯 Prioridades de hoy cumplidas</span><Box component="b" sx={pr.hechas === pr.total ? { color: 'success.main' } : null}>{pr.hechas}/{pr.total}</Box></Box> : null}
+        {pr.total ? <Box sx={{ ...FILA, color: 'text.secondary', fontSize: TAMANO.nota }}><span>🎯 Prioridades de hoy cumplidas</span><Box component="b" sx={pr.hechas === pr.total ? { color: 'success.main' } : null}>{pr.hechas}/{pr.total}</Box></Box> : null}
         <Campo key={'mejora' + hoy} etiqueta="📈 Mi mejora del 1 % de hoy" data-cambio="mejora-uno" data-f={hoy} defaultValue={(e.dias[hoy] || {}).mejoraUno || ''} placeholder="Ej.: me acosté 15 min antes · una llamada más" />
         <CampoLargo etiqueta="🎯 Mis 3 prioridades de mañana" filas={3} data-cambio="prioridades" data-f={manana} placeholder={'1. …\n2. …\n3. …'} defaultValue={prioridadesDe(manana)} />
       </Box>
       {s.pasos.length ? (
-        <Pasos>{(s.pasos as Fin[]).map((p, i) => { const id = S.idPaso(p, i); return <Paso key={id} hecho={!!marcas[id]} datos={{ 'data-accion': 'check-paso', 'data-sesion': s.id, 'data-paso': id }}>{p.nombre}{p.desc ? <Box component="small" sx={{ color: 'text.secondary', fontSize: 14 }}> · {p.desc}</Box> : null}</Paso>; })}</Pasos>
+        <Pasos>{(s.pasos as Fin[]).map((p, i) => { const id = S.idPaso(p, i); return <Paso key={id} hecho={!!marcas[id]} datos={{ 'data-accion': 'check-paso', 'data-sesion': s.id, 'data-paso': id }}>{p.nombre}{p.desc ? <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}> · {p.desc}</Box> : null}</Paso>; })}</Pasos>
       ) : <Nota sx={{ m: 0 }}>Sin puntos todavía: agrégalos en ✏️ Editar → Sesiones.</Nota>}
       {a.hechos ? <Button fullWidth color="secondary" data-accion="check-limpiar" data-sesion={s.id}>↺ Desmarcar todo</Button> : null}
     </Tarjeta>
@@ -382,7 +382,7 @@ export function SemanaGym({ e, sem = semanaActual() }: { e: Fin; sem?: number })
   const pos = (id: string) => { const d = (e.rutina as Fin[]).find((x) => x.id === id); return id === 'core' ? 100 : (d && d.diaSemana) || 99; };
   r.dias.sort((a: Fin, b: Fin) => pos(a.id) - pos(b.id));
   const tip = (id: string) => { const d = (e.rutina as Fin[]).find((x) => x.id === id); return d && d.ejercicios.length ? d.nombre + '\n\n' + (d.ejercicios as Fin[]).map((ej) => '• ' + ej.nombre).join('\n') : undefined; };
-  const MINI = { textAlign: 'left', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', borderRadius: '12px', p: '10px', color: 'text.primary', font: 'inherit', fontSize: 14, display: 'grid', gap: '4px', justifyContent: 'stretch', '& [role=progressbar]': { m: 0 } };
+  const MINI = { textAlign: 'left', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.boton, p: '10px', color: 'text.primary', font: 'inherit', fontSize: TAMANO.nota, display: 'grid', gap: '4px', justifyContent: 'stretch', '& [role=progressbar]': { m: 0 } };
   return (
     <>
       <Box sx={{ ...FILA, mb: '6px' }}><b>Semana {sem}</b><span>{r.hechas} / {r.plan} series</span></Box>
@@ -404,11 +404,11 @@ export function Animo({ e, fecha = iso() }: { e: Fin; fecha?: string }) {
   return (
     <Tarjeta titulo="😊 Ánimo y energía" lado={sem.dias ? <Nota sx={{ m: 0 }}><span title="Promedio de los últimos 7 días anotados">7 días: <b>{f1(Math.round(sem.animo * 10) / 10)}/5</b></span></Nota> : null}>
       <Nota sx={{ m: 0 }}>¿Cómo te sientes hoy? (1 = muy mal · 5 = excelente)</Nota>
-      <Opciones nombre="Ánimo de hoy" activa={a.animo ? String(a.animo) : null} opciones={caras} datos={(v) => ({ 'data-accion': 'animo', ...datos, 'data-k': 'animo', 'data-v': v })} envolver sx={{ pb: '4px' }} />
+      <Opciones nombre="Ánimo de hoy" activa={a.animo ? String(a.animo) : null} opciones={caras} datos={(v) => ({ 'data-accion': 'animo', ...datos, 'data-k': 'animo', 'data-v': v })} envolver sx={{ pb: '4px', display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', maxWidth: 360, '& .MuiChip-label': { px: 0 } }} />
       <Nota sx={{ m: 0 }}>Energía (1 = sin pila · 5 = a tope)</Nota>
       <Escala n={5} valor={a.energia} accion="animo" datos={{ ...datos, 'data-k': 'energia' }} etiqueta="Energía de hoy" />
       <Campo key={'nota' + fecha} etiqueta="¿Qué marcó el día? (opcional)" data-cambio="animo-nota" data-f={fecha} defaultValue={a.nota || ''} placeholder="Ej.: buen partido, discusión, dormí mal" />
-      <Link href="#vida" sx={{ fontSize: 14, color: 'text.secondary', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Ver qué te sube el ánimo →</Link>
+      <Link href="#vida" sx={{ fontSize: TAMANO.nota, color: 'text.secondary', minHeight: 44, display: 'inline-flex', alignItems: 'center' }}>Ver qué te sube el ánimo →</Link>
     </Tarjeta>
   );
 }
@@ -433,11 +433,11 @@ export function Trabajo({ e, fecha = iso(), compacta = false }: { e: Fin; fecha?
         {(ACCIONES_INGRESO as [string, string, string][]).map(([k, i, n]) => {
           const v = (t.acciones || {})[k] || 0;
           return (
-            <Box component="li" key={k} sx={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: 44, p: '2px 4px 2px 10px', borderRadius: '10px', bgcolor: v ? tokens.brandSoft : tokens.surface2 }}>
+            <Box component="li" key={k} sx={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: 44, p: '2px 4px 2px 10px', borderRadius: ESQUINA.campo, bgcolor: v ? tokens.brandSoft : tokens.surface2 }}>
               <Box component="span" sx={{ flex: 1, minWidth: 0 }}>{i} {n}</Box>
               {v ? <Button variant="text" aria-label={'Quitar una: ' + n} data-accion="trabajo-sumar" data-f={fecha} data-k={k} data-n="-1" sx={{ minWidth: 40, minHeight: 40, p: 0 }}>−</Button> : null}
               {v ? <b>{v}</b> : null}
-              <Button variant="text" aria-label={'Sumar una: ' + n} data-accion="trabajo-sumar" data-f={fecha} data-k={k} data-n="1" sx={{ minWidth: 40, minHeight: 40, p: 0, fontSize: 20 }}>＋</Button>
+              <Button variant="text" aria-label={'Sumar una: ' + n} data-accion="trabajo-sumar" data-f={fecha} data-k={k} data-n="1" sx={{ minWidth: 40, minHeight: 40, p: 0, fontSize: TAMANO.cifra }}>＋</Button>
             </Box>
           );
         })}

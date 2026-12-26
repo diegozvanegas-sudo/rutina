@@ -1,6 +1,7 @@
 // 🧭 Vida adulta: hogar, cocinar, casa, sin agotarte, no olvidar y compras (lo de las imágenes «Capturas que todo joven adulto
 // debería tener»). Un tema a la vez; cada bloque es una tarjeta plegable: listas para marcar que se reinician solas (día, semana,
 // mes), listas de «lo tengo» y consejos. React pinta; el contenido y lo guardado están en src/adulto.js
+import { TAMANO, ESQUINA } from '../tema';
 import { useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Chip } from '@mui/material';
 import { iso } from '../../fechas.js';
@@ -22,21 +23,21 @@ let temaVisto = 'hogar';
 
 function Bloque({ b, estado, extra, siempre = 'lo tengo' }: { b: Fin; estado: Fin; extra?: ReactNode; siempre?: string }) {
   const hoy = iso(), m = marcasDe(b, hoy, estado) as Record<string, boolean>, n = b.cada ? hechos(b, hoy, estado) as number : 0, total = b.items.length;
-  const lado = b.cada ? <Box component="span" sx={{ flex: 'none', fontSize: 13, fontWeight: 700, color: n === total ? 'success.main' : 'text.secondary', whiteSpace: 'nowrap' }}>{n}/{total} · {b.cada === 'siempre' ? siempre : CADA[b.cada]}</Box> : null;
+  const lado = b.cada ? <Box component="span" sx={{ flex: 'none', fontSize: TAMANO.chica, fontWeight: 700, color: n === total ? 'success.main' : 'text.secondary', whiteSpace: 'nowrap' }}>{n}/{total} · {b.cada === 'siempre' ? siempre : CADA[b.cada]}</Box> : null;
   return (
     <TarjetaPlegable vista={VISTA} clave={b.id + ' ' + b.titulo} titulo={b.titulo} lado={lado} cerradaAlInicio={!b.cada || b.cada === 'siempre'}>
       <Box data-t="bloque" data-id={b.id} sx={{ display: 'grid' }}>
         {(b.items as Fin[]).map((x) => b.cada ? (
           <Box key={x.id} sx={{ display: 'flex', alignItems: 'center', gap: '8px', borderBottom: '1px solid', borderColor: 'divider' }}>
             <ButtonBase data-t="item" data-id={x.id} aria-pressed={!!m[x.id]} onClick={() => marcar(b.id, x.id)}
-              sx={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: '10px', minHeight: 44, py: '6px', font: 'inherit', fontSize: 15, color: m[x.id] ? 'text.secondary' : 'text.primary', textAlign: 'left', borderRadius: '8px', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-              <Box component="span" aria-hidden="true" sx={{ flex: 'none', width: 24, textAlign: 'center', fontSize: 18 }}>{m[x.id] ? '✅' : '⬜'}</Box>
+              sx={{ flex: 1, minWidth: 0, display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: '10px', minHeight: 44, py: '6px', font: 'inherit', fontSize: TAMANO.media, color: m[x.id] ? 'text.secondary' : 'text.primary', textAlign: 'left', borderRadius: ESQUINA.chico, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+              <Box component="span" aria-hidden="true" sx={{ flex: 'none', width: 24, textAlign: 'center', fontSize: TAMANO.destacado }}>{m[x.id] ? '✅' : '⬜'}</Box>
               <Box component="span" sx={{ textDecoration: m[x.id] && b.cada !== 'siempre' ? 'line-through' : 'none' }}>{x.t}</Box>
             </ButtonBase>
-            {x.ir ? <Button color="secondary" href={x.ir} sx={{ flex: 'none', minHeight: 40, fontSize: 13 }}>{x.d} →</Button> : null}
+            {x.ir ? <Button color="secondary" href={x.ir} sx={{ flex: 'none', minHeight: 40, fontSize: TAMANO.chica }}>{x.d} →</Button> : null}
           </Box>
         ) : (
-          <Box key={x.id} component="span" sx={{ display: 'flex', gap: '8px', py: '5px', fontSize: 15 }}><span aria-hidden="true">•</span><span>{x.t}</span></Box>
+          <Box key={x.id} component="span" sx={{ display: 'flex', gap: '8px', py: '5px', fontSize: TAMANO.media }}><span aria-hidden="true">•</span><span>{x.t}</span></Box>
         ))}
         {b.nota ? <Nota sx={{ m: '8px 0 0' }}>💡 {b.nota}</Nota> : null}
         {extra}

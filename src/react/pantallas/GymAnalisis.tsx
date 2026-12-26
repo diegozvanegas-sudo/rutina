@@ -4,7 +4,7 @@ import { resumenEjercicios, promptEntreno, ICONO_ESTADO, TEXTO_ESTADO, ICONO_SEM
 import { resumenArticulaciones, textoArticulacion } from '../../articulaciones.js';
 import { textoDia } from '../../vistas/gym.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
@@ -18,7 +18,7 @@ export function analisis(d: Fin, sem: number) {
   const art = resumenArticulaciones((cuidadoDe(fechaDelDia(d, sem)) as Fin).molestias) as Fin[];
   return (
     <TarjetaPlegable vista="gym" clave="🧠 Análisis del entreno" titulo="🧠 Análisis del entreno">
-      {art.length ? <Box data-t="articulaciones" sx={{ fontSize: 14, p: '8px 10px', mb: '8px', borderRadius: '10px', bgcolor: tokens.amarilloFondo, color: 'warning.main', display: 'grid', gap: '2px' }}>
+      {art.length ? <Box data-t="articulaciones" sx={{ fontSize: TAMANO.nota, p: '8px 10px', mb: '8px', borderRadius: ESQUINA.campo, bgcolor: tokens.amarilloFondo, color: 'warning.main', display: 'grid', gap: '2px' }}>
         <b>🛡️ Articulaciones (14 días)</b>
         {art.map((a) => <span key={a.zona}>{textoArticulacion(a)}</span>)}
       </Box> : null}
@@ -43,7 +43,7 @@ export function analisis(d: Fin, sem: number) {
       <Nota>Lleva la sesión, el historial de cada ejercicio, el semáforo, tus molestias por articulación, el volumen por músculo, el sueño, la proteína, el peso y el fútbol, con las instrucciones para que te responda como entrenador. Pégalo en Claude.</Nota>
       <Desplegable perezoso titulo="Ver el texto">
         <Box component="textarea" id="prompt-entreno" aria-label="Texto para Claude" readOnly rows={10} value={promptEntreno(d, sem, textoDia(d, sem))}
-          sx={{ width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px' }} />
+          sx={{ width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, p: '10px' }} />
       </Desplegable>
     </TarjetaPlegable>
   );

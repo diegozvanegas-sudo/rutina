@@ -11,7 +11,7 @@ import { queTeHaceRendir, pesoCorporalEn } from '../../entrenador.js';
 import { planNuevo } from '../../coach.js';
 import { piezasGym, diasEnOrden, diaDeHoy, entrenoHoy } from '../../vistas/gym.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { CampoLista, CampoSolo } from '../ui/Campo';
@@ -36,9 +36,9 @@ type Fin = any;
 const VISTA = 'gym';
 const G = piezasGym as Fin;
 const DIAS: string[] = G.DIAS_CORTOS;
-const H3 = ({ children }: { children: ReactNode }) => <Box component="h3" sx={{ m: '14px 0 6px', fontSize: 15 }}>{children}</Box>;
+const H3 = ({ children }: { children: ReactNode }) => <Box component="h3" sx={{ m: '14px 0 6px', fontSize: TAMANO.media }}>{children}</Box>;
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
-const Chico = ({ children }: { children: ReactNode }) => <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{children}</Box>;
+const Chico = ({ children }: { children: ReactNode }) => <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{children}</Box>;
 
 // Lista "nombre + detalle | cifra" de la fuerza
 type Renglon = { k: string; nombre: ReactNode; detalle: ReactNode; cifra: ReactNode; color?: string };
@@ -65,7 +65,7 @@ const ESTADO: Record<string, { bgcolor: string; color: string }> = {
   bajo: { bgcolor: tokens.amarilloFondo, color: tokens.amarillo }, 'en-rango': { bgcolor: tokens.brandSoft, color: tokens.brand }, alto: { bgcolor: tokens.azulFondo, color: tokens.azul },
 };
 const Estado = ({ estado }: { estado: string }) => (
-  <Box component="span" sx={{ fontSize: 12, fontWeight: 800, p: '2px 8px', borderRadius: 999, ml: '6px', ...(ESTADO[estado.replace(' ', '-').toLowerCase()] || {}) }}>{estado}</Box>
+  <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, ml: '6px', ...(ESTADO[estado.replace(' ', '-').toLowerCase()] || {}) }}>{estado}</Box>
 );
 
 // ---------- La semana: días y series por músculo ----------
@@ -74,7 +74,7 @@ function semana(estado: Fin, sem: number, editando: boolean) {
   const pos = (id: string) => { const d = estado.rutina.find((x: Fin) => x.id === id); return id === 'core' ? 100 : (d && d.diaSemana) || 99; };
   r.dias.sort((a: Fin, b: Fin) => pos(a.id) - pos(b.id));
   const tip = (id: string) => { const d = estado.rutina.find((x: Fin) => x.id === id); return d && d.ejercicios.length ? d.nombre + '\n\n' + d.ejercicios.map((ej: Fin) => '• ' + ej.nombre).join('\n') : undefined; };
-  const MINI = { textAlign: 'left', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', borderRadius: '12px', p: '10px', color: 'text.primary', font: 'inherit', fontSize: 14, display: 'grid', gap: '4px', justifyContent: 'stretch', '& [role=progressbar]': { m: 0 } };
+  const MINI = { textAlign: 'left', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.boton, p: '10px', color: 'text.primary', font: 'inherit', fontSize: TAMANO.nota, display: 'grid', gap: '4px', justifyContent: 'stretch', '& [role=progressbar]': { m: 0 } };
   return (
     <>
       <Box sx={{ ...FILA, mb: '6px' }}><b>Semana {sem}</b><span>{r.hechas} / {r.plan} series</span></Box>
@@ -94,7 +94,7 @@ function semana(estado: Fin, sem: number, editando: boolean) {
       {editando && <Nota>Series por semana que buscas para cada músculo: menos del mínimo es "Bajo", más del máximo es "Alto". Elige un nivel o pon los números a mano.</Nota>}
       {editando && (
         <Box data-t="niveles-todos" sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', mb: '8px' }}>
-          <Box component="span" sx={{ fontSize: 14, color: 'text.secondary' }}>Todos a:</Box>
+          <Box component="span" sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>Todos a:</Box>
           {(NIVELES as [string, string][]).map(([n, t]) => <Chip key={n} clickable variant="outlined" label={t} data-accion="gym-nivel" data-ms={Object.keys(r.musculos).join(',')} data-n={n} sx={{ minHeight: 40 }} />)}
         </Box>
       )}
@@ -132,7 +132,7 @@ function semana(estado: Fin, sem: number, editando: boolean) {
 function raros(estado: Fin, hasta: number) {
   const lista = registrosRaros(estado.semanas, estado.rutina, hasta - 3, hasta) as Fin[];
   if (!lista.length) return null;
-  const chip = { minHeight: 32, p: '4px 10px', borderRadius: 999, fontSize: 13, fontWeight: 700, bgcolor: 'background.paper', color: 'text.primary', border: '1px solid', borderColor: 'divider' };
+  const chip = { minHeight: 32, p: '4px 10px', borderRadius: 999, fontSize: TAMANO.chica, fontWeight: 700, bgcolor: 'background.paper', color: 'text.primary', border: '1px solid', borderColor: 'divider' };
   return (
     <>
       <H3>⚠️ Revisa estos registros</H3>
@@ -146,10 +146,10 @@ function raros(estado: Fin, hasta: number) {
               {(seriesRaras(x.fila, x.reg, ult) as Fin[]).filter((s) => s.estado !== 'ok').map((s) => {
                 const datos = { sem: x.semana, clave: x.clave, i: s.i };
                 return s.estado === 'incompleta'
-                  ? <Box key={s.i} sx={{ mt: '6px', p: '8px 10px', borderRadius: '10px', bgcolor: tokens.surface2, color: 'text.secondary', fontSize: 14 }}>
+                  ? <Box key={s.i} sx={{ mt: '6px', p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, color: 'text.secondary', fontSize: TAMANO.nota }}>
                       {s.i === 'p' ? 'Registro marcado como mal anotado' : 'Serie ' + (s.i + 1) + ' marcada como incompleta'}: no cuenta en la fuerza. <Button variant="text" onClick={() => accion('gym-raro', { ...datos, v: 'quitar' })} sx={{ minHeight: 32, p: 0, color: 'info.main', fontWeight: 400, textDecoration: 'underline' }}>Deshacer</Button>
                     </Box>
-                  : <Box key={s.i} sx={{ display: 'grid', gap: '6px', mt: '6px', p: '8px 10px', borderRadius: '10px', bgcolor: tokens.amarilloFondo, color: 'warning.main', fontSize: 14 }}>
+                  : <Box key={s.i} sx={{ display: 'grid', gap: '6px', mt: '6px', p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.amarilloFondo, color: 'warning.main', fontSize: TAMANO.nota }}>
                       <span>⚠️ {s.texto}. ¿{s.i === 'p' ? 'Peso mal anotado' : 'Registro incompleto'}?</span>
                       <Box component="span" sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                         <Button size="small" onClick={() => accion('gym-raro', { ...datos, v: 'inc' })} sx={chip}>Sí, que no cuente</Button>
@@ -292,7 +292,7 @@ function progreso(estado: Fin, sem: number) {
       {sin ? <Chico>{filas.length ? sin + (sin === 1 ? ' ejercicio todavía sin pesos anotados.' : ' ejercicios todavía sin pesos anotados.') : 'Cuando anotes pesos en el gym, aquí verás cómo sube cada ejercicio semana a semana.'}</Chico> : null}
       {filas.map(({ d, ej, v }) => (
         <Box key={d.id + ej.id + (v || '')} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap' }}>
-          <Box component="span" sx={{ display: 'grid', fontSize: 14 }}>{nombreConVariante(ej, v)}<Chico>{d.nombre} · {ej.filas[0].tipo}</Chico></Box>
+          <Box component="span" sx={{ display: 'grid', fontSize: TAMANO.nota }}>{nombreConVariante(ej, v)}<Chico>{d.nombre} · {ej.filas[0].tipo}</Chico></Box>
           <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><Mini estado={estado} f={ej.filas[0]} hasta={sem} filtro={v ? { ej, v } : null} /></Box>
         </Box>
       ))}
@@ -329,7 +329,7 @@ function Descarga({ estado, sem, actual }: { estado: Fin; sem: number; actual: n
         <b>{origen === 'descanso' ? '🛌 Semana de descanso: descarga sin ir al gym' : '🔻 Semana de descarga' + (origen === 'plan' ? ' · del plan de 12 semanas' : '')}</b><Box component="span" aria-hidden="true">{abierta ? '▾' : '▸'}</Box>
       </ButtonBase>
       {abierta && origen === 'descanso' ? (
-        <Box data-t="descanso" sx={{ display: 'grid', gap: '8px', p: '0 14px 12px', fontSize: 14, color: 'text.primary' }}>
+        <Box data-t="descanso" sx={{ display: 'grid', gap: '8px', p: '0 14px 12px', fontSize: TAMANO.nota, color: 'text.primary' }}>
           <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px' }}>
             <li><b>Esta semana no vas al gym:</b> los días salen en 0 de 0, no como "te faltan".</li>
             <li>Si quieres moverte: <b>caminar 30-45 minutos</b>, 10 minutos de movilidad o estiramientos, y el fútbol suave.</li>
@@ -343,7 +343,7 @@ function Descarga({ estado, sem, actual }: { estado: Fin; sem: number; actual: n
           </Box>
         </Box>
       ) : abierta ? (
-        <Box sx={{ display: 'grid', gap: '8px', p: '0 14px 12px', fontSize: 14, color: 'text.primary' }}>
+        <Box sx={{ display: 'grid', gap: '8px', p: '0 14px 12px', fontSize: TAMANO.nota, color: 'text.primary' }}>
           <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px' }}>
             <li><b>La mitad de las series</b>{ejemplo ? <> (si tocaban {ejemplo.series}, haces {seriesDescarga(ejemplo.series)})</> : null}: ya vienen así en cada día.</li>
             <li><b>El mismo peso</b> de tu última semana normal, sin subir. Deja <b>{RIR_DESCARGA} reps en reserva</b>.</li>
@@ -360,7 +360,7 @@ function Descarga({ estado, sem, actual }: { estado: Fin; sem: number; actual: n
     </Card>
   );
   if (sug) return (
-    <Box data-t="descarga-sugerida" sx={{ mb: '12px', p: '10px 12px', borderRadius: '10px', bgcolor: tokens.moradoFondo, borderLeft: '4px solid', borderLeftColor: tokens.faseMorado, fontSize: 14, display: 'grid', gap: '8px' }}>
+    <Box data-t="descarga-sugerida" sx={{ mb: '12px', p: '10px 12px', borderRadius: ESQUINA.campo, bgcolor: tokens.moradoFondo, borderLeft: '4px solid', borderLeftColor: tokens.faseMorado, fontSize: TAMANO.nota, display: 'grid', gap: '8px' }}>
       <span><Box component="b" sx={{ color: tokens.moradoInk }}>🔻 ¿Toca descarga?</Box> {sug.texto} Una semana con la mitad de las series y el mismo peso te deja volver más fuerte.</span>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
         <Button onClick={() => accion('gym-descarga', { v: 'si' })} sx={chip}>🔻 Hacer descarga esta semana</Button>
@@ -380,7 +380,7 @@ function RutinaDeEsaSemana({ estado, sem }: { estado: Fin; sem: number }) {
     c.quitados.length ? 'quitaste ' + c.quitados.join(', ') : '', c.agregados.length ? 'agregaste ' + c.agregados.join(', ') : '',
   ].filter(Boolean);
   return (
-    <Box data-t="rutina-de-esa-semana" sx={{ m: '0 0 12px', p: '10px 12px', borderRadius: '10px', bgcolor: tokens.surface2, fontSize: 14, display: 'grid', gap: '2px' }}>
+    <Box data-t="rutina-de-esa-semana" sx={{ m: '0 0 12px', p: '10px 12px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, fontSize: TAMANO.nota, display: 'grid', gap: '2px' }}>
       <b>🗂️ Así era tu rutina esta semana</b>
       <Box component="span" sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>Después cambiaste: {partes.join(' · ')}.</Box>
     </Box>
@@ -392,10 +392,10 @@ const conBotonDescarga = (estado: Fin, sem: number, actual: number) => sem === a
 // ⋯ Lo que se hace de vez en cuando con la semana. El menú va dentro de #vista, como los demás (recordatoriosPiezas.tsx)
 function MasDeLaSemana({ descarga, quitar }: { descarga: boolean; quitar: number | null }) {
   const [ancla, poner] = useState<HTMLElement | null>(null);
-  const op = (texto: string, t: string, hacer: () => void) => <MenuItem data-t={t} onClick={() => { poner(null); hacer(); }} sx={{ minHeight: 44, fontSize: 15 }}>{texto}</MenuItem>;
+  const op = (texto: string, t: string, hacer: () => void) => <MenuItem data-t={t} onClick={() => { poner(null); hacer(); }} sx={{ minHeight: 44, fontSize: TAMANO.media }}>{texto}</MenuItem>;
   return (
     <>
-      <IconButton aria-label="Más de la semana" aria-haspopup="menu" aria-expanded={!!ancla} data-t="semana-mas" onClick={(ev) => poner(ev.currentTarget)} sx={{ width: 44, height: 44, color: 'text.secondary', fontSize: 20 }}>⋯</IconButton>
+      <IconButton aria-label="Más de la semana" aria-haspopup="menu" aria-expanded={!!ancla} data-t="semana-mas" onClick={(ev) => poner(ev.currentTarget)} sx={{ width: 44, height: 44, color: 'text.secondary', fontSize: TAMANO.cifra }}>⋯</IconButton>
       <Menu anchorEl={ancla} open={!!ancla} onClose={() => poner(null)} container={() => document.getElementById('vista')} disableScrollLock>
         {op('＋ Nueva semana', 'semana-nueva', () => accion('semana-nueva'))}
         {descarga ? op('🔻 Semana de descarga', 'descarga-activar', () => accion('gym-descarga', { v: 'si' })) : null}
@@ -410,7 +410,7 @@ function PlanNuevo({ estado }: { estado: Fin }) {
   const x = entrenoHoy() as Fin, nuevos = (((estado.miEntrenador || {}).lista || []) as Fin[]).filter((a) => planNuevo(estado, a));
   if (!nuevos.length || (x && !x.fin)) return null;
   return (
-    <Box data-t="plan-nuevo" sx={{ m: '0 0 12px', p: '8px 12px', borderRadius: '12px', bgcolor: tokens.brandSoft, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+    <Box data-t="plan-nuevo" sx={{ m: '0 0 12px', p: '8px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.brandSoft, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
       <Box component="span" sx={{ flex: '1 1 180px', minWidth: 0, overflowWrap: 'anywhere' }}>📬 {nuevos[0].entrenador || 'Tu entrenador'} te mandó un plan nuevo.</Box>
       <Button href="#entrenador" sx={{ minHeight: 44 }}>Ver el plan</Button>
     </Box>
@@ -448,7 +448,7 @@ export default function Gym() {
       </Box>
       {(estado.rutina as Fin[]).some((x) => x.id !== 'core' && x.ejercicios.length) ? null : (
         <Card component="section" sx={{ mb: '14px', borderColor: 'primary.main', display: 'grid', gap: '8px' }}>
-          <Box component="h2" sx={{ m: 0, fontSize: 18 }}>🏋️ Aún no tienes rutina</Box>
+          <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>🏋️ Aún no tienes rutina</Box>
           <Box component="ol" sx={{ m: 0, pl: '22px', display: 'grid', gap: '4px' }}>
             <li>En ✏️ Editar → Rutina agrega tus días (por ejemplo «Lunes · Pierna») y en cada uno sus ejercicios con series y reps.</li>
             <li>El día de entreno, aquí anotas el peso y las reps de cada serie; el descanso corre solo.</li>

@@ -1,4 +1,5 @@
 // 🛒 Compras: lista del próximo mercado (por categoría, con lo que más compras a un toque) y deseos (con prioridad y la regla de esperar 30 días)
+import { TAMANO } from '../tema';
 import { Fragment, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, Chip, IconButton, Link, Typography } from '@mui/material';
 import { guardar } from '../../estado.js';
@@ -33,7 +34,7 @@ const CHIPS = { display: 'flex', flexWrap: 'wrap', gap: '6px', m: '6px 0 4px' };
 // Une las partes con " · " (algunas son enlaces)
 const conPuntos = (partes: ReactNode[]) => partes.map((x, i) => <Fragment key={i}>{i ? ' · ' : ''}{x}</Fragment>);
 
-const Categoria = ({ children }: { children: ReactNode }) => <Typography component="h3" sx={{ m: '14px 0 4px', fontSize: 15, fontWeight: 700 }}>{children}</Typography>;
+const Categoria = ({ children }: { children: ReactNode }) => <Typography component="h3" sx={{ m: '14px 0 4px', fontSize: TAMANO.media, fontWeight: 700 }}>{children}</Typography>;
 function Resumen({ items }: { items: Item[] }) {
   const t = total(items), sp = sinPrecio(items);
   return (
@@ -177,7 +178,7 @@ export default function Compras({ pestana }: { pestana?: string }) {
           {x.hecho && x.comprado && <Detalle>Comprado el {fechaCorta(x.comprado)}</Detalle>}
           {consejo && <Detalle sx={{ color: 'warning.main' }}>⏳ {consejo}</Detalle>}
         </Box>
-        {!x.hecho && <IconButton data-t="editar-compra" aria-label={'Editar ' + x.nombre} onClick={() => ponerEditando(x.id)} sx={{ fontSize: 20 }}>✏️</IconButton>}
+        {!x.hecho && <IconButton data-t="editar-compra" aria-label={'Editar ' + x.nombre} onClick={() => ponerEditando(x.id)} sx={{ fontSize: TAMANO.cifra }}>✏️</IconButton>}
       </Box>
     );
   }
@@ -204,7 +205,7 @@ export default function Compras({ pestana }: { pestana?: string }) {
         <Resumen items={items} />
         {grupos.map((g) => (
           <Fragment key={g.id}>
-            <Categoria>{g.nombre}{total(g.xs) ? <> <Box component="small" sx={{ fontWeight: 400, color: 'text.secondary', fontSize: 13 }}>{pesos(total(g.xs))}</Box></> : null}</Categoria>
+            <Categoria>{g.nombre}{total(g.xs) ? <> <Box component="small" sx={{ fontWeight: 400, color: 'text.secondary', fontSize: TAMANO.chica }}>{pesos(total(g.xs))}</Box></> : null}</Categoria>
             {lista(g.xs)}
           </Fragment>
         ))}

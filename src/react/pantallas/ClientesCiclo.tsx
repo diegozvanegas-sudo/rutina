@@ -7,9 +7,10 @@ import { Box, ButtonBase, Card } from '@mui/material';
 import { fechaCorta } from '../../fechas.js';
 import { TIPOS_CICLO, semanasCarga, supercompensacion, volumenMusculos, seriesRutina, tiempoCliente, senalesSobrecarga, lecturaSemana, colorFase } from '../../ciclo.js';
 import { tipoElegido } from '../../vistas/ciclo-cliente.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { Campo, DOS } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
+import { Desplegable } from '../ui/Desplegable';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -21,14 +22,14 @@ const pct = (n: number) => Math.round(n * 1000) / 10;
 const mezcla = (color: string, p: number) => 'color-mix(in srgb, ' + color + ' ' + p + '%, transparent)';
 
 const Tarjeta = ({ children }: { children: ReactNode }) => <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '10px' }}>{children}</Card>;
-const H2 = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: 0, fontSize: 17 }}>{children}</Box>;
+const H2 = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: 0, fontSize: TAMANO.titulo }}>{children}</Box>;
 const Corta = ({ children }: { children: ReactNode }) => <Nota sx={{ m: 0 }}>{children}</Nota>;
-const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14, m: 0 }}>{children}</Box>;
+const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, m: 0 }}>{children}</Box>;
 const Plegable = ({ titulo, children }: { titulo: ReactNode; children: ReactNode }) => (
-  <Box component="details" sx={{ '& > summary': { cursor: 'pointer', py: '8px', color: 'text.secondary' } }}><summary>{titulo}</summary>{children}</Box>
+  <Desplegable titulo={titulo}>{children}</Desplegable>
 );
 const Explica = ({ items }: { items: ReactNode[] }) => (
-  <Box component="ul" sx={{ m: '6px 0 0', pl: '18px', display: 'grid', gap: '6px', fontSize: 14 }}>{items.map((x, i) => <li key={i}>{x}</li>)}</Box>
+  <Box component="ul" sx={{ m: '6px 0 0', pl: '18px', display: 'grid', gap: '6px', fontSize: TAMANO.nota }}>{items.map((x, i) => <li key={i}>{x}</li>)}</Box>
 );
 
 // ---------- Elegir el tipo (al crear el ciclo, o para cambiarlo) ----------
@@ -40,11 +41,11 @@ export function ElegirTipo({ k, cambiar = false }: { k: number; cambiar?: boolea
         const activo = !cambiar && id === tipo;
         return (
           <ButtonBase key={id} data-accion={cambiar ? 'cc-cambiar-tipo' : 'cc-tipo'} data-t={id} data-k={k} aria-pressed={cambiar ? undefined : id === tipo}
-            sx={[{ display: 'grid', gap: '3px', justifyItems: 'start', textAlign: 'left', p: '12px', borderRadius: '12px', border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface2, color: 'text.primary', font: 'inherit', minHeight: 44, '&:hover': { borderColor: 'primary.main' } },
+            sx={[{ display: 'grid', gap: '3px', justifyItems: 'start', textAlign: 'left', p: '12px', borderRadius: ESQUINA.boton, border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface2, color: 'text.primary', font: 'inherit', minHeight: 44, '&:hover': { borderColor: 'primary.main' } },
               activo ? { borderColor: 'primary.main', bgcolor: tokens.brandSoft, boxShadow: 'inset 0 0 0 1px ' + tokens.brand } : null]}>
             <b>{t.nombre}</b>
-            <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{t.corto}</Box>
-            <Box component="span" sx={{ color: 'text.secondary', fontSize: 11 }}>{(t.fases as Fin[]).map((x) => x.nombre + ' ' + x.semanas).join(' · ')}</Box>
+            <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{t.corto}</Box>
+            <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>{(t.fases as Fin[]).map((x) => x.nombre + ' ' + x.semanas).join(' · ')}</Box>
           </ButtonBase>
         );
       })}
@@ -73,7 +74,7 @@ function Grafico({ c }: { c: Fin }) {
     <Tarjeta>
       <H2>📈 El ciclo en el tiempo</H2>
       {lectura ? (
-        <Box component="p" sx={{ m: 0, p: '10px 12px', borderRadius: '10px', bgcolor: tokens.surface2, fontSize: 14 }}>
+        <Box component="p" sx={{ m: 0, p: '10px 12px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, fontSize: TAMANO.nota }}>
           <b>{(lectura.w.actual ? 'Semana ' + lectura.w.n + ' · ' : 'Empieza el ' + fechaCorta(lectura.w.desde) + ' · ') + lectura.w.fase.nombre}</b>{' '}
           {(base ? '≈ ' + lectura.w.series + ' series, ' : '') + 'RIR ' + num(lectura.w.rir) + '. ' + lectura.texto}
         </Box>
@@ -82,7 +83,7 @@ function Grafico({ c }: { c: Fin }) {
         <Box sx={columnas}>
           {fases.filter((f) => Number(f.semanas) > 0).map((f) => {
             const color = colorDe(fases, fases.indexOf(f));
-            return <Box component="span" key={f.id || f.nombre} title={f.nombre} sx={{ gridColumn: 'span ' + Number(f.semanas), overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', fontSize: 11, fontWeight: 700, p: '3px 4px', borderRadius: '6px', textAlign: 'center', bgcolor: mezcla(color, 22), borderBottom: '2px solid ' + color }}>{f.nombre}</Box>;
+            return <Box component="span" key={f.id || f.nombre} title={f.nombre} sx={{ gridColumn: 'span ' + Number(f.semanas), overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', fontSize: TAMANO.mini, fontWeight: 700, p: '3px 4px', borderRadius: ESQUINA.mini, textAlign: 'center', bgcolor: mezcla(color, 22), borderBottom: '2px solid ' + color }}>{f.nombre}</Box>;
           })}
         </Box>
         <Box sx={{ position: 'relative', height: 'clamp(170px, 26vw, 260px)', borderBottom: '1px solid', borderColor: 'divider', background: 'repeating-linear-gradient(to top, transparent 0 24.5%, ' + mezcla(tokens.line, 60) + ' 24.5% 25%)' }}>
@@ -94,11 +95,11 @@ function Grafico({ c }: { c: Fin }) {
           </Box>
           {hoy >= 0 ? (
             <Box component="span" sx={{ position: 'absolute', top: 0, bottom: 0, width: 0, borderLeft: '2px dashed', borderColor: 'text.primary', opacity: 0.8, left: x(hoy) + '%' }}>
-              <Box component="i" sx={{ position: 'absolute', top: -2, left: 4, fontStyle: 'normal', fontSize: 11, fontWeight: 700, bgcolor: 'text.primary', color: 'background.default', p: '0 5px', borderRadius: '6px' }}>hoy</Box>
+              <Box component="i" sx={{ position: 'absolute', top: -2, left: 4, fontStyle: 'normal', fontSize: TAMANO.mini, fontWeight: 700, bgcolor: 'text.primary', color: 'background.default', p: '0 5px', borderRadius: ESQUINA.mini }}>hoy</Box>
             </Box>
           ) : null}
           {iSc >= 0 ? (
-            <Box component="span" sx={{ position: 'absolute', transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontSize: 12, fontWeight: 800, color: tokens.brandInk, bgcolor: tokens.verde, p: '2px 8px', borderRadius: 999, boxShadow: '0 2px 10px rgba(0, 0, 0, .35)',
+            <Box component="span" sx={{ position: 'absolute', transform: 'translateX(-50%)', whiteSpace: 'nowrap', fontSize: TAMANO.mini, fontWeight: 800, color: tokens.brandInk, bgcolor: tokens.verde, p: '2px 8px', borderRadius: 999, boxShadow: '0 2px 10px rgba(0, 0, 0, .35)',
               left: Math.min(84, Math.max(16, x(iSc))) + '%', bottom: Math.min(88, yR(sem[iSc].rendimiento) + 4) + '%' }}>⬆ Supercompensación</Box>
           ) : null}
           {energia.map((p, n) => (
@@ -107,10 +108,10 @@ function Grafico({ c }: { c: Fin }) {
           ))}
         </Box>
         <Box sx={columnas}>
-          {sem.map((w) => <Box component="span" key={w.n} sx={{ textAlign: 'center', fontSize: 11, fontVariantNumeric: 'tabular-nums', color: w.actual ? 'text.primary' : 'text.secondary', fontWeight: w.actual ? 800 : 400 }}>{w.n}</Box>)}
+          {sem.map((w) => <Box component="span" key={w.n} sx={{ textAlign: 'center', fontSize: TAMANO.mini, fontVariantNumeric: 'tabular-nums', color: w.actual ? 'text.primary' : 'text.secondary', fontWeight: w.actual ? 800 : 400 }}>{w.n}</Box>)}
         </Box>
       </Box>
-      <Box component="ul" sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', listStyle: 'none', m: '0', p: 0, fontSize: 12, color: 'text.secondary', '& li': { display: 'flex', alignItems: 'center', gap: '6px' } }}>
+      <Box component="ul" sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px 14px', listStyle: 'none', m: '0', p: 0, fontSize: TAMANO.mini, color: 'text.secondary', '& li': { display: 'flex', alignItems: 'center', gap: '6px' } }}>
         <li><Box component="i" sx={{ ...ley, height: 10, borderRadius: '2px', background: 'linear-gradient(90deg, ' + tokens.faseAzul + ', ' + tokens.brand + ', ' + tokens.faseMorado + ')', opacity: 0.7 }} />Carga: series × esfuerzo</li>
         <li><Box component="i" sx={{ ...ley, height: 3, bgcolor: tokens.verde, borderRadius: '2px' }} />Rendimiento</li>
         <li><Box component="i" sx={{ ...ley, borderTop: '2px dashed ' + tokens.rojo }} />Fatiga</li>
@@ -130,18 +131,18 @@ function Grafico({ c }: { c: Fin }) {
 }
 
 // Barras horizontales: nombre, pista y número (el tiempo de cada día y las series por músculo)
-const PISTA = { position: 'relative', height: 12, borderRadius: '6px', bgcolor: tokens.surface2 };
+const PISTA = { position: 'relative', height: 12, borderRadius: ESQUINA.mini, bgcolor: tokens.surface2 };
 const Barras = ({ etiqueta, children }: { etiqueta?: string; children: ReactNode }) => (
   <Box component="ul" aria-label={etiqueta} sx={{ listStyle: 'none', m: '0', p: 0, display: 'grid', gap: '8px' }}>{children}</Box>
 );
 const Barra = ({ nombre, children, valor }: { nombre: string; children: ReactNode; valor: ReactNode }) => (
-  <Box component="li" sx={{ display: 'grid', gridTemplateColumns: 'minmax(70px, 30%) minmax(0, 1fr) auto', gap: '8px', alignItems: 'center', fontSize: 14 }}>
+  <Box component="li" sx={{ display: 'grid', gridTemplateColumns: 'minmax(70px, 30%) minmax(0, 1fr) auto', gap: '8px', alignItems: 'center', fontSize: TAMANO.nota }}>
     <Box component="span" sx={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{nombre}</Box>
     <Box component="span" sx={PISTA}>{children}</Box>
-    <Box component="b" sx={{ fontVariantNumeric: 'tabular-nums', minWidth: '4.5em', textAlign: 'right', '& small': { color: 'text.secondary', fontWeight: 400, fontSize: 11 } }}>{valor}</Box>
+    <Box component="b" sx={{ fontVariantNumeric: 'tabular-nums', minWidth: '4.5em', textAlign: 'right', '& small': { color: 'text.secondary', fontWeight: 400, fontSize: TAMANO.mini } }}>{valor}</Box>
   </Box>
 );
-const Lleno = ({ parte, color }: { parte: number; color: string }) => <Box component="span" sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: '6px', bgcolor: color, width: pct(parte) + '%' }} />;
+const Lleno = ({ parte, color }: { parte: number; color: string }) => <Box component="span" sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: ESQUINA.mini, bgcolor: color, width: pct(parte) + '%' }} />;
 const Limite = ({ en }: { en: number }) => <Box component="span" sx={{ position: 'absolute', top: -4, bottom: -4, width: 0, borderLeft: '2px solid', borderColor: 'text.primary', left: pct(en) + '%' }} />;
 
 // ---------- Su tiempo ----------

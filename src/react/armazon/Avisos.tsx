@@ -8,7 +8,7 @@ import { Flecha } from '../ui/Flecha';
 import { viendoComo, ve } from '../../permisos.js';
 import { diariosDeHoy } from '../../vistas/recordatorios.js';
 import { iso } from '../../fechas.js';
-import { tokens } from '../tema';
+import { tokens, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { modoSesion } from '../armazon.js';
 import { copiarTexto } from '../../ui.js';
@@ -17,7 +17,7 @@ import { copiarTexto } from '../../ui.js';
 type Fin = any;
 // Si están cerrados queda una barra con cuántos son y sus íconos: siempre se ven, solo ocupan una fila (se recuerda en este equipo)
 const PLEGADA = 'avisos|Recordatorios de arriba';
-const CAJA = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', mb: '10px', p: '10px 12px', borderRadius: '10px', border: '1px solid', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' };
+const CAJA = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', mb: '10px', p: '10px 12px', borderRadius: ESQUINA.campo, border: '1px solid', minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' };
 
 export default function Avisos() {
   usarEstado();
@@ -58,7 +58,7 @@ export default function Avisos() {
           {/* En el celular: el nombre arriba y fecha, Copiar, Gestionar y Listo en una fila debajo */}
           <Box data-aviso-rec={x.id} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '8px', flex: { xs: '1 1 100%', sm: 'none' }, minWidth: 0 }}>
             <Box component="input" type="date" name="fecha" defaultValue={hoy} max={hoy} aria-label={'Fecha en que se hizo: ' + x.nombre} title="Fecha en que se hizo"
-              sx={{ height: 40, px: '8px', minWidth: 0, width: { xs: 'auto', sm: 150 }, flex: { xs: '1 1 auto', sm: 'none' }, borderRadius: '8px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', color: 'text.primary', font: 'inherit', colorScheme: 'inherit' }} />
+              sx={{ height: 40, px: '8px', minWidth: 0, width: { xs: 'auto', sm: 150 }, flex: { xs: '1 1 auto', sm: 'none' }, borderRadius: ESQUINA.chico, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', color: 'text.primary', font: 'inherit', colorScheme: 'inherit' }} />
             {x.abrir ? <Button component="a" href={x.abrir} target="_blank" rel="noopener noreferrer" data-t="aviso-abrir" sx={{ minHeight: 40, flex: 'none', whiteSpace: 'nowrap', px: '12px' }}>Abrir</Button> : null}
             {x.copiar ? <Button color="secondary" data-t="aviso-copiar" onClick={() => copiarTexto(x.copiar, 'Copiado: pégalo en observaciones')} sx={{ minHeight: 40, flex: 'none', whiteSpace: 'nowrap', px: '12px' }}>Copiar</Button> : null}
             <Button color="secondary" data-accion="rec-gestionar" data-id={x.id} sx={{ minHeight: 40, flex: 'none', whiteSpace: 'nowrap', px: '12px' }}>Gestionar</Button>

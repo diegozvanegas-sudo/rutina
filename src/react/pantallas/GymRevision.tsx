@@ -2,6 +2,7 @@
 // qué hacer; cada sesión contra 15-25 series, el reparto de cada músculo por sesión, las series que se caen y si subir
 // la próxima semana (solo si progresas y recuperas bien). En Hoy sale corta después del último entreno de la semana
 // (RevisionGymHoy). La lógica está en src/revision-gym.js
+import { TAMANO, ESQUINA } from '../tema';
 import { Box, Button } from '@mui/material';
 import { iso } from '../../fechas.js';
 import { semanaActual, sesionesDeFecha } from '../../estado.js';
@@ -32,7 +33,7 @@ function datos(estado: Fin, sem: number) {
   return { r, subir, vienen };
 }
 const Subir = ({ s }: { s: Fin }) => (
-  <Box data-t="revision-subir" sx={{ display: 'grid', gap: '4px', p: '8px 10px', borderRadius: '10px', bgcolor: 'background.default' }}>
+  <Box data-t="revision-subir" sx={{ display: 'grid', gap: '4px', p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: 'background.default' }}>
     <b>¿Subir la próxima semana?</b><span>{s.texto}</span>
   </Box>
 );
@@ -43,7 +44,7 @@ export function RevisionSemana({ estado, sem }: { estado: Fin; sem: number }) {
   const malos = r.musculos.filter((x: Fin) => x.estado === 'corto' || x.estado === 'pasado').length;
   return (
     <TarjetaPlegable vista="gym" clave="🧭 Revisión de la semana" titulo={<>🧭 Revisión de la semana{malos ? ' · ' + malos + ' por ajustar' : ' · vas bien'}</>} sx={{ mb: '14px' }}>
-      <Box data-t="revision" sx={{ display: 'grid', gap: '10px', fontSize: 14 }}>
+      <Box data-t="revision" sx={{ display: 'grid', gap: '10px', fontSize: TAMANO.nota }}>
         <Box>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', mb: '4px' }}>
             <span>Llevas <b>{r.hechas}</b> de {r.plan} series efectivas</span>
@@ -52,7 +53,7 @@ export function RevisionSemana({ estado, sem }: { estado: Fin; sem: number }) {
           <Avance parte={r.plan ? r.hechas / r.plan : 0} />
         </Box>
 
-        <Box data-t="revision-consejos" sx={{ display: 'grid', gap: '6px', p: '8px 10px', borderRadius: '10px', bgcolor: 'background.default' }}>
+        <Box data-t="revision-consejos" sx={{ display: 'grid', gap: '6px', p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: 'background.default' }}>
           <b>Qué hacer</b>
           {(r.consejos as string[]).map((c) => <span key={c}>{c}</span>)}
         </Box>

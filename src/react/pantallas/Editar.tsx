@@ -15,13 +15,15 @@ import { textoTopeGuardado, topeConocido, topeEnDiscos } from '../../maquinas-to
 import { extrasCalentamiento } from '../../vistas/gym.js';
 import { piezasEditar, esquemaDe } from '../../vistas/editar.js';
 import { seriesDelDia } from '../../revision-gym.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { accion } from '../acciones';
 import { Campo, CampoLargo, CampoLista, DOS } from '../ui/Campo';
 import { TituloPantalla, Nota } from '../ui/Textos';
 import { Opciones, HtmlViejo } from '../ui/Varios';
 import { Desplegable } from '../ui/Desplegable';
+import { TarjetaPlegable } from '../ui/TarjetaPlegable';
+import { Controles } from '../ui/Controles';
 import { Ordenable } from '../ui/Ordenable';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -35,13 +37,13 @@ const sinEtiquetas = (t: string) => t.replace(/<[^>]+>/g, '');
 const Tarjeta = ({ children, sx, datos }: { children: ReactNode; sx?: object; datos?: Record<string, string> }) => (
   <Card component="section" {...datos} sx={{ mb: '14px', display: 'grid', gap: '10px', ...sx }}>{children}</Card>
 );
-const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14, m: 0 }}>{children}</Box>;
+const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, m: 0 }}>{children}</Box>;
 const Corta = ({ children }: { children: ReactNode }) => <Nota sx={{ m: 0 }}>{children}</Nota>;
 const Dos = ({ children, largo = false }: { children: ReactNode; largo?: boolean }) => (
   <Box sx={{ ...DOS, ...(largo ? { gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' } : null), alignItems: 'end' }}>{children}</Box>
 );
 const FILA = { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' };
-const BOTON_GRANDE = { minHeight: 56, fontSize: 17, mb: '14px' };
+const BOTON_GRANDE = { minHeight: 56, fontSize: TAMANO.titulo, mb: '14px' };
 
 // ---------- Piezas de formulario: cada una guarda en su ruta al salir (acción "ed") ----------
 const Texto = ({ titulo, ruta, valor, ...extra }: { titulo: string; ruta: string; valor: Fin; placeholder?: string }) => (
@@ -81,27 +83,14 @@ export function Chips({ items, nombre, envolver = false }: { items: { id: string
   );
 }
 
-const ICONO = { minWidth: 44, minHeight: 44, bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', fontSize: 18, '&.Mui-disabled': { opacity: 0.3, color: 'text.primary' } };
-// ↑ ↓ ⧉ 🗑
-function Controles({ ruta, i, total, nombre }: { ruta: string; i: number; total: number; nombre: string }) {
-  return (
-    <Box component="span" sx={{ display: 'flex', gap: '4px', flex: 'none' }}>
-      <IconButton data-accion="ed-mover" data-lista={ruta} data-i={i} data-n="-1" aria-label="Subir" disabled={i === 0} sx={ICONO}>↑</IconButton>
-      <IconButton data-accion="ed-mover" data-lista={ruta} data-i={i} data-n="1" aria-label="Bajar" disabled={i === total - 1} sx={ICONO}>↓</IconButton>
-      <IconButton data-accion="ed-duplicar" data-lista={ruta} data-i={i} aria-label="Duplicar" title="Duplicar" sx={ICONO}>⧉</IconButton>
-      <IconButton data-accion="ed-borrar" data-lista={ruta} data-i={i} data-nombre={nombre} aria-label="Borrar" sx={{ ...ICONO, color: 'error.main' }}>🗑</IconButton>
-    </Box>
-  );
-}
-
+const ICONO = { minWidth: 44, minHeight: 44, bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', fontSize: TAMANO.destacado, '&.Mui-disabled': { opacity: 0.3, color: 'text.primary' } };
 // Elegir varias sesiones guiadas (en el orden en que se tocan): extras del calentamiento, descanso y partido
 function ElegirSesiones({ titulo, ruta, ids, sesiones }: { titulo: string; ruta: string; ids: string[] | undefined; sesiones: Fin[] }) {
   const sel = ids || [], nombres = sel.map((id) => (sesiones.find((x) => x.id === id) || {}).nombre).filter(Boolean);
   return (
-    <Box component="details" sx={{ mt: '8px', '& > summary': { cursor: 'pointer', py: '10px', overflowWrap: 'anywhere' } }}>
-      <summary>{titulo}: {nombres.length ? nombres.join(', ') : 'ninguna'}</summary>
+    <Desplegable titulo={titulo + ': ' + (nombres.length ? nombres.join(', ') : 'ninguna')} sx={{ mt: '8px' }}>
       <Chips nombre={titulo} items={sesiones.map((x) => ({ id: x.id, texto: x.nombre, activo: sel.includes(x.id), datos: { 'data-accion': 'ed-sesiones-lista', 'data-ruta': ruta, 'data-id': x.id } }))} />
-    </Box>
+    </Desplegable>
   );
 }
 
@@ -149,14 +138,14 @@ const LINEA = {
     '& > .n': { gridArea: 'n', alignSelf: 'start', pt: '2px' }, '& > .nombre': { gridArea: 'nombre' }, '& > .musculo': { gridArea: 'musculo' }, '& > .esquema': { gridArea: 'esquema' }, '& > .mas': { gridArea: 'mas' } },
 };
 const ENTRADA = {
-  width: '100%', minWidth: 0, minHeight: 44, p: '8px 10px', font: 'inherit', fontSize: 16, color: 'text.primary', bgcolor: 'background.default',
-  border: '1px solid', borderColor: 'divider', borderRadius: '10px', boxSizing: 'border-box', '&:focus': { outline: '2px solid', outlineColor: 'primary.main', borderColor: 'transparent' },
+  width: '100%', minWidth: 0, minHeight: 44, p: '8px 10px', font: 'inherit', fontSize: TAMANO.base, color: 'text.primary', bgcolor: 'background.default',
+  border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, boxSizing: 'border-box', '&:focus': { outline: '2px solid', outlineColor: 'primary.main', borderColor: 'transparent' },
 };
 // Un campo del renglón (sin etiqueta a la vista: lleva aria-label)
 const Celda = ({ clase, negrita = false, ...input }: { clase: string; negrita?: boolean } & Record<string, Fin>) => (
   <Box component="input" type="text" className={clase} autoComplete="off" key={String(input.defaultValue ?? '')} sx={{ ...ENTRADA, fontWeight: negrita ? 700 : 400 }} {...input} />
 );
-const MAS = { ...ICONO, borderRadius: '10px' };
+const MAS = { ...ICONO, borderRadius: ESQUINA.campo };
 
 /** ⓘ Cuántas series hacer: el total del día contra 15-25 (revision-gym.js), los músculos que pasan de ~10 en el día
  *  y la guía plegada (serie efectiva, por músculo, deporte, corte, señales de exceso). Sale en todo editor de ejercicios */
@@ -166,13 +155,13 @@ function GuiaSeries({ d }: { d: Fin }) {
   const s = seriesDelDia(d) as Fin;
   return (
     <Box data-t="guia-series" sx={{ display: 'grid', gap: '6px', mb: '8px' }}>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'baseline', fontSize: 14 }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'baseline', fontSize: TAMANO.nota }}>
         <span>📊 Este día: <b>{s.total}</b> series efectivas</span>
         <Box component="span" sx={{ color: COLOR_DIA[s.estado], fontWeight: 700 }}>{s.texto}</Box>
       </Box>
-      {s.altos.length ? <Box sx={{ fontSize: 14, color: 'warning.main' }}>⚖️ {s.altos.map((x: Fin) => x.musculo + ' ' + x.series).join(', ')}: más de ~10 series de un músculo en un día rinden poco. Pasa algunas a otro día.</Box> : null}
+      {s.altos.length ? <Box sx={{ fontSize: TAMANO.nota, color: 'warning.main' }}>⚖️ {s.altos.map((x: Fin) => x.musculo + ' ' + x.series).join(', ')}: más de ~10 series de un músculo en un día rinden poco. Pasa algunas a otro día.</Box> : null}
       <Desplegable titulo="ⓘ ¿Cuántas series hacer?" perezoso>
-        <Box component="ul" sx={{ m: 0, pl: '18px', display: 'grid', gap: '6px', fontSize: 14 }}>
+        <Box component="ul" sx={{ m: 0, pl: '18px', display: 'grid', gap: '6px', fontSize: TAMANO.nota }}>
           <li><b>Serie efectiva:</b> la que terminas a 0-3 repeticiones del fallo. El calentamiento y las series en las que te quedaban 5 o más no cuentan.</li>
           <li><b>Por sesión:</b> 15-25 series en total. Más de ~30 y las últimas salen sin fuerza: cansan más de lo que hacen crecer.</li>
           <li><b>Por músculo en un día:</b> 6-8 series, máximo ~10. De ahí en adelante cada serie aporta muy poco.</li>
@@ -200,7 +189,7 @@ export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: {
       <datalist id="musculos">{musculos.map((m) => <option key={m} value={m} />)}</datalist>
       <GuiaSeries d={d} />
       {d.ejercicios.length ? (
-        <Box aria-hidden="true" sx={{ ...LINEA, p: '0 11px 0 21px', m: '4px 0', color: 'text.secondary', fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.03em', [CELULAR]: { display: 'none' } }}>
+        <Box aria-hidden="true" sx={{ ...LINEA, p: '0 11px 0 21px', m: '4px 0', color: 'text.secondary', fontSize: TAMANO.mini, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.03em', [CELULAR]: { display: 'none' } }}>
           <span /><span>Ejercicio</span><span>Músculo</span><span>Series × reps</span><span />
         </Box>
       ) : null}
@@ -211,7 +200,7 @@ export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: {
             <Card component="section" data-ed-item="" data-ancla={'ed-' + ej.id}
               sx={[{ p: '8px 10px', mb: '8px', display: 'grid', gap: '8px' }, abre ? { borderColor: 'primary.main', boxShadow: (t) => '0 0 0 2px ' + t.palette.primary.main } : null]}>
               <Box sx={LINEA}>
-                <Box className="n" sx={{ display: 'grid', justifyItems: 'center', color: 'text.secondary', fontWeight: 700, fontSize: 12 }}>
+                <Box className="n" sx={{ display: 'grid', justifyItems: 'center', color: 'text.secondary', fontWeight: 700, fontSize: TAMANO.mini }}>
                   {asa(ej.nombre, { minHeight: 34 })}<small>{ej.calentamiento ? '🔥' : j + 1}</small>
                 </Box>
                 <Celda clase="nombre" negrita data-cambio="ed" data-ruta={r + '.nombre'} defaultValue={ej.nombre} aria-label={'Ejercicio ' + (j + 1)} />
@@ -221,7 +210,7 @@ export function EditorEjercicios({ e, lista, i, propia = lista === 'rutina' }: {
               </Box>
               {!abre ? null : (
                 <Box sx={{ display: 'grid', gap: '10px', pt: '4px', borderTop: '1px solid', borderColor: 'divider' }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', pt: '6px' }}><Controles ruta={base + '.ejercicios'} i={j} total={d.ejercicios.length} nombre={ej.nombre} /></Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'flex-end', pt: '6px' }}><Controles duplicar lista={base + '.ejercicios'} i={j} total={d.ejercicios.length} nombre={ej.nombre} /></Box>
                   <Dos>
                     <Texto titulo="Nota" ruta={r + '.nota'} valor={ej.nota} placeholder="Técnica, máquina, agarre…" />
                     {rutina.length > 1 ? (
@@ -300,7 +289,7 @@ function Rutina({ e }: { e: Fin }) {
       {!d ? null : (
         <>
           <Tarjeta key={d.id}>
-            <Box sx={FILA}><b>Día</b>{d.id === 'core' ? null : <Controles ruta="rutina" i={i} total={rutina.length} nombre={d.nombre} />}</Box>
+            <Box sx={FILA}><b>Día</b>{d.id === 'core' ? null : <Controles duplicar lista="rutina" i={i} total={rutina.length} nombre={d.nombre} />}</Box>
             <Dos>
               <Texto titulo="Nombre" ruta={'rutina.' + i + '.nombre'} valor={d.nombre} />
               {d.id === 'core' ? <Corta>El core se anota al final de cualquier día.</Corta>
@@ -344,7 +333,7 @@ function Habitos({ e }: { e: Fin }) {
         {(i, asa) => {
           const h = hs[i], r = 'habitos.' + i;
           return (
-            <Item r={r} titulo={(i + 1) + '. ' + h.nombre} asa={asa(h.nombre)} abierto={abierto === r} ctrl={<Controles ruta="habitos" i={i} total={hs.length} nombre={h.nombre} />}>
+            <Item r={r} titulo={(i + 1) + '. ' + h.nombre} asa={asa(h.nombre)} abierto={abierto === r} ctrl={<Controles duplicar lista="habitos" i={i} total={hs.length} nombre={h.nombre} />}>
               <Dos><Texto titulo="Nombre" ruta={r + '.nombre'} valor={h.nombre} /><Texto titulo="Detalle" ruta={r + '.detalle'} valor={h.detalle} /></Dos>
               <Texto titulo="Versión mínima para un mal día (opcional)" ruta={r + '.minimo'} valor={h.minimo} placeholder="Ej.: 10 min de escucha" />
               <Corta>Qué días toca (sin marcar, todos):</Corta>
@@ -379,7 +368,7 @@ function Medios({ p, r }: { p: Fin; r: string }) {
   const figura = figuraPaso(p, { animar: false }) as string;
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: '120px 1fr', gap: '12px', pt: '10px', borderTop: '1px solid', borderColor: 'divider', '@media (max-width: 420px)': { gridTemplateColumns: '1fr' } }}>
-      <Box sx={{ '& .figura': { width: 120, m: 0, bgcolor: 'background.default', borderRadius: '10px' }, '@media (max-width: 420px)': { '& .figura': { m: '0 auto' } } }}>
+      <Box sx={{ '& .figura': { width: 120, m: 0, bgcolor: 'background.default', borderRadius: ESQUINA.campo }, '@media (max-width: 420px)': { '& .figura': { m: '0 auto' } } }}>
         {figura ? <HtmlViejo html={figura} /> : <Corta>Sin imagen</Corta>}
       </Box>
       <Box sx={{ display: 'grid', gap: '6px', minWidth: 0 }}>
@@ -403,7 +392,7 @@ function Sesiones({ e }: { e: Fin }) {
       {!s ? null : (
         <>
           <Tarjeta key={s.id}>
-            <Box sx={FILA}><b>Sesión</b><Controles ruta="sesiones" i={i} total={ss.length} nombre={s.nombre} /></Box>
+            <Box sx={FILA}><b>Sesión</b><Controles duplicar lista="sesiones" i={i} total={ss.length} nombre={s.nombre} /></Box>
             <Dos><Texto titulo="Nombre" ruta={'sesiones.' + i + '.nombre'} valor={s.nombre} /><Lista titulo="Tipo" ruta={'sesiones.' + i + '.tipo'} valor={s.tipo} opciones={P.TIPOS_SESION} /></Dos>
             {/^calentamiento-/.test(s.id) ? <Corta>Se abre desde los días con calentamiento "{s.id.replace('calentamiento-', '')}".</Corta> : null}
           </Tarjeta>
@@ -412,7 +401,7 @@ function Sesiones({ e }: { e: Fin }) {
             {(j, asa) => {
               const p = s.pasos[j], r = rp + '.' + j, porReps = !!p.reps;
               return (
-                <Item r={r} titulo={(j + 1) + '. ' + sinEtiquetas(p.nombre)} asa={asa(p.nombre)} abierto={abierto === r} ctrl={<Controles ruta={rp} i={j} total={s.pasos.length} nombre={p.nombre} />}>
+                <Item r={r} titulo={(j + 1) + '. ' + sinEtiquetas(p.nombre)} asa={asa(p.nombre)} abierto={abierto === r} ctrl={<Controles duplicar lista={rp} i={j} total={s.pasos.length} nombre={p.nombre} />}>
                   {s.tipo === 'checklist' ? (
                     <Dos><Texto titulo="Punto" ruta={r + '.nombre'} valor={p.nombre} /><Texto titulo="Nota (opcional)" ruta={r + '.desc'} valor={p.desc} /></Dos>
                   ) : (
@@ -456,12 +445,10 @@ function Pantallas({ e }: { e: Fin }) {
           accion('orden-colocar', { tipo, id: ids[movido], antes: sig == null ? '' : ids[sig] });
         };
         return (
-          <Tarjeta key={tipo}>
-            <Box sx={{ ...FILA, '@media (max-width: 359px)': { flexWrap: 'wrap' } }}>
-              <Box component="h2" sx={{ m: 0, fontSize: 19 }}>{titulo}</Box>
-              <Button color="secondary" data-accion="orden-restablecer" data-tipo={tipo}>↺ Como venía</Button>
-            </Box>
+          <TarjetaPlegable key={tipo} cerradaAlInicio vista="editar" clave={'orden-' + tipo} titulo={titulo} lado={<Corta>{ids.length}</Corta>}>
+            <Box sx={{ display: 'grid', gap: '10px' }}>
             <Corta>{nota} ⠿ Arrastra para ordenar.</Corta>
+            <Button color="secondary" data-accion="orden-restablecer" data-tipo={tipo} sx={{ justifySelf: 'start' }}>↺ Como venía</Button>
             <Ordenable n={ids.length} clave={(i) => ids[i]} alSoltar={soltar} datos={{ 'data-orden-tipo': tipo }}>
               {(i, asa) => {
                 const id = ids[i], nombre = Array.isArray(cat[id]) ? cat[id].join(' ') : cat[id], fija = (FIJAS as Fin)[tipo].includes(id), apagado = oculto(c, tipo, id);
@@ -477,7 +464,8 @@ function Pantallas({ e }: { e: Fin }) {
                 );
               }}
             </Ordenable>
-          </Tarjeta>
+            </Box>
+          </TarjetaPlegable>
         );
       })}
     </>

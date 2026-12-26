@@ -6,7 +6,7 @@ import { fechaCorta, iso } from '../../fechas.js';
 import { toast, copiarTexto } from '../../ui.js';
 import { notasVoz, nuevaNota, cambiarNota, borrarNota, tituloNota, palabras, ORIGEN, MODELOS, modeloElegido, elegirModelo, modeloListo, Reconocedor, aMuestras, transcribir } from '../../voz.js';
 import { claveIA, pedirRevisionIA, vinoGuardada, AVISO_GUARDADA } from '../../ia';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { CampoLargoSolo } from '../ui/Campo';
@@ -21,7 +21,7 @@ const FILA = { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wra
 const GRANDE = { minHeight: 48 };
 const hora = (ts: number) => new Date(ts).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
 const reloj = (s: number) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-const AVISO = { color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14, m: '8px 0 0' };
+const AVISO = { color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, m: '8px 0 0' };
 const SISTEMA_NOTA = 'Recibes la transcripción automática de un audio en español (puede tener errores de palabras y no tiene puntuación). ' +
   'Responde en español de Colombia, sin halagos ni introducciones, con: 1) "Texto limpio": la transcripción con puntuación y párrafos, corrigiendo ' +
   'solo errores evidentes, sin inventar. 2) "Resumen": 3 a 5 viñetas. 3) "Pendientes": las tareas o decisiones que aparecen, si hay. Si algo no se entiende, márcalo [¿?].';
@@ -74,7 +74,7 @@ function Dictar() {
         {texto && !oyendo ? <Button color="secondary" onClick={() => { acumulado.current = ''; esta.current = ''; ponerTexto(''); }} sx={GRANDE}>Borrar</Button> : null}
       </Box>
       {oyendo || texto ? (
-        <Box data-t="dictado" aria-live="polite" sx={{ minHeight: 72, p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2, border: '1px solid', borderColor: oyendo ? 'primary.main' : 'divider', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+        <Box data-t="dictado" aria-live="polite" sx={{ minHeight: 72, p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, border: '1px solid', borderColor: oyendo ? 'primary.main' : 'divider', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
           {texto}{parcial ? <Box component="span" sx={{ color: 'text.secondary' }}> {parcial}</Box> : null}
           {!texto && !parcial ? <Box component="span" sx={{ color: 'text.secondary' }}>🔴 Escuchando… habla normal</Box> : null}
         </Box>
@@ -134,7 +134,7 @@ function PasarAudio() {
           onChange={(ev) => { const f = ev.target.files && ev.target.files[0]; ev.target.value = ''; if (f) pasar(f, f.name, 'audio'); }} />
       </Box>
       {trabajo ? (
-        <Box data-t="trabajo" role="status" sx={{ display: 'grid', gap: '6px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2 }}>
+        <Box data-t="trabajo" role="status" sx={{ display: 'grid', gap: '6px', p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 }}>
           <Box component="b" sx={{ overflowWrap: 'anywhere' }}>{trabajo.nombre}{trabajo.seg ? ' · ' + reloj(trabajo.seg) : ''}</Box>
           <span>{trabajo.fase === 'leyendo' ? '⏳ Leyendo el audio…' : trabajo.fase === 'bajando' ? '⬇️ Bajando el modelo ' + m.nombre + ' (solo la primera vez, ' + m.peso + ')… ' + Math.round(trabajo.avance * 100) + ' %' : '👂 Escuchando y escribiendo… (un audio de 1 minuto tarda más o menos ' + (modelo === 'small' ? '1 minuto' : '20 segundos') + ')'}</span>
           {trabajo.fase === 'bajando' ? <Avance parte={trabajo.avance} /> : null}
@@ -148,7 +148,7 @@ function PasarAudio() {
         <Nota sx={{ m: '4px 0 0' }}>{m.nota}.</Nota>
       </Box>
       <Desplegable titulo="¿Cómo paso una nota de voz de WhatsApp?">
-        <Box component="ol" sx={{ m: '4px 0', pl: '20px', display: 'grid', gap: '4px', fontSize: 14 }}>
+        <Box component="ol" sx={{ m: '4px 0', pl: '20px', display: 'grid', gap: '4px', fontSize: TAMANO.nota }}>
           <li><b>Celular:</b> en el chat, mantén presionado el audio → ⋮ o Compartir → <b>Guardar en Archivos</b> (o «Descargar»). Luego aquí, 📂 Elegir un audio.</li>
           <li><b>Computador:</b> en WhatsApp Web, pasa el mouse sobre el audio → ⌄ → <b>Descargar</b>. Queda en Descargas como .ogg.</li>
           <li>El audio no sale de tu equipo: lo escucha el modelo aquí mismo. Solo se guarda el texto.</li>
@@ -172,7 +172,7 @@ function NotaVoz({ n }: { n: Fin }) {
     copiarTexto(t, 'Copiado');
   };
   return (
-    <Box component="li" data-nota={n.id} sx={{ borderRadius: '12px', bgcolor: tokens.surface2, overflow: 'hidden' }}>
+    <Box component="li" data-nota={n.id} sx={{ borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, overflow: 'hidden' }}>
       <Box component="button" type="button" aria-expanded={abierta} onClick={() => ponerAbierta(!abierta)}
         sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'grid', gridTemplateColumns: 'auto 1fr auto', alignItems: 'center', gap: '8px', p: '10px 12px', minHeight: 48, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
         <span aria-hidden>{ORIGEN[n.origen as keyof typeof ORIGEN] || '📝'}</span>
@@ -193,9 +193,9 @@ function NotaVoz({ n }: { n: Fin }) {
           {!clave ? <Nota sx={{ m: 0 }}>Para ordenar y resumir con Claude, conecta tu clave en 🌱 Mi vida → 🤖 Revisión con IA.</Nota> : null}
           {error ? <Box component="p" role="alert" sx={AVISO}>{error}</Box> : null}
           {n.ia ? (
-            <Box sx={{ display: 'grid', gap: '6px', p: '10px 12px', borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
+            <Box sx={{ display: 'grid', gap: '6px', p: '10px 12px', borderRadius: ESQUINA.campo, bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider' }}>
               <Box component="b">✨ Ordenado por Claude</Box>
-              <Box data-ia="" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: 15 }}>{n.ia}</Box>
+              <Box data-ia="" sx={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: TAMANO.media }}>{n.ia}</Box>
               <Box sx={FILA}><Button color="secondary" onClick={() => copiarTexto(n.ia, 'Copiado')}>📋 Copiar</Button><Button color="secondary" onClick={() => compartir(n.ia)}>📤 Compartir</Button></Box>
             </Box>
           ) : null}
@@ -212,7 +212,7 @@ function MisNotas() {
   return (
     <Box sx={{ display: 'grid', gap: '8px' }}>
       {todas.length > 5 ? <Box component="input" type="search" placeholder="🔎 Buscar en tus notas" aria-label="Buscar en tus notas" value={buscar} onChange={(ev: Fin) => ponerBuscar(ev.target.value)}
-        sx={{ font: 'inherit', color: 'text.primary', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px 12px', minHeight: 44 }} /> : null}
+        sx={{ font: 'inherit', color: 'text.primary', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, p: '10px 12px', minHeight: 44 }} /> : null}
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '6px' }}>{lista.map((n) => <NotaVoz key={n.id} n={n} />)}</Box>
       {q && !lista.length ? <Nota sx={{ m: 0 }}>Ninguna nota dice «{buscar}».</Nota> : null}
     </Box>

@@ -11,7 +11,7 @@ import { verCasa, enfocarSiguienteCasa } from '../../vistas/plan12.js';
 import { comoVas, avance, detalleSemana, siguienteFase } from '../../plan12-resumen.js';
 import { faseDe as faseComida } from '../../analisis.js';
 import { Sparkline } from '../ui/Graficos';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { Campo, CampoLista } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
@@ -27,7 +27,7 @@ const Tarjeta = ({ titulo, lado, children }: { titulo: string; lado?: ReactNode;
 );
 const DOS = { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' };
 const Suave = ({ accion, children }: { accion: string; children: ReactNode }) => (
-  <Button variant="text" data-accion={accion} sx={{ minHeight: 44, p: '8px 6px', color: 'text.secondary', fontWeight: 400, fontSize: 14, '&:hover': { bgcolor: tokens.surface2, color: 'text.primary' } }}>{children}</Button>
+  <Button variant="text" data-accion={accion} sx={{ minHeight: 44, p: '8px 6px', color: 'text.secondary', fontWeight: 400, fontSize: TAMANO.nota, '&:hover': { bgcolor: tokens.surface2, color: 'text.primary' } }}>{children}</Button>
 );
 
 // ---------- 📆 12 semanas ----------
@@ -37,7 +37,7 @@ function empezar() {
     <Box data-plan12=""><Tarjeta titulo="📆 Plan de 12 semanas">
       <p>Bajar grasa y ganar músculo a la vez, con tu rutina del gym o con la versión en casa. No cambia tu rutina ni tu dieta: les pone fases, revisiones y una meta de peso realista.</p>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '8px' }}>
-        {(FASES as Fin[]).map((f) => <Box component="li" key={f.id} sx={{ display: 'grid', gap: '2px', p: '8px 12px', borderRadius: '12px', bgcolor: tokens.surface2 }}><b>Semana {f.desde}{f.hasta > f.desde ? '-' + f.hasta : ''} · {f.nombre}</b><span>{f.gym}</span></Box>)}
+        {(FASES as Fin[]).map((f) => <Box component="li" key={f.id} sx={{ display: 'grid', gap: '2px', p: '8px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 }}><b>Semana {f.desde}{f.hasta > f.desde ? '-' + f.hasta : ''} · {f.nombre}</b><span>{f.gym}</span></Box>)}
       </Box>
       <Box sx={DOS}>
         <Campo etiqueta="Edad" type="number" inputMode="numeric" min={14} max={90} name="edad" defaultValue={p.edad} />
@@ -103,9 +103,9 @@ function resumenPruebas() {
   const av = avancePruebas(p) as Fin[], celda = { p: '6px 8px', borderBottom: '1px solid', borderColor: 'divider', textAlign: 'left', whiteSpace: 'nowrap' };
   return (
     <>
-      <Box component="h3" sx={{ m: 0, fontSize: 17 }}>Revisiones</Box>
+      <Box component="h3" sx={{ m: 0, fontSize: TAMANO.titulo }}>Revisiones</Box>
       <Box sx={{ overflowX: 'auto' }}>
-        <Box component="table" sx={{ borderCollapse: 'collapse', width: '100%', fontSize: 14, '& td': { fontVariantNumeric: 'tabular-nums' } }}>
+        <Box component="table" sx={{ borderCollapse: 'collapse', width: '100%', fontSize: TAMANO.nota, '& td': { fontVariantNumeric: 'tabular-nums' } }}>
           <thead><tr><Box component="th" sx={celda}>Prueba</Box>{l.map((x: Fin) => <Box component="th" key={x.semana} sx={celda}>S{x.semana}</Box>)}</tr></thead>
           <tbody>
             {(PRUEBAS as [string, string, string][]).map(([k, nombre, unidad]) => (
@@ -122,10 +122,10 @@ function resumenPruebas() {
 
 // ---------- 📆 Las 12 semanas: tocar una para ver qué toca (o qué hiciste), cómo vas, avance y por qué de la fase ----------
 const COLOR: Record<string, string> = { bien: 'success.main', ojo: 'warning.main', 'sin-dato': 'text.secondary' };
-const Caja = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'grid', gap: '8px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2 }}>{children}</Box>;
+const Caja = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'grid', gap: '8px', p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 }}>{children}</Box>;
 const Cifra = ({ t, v }: { t: string; v: ReactNode }) => (
-  <Box sx={{ display: 'grid', gap: '2px', p: '6px 8px', borderRadius: '10px', border: '1px solid', borderColor: 'divider', minWidth: 0 }}>
-    <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>{t}</Box><Box component="b" sx={{ fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>{v}</Box>
+  <Box sx={{ display: 'grid', gap: '2px', p: '6px 8px', borderRadius: ESQUINA.campo, border: '1px solid', borderColor: 'divider', minWidth: 0 }}>
+    <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>{t}</Box><Box component="b" sx={{ fontSize: TAMANO.media, fontVariantNumeric: 'tabular-nums' }}>{v}</Box>
   </Box>
 );
 const CIFRAS = { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(96px, 1fr))', gap: '6px' };
@@ -162,7 +162,7 @@ function ComoVas({ p, hoy }: { p: Fin; hoy: string }) {
     <Box data-t="p12-comovas" sx={{ display: 'grid', gap: '8px' }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '4px 10px', alignItems: 'baseline' }}>
         <b>📍 Cómo vas esta semana</b>
-        <Box component="span" sx={{ color: COLOR[r.estado], fontWeight: 700, fontSize: 14 }}>{r.estado === 'bien' ? 'Vas bien' : r.estado === 'ojo' ? 'Hay algo que ajustar' : 'Sin datos aún'}</Box>
+        <Box component="span" sx={{ color: COLOR[r.estado], fontWeight: 700, fontSize: TAMANO.nota }}>{r.estado === 'bien' ? 'Vas bien' : r.estado === 'ojo' ? 'Hay algo que ajustar' : 'Sin datos aún'}</Box>
       </Box>
       <Box sx={CIFRAS}>
         <Cifra t="Series" v={r.series.hechas + ' / ' + r.series.meta} />
@@ -171,7 +171,7 @@ function ComoVas({ p, hoy }: { p: Fin; hoy: string }) {
         <Cifra t={'RIR (toca ' + r.fase.rir + ')'} v={rir} />
         <Cifra t="Proteína" v={r.gkg == null ? '—' : f1(r.gkg) + ' g/kg'} />
       </Box>
-      {r.consejos.length ? <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px', fontSize: 14 }}>{(r.consejos as string[]).map((t) => <li key={t}>{t}</li>)}</Box> : null}
+      {r.consejos.length ? <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px', fontSize: TAMANO.nota }}>{(r.consejos as string[]).map((t) => <li key={t}>{t}</li>)}</Box> : null}
     </Box>
   );
 }
@@ -211,7 +211,7 @@ function Semanas({ p, s, fin, hoy }: { p: Fin; s: number; fin: boolean; hoy: str
           return (
             <Box component="li" key={n} sx={{ position: 'relative', display: 'grid' }}>
               <ButtonBase onClick={() => poner(n)} aria-pressed={elegida} aria-label={'Semana ' + n + ' · ' + fa.nombre + (esta ? ' (esta semana)' : '')} title={fa.nombre}
-                sx={{ height: 40, borderRadius: '8px', fontSize: 13, fontWeight: 700, border: '1px solid', borderStyle: fa.id === 'descarga' ? 'dashed' : 'solid',
+                sx={{ height: 40, borderRadius: ESQUINA.chico, fontSize: TAMANO.chica, fontWeight: 700, border: '1px solid', borderStyle: fa.id === 'descarga' ? 'dashed' : 'solid',
                   borderColor: elegida || esta ? 'primary.main' : 'divider', color: elegida || esta ? 'text.primary' : 'text.secondary',
                   bgcolor: elegida ? tokens.brand : n < s ? tokens.surface2 : 'transparent', ...(elegida ? { color: '#fff' } : null),
                   boxShadow: esta ? 'inset 0 0 0 1px ' + tokens.brand : 'none' }}>{n}</ButtonBase>
@@ -252,7 +252,7 @@ function AvanceInicio({ p, hoy }: { p: Fin; hoy: string }) {
         <Box sx={{ display: 'grid', gap: '4px' }}>
           <b>🏋️ Fuerza (1RM estimado)</b>
           {fuerza.length ? (
-            <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '4px', fontSize: 14 }}>
+            <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '4px', fontSize: TAMANO.nota }}>
               {(fuerza as Fin[]).slice(0, 6).map((x) => (
                 <Box component="li" key={x.nombre} sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
                   <Box component="span" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{x.nombre}</Box>
@@ -317,17 +317,17 @@ function ejerciciosCasa(fecha: string, tipo: string) {
           const abierto = x.id in manualCasa ? manualCasa[x.id] : x.id === toca, subeYa = sube && n < x.escalera.length - 1;
           const fila = (
             <ButtonBase data-accion="casa-abrir" data-id={x.id} aria-expanded={abierto}
-              sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto 14px', alignItems: 'center', gap: '10px', width: '100%', minHeight: abierto ? 40 : 52, p: abierto ? 0 : '6px 10px', borderRadius: '10px', color: 'text.primary', font: 'inherit', textAlign: 'left',
+              sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto 14px', alignItems: 'center', gap: '10px', width: '100%', minHeight: abierto ? 40 : 52, p: abierto ? 0 : '6px 10px', borderRadius: ESQUINA.campo, color: 'text.primary', font: 'inherit', textAlign: 'left',
                 '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
-              <Box component="span" sx={{ display: 'grid', gap: '2px', minWidth: 0 }}><b>{x.nombre}</b><Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{(n + 1) + '. ' + x.escalera[n]}{reps ? '' : ult ? ' · la vez pasada ' + ult.reps : ''}</Box></Box>
-              <Box component="span" sx={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', color: reps ? 'primary.main' : 'text.secondary' }}>{reps ? '✓ ' + reps : x.series + ' × ' + x.reps}</Box>
+              <Box component="span" sx={{ display: 'grid', gap: '2px', minWidth: 0 }}><b>{x.nombre}</b><Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{(n + 1) + '. ' + x.escalera[n]}{reps ? '' : ult ? ' · la vez pasada ' + ult.reps : ''}</Box></Box>
+              <Box component="span" sx={{ fontSize: TAMANO.nota, fontWeight: 700, whiteSpace: 'nowrap', color: reps ? 'primary.main' : 'text.secondary' }}>{reps ? '✓ ' + reps : x.series + ' × ' + x.reps}</Box>
               <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary' }}>{abierto ? '▾' : '▸'}</Box>
             </ButtonBase>
           );
           const borde = !abierto ? (reps ? tokens.brand : subeYa ? tokens.azul : tokens.line) : x.id === toca ? tokens.amarillo : tokens.line;
           return (
             <Box component="li" key={x.id} data-ancla={'casa-' + x.id}
-              sx={{ display: 'grid', gap: '6px', p: abierto ? '10px 12px' : 0, borderRadius: '12px', bgcolor: tokens.surface2, borderLeft: '4px solid', borderLeftColor: borde, boxShadow: abierto && x.id === toca ? '0 0 0 1px ' + tokens.brand : 'none' }}>
+              sx={{ display: 'grid', gap: '6px', p: abierto ? '10px 12px' : 0, borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, borderLeft: '4px solid', borderLeftColor: borde, boxShadow: abierto && x.id === toca ? '0 0 0 1px ' + tokens.brand : 'none' }}>
               {fila}
               {abierto && <>
                 <CampoLista etiqueta="Variante" data-cambio="casa-nivel" data-id={x.id} defaultValue={String(n)} opciones={(x.escalera as string[]).map((v, i) => [String(i), (i + 1) + '. ' + v])} />
@@ -341,7 +341,7 @@ function ejerciciosCasa(fecha: string, tipo: string) {
         })}
       </Box>
       {casaHecha(fecha)
-        ? <Box component="p" sx={{ fontSize: 20, fontWeight: 700, m: 0 }}>✅ Sesión en casa anotada: cuenta como día de gym.</Box>
+        ? <Box component="p" sx={{ fontSize: TAMANO.cifra, fontWeight: 700, m: 0 }}>✅ Sesión en casa anotada: cuenta como día de gym.</Box>
         : <Nota sx={{ m: 0 }}>Anota las reps al terminar cada ejercicio. Con una sola anotada, el día cuenta como entrenado.</Nota>}
       <Enfocar />
     </>
@@ -358,7 +358,7 @@ export function casa(_estado: Fin, fecha = iso()) {
       <Box role="group" aria-label="Día en casa" sx={{ display: 'flex', gap: '8px', overflowX: 'auto', scrollbarWidth: 'none', pb: '2px' }}>
         {Object.entries(CASA as Fin).map(([k, x]: [string, Fin]) => {
           const si = k === tipo;
-          return <Button key={k} data-accion="casa-tipo" data-t={k} aria-pressed={si} color={si ? 'primary' : 'secondary'} sx={{ flex: 'none', borderRadius: 999, minHeight: 40, p: '6px 14px', fontSize: 14 }}>{x.nombre.split(' (')[0]}</Button>;
+          return <Button key={k} data-accion="casa-tipo" data-t={k} aria-pressed={si} color={si ? 'primary' : 'secondary'} sx={{ flex: 'none', borderRadius: 999, minHeight: 40, p: '6px 14px', fontSize: TAMANO.nota }}>{x.nombre.split(' (')[0]}</Button>;
         })}
       </Box>
       {f ? <Nota sx={{ m: 0 }}><b>{f.nombre} (RIR {f.rir}):</b> {f.casa}</Nota> : null}

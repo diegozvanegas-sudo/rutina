@@ -1,6 +1,7 @@
 // Cronómetro flotante: el temporizador en curso (descanso del gym, tiempo de un hábito) abajo, sobre cualquier
 // pantalla. La caja #flotante (posición y fondo) sigue en index.html y armazon/estilosArmazon.ts; aquí lo de adentro, que corre con su
 // propio reloj de medio segundo. Las reglas son las de temporizador.js (t-sumar, t-parar en main.js).
+import { TAMANO } from '../tema';
 import { useEffect, useState } from 'react';
 import { Box, Button } from '@mui/material';
 import { reloj } from '../../fechas.js';
@@ -35,9 +36,9 @@ export default function Flotante() {
   return (
     <>
       <Box sx={{ flex: 1, minWidth: 0, display: 'grid' }}>
-        <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}>{a.tipo === 'descanso' ? 'Descanso' : 'En curso'}</Box>
+        <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{a.tipo === 'descanso' ? 'Descanso' : 'En curso'}</Box>
         <Box component="b" sx={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{a.nombre}</Box>
-        {pista ? <Box component="small" data-t="pista" sx={{ color: 'text.secondary', fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pista}</Box> : null}
+        {pista ? <Box component="small" data-t="pista" sx={{ color: 'text.secondary', fontSize: TAMANO.mini, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{pista}</Box> : null}
       </Box>
       <Box component="span" sx={{ fontSize: 30, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'primary.main' }}>{reloj(queda)}</Box>
       {a.tipo === 'descanso' ? <Button color="secondary" data-accion="t-sumar" sx={BOTON}>+30 s</Button> : null}

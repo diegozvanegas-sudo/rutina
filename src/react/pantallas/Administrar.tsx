@@ -6,7 +6,7 @@ import { Box, Button, Card, FormControl, FormLabel, IconButton, NativeSelect, Ou
 import { configurada } from '../../nube.js';
 import { esAdmin, TIPOS, reglaDe } from '../../permisos.js';
 import { piezasAdmin } from '../../vistas/administrar.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLista, CampoSolo } from '../ui/Campo';
@@ -21,17 +21,17 @@ const A = piezasAdmin as Fin;
 const regla = reglaDe as Fin;
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
 const Tarjeta = ({ children, sx }: { children: ReactNode; sx?: object }) => <Card component="section" sx={{ mb: '14px', ...sx }}>{children}</Card>;
-const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14 }}>{children}</Box>;
+const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota }}>{children}</Box>;
 const COLOR: Record<string, object> = { 'al-dia': { bgcolor: tokens.brandSoft, color: tokens.brand }, pronto: { bgcolor: tokens.amarilloFondo, color: tokens.amarillo } };
 const Estado = ({ clase, children }: { clase: string; children: ReactNode }) => (
-  <Box component="span" sx={{ fontSize: 12, fontWeight: 800, p: '2px 8px', borderRadius: 999, ml: '6px', whiteSpace: 'nowrap', bgcolor: tokens.surface2, color: tokens.muted, ...COLOR[clase] }}>{children}</Box>
+  <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, ml: '6px', whiteSpace: 'nowrap', bgcolor: tokens.surface2, color: tokens.muted, ...COLOR[clase] }}>{children}</Box>
 );
 const SIN_NADIE = 'Aún no ha entrado nadie más. Cada persona aparece aquí la primera vez que entra a la app.';
 // Casilla nativa (marcado = lo ve). Se rehace con lo guardado cada vez que se vuelve a leer o falla un cambio
 const Casilla = ({ ve, vuelta, datos }: { ve: boolean; vuelta: number; datos: Record<string, string> }) => (
   <Box component="input" type="checkbox" key={vuelta + ':' + ve} defaultChecked={ve} {...datos} sx={{ width: 22, height: 22, accentColor: tokens.brand, cursor: 'pointer' }} />
 );
-const TABLA = { width: '100%', borderCollapse: 'collapse', fontSize: 14, '& th, & td': { p: '8px 6px', borderBottom: '1px solid', borderColor: 'divider', textAlign: 'center' }, '& tbody th': { textAlign: 'left', fontWeight: 600, whiteSpace: 'nowrap' } };
+const TABLA = { width: '100%', borderCollapse: 'collapse', fontSize: TAMANO.nota, '& th, & td': { p: '8px 6px', borderBottom: '1px solid', borderColor: 'divider', textAlign: 'center' }, '& tbody th': { textAlign: 'left', fontWeight: 600, whiteSpace: 'nowrap' } };
 
 function usuarios(d: Fin, vuelta: number) {
   if (!d.usuarios.length) return <Nota>{SIN_NADIE}</Nota>;
@@ -46,7 +46,7 @@ function usuarios(d: Fin, vuelta: number) {
             <Nota>Mandan sobre lo de su rol. "Como su rol" quita la excepción.</Nota>
             {(A.elementos() as [string, [string, string][]][]).map(([tipo, lista]) => (
               <div key={tipo}>
-                <Box component="h3" sx={{ fontSize: 15, m: '12px 0 6px' }}>{(TIPOS as Record<string, string>)[tipo]}</Box>
+                <Box component="h3" sx={{ fontSize: TAMANO.media, m: '12px 0 6px' }}>{(TIPOS as Record<string, string>)[tipo]}</Box>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '8px' }}>
                   {lista.map(([id, nombre]) => {
                     const v = regla(d, tipo, id, { usuario: u.id }), delRol = regla(d, tipo, id, { rol: u.rol }) !== false;
@@ -183,7 +183,7 @@ function entrenadores(ver: Fin) {
                 const [clase, t] = A.ESTADO_ASIG[c.estado] || ['programado', c.estado], r = c.resumen, sem = r && r.semanas ? r.semanas[r.semanas.length - 1] : null, ps = (r && r.pesos) || [];
                 const avance = r ? [sem ? 'semana ' + sem.n + ': ' + sem.hechas + '/' + sem.plan + ' series' : '', ps.length ? 'peso ' + String(ps[ps.length - 1].peso).replace('.', ',') + ' kg' : '', (r.checkins || []).length ? r.checkins.length + ' check-ins' : '', 'al ' + A.cuando(c.resumen_actualizado)].filter(Boolean).join(' · ') : 'sin avance compartido';
                 return (
-                  <Box component="li" key={j} sx={{ ...FILA, p: '6px 0', borderBottom: '1px solid', borderColor: 'divider', '& small': { display: 'block', color: 'text.secondary', fontSize: 13 } }}>
+                  <Box component="li" key={j} sx={{ ...FILA, p: '6px 0', borderBottom: '1px solid', borderColor: 'divider', '& small': { display: 'block', color: 'text.secondary', fontSize: TAMANO.chica } }}>
                     <span>{c.correo ? c.correo : <i>sin aceptar aún</i>}<small> · {c.aceptado ? 'desde el ' + A.cuando(c.aceptado) : 'invitado el ' + A.cuando(c.creado)} · {c.plan_version ? 'plan «' + ((c.plan && c.plan.nombre) || '') + '» publicado' : 'sin plan publicado'}</small><small>📊 {avance}</small></span>
                     <Estado clase={clase}>{t}</Estado>
                   </Box>
@@ -216,7 +216,7 @@ function errores(ver: Fin) {
       </Tarjeta>
       {[...grupos.values()].map((g, k) => (
         <Tarjeta key={k}>
-          <Box sx={{ fontSize: 14, overflowWrap: 'anywhere', mb: '4px' }}><b>{g.mensaje}</b></Box>
+          <Box sx={{ fontSize: TAMANO.nota, overflowWrap: 'anywhere', mb: '4px' }}><b>{g.mensaje}</b></Box>
           <Nota sx={{ m: 0 }}>{g.veces} {g.veces === 1 ? 'vez' : 'veces'} · {[...g.personas].map(A.corto).join(', ')} · {g.ultimo.origen}{g.ultimo.app != null ? ' · versión ' + g.ultimo.app : ''} · última: {A.cuando(g.ultimo.cuando)}</Nota>
           {g.ultimo.donde || g.equipos.size ? <Nota sx={{ m: 0, overflowWrap: 'anywhere' }}>{[g.ultimo.donde, [...g.equipos].join(', ')].filter(Boolean).join(' · ')}</Nota> : null}
         </Tarjeta>
@@ -249,7 +249,7 @@ export default function Administrar() {
   return (
     <>
       {titulo}
-      <Opciones nombre="Pestañas de Administrar" activa={p} opciones={Object.entries(A.PESTANAS as Record<string, string>)} datos={(k) => ({ 'data-accion': 'adm-pestana', 'data-p': k })} sx={{ '& .MuiChip-root': { fontSize: 15 } }} />
+      <Opciones nombre="Pestañas de Administrar" activa={p} opciones={Object.entries(A.PESTANAS as Record<string, string>)} datos={(k) => ({ 'data-accion': 'adm-pestana', 'data-p': k })} sx={{ '& .MuiChip-root': { fontSize: TAMANO.media } }} />
       {p === 'errores' ? errores(ver) : p === 'entrenadores' ? entrenadores(ver) : p === 'porUsuario' ? porUsuario(d, ver.vuelta) : p === 'permisos' ? permisos(d, ver.vuelta) : p === 'roles' ? roles(d) : p === 'ver' ? verComo(d) : usuarios(d, ver.vuelta)}
     </>
   );

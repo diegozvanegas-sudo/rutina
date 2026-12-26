@@ -45,3 +45,6 @@
 - 2026-12-24 · Con 6 e2e a la vez fallan algunos que solos pasan (anotar, nube, guardado, aviso-copia) · en el equipo, máximo 4, y repetir solo el que falle antes de creerle.
 - 2026-12-24 · Lo anotado mientras la app sincronizaba se perdía: `datosParaNube()` comparte los días con el estado y lo de aquí se miraba antes de esperar a la nube · en nube.js, volver a mirar el estado después de cada `await` y subir una copia completa (tests/e2e/nube.mjs, 5b y 5c).
 - 2026-12-24 · Con varios e2e a la vez, `import('/src/x.js')` puede dar otra copia del módulo con datos viejos · para comprobar lo guardado, leer localStorage o `p.estado()`.
+- 2026-12-25 · Tres pruebas en Chrome arrancadas en el mismo segundo: una no abrió ninguna pantalla («Failed to fetch dynamically imported module») · los servidores de Vite chocan al preparar su caché; arrancarlos con unos 3 segundos de diferencia.
+- 2026-12-25 · Al importar un nombre corto del tema en 80 pantallas, tres se rompieron: ya tenían su propia variable con ese nombre · buscar el nombre en todo `src` antes de elegirlo, y abrir cada pantalla después.
+- 2026-12-25 · «🛡️ Cuida tus articulaciones» no veía la molestia de hoy al abrir el día del lunes un viernes: las molestias se miran hasta la fecha del día de la rutina · para saber cómo estás ahora, usar `cuidadoDe(iso())`.

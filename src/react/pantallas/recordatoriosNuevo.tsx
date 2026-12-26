@@ -6,7 +6,7 @@ import { Box, Button, ButtonBase, Chip, Drawer, IconButton, OutlinedInput, Typog
 import { adivinarRecordatorio, GRUPOS } from '../../recordatorios.js';
 import { Desplegable } from '../ui/Desplegable';
 import { PLANTILLAS_RECORDATORIO, GRUPOS_PLANTILLA, SUGERIDOS, TITULOS_SUGERIDOS, RUTINA_HOGAR } from '../../datos_finanzas.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { accion } from '../acciones';
 import { Nota } from '../ui/Textos';
 import { Opciones } from '../ui/Varios';
@@ -28,7 +28,7 @@ function sugeridos(estado: Fin, sug: string | null, todas: boolean) {
   const chips = Object.entries(TITULOS_SUGERIDOS as Record<string, string>).filter(([g]) => grupos[g].length).map(([g, t]) => [g, t + ' (' + grupos[g].length + ')'] as [string, string]);
   return (
     <Box component="section" sx={{ mb: '14px' }}>
-      <Typography component="h3" sx={{ fontSize: 17, fontWeight: 800, m: '4px 0 6px' }}>💡 Ideas ({total})</Typography>
+      <Typography component="h3" sx={{ fontSize: TAMANO.titulo, fontWeight: 800, m: '4px 0 6px' }}>💡 Ideas ({total})</Typography>
       <Opciones nombre="Cada cuánto" activa={vista} opciones={chips} datos={(g) => ({ 'data-accion': 'rec-sug-vista', 'data-v': g })} sx={{ pb: '8px', minWidth: 0 }} />
       <Box sx={{ display: 'grid', gap: '6px', mb: '8px' }}>
         {(grupos[vista] || []).slice(0, todas ? undefined : VER_SUG).map((k) => {
@@ -74,13 +74,13 @@ function Plantillas({ busca }: { busca: string }) {
         const delGrupo = P.map((p, k) => [p, k] as [Fin, number]).filter(([p]) => p.grupo === g);
         return (
           <Box key={g} hidden={!delGrupo.some(([p]) => vale(p))} sx={OCULTO}>
-            <Box component="h3" sx={{ fontSize: 17, fontWeight: 800, m: '14px 0 10px', pb: '6px', borderBottom: '2px solid', borderColor: tokens.brandSoft }}>{titulo}</Box>
+            <Box component="h3" sx={{ fontSize: TAMANO.titulo, fontWeight: 800, m: '14px 0 10px', pb: '6px', borderBottom: '2px solid', borderColor: tokens.brandSoft }}>{titulo}</Box>
             {g === 'hogar' ? <Button fullWidth data-accion="rec-hogar" sx={{ mb: '8px' }}>＋ Agregar toda la rutina</Button> : null}
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(112px, 1fr))', gap: '8px', mb: '10px' }}>
               {delGrupo.map(([p, k]) => (
                 <ButtonBase key={k} hidden={!vale(p)} data-accion="rec-agregar" data-k={k}
-                  sx={{ ...OCULTO, display: 'grid', justifyItems: 'center', gap: '4px', p: '10px 6px', minHeight: 72, borderRadius: '12px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.default', color: 'text.primary', font: 'inherit', fontSize: 13, fontWeight: 600, textAlign: 'center' }}>
-                  <Box component="span" sx={{ fontSize: 24 }}>{p.icono}</Box>{p.nombre}
+                  sx={{ ...OCULTO, display: 'grid', justifyItems: 'center', gap: '4px', p: '10px 6px', minHeight: 72, borderRadius: ESQUINA.boton, border: '1px solid', borderColor: 'divider', bgcolor: 'background.default', color: 'text.primary', font: 'inherit', fontSize: TAMANO.chica, fontWeight: 600, textAlign: 'center' }}>
+                  <Box component="span" sx={{ fontSize: TAMANO.icono }}>{p.icono}</Box>{p.nombre}
                 </ButtonBase>
               ))}
             </Box>
@@ -98,16 +98,16 @@ function Crear({ texto, elegido, elegir }: { texto: string; elegido: string | nu
   const G = GRUPOS as Record<string, string>, g = elegido || a.grupo, icono = elegido ? G[g].split(' ')[0] : a.icono;
   const crear = () => accion('rec-crear', { texto, grupo: g });
   return (
-    <Box data-t="rec-crear" sx={{ display: 'grid', gap: '6px', p: '10px 12px', mb: '12px', borderRadius: '12px', border: '1px solid', borderColor: tokens.brand }}>
+    <Box data-t="rec-crear" sx={{ display: 'grid', gap: '6px', p: '10px 12px', mb: '12px', borderRadius: ESQUINA.boton, border: '1px solid', borderColor: tokens.brand }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-        <Box component="span" aria-hidden="true" sx={{ fontSize: 24 }}>{icono}</Box>
+        <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.icono }}>{icono}</Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Box sx={{ fontWeight: 800, overflowWrap: 'anywhere' }}>{a.nombre}</Box>
-          <Box sx={{ fontSize: 13, color: 'text.secondary' }}>{a.diario ? 'Todos los días' : R.regla(a)}{a.frecuenciaDicha ? '' : ' (lo cambias después)'}</Box>
+          <Box sx={{ fontSize: TAMANO.chica, color: 'text.secondary' }}>{a.diario ? 'Todos los días' : R.regla(a)}{a.frecuenciaDicha ? '' : ' (lo cambias después)'}</Box>
         </Box>
         <Button data-t="rec-crear-ok" onClick={crear} aria-label={'Crear ' + a.nombre} sx={OK}><span aria-hidden="true">＋</span><TextoOk>Crear</TextoOk></Button>
       </Box>
-      <Box data-t="rec-crear-grupo" sx={{ fontSize: 13, color: 'text.secondary' }}>
+      <Box data-t="rec-crear-grupo" sx={{ fontSize: TAMANO.chica, color: 'text.secondary' }}>
         Va en <b>{G[g]}</b>{elegido ? ' · lo elegiste tú' : a.porAsignar ? ' · no supe dónde va: elige una o déjalo así' : ' · por «' + a.porQue + '»'}
       </Box>
       <Desplegable titulo="Cambiar categoría">
@@ -128,7 +128,7 @@ export function PanelNuevo({ estado, ver }: { estado: Fin; ver: Fin }) {
       container={() => document.getElementById('vista')} data-t="rec-panel-nuevo"
       slotProps={{ paper: { sx: { width: pc ? 560 : '100%', maxHeight: pc ? '100%' : '88vh', p: '12px 14px 20px', borderRadius: pc ? 0 : '16px 16px 0 0', bgcolor: 'background.paper' } } }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', mb: '10px' }}>
-        <Typography component="h2" sx={{ fontSize: 20, fontWeight: 800, m: 0 }}>＋ Nuevo recordatorio</Typography>
+        <Typography component="h2" sx={{ fontSize: TAMANO.cifra, fontWeight: 800, m: 0 }}>＋ Nuevo recordatorio</Typography>
         <IconButton data-accion="rec-agregar-alternar" aria-label="Cerrar" sx={{ minWidth: 44, minHeight: 44 }}>✕</IconButton>
       </Box>
       <OutlinedInput fullWidth type="search" placeholder="Escribe o busca: pagar el agua, SOAT…" value={q} inputProps={{ id: 'rec-buscar', 'aria-label': 'Buscar plantilla', autoComplete: 'off', enterKeyHint: 'done' }}

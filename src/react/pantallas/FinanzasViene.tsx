@@ -8,7 +8,7 @@ import { loQueViene, DIAS_VIENE } from '../../flujo.js';
 import { textoPruebaPlata } from '../../prediccion-plata.js';
 import { Aviso, Chico, FILA } from './finanzasPiezas';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
@@ -23,7 +23,7 @@ const BOTON: Record<string, string> = { ingreso: 'Ya llegó', fijo: 'Registrar p
 const ACCION: Record<string, string> = { ingreso: 'fin-pagar-fijo', fijo: 'fin-pagar-fijo', deuda: 'fin-pagar-deuda', cobro: 'fin-cobrar' };
 
 const Rojo = ({ children }: { children: ReactNode }) => (
-  <Box component="p" role="alert" sx={{ color: tokens.rojoSuave, bgcolor: tokens.rojoFondo, border: '1px solid', borderColor: tokens.rojo, borderRadius: '10px', p: '8px 10px', fontSize: 14, my: '8px' }}>{children}</Box>
+  <Box component="p" role="alert" sx={{ color: tokens.rojoSuave, bgcolor: tokens.rojoFondo, border: '1px solid', borderColor: tokens.rojo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, my: '8px' }}>{children}</Box>
 );
 const conSigno = (n: number) => (n < 0 ? '−' : '') + pesos(Math.abs(n));
 const irA = (p: string) => () => accion('fin-pestana', { p });
@@ -62,7 +62,7 @@ function dia(d: Fin, hoy: string, conSaldo: boolean) {
       </Box>
       <Box sx={{ textAlign: 'right', whiteSpace: 'nowrap', lineHeight: 1.2 }}>
         <Box component="b" sx={{ display: 'block', color: neto > 0 ? 'success.main' : undefined }}>{neto ? (neto > 0 ? '+' : '−') + pesos(Math.abs(neto)) : d.teDeben ? '+' + pesos(d.teDeben) + '?' : '—'}</Box>
-        {conSaldo && <Box component="small" sx={{ fontSize: 12, color: rojo ? tokens.rojo : 'text.secondary', fontWeight: rojo ? 800 : undefined }}>quedan {conSigno(d.saldo)}</Box>}
+        {conSaldo && <Box component="small" sx={{ fontSize: TAMANO.mini, color: rojo ? tokens.rojo : 'text.secondary', fontWeight: rojo ? 800 : undefined }}>quedan {conSigno(d.saldo)}</Box>}
       </Box>
     </Box>
   );
@@ -82,10 +82,10 @@ export function viene(f: Fin) {
       <Card component="section" data-t="viene-resumen" sx={{ mb: '14px', display: 'grid', gap: '6px' }}>
         {conSaldo ? (
           <>
-            <Box component="small" sx={{ color: 'text.secondary', fontSize: 14 }}>
+            <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>
               {r.pago ? <>Te quedan libres hasta el día de pago ({r.pago.fecha === hoy ? 'hoy' : nombreDia(r.pago.fecha, hoy).toLowerCase()})</> : <>Te quedarían al final de los próximos {DIAS_VIENE} días</>}
             </Box>
-            <Box component="b" data-t="viene-libres" sx={{ fontSize: 34, lineHeight: 1.1, color: rojoLibres ? tokens.rojo : 'success.main' }}>{conSigno(libres as number)}</Box>
+            <Box component="b" data-t="viene-libres" sx={{ fontSize: TAMANO.enorme, lineHeight: 1.1, color: rojoLibres ? tokens.rojo : 'success.main' }}>{conSigno(libres as number)}</Box>
             {r.pago && !rojoLibres && (
               <Nota sx={{ my: 0 }}>Son <b>{pesos(r.porDiaLibre)} por día</b> durante {r.diasHasta} {r.diasHasta === 1 ? 'día' : 'días'} para comida, transporte y lo demás
                 {r.variable ? <>. Normalmente gastas {pesos(r.variable)} al día{r.porDiaLibre < r.variable ? ', así que este mes toca apretarse' : ''}.</> : '.'}
@@ -110,7 +110,7 @@ export function viene(f: Fin) {
           <Aviso>Gastando lo de siempre ({r.usaPerfil ? 'según el día, unos ' : ''}{pesos(r.variable)} al día{r.usaPerfil ? ' en promedio' : ''}), la plata alcanza hasta el <b>{nombreDia(r.seAcaba.fecha, hoy).toLowerCase()}</b>{r.pago && r.seAcaba.fecha < r.pago.fecha ? ', antes de que llegue el pago' : ''}.</Aviso>
         )}
         {!r.negativo && r.seAcabaPrudente && (!r.seAcaba || r.seAcabaPrudente.fecha < r.seAcaba.fecha) && (
-          <Box component="small" data-t="viene-prudente" sx={{ color: 'text.secondary', fontSize: 13 }}>Si el mes sale como tu mes más caro ({pesos(r.mesMalo)} al día), alcanza hasta el {nombreDia(r.seAcabaPrudente.fecha, hoy).toLowerCase()}.</Box>
+          <Box component="small" data-t="viene-prudente" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>Si el mes sale como tu mes más caro ({pesos(r.mesMalo)} al día), alcanza hasta el {nombreDia(r.seAcabaPrudente.fecha, hoy).toLowerCase()}.</Box>
         )}
         {conSaldo && r.variable ? (
           <Desplegable titulo="¿Qué tan confiable es?"><Nota sx={{ my: 0 }}>{textoPruebaPlata(r.pruebaPlata)}</Nota></Desplegable>

@@ -5,7 +5,7 @@ import { descansaEl, movidoDe, semanaActual, hayFutbol } from '../../estado.js';
 import { iso, sumarDias, diaSemana } from '../../fechas.js';
 import { toast } from '../../ui.js';
 import { fechaDeSesion, alternarDescanso, moverSesion, destinosPosibles, descansosSemana, sugerirDescanso } from '../../descanso.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { Desplegable } from '../ui/Desplegable';
 
@@ -14,7 +14,7 @@ type Fin = any;
 const DIAS = ['', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 const nombreDia = (f: string) => DIAS[diaSemana(f) as number] + ' ' + Number(f.slice(8, 10));
 const hoyOno = (f: string) => (f === iso() ? 'hoy' : f === sumarDias(iso(), 1) ? 'mañana' : 'el ' + nombreDia(f));
-const MORADO = { m: '0 0 12px', p: '10px 12px', borderRadius: '10px', bgcolor: tokens.moradoFondo, fontSize: 14, display: 'grid', gap: '8px' };
+const MORADO = { m: '0 0 12px', p: '10px 12px', borderRadius: ESQUINA.campo, bgcolor: tokens.moradoFondo, fontSize: TAMANO.nota, display: 'grid', gap: '8px' };
 
 // ---------- En el día: descansarlo y pasar su entreno ----------
 export function DescansoDia({ d, sem }: { d: Fin; sem: number }) {
@@ -55,7 +55,7 @@ export function DescansosSemana({ sem }: { sem: number }) {
         </Box>
       ) : null}
       <Desplegable titulo={<>🛌 <b>Descansos:</b> {x.descanso.length ? lista(x.descanso) : 'ninguno'}{x.futbol.length ? ' · ⚽ ' + lista(x.futbol) : ''}</>} sx={{ mb: '10px' }}>
-        <Box sx={{ display: 'grid', gap: '6px', fontSize: 14 }}>
+        <Box sx={{ display: 'grid', gap: '6px', fontSize: TAMANO.nota }}>
           <span>Esta semana tienes <b>{x.descanso.length}</b> {x.descanso.length === 1 ? 'día libre' : 'días libres'} sin gym ni fútbol{x.marcados.length ? ' (' + x.marcados.length + ' marcado' + (x.marcados.length > 1 ? 's' : '') + ' a mano)' : ''}.{x.descanso.length === 0 ? ' Busca al menos uno: sin descanso, la fatiga se acumula y rindes menos.' : ''}</span>
           <b>Qué hacer un día de descanso</b>
           <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '2px' }}>

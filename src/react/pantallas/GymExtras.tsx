@@ -18,7 +18,7 @@ import { accion } from '../acciones';
 import { cuidadoDe } from '../../analisis.js';
 import { cumplimiento, resumenCumplimiento } from '../../decision-gym.js';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
@@ -26,14 +26,14 @@ import { Nota } from '../ui/Textos';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 const G = piezasGym as Fin;
-const GRIS = { color: 'text.secondary', fontSize: 14 };
+const GRIS = { color: 'text.secondary', fontSize: TAMANO.nota };
 const regs = (sem: number) => ((e() as Fin).semanas || {})[sem] || {};
 const ultimoDe = (sem: number) => (f: Fin) => { const est = e() as Fin; return (ultimoRegistro as Fin)(sinDescargas(est.semanas, est), f, sem, null, est.rutina); };
 const juntar = (l: string[]) => (l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]);
 // La fecha del día de la rutina en esa semana (el lunes de la semana + su día)
 const fechaDe = (d: Fin, sem: number) => (d.diaSemana ? sumarDias(lunesDe(sem), d.diaSemana - 1) : iso());
 const Aviso = ({ t, color, fondo, children }: { t: string; color?: string; fondo: string; children: ReactNode }) => (
-  <Box data-t={t} sx={{ m: '0 0 12px', p: '10px 12px', borderRadius: '10px', bgcolor: fondo, color: color || 'text.primary', fontSize: 14, display: 'grid', gap: '6px' }}>{children}</Box>
+  <Box data-t={t} sx={{ m: '0 0 12px', p: '10px 12px', borderRadius: ESQUINA.campo, bgcolor: fondo, color: color || 'text.primary', fontSize: TAMANO.nota, display: 'grid', gap: '6px' }}>{children}</Box>
 );
 
 // ---------- 1. ⚠️ Pesos que parecen copiados ----------
@@ -64,7 +64,12 @@ export function FutbolHoy({ d, sem }: { d: Fin; sem: number }) {
   return (
     <Aviso t="futbol-hoy" fondo={tokens.subeFondo}>
       <b>⚽ {c.cuando === 'hoy' ? 'Hoy juegas fútbol' : c.cuando === 'mañana' ? 'Mañana juegas fútbol' : 'Ayer jugaste fútbol'}</b>
-      <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '2px' }}>{(c.consejos as string[]).map((x) => <li key={x}>{x}</li>)}</Box>
+      <span>{c.consejos[0]}</span>
+      {c.consejos.length > 1 ? (
+        <Desplegable titulo={c.consejos.length === 2 ? '1 consejo más' : (c.consejos.length - 1) + ' consejos más'}>
+          <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '2px' }}>{(c.consejos as string[]).slice(1).map((x) => <li key={x}>{x}</li>)}</Box>
+        </Desplegable>
+      ) : null}
     </Aviso>
   );
 }
@@ -76,7 +81,7 @@ export function Esencial({ d, sem }: { d: Fin; sem: number }) {
   if (!extra.length) return null;
   return (
     <Desplegable titulo={<>⏱ <b>¿Poco tiempo?</b> Lo esencial de hoy ({esencial.length} de {esencial.length + extra.length})</>} sx={{ mb: '12px' }}>
-      <Box sx={{ display: 'grid', gap: '6px', fontSize: 14 }}>
+      <Box sx={{ display: 'grid', gap: '6px', fontSize: TAMANO.nota }}>
         <span><b>No te los saltes:</b> {juntar((esencial as Fin[]).map((x) => x.nombre))}. Son los que más músculo mueven.</span>
         <span style={{ opacity: 0.85 }}><b>Si te queda tiempo:</b> {juntar((extra as Fin[]).map((x) => x.nombre))}.</span>
         <Nota sx={{ m: 0 }}>Con 45-60 minutos, haz lo esencial completo antes que todo a medias. "¿Cómo llegas hoy? → Tengo 30/45/60 min" te acomoda las series.</Nota>
@@ -127,8 +132,8 @@ export function HoyVsUltima({ d, sem }: { d: Fin; sem: number }) {
     </Box>
   );
   return (
-    <Card component="section" data-t="hoy-vs-ultima" sx={{ mb: '12px', display: 'grid', gap: '6px', fontSize: 14 }}>
-      <Box component="h3" sx={{ m: 0, fontSize: 17 }}>🏆 Hoy contra la última vez</Box>
+    <Card component="section" data-t="hoy-vs-ultima" sx={{ mb: '12px', display: 'grid', gap: '6px', fontSize: TAMANO.nota }}>
+      <Box component="h3" sx={{ m: 0, fontSize: TAMANO.titulo }}>🏆 Hoy contra la última vez</Box>
       <span>{suben.length ? '⬆ Mejoraste en ' + suben.length : 'Sin mejoras todavía'}{bajan.length ? ' · ⬇ bajaste en ' + bajan.length : ''} <Box component="small" sx={{ color: 'text.secondary' }}>(1RM estimado de la mejor serie)</Box></span>
       {[...suben, ...bajan, ...l.filter((x) => !suben.includes(x) && !bajan.includes(x))].map(fila)}
       {bajan.length >= 3 ? <Nota sx={{ m: 0 }}>Bajaste en 3 o más: suele ser sueño, comida o el partido de ayer, no falta de fuerza. Revisa "¿Cómo llegas hoy?".</Nota> : null}
@@ -156,8 +161,8 @@ export function ComoTeFue({ d, sem }: { d: Fin; sem: number }) {
   if (sem !== semanaActual() || d.id === 'core') return null;
   const s = (sensacionDe() || {}) as Fin, r = queTeHaceRendir((e() as Fin).dias) as Fin;
   return (
-    <Card component="section" data-t="como-te-fue" sx={{ mb: '12px', display: 'grid', gap: '8px', fontSize: 14 }}>
-      <Box component="h3" sx={{ m: 0, fontSize: 17 }}>⭐ ¿Cómo te fue hoy?</Box>
+    <Card component="section" data-t="como-te-fue" sx={{ mb: '12px', display: 'grid', gap: '8px', fontSize: TAMANO.nota }}>
+      <Box component="h3" sx={{ m: 0, fontSize: TAMANO.titulo }}>⭐ ¿Cómo te fue hoy?</Box>
       <Box role="group" aria-label="Cómo te fue del 1 al 5" sx={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
         {[[1, '😫'], [2, '😕'], [3, '😐'], [4, '🙂'], [5, '💪']].map(([n, ic]) => { const si = s.n === n; return <Chip key={n} clickable aria-pressed={si} color={si ? 'primary' : 'default'} variant={si ? 'filled' : 'outlined'} label={ic + ' ' + n} onClick={() => anotarSensacion('n', n as number)} sx={{ minHeight: 40 }} />; })}
         <Chip clickable aria-pressed={!!s.dolor} color={s.dolor ? 'warning' : 'default'} variant={s.dolor ? 'filled' : 'outlined'} label="🤕 Algo dolió" onClick={() => anotarSensacion('dolor', 1)} sx={{ minHeight: 40 }} />
@@ -179,7 +184,7 @@ export function VolumenPlan({ estado }: { estado: Fin }) {
   const altos = l.filter((x) => x.estado === 'alto'), bajos = l.filter((x) => x.estado === 'bajo');
   return (
     <Desplegable titulo={<>📊 <b>Lo que planea tu rutina por músculo</b>{altos.length || bajos.length ? ' · ' + (altos.length ? altos.length + ' alto' + (altos.length > 1 ? 's' : '') : '') + (altos.length && bajos.length ? ', ' : '') + (bajos.length ? bajos.length + ' bajo' + (bajos.length > 1 ? 's' : '') : '') : ' · todo en rango'}</>} sx={{ mb: '14px' }}>
-      <Box sx={{ display: 'grid', fontSize: 14 }}>
+      <Box sx={{ display: 'grid', fontSize: TAMANO.nota }}>
         {l.map((x) => (
           <Box key={x.musculo} sx={{ display: 'flex', justifyContent: 'space-between', gap: '10px', py: '6px', borderBottom: '1px solid', borderColor: 'divider' }}>
             <span>{x.musculo}<Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{x.ejercicios} ejercicio{x.ejercicios > 1 ? 's' : ''} · rango {x.min}-{x.max} series por semana</Box></span>
@@ -198,25 +203,28 @@ export function CuidaArticulaciones({ d, sem }: { d: Fin; sem: number }) {
   if (sem !== semanaActual() || !d || d.id === 'core') return null;
   const fecha = fechaDe(d, sem), molestias = (cuidadoDe(fecha) as Fin).molestias, lista = cuidadoDelDia(d, molestias, fecha) as Fin[];
   if (!lista.length) return null;
+  // Con una molestia reciente viene abierta (se puede cerrar). Se mira hasta hoy: la rutina del lunes se puede hacer el viernes
+  const conMolestia = (cuidadoDe(iso()) as Fin).molestias.length > 0;
   // ✓ Lo hecho hoy y en la semana: la meta es 3 veces por semana por zona; con 6 en 3 semanas sin molestias, la versión difícil
   const hoy = iso(), est = e() as Fin, hoyHechos: string[] = ((est.dias || {})[hoy] || {}).cuidado || [], semana = cuidadoSemana(est, lunesDeFecha(hoy)) as Record<string, number>, Z = ZONAS as Record<string, string>;
   return (
-    <TarjetaPlegable vista="gym" clave="🛡️ Cuida tus articulaciones" titulo="🛡️ Cuida tus articulaciones" sx={{ display: 'grid', gap: '6px' }}>
+    <TarjetaPlegable vista="gym" clave="🛡️ Cuida tus articulaciones" titulo="🛡️ Cuida tus articulaciones" cerradaAlInicio={!conMolestia}
+      lado={<Box component="small" sx={GRIS}>{lista.filter((x) => hoyHechos.includes(x.zona)).length}/{lista.length} hoy</Box>} sx={{ display: 'grid', gap: '6px' }}>
       <Box sx={GRIS}>5 minutos antes o al final, con banda o liviano. Así se fortalecen los tendones al ritmo de los músculos.</Box>
       <Box data-t="cuidado-semana" sx={{ ...GRIS, display: 'flex', flexWrap: 'wrap', gap: '4px 10px' }}>Esta semana: {lista.map((x) => { const n = semana[x.zona] || 0; return <Box component="span" key={x.zona} sx={{ color: n >= CUIDADO_SEMANA ? 'success.main' : 'text.secondary', fontWeight: 700 }}>{Z[x.zona] || x.zona} {n}/{CUIDADO_SEMANA}{n >= CUIDADO_SEMANA ? ' ✓' : ''}</Box>; })}</Box>
       <Box component="ul" data-t="cuida-articulaciones" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '6px' }}>
         {lista.map((x) => (
-          <Box component="li" key={x.zona} sx={{ fontSize: 14, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '6px', alignItems: 'start' }}>
+          <Box component="li" key={x.zona} sx={{ fontSize: TAMANO.nota, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '6px', alignItems: 'start' }}>
             <Box sx={{ minWidth: 0 }}>
             <Desplegable titulo={<span><b>{x.ej.n}</b> · {dosisBanco(x.ej)} <Box component="span" sx={{ color: 'text.secondary' }}>· {x.titulo}, {x.porque}</Box></span>}>
-              <Box sx={{ display: 'grid', gap: '4px', fontSize: 14, mt: '4px' }}>
+              <Box sx={{ display: 'grid', gap: '4px', fontSize: TAMANO.nota, mt: '4px' }}>
                 <span>{x.ej.para}</span>
                 <span><b>Cómo:</b> {x.ej.como}</span>
                 <Box component="span" sx={{ color: 'warning.main' }}><b>Ojo:</b> {x.ej.ojo}</Box>
                 {x.ej.facil ? <Box component="span" sx={GRIS}>Más fácil: {x.ej.facil}{x.ej.dificil ? ' · Más difícil: ' + x.ej.dificil : ''}</Box> : null}
               </Box>
             </Desplegable>
-            {x.ej.dificil && subirNivelCuidado(est, x.zona, hoy, molestias) ? <Box data-t="cuidado-nivel" sx={{ fontSize: 13, color: 'info.main' }}>⬆ Llevas 6 o más en 3 semanas sin molestias: pasa a la versión difícil. {x.ej.dificil}</Box> : null}
+            {x.ej.dificil && subirNivelCuidado(est, x.zona, hoy, molestias) ? <Box data-t="cuidado-nivel" sx={{ fontSize: TAMANO.chica, color: 'info.main' }}>⬆ Llevas 6 o más en 3 semanas sin molestias: pasa a la versión difícil. {x.ej.dificil}</Box> : null}
             </Box>
             <Chip clickable size="small" data-t="cuidado-hecho" aria-pressed={hoyHechos.includes(x.zona)} color={hoyHechos.includes(x.zona) ? 'success' : 'default'} variant={hoyHechos.includes(x.zona) ? 'filled' : 'outlined'} label={hoyHechos.includes(x.zona) ? '✓ Hecho' : 'Hecho'} onClick={() => accion('gym-cuidado', { zona: x.zona })} sx={{ minHeight: 36 }} />
           </Box>

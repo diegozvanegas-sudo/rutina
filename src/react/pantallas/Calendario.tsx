@@ -9,7 +9,7 @@ import {
   cuadricula, otroMes, festivo, proximosFestivos, fasesEntre, lunaDelDia, estacionesDe, diaDelAno, diasDelAno, semanaIso, esBisiesto, diaJuliano,
 } from '../../calendario.js';
 import { usarEstado } from '../usarEstado';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { ListaPares } from '../ui/ListaPares';
 import { Flecha } from '../ui/Flecha';
@@ -44,11 +44,11 @@ function Celda({ f, mes, elegido, fases, estaciones, gymDe, alElegir }: {
   const titulo = [fechaLarga(f), fes, fase && fase.nombre, est && est.nombre, futbol && 'Fútbol', gym && 'Gym: ' + gymDe(f)?.nombre + ' (' + GYM[gym] + ')'].filter(Boolean).join(' · ');
   return (
     <ButtonBase data-t="dia" data-hoy={hoy ? '' : undefined} aria-label={titulo} aria-pressed={activo ? true : undefined} onClick={() => alElegir(f)}
-      sx={{ minHeight: 52, minWidth: 0, p: '4px 2px', display: 'grid', gridTemplateRows: 'auto 1fr', justifyItems: 'center', gap: '2px', borderRadius: '10px', font: 'inherit',
+      sx={{ minHeight: 52, minWidth: 0, p: '4px 2px', display: 'grid', gridTemplateRows: 'auto 1fr', justifyItems: 'center', gap: '2px', borderRadius: ESQUINA.campo, font: 'inherit',
         border: '1px solid', borderColor: hoy || activo ? 'primary.main' : 'transparent', bgcolor: activo ? tokens.brandSoft : tokens.surface2, color: 'text.primary', opacity: fuera ? 0.4 : 1,
         '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: 1 } }}>
-      <Box component="span" sx={{ fontWeight: 700, fontSize: 15, color: hoy ? 'primary.main' : rojo ? 'error.main' : 'inherit' }}>{Number(f.slice(8))}</Box>
-      <Box component="span" sx={{ fontSize: 11, lineHeight: 1.1, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '1px' }}>
+      <Box component="span" sx={{ fontWeight: 700, fontSize: TAMANO.media, color: hoy ? 'primary.main' : rojo ? 'error.main' : 'inherit' }}>{Number(f.slice(8))}</Box>
+      <Box component="span" sx={{ fontSize: TAMANO.mini, lineHeight: 1.1, display: 'flex', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: '1px' }}>
         {(fase ? fase.icono : '') + (est ? est.icono : '') + (futbol ? '⚽' : '')}{gym && <PuntoGym estado={gym} />}
       </Box>
     </ButtonBase>
@@ -146,7 +146,7 @@ function Explicacion() {
 }
 
 const FILA_SEMANA = { display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '4px' };
-const BOTON_MES = { bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', fontSize: 24 };
+const BOTON_MES = { bgcolor: tokens.surface2, border: '1px solid', borderColor: 'divider', fontSize: TAMANO.icono };
 
 export default function Calendario() {
   const estado = usarEstado();
@@ -174,7 +174,7 @@ export default function Calendario() {
         )}
         <Box data-t="rejilla" role="grid" sx={{ display: 'grid', gap: '4px', mt: '12px' }}>
           <Box role="row" sx={FILA_SEMANA}>
-            {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <Box component="span" role="columnheader" key={i} sx={{ textAlign: 'center', fontSize: 12, fontWeight: 700, color: 'text.secondary' }}>{d}</Box>)}
+            {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => <Box component="span" role="columnheader" key={i} sx={{ textAlign: 'center', fontSize: TAMANO.mini, fontWeight: 700, color: 'text.secondary' }}>{d}</Box>)}
           </Box>
           {semanas.map((s) => (
             <Box role="row" key={s[0]} sx={FILA_SEMANA}>
@@ -183,7 +183,7 @@ export default function Calendario() {
           ))}
         </Box>
         {/* Leyenda: cada señal con lo que quiere decir, en fichas que se acomodan (antes era una sola línea corrida) */}
-        <Box component="ul" aria-label="Qué significa cada señal" sx={{ listStyle: 'none', p: 0, m: '10px 0 6px', display: 'flex', flexWrap: 'wrap', gap: '6px 14px', fontSize: 13, color: 'text.secondary',
+        <Box component="ul" aria-label="Qué significa cada señal" sx={{ listStyle: 'none', p: 0, m: '10px 0 6px', display: 'flex', flexWrap: 'wrap', gap: '6px 14px', fontSize: TAMANO.chica, color: 'text.secondary',
           '& li': { display: 'inline-flex', alignItems: 'center', gap: '5px' } }}>
           <li><Box component="b" sx={{ color: 'error.main' }}>15</Box> domingo o festivo</li>
           <li><PuntoGym estado="hecho" /> gym hecho</li>

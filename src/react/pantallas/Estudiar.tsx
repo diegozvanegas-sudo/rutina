@@ -14,7 +14,7 @@ import { ve } from '../../permisos.js';
 import { promptMentor } from '../../mentor.js';
 import { ingles, resumenIngles } from '../../mejora.js';
 import { piezasEstudio } from '../../vistas/estudiar.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista, DOS } from '../ui/Campo';
@@ -45,9 +45,9 @@ function Figuras({ lista }: { lista?: { titulo: string; vista: string; svg: stri
     <Box sx={{ display: 'grid', gap: '12px', gridTemplateColumns: { sm: lista.length > 1 ? '1fr 1fr' : '1fr' }, my: '12px' }}>
       {lista.map((f) => (
         <Box component="figure" key={f.titulo} sx={{ m: 0, display: 'grid', gap: '6px', justifyItems: 'center' }}>
-          <Box component="svg" role="img" aria-label={f.titulo} viewBox={f.vista} sx={{ width: '100%', maxWidth: 380, height: 'auto', borderRadius: '12px', ...FIGURA }}
+          <Box component="svg" role="img" aria-label={f.titulo} viewBox={f.vista} sx={{ width: '100%', maxWidth: 380, height: 'auto', borderRadius: ESQUINA.boton, ...FIGURA }}
             dangerouslySetInnerHTML={{ __html: '<rect class="papel" x="0" y="0" width="100%" height="100%"/>' + f.svg }} />
-          <Box component="figcaption" sx={{ color: 'text.secondary', fontSize: 13, textAlign: 'center' }}>{f.titulo}</Box>
+          <Box component="figcaption" sx={{ color: 'text.secondary', fontSize: TAMANO.chica, textAlign: 'center' }}>{f.titulo}</Box>
         </Box>
       ))}
     </Box>
@@ -57,12 +57,12 @@ const S = piezasEstudio as Fin;
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
 const Tarjeta = ({ children, sx, component = 'section' }: { children: ReactNode; sx?: object; component?: string }) => <Card component={component as 'section'} sx={{ mb: '14px', ...sx }}>{children}</Card>;
 const Botones = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap', my: '8px' }}>{children}</Box>;
-const Grande = { minHeight: 56, fontSize: 17 };
+const Grande = { minHeight: 56, fontSize: TAMANO.titulo };
 const Bajada = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'text.secondary', m: '-8px 0 12px' }}>{children}</Box>;
 const Volver = ({ datos, children }: { datos: Record<string, string>; children: ReactNode }) => <Button color="secondary" {...datos} sx={{ mb: '8px' }}>{children}</Button>;
-const Respuesta = ({ children, sx }: { children: ReactNode; sx?: object }) => <Box sx={{ bgcolor: tokens.surface2, borderLeft: '3px solid', borderColor: 'primary.main', borderRadius: '8px', p: '8px 10px', lineHeight: 1.5, ...sx }}>{children}</Box>;
+const Respuesta = ({ children, sx }: { children: ReactNode; sx?: object }) => <Box sx={{ bgcolor: tokens.surface2, borderLeft: '3px solid', borderColor: 'primary.main', borderRadius: ESQUINA.chico, p: '8px 10px', lineHeight: 1.5, ...sx }}>{children}</Box>;
 const Recordar = ({ children }: { children: ReactNode }) => <Box component="ol" sx={{ m: 0, pl: '20px', display: 'grid', gap: '12px', '& > li': { display: 'grid', gap: '6px', justifyItems: 'start' } }}>{children}</Box>;
-const TituloGrupo = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: '18px 0 8px', color: 'text.secondary', fontSize: 15, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>{children}</Box>;
+const TituloGrupo = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ m: '18px 0 8px', color: 'text.secondary', fontSize: TAMANO.media, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.04em' }}>{children}</Box>;
 const nombreLeccion = (s: Fin) => { const c = curso(s.curso) as Fin, l = leccion(c, s.n) as Fin; return c.icono + ' ' + c.nombre + ' · lección ' + s.n + ': ' + l.titulo; };
 
 // El cronómetro de estudio corre aquí mismo (su propio reloj, sin el data-crono de las pantallas de antes)
@@ -71,9 +71,9 @@ function Cronometro({ c }: { c: Fin }) {
   useEffect(() => { if (!corre) return undefined; const t = setInterval(() => tic((n) => n + 1), 500); return () => clearInterval(t); }, [corre]);
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', color: 'text.secondary', alignSelf: 'end' }}>
-      <Box component="span" role="timer" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: 22, fontWeight: 800, color: 'text.primary' }}>{reloj(segundosCrono(c))}</Box>
+      <Box component="span" role="timer" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: TAMANO.cifraGrande, fontWeight: 800, color: 'text.primary' }}>{reloj(segundosCrono(c))}</Box>
       <Button color="secondary" data-accion="estudio-crono">{corre ? '⏸ Pausa' : '▶ Estudiar'}</Button>
-      <Box component="small" sx={{ fontSize: 14 }}>Suma a tu meta de 📖 Lectura</Box>
+      <Box component="small" sx={{ fontSize: TAMANO.nota }}>Suma a tu meta de 📖 Lectura</Box>
     </Box>
   );
 }
@@ -84,7 +84,7 @@ function tarjetaPlan(e: Fin) {
   let cuerpo: ReactNode;
   if (!S.cursosVisibles().length) cuerpo = <Parrafo>Aún no hay cursos disponibles para ti.</Parrafo>;
   else if (p.listo) cuerpo = <>
-    <Box component="p" sx={{ fontSize: 20, m: '4px 0 12px' }}>✅ Listo por hoy</Box>
+    <Box component="p" sx={{ fontSize: TAMANO.cifra, m: '4px 0 12px' }}>✅ Listo por hoy</Box>
     <Nota>{h && (h.lecciones || h.repasos) ? 'Hoy: ' + (h.lecciones || 0) + ' lección(es) y ' + (h.repasos || 0) + ' repaso(s). Mañana vuelven tus tarjetas.' : 'No hay nada pendiente.'}</Nota>
   </>;
   else cuerpo = <>
@@ -183,11 +183,11 @@ function escuchar(ver: Fin, c: Fin, l: Fin) {
       <Button fullWidth color="secondary" data-accion="estudio-sombra" data-n={l.n}>{ver.sombra ? '⏹ Parar' : '🔁 Sombra: todas, con pausa para repetir'}</Button>
       <Box component="ul" sx={{ listStyle: 'none', p: 0, m: '8px 0 0', display: 'grid', gap: '6px' }}>
         {(l.escuchar as [string, string][]).map(([en, es], i) => (
-          <Box component="li" key={i} sx={{ ...FILA, gap: '8px', p: '8px 10px', bgcolor: 'background.default', borderRadius: '10px' }}>
+          <Box component="li" key={i} sx={{ ...FILA, gap: '8px', p: '8px 10px', bgcolor: 'background.default', borderRadius: ESQUINA.campo }}>
             <Box component="span" sx={{ display: 'grid', gap: '2px', minWidth: 0 }}><b lang={c.idioma || 'en'}>{en}</b><Box component="small" sx={{ color: 'text.secondary' }}>{es}</Box></Box>
             <Box component="span" sx={{ display: 'flex', gap: '4px', flex: 'none' }}>
-              <IconButton data-accion="estudio-hablar" data-n={l.n} data-i={i} aria-label="Escuchar" sx={{ fontSize: 20 }}>🔊</IconButton>
-              <IconButton data-accion="estudio-hablar" data-n={l.n} data-i={i} data-lento="1" aria-label="Escuchar lento" sx={{ fontSize: 20 }}>🐢</IconButton>
+              <IconButton data-accion="estudio-hablar" data-n={l.n} data-i={i} aria-label="Escuchar" sx={{ fontSize: TAMANO.cifra }}>🔊</IconButton>
+              <IconButton data-accion="estudio-hablar" data-n={l.n} data-i={i} data-lento="1" aria-label="Escuchar lento" sx={{ fontSize: TAMANO.cifra }}>🐢</IconButton>
             </Box>
           </Box>
         ))}
@@ -300,7 +300,7 @@ function pestanaMapa(e: Fin, ver: Fin) {
         <Button fullWidth data-accion="estudio-copiar-mentor">📋 Copiar prompt</Button>
         <Desplegable titulo={<Box component="span" sx={{ fontWeight: 400 }}>Ver el prompt</Box>}>
           <Box component="textarea" id="prompt-mentor" rows={12} readOnly value={promptMentor(c, S.P(), { minutos: e.config.estudio.minutos })}
-            sx={{ width: '100%', boxSizing: 'border-box', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px' }} />
+            sx={{ width: '100%', boxSizing: 'border-box', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, p: '10px' }} />
         </Desplegable>
       </TarjetaPlegable>
     </>
@@ -360,7 +360,7 @@ function vistaCurso(e: Fin, ver: Fin) {
       </Tarjeta>
       {c.id === 'ingles-b2' ? tarjetaIngles() : null}
       <Box role="group" aria-label="Pestañas del curso" sx={{ display: 'flex', gap: '8px', p: '2px 0 12px', overflowX: 'auto', scrollbarWidth: 'none', flexWrap: { md: 'wrap' } }}>
-        {tabs.map(([k, txt]) => <Chip key={k} clickable data-accion="estudio-pestana" data-p={k} aria-pressed={t === k} color={t === k ? 'primary' : 'default'} variant={t === k ? 'filled' : 'outlined'} label={txt} sx={{ flex: 'none', fontSize: 15 }} />)}
+        {tabs.map(([k, txt]) => <Chip key={k} clickable data-accion="estudio-pestana" data-p={k} aria-pressed={t === k} color={t === k ? 'primary' : 'default'} variant={t === k ? 'filled' : 'outlined'} label={txt} sx={{ flex: 'none', fontSize: TAMANO.media }} />)}
       </Box>
       {t === 'lecciones' ? pestanaLecciones() : t === 'mapa' ? pestanaMapa(e, ver) : t === 'proyecto' ? pestanaProyecto() : t === 'fuentes' ? pestanaFuentes() : pestanaHoy(ver)}
     </>
@@ -384,9 +384,9 @@ function vistaRepaso(e: Fin, repaso: Fin) {
       <Bajada>Tarjeta {repaso.i + 1} de {repaso.ids.length} · {t.curso.icono} {t.curso.nombre}, lección {t.leccion.n}</Bajada>
       <Avance parte={repaso.i / repaso.ids.length} />
       <Tarjeta sx={{ display: 'grid', gap: '12px', mt: '14px' }}>
-        <Box component="p" sx={{ fontSize: 20, fontWeight: 700, m: '6px 0', lineHeight: 1.4 }}>{t.frente}</Box>
+        <Box component="p" sx={{ fontSize: TAMANO.cifra, fontWeight: 700, m: '6px 0', lineHeight: 1.4 }}>{t.frente}</Box>
         {repaso.volteada ? <>
-          <Respuesta sx={{ fontSize: 17 }}>{t.reverso}</Respuesta>
+          <Respuesta sx={{ fontSize: TAMANO.titulo }}>{t.reverso}</Respuesta>
           <Botones>
             <Button data-accion="estudio-responder" data-ok="" sx={{ ...Grande, bgcolor: tokens.rojoFondo, color: tokens.peligroInk, '&:hover': { bgcolor: tokens.rojoFondo } }}>✗ No la sabía</Button>
             <Button data-accion="estudio-responder" data-ok="1" sx={Grande}>✓ La sabía</Button>

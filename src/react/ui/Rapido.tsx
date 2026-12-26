@@ -5,7 +5,7 @@
 import { useId, useRef, type ReactNode } from 'react';
 import { Box, ButtonBase, Chip, OutlinedInput } from '@mui/material';
 import { ejecutar } from '../../ui.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 
 type Datos = Record<string, string>;
 const guardarCon = (accion: string, valor: string, datos: Datos) =>
@@ -24,14 +24,14 @@ function latir(el: HTMLElement | null) {
 
 const Boton = ({ children, etiqueta, onClick }: { children: ReactNode; etiqueta: string; onClick: () => void }) => (
   <ButtonBase aria-label={etiqueta} onClick={onClick}
-    sx={{ width: 48, height: 48, flex: 'none', borderRadius: '12px', bgcolor: tokens.surface2, color: 'text.primary', fontSize: 22, fontWeight: 700,
+    sx={{ width: 48, height: 48, flex: 'none', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, color: 'text.primary', fontSize: TAMANO.cifraGrande, fontWeight: 700,
       '&:active': { transform: 'scale(.94)' }, '&:hover': { bgcolor: tokens.line }, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
     {children}
   </ButtonBase>
 );
 const Fichas = ({ fichas, alElegir, nombre }: { fichas: [string, ReactNode][]; alElegir: (v: string) => void; nombre: string }) => (fichas.length
   ? <Box role="group" aria-label={nombre} sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px', mt: '6px' }}>
-      {fichas.map(([v, t]) => <Chip key={v + String(t)} clickable size="small" variant="outlined" label={t} onClick={() => alElegir(v)} sx={{ height: 40, fontSize: 14 }} />)}
+      {fichas.map(([v, t]) => <Chip key={v + String(t)} clickable size="small" variant="outlined" label={t} onClick={() => alElegir(v)} sx={{ height: 40, fontSize: TAMANO.nota }} />)}
     </Box>
   : null);
 
@@ -47,14 +47,14 @@ export function Ajustar({ etiqueta, valor, base, paso, min = 0, max = Infinity, 
   const mover = (s: number) => poner(desde == null ? Math.max(min, s > 0 ? paso : 0) : desde + s * paso);
   return (
     <Box sx={{ minWidth: 0 }}>
-      <Box component="label" htmlFor={id} sx={{ display: 'block', fontSize: 14, color: 'text.secondary', mb: '4px' }}>{etiqueta}</Box>
+      <Box component="label" htmlFor={id} sx={{ display: 'block', fontSize: TAMANO.nota, color: 'text.secondary', mb: '4px' }}>{etiqueta}</Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <Boton etiqueta={'Bajar ' + etiqueta} onClick={() => mover(-1)}>−</Boton>
         <Box ref={caja} sx={{ flex: 1, minWidth: 0, ...LATIDO }}>
           {/* key: al cambiar con − y + el campo muestra el valor nuevo */}
           <OutlinedInput key={String(valor ?? '')} fullWidth inputMode="decimal" defaultValue={valor != null ? texto(valor) : ''} placeholder={desde != null ? texto(desde) : ''}
-            inputProps={{ id, 'data-cambio': accion, ...Object.fromEntries(Object.entries(datos).map(([k, v]) => ['data-' + k, v])), style: { textAlign: 'center', fontSize: 22, fontWeight: 800, minWidth: 0 } }}
-            endAdornment={unidad ? <Box component="span" sx={{ color: 'text.secondary', fontSize: 14, pr: '4px', whiteSpace: 'nowrap', flex: 'none' }}>{unidad}</Box> : undefined} />
+            inputProps={{ id, 'data-cambio': accion, ...Object.fromEntries(Object.entries(datos).map(([k, v]) => ['data-' + k, v])), style: { textAlign: 'center', fontSize: TAMANO.cifraGrande, fontWeight: 800, minWidth: 0 } }}
+            endAdornment={unidad ? <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.nota, pr: '4px', whiteSpace: 'nowrap', flex: 'none' }}>{unidad}</Box> : undefined} />
         </Box>
         <Boton etiqueta={'Subir ' + etiqueta} onClick={() => mover(1)}>＋</Boton>
       </Box>
@@ -82,12 +82,12 @@ export function Hora({ etiqueta, valor, porDefecto, accion, datos = {}, siempre 
   const desde = aMin(valor) ?? aMin(siempre[0]) ?? aMin(porDefecto) ?? 0;
   return (
     <Box sx={{ minWidth: 0 }}>
-      <Box component="label" htmlFor={id} sx={{ display: 'block', fontSize: 14, color: 'text.secondary', mb: '4px' }}>{etiqueta}</Box>
+      <Box component="label" htmlFor={id} sx={{ display: 'block', fontSize: TAMANO.nota, color: 'text.secondary', mb: '4px' }}>{etiqueta}</Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
         <Boton etiqueta={etiqueta + ': 15 minutos antes'} onClick={() => poner(aHora(valor ? desde - 15 : desde))}>−</Boton>
         <Box ref={caja} sx={{ flex: 1, minWidth: 0, ...LATIDO }}>
           <OutlinedInput key={valor || ''} fullWidth type="time" defaultValue={valor || ''}
-            inputProps={{ id, 'data-cambio': accion, ...Object.fromEntries(Object.entries(datos).map(([k, v]) => ['data-' + k, v])), style: { textAlign: 'center', fontSize: 18, fontWeight: 700, minWidth: 0 } }} />
+            inputProps={{ id, 'data-cambio': accion, ...Object.fromEntries(Object.entries(datos).map(([k, v]) => ['data-' + k, v])), style: { textAlign: 'center', fontSize: TAMANO.destacado, fontWeight: 700, minWidth: 0 } }} />
         </Box>
         <Boton etiqueta={etiqueta + ': 15 minutos después'} onClick={() => poner(aHora(valor ? desde + 15 : desde))}>＋</Boton>
       </Box>

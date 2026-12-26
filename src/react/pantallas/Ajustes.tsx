@@ -15,7 +15,7 @@ import { soportados, avisosActivos } from '../../avisos.js';
 import { bloqueo, huellaActiva } from '../../bloqueo.js';
 import { avisosDeSuplementos } from '../../vistas/suplementos.js';
 import { piezasAjustes } from '../../vistas/ajustes.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TEMAS, LETRAS, leerApariencia } from '../../apariencia.js';
 import { datosLateral } from '../armazon.js';
 import { MAX_ABAJO } from '../../barra-abajo.js';
@@ -43,9 +43,9 @@ const B = bloqueo as Fin;
 
 const Botones = ({ children }: { children: ReactNode }) => <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', my: '8px' }}>{children}</Box>;
 const Aviso = ({ children, alerta = false }: { children: ReactNode; alerta?: boolean }) => (
-  <Box component="p" role={alerta ? 'alert' : undefined} sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14, my: '8px' }}>{children}</Box>
+  <Box component="p" role={alerta ? 'alert' : undefined} sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, my: '8px' }}>{children}</Box>
 );
-const Subtitulo = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ fontSize: 18, fontWeight: 700, m: '14px 0 6px' }}>{children}</Box>;
+const Subtitulo = ({ children }: { children: ReactNode }) => <Box component="h2" sx={{ fontSize: TAMANO.destacado, fontWeight: 700, m: '14px 0 6px' }}>{children}</Box>;
 // Casilla nativa con su data-cambio (se rehace con lo guardado cada vez que cambia)
 const Interruptor = ({ marcado, datos, children }: { marcado: boolean; datos: Record<string, string>; children: ReactNode }) => (
   <Box component="label" sx={{ display: 'flex', gap: '12px', alignItems: 'center', cursor: 'pointer', minHeight: 40 }}>
@@ -160,8 +160,8 @@ function Errores() {
         <>
           <Box component="ul" data-t="errores" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: '6px' }}>
             {lista.slice(0, 15).map((x, i) => (
-              <Box component="li" key={i} sx={{ py: '6px', borderBottom: '1px solid', borderColor: 'divider', fontSize: 14, overflowWrap: 'anywhere' }}>
-                <Box component="span" sx={{ color: 'text.secondary', fontSize: 13 }}>{new Date(x.ts).toLocaleString('es-CO')} · {x.origen}{x.veces > 1 ? ' · ' + x.veces + ' veces' : ''}</Box><br />{x.mensaje}
+              <Box component="li" key={i} sx={{ py: '6px', borderBottom: '1px solid', borderColor: 'divider', fontSize: TAMANO.nota, overflowWrap: 'anywhere' }}>
+                <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{new Date(x.ts).toLocaleString('es-CO')} · {x.origen}{x.veces > 1 ? ' · ' + x.veces + ' veces' : ''}</Box><br />{x.mensaje}
               </Box>
             ))}
           </Box>
@@ -200,7 +200,7 @@ function Nube() {
   return (
     <TarjetaPlegable cerradaAlInicio vista={VISTA} clave="☁️ Nube" titulo="☁️ Nube">
       <Parrafo>{N.usuario.correo}</Parrafo>
-      <Box component="p" sx={{ fontSize: 13, color: COLOR_NUBE[N.estado] || 'text.secondary', my: '6px' }}>{textoNube()}{N.ultima ? ' · ' + hora(N.ultima) : ''}</Box>
+      <Box component="p" sx={{ fontSize: TAMANO.chica, color: COLOR_NUBE[N.estado] || 'text.secondary', my: '6px' }}>{textoNube()}{N.ultima ? ' · ' + hora(N.ultima) : ''}</Box>
       {N.error ? <Aviso>{N.error}</Aviso> : null}
       {N.vieja ? <Botones><Button data-t="actualizar-app" onClick={() => location.reload()}>↻ Actualizar la app ahora</Button></Botones> : null}
       {N.proteccion ? (
@@ -279,8 +279,8 @@ function AvisosDelDia({ c }: { c: Fin }) {
 // En pasos: la app crea la clave y da el script con ella puesta, arregla la dirección si pegan el ID y explica cada error
 const Paso = ({ n, listo, titulo, children }: { n: number; listo: boolean; titulo: ReactNode; children?: ReactNode }) => (
   <Box component="li" data-t={'drive-paso-' + n} sx={{ display: 'grid', gridTemplateColumns: '32px minmax(0, 1fr)', gap: '10px', p: '10px 0', borderTop: n > 1 ? '1px solid' : 0, borderColor: 'divider' }}>
-    <Box component="span" aria-label={listo ? 'Listo' : 'Paso ' + n} sx={{ width: 30, height: 30, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 14, bgcolor: listo ? 'primary.main' : tokens.surface2, color: listo ? 'primary.contrastText' : 'text.primary' }}>{listo ? '✓' : n}</Box>
-    <Box sx={{ minWidth: 0, display: 'grid', gap: '8px' }}><Box component="b" sx={{ fontSize: 15 }}>{titulo}</Box>{children}</Box>
+    <Box component="span" aria-label={listo ? 'Listo' : 'Paso ' + n} sx={{ width: 30, height: 30, borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: TAMANO.nota, bgcolor: listo ? 'primary.main' : tokens.surface2, color: listo ? 'primary.contrastText' : 'text.primary' }}>{listo ? '✓' : n}</Box>
+    <Box sx={{ minWidth: 0, display: 'grid', gap: '8px' }}><Box component="b" sx={{ fontSize: TAMANO.media }}>{titulo}</Box>{children}</Box>
   </Box>
 );
 async function copiar(texto: string, aviso: string) {
@@ -305,7 +305,7 @@ function Drive({ c }: { c: Fin }) {
       <Nota>Las imágenes de <Link href="#imagenes" sx={{ color: 'primary.main' }}>🖼️ Imágenes</Link> se guardan en tu Drive, en la carpeta «Rutina · Imágenes» (una subcarpeta por álbum). Quedan privadas: solo tú las ves. Se hace una sola vez.</Nota>
       <Box component="ol" sx={{ listStyle: 'none', m: 0, p: 0 }}>
         <Paso n={1} listo={claveBuena} titulo="Tu clave y el script">
-          {claveBuena ? <Box component="code" data-t="drive-clave-ver" sx={{ fontSize: 13, wordBreak: 'break-all', bgcolor: 'background.default', p: '6px 8px', borderRadius: '8px' }}>{d.clave}</Box>
+          {claveBuena ? <Box component="code" data-t="drive-clave-ver" sx={{ fontSize: TAMANO.chica, wordBreak: 'break-all', bgcolor: 'background.default', p: '6px 8px', borderRadius: ESQUINA.chico }}>{d.clave}</Box>
             : <Nota sx={{ m: 0 }}>{d.clave ? '⚠️ Esa no sirve como clave (es el ID de implementación). ' : ''}La app crea una clave al azar y te da el script con ella ya puesta.</Nota>}
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {claveBuena
@@ -315,7 +315,7 @@ function Drive({ c }: { c: Fin }) {
           </Box>
         </Paso>
         <Paso n={2} listo={urlBuena} titulo="Pégalo en Google e impleméntalo">
-          <Box component="ol" sx={{ m: 0, pl: '20px', fontSize: 14, color: 'text.secondary', display: 'grid', gap: '4px' }}>
+          <Box component="ol" sx={{ m: 0, pl: '20px', fontSize: TAMANO.nota, color: 'text.secondary', display: 'grid', gap: '4px' }}>
             <li>Abre <Link href="https://script.google.com/home/start" target="_blank" rel="noopener" sx={{ color: 'primary.main' }}>script.google.com ↗</Link> → tu proyecto (o Nuevo proyecto). Borra todo, pega el script y guarda (💾).</li>
             <li><b>Implementar → Nueva implementación</b> → tipo <b>Aplicación web</b> · Ejecutar como: <b>yo</b> · Quién tiene acceso: <b>Cualquier usuario</b> → Implementar, y autoriza el acceso a Drive.</li>
             <li>Si ya lo habías implementado: <b>Implementar → Gestionar implementaciones → ✏️ → Versión: Nueva versión → Implementar</b>. La dirección no cambia.</li>
@@ -372,7 +372,7 @@ function Uso({ c }: { c: Fin }) {
       {top.length ? (
         <Box component="ol" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '6px' }}>
           {top.map(([k, n]) => (
-            <Box component="li" key={k} sx={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '2px 10px', fontSize: 15 }}>
+            <Box component="li" key={k} sx={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: '2px 10px', fontSize: TAMANO.media }}>
               <span>{nombreSeccion(k)}</span><b>{n}</b>
               <Box sx={{ gridColumn: '1 / -1', height: 6, borderRadius: 3, bgcolor: tokens.surface2 }}><Box sx={{ height: 6, borderRadius: 3, bgcolor: 'primary.main', width: Math.max(4, (n / max) * 100) + '%' }} /></Box>
             </Box>

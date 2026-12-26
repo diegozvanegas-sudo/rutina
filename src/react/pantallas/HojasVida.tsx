@@ -15,7 +15,7 @@ import {
 } from '../../hojas-de-vida.js';
 import { pintarYMedir, medir, imprimir, leerArchivo, cargarImagen, fotoCuadrada, fotoNormal, bajarArchivo } from '../../hojas-de-vida-equipo.js';
 import { usarEstado } from '../usarEstado';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TituloPantalla, Nota, Detalle } from '../ui/Textos';
 import { Campo, CampoLargo, DOS } from '../ui/Campo';
 import { Opciones } from '../ui/Varios';
@@ -74,7 +74,7 @@ function guardarRuta(id: string, ruta: string, valor: string) {
 
 const mover = (l: Fin[], i: number, d: number) => { const j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; };
 const BOTON = { minHeight: 44 };
-const CAJA = { display: 'grid', gap: '10px', p: '12px', borderRadius: '12px', border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface2 };
+const CAJA = { display: 'grid', gap: '10px', p: '12px', borderRadius: ESQUINA.boton, border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface2 };
 
 // ---------- Piezas del formulario ----------
 /** Botones pequeños de una fila: subir, bajar y quitar */
@@ -99,7 +99,7 @@ function MesAno({ etiqueta, valor, actual = false, alCambiar, id }: { etiqueta: 
   };
   return (
     <Box sx={{ display: 'grid', gap: '4px' }}>
-      <Box component="label" htmlFor={id} sx={{ fontSize: 14, color: 'text.secondary' }}>{etiqueta}</Box>
+      <Box component="label" htmlFor={id} sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>{etiqueta}</Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: m === 'actual' ? '1fr' : '1fr 1fr', gap: '6px' }}>
         <NativeSelect id={id} input={<OutlinedInput fullWidth />} value={m} onChange={(ev) => poner(ev.target.value, a)} inputProps={{ 'aria-label': etiqueta + ': mes' }}>
           <option value="">Mes</option>
@@ -155,10 +155,10 @@ function Frases({ abierto, cerrar, cargo, que, alElegir }: { abierto: boolean; c
         <Nota sx={{ mt: 0 }}>Toca una para agregarla y después edítala. Donde dice «__» va un número tuyo: no se inventa.</Nota>
         {grupos.map((g, n) => (
           <Box key={g.id} sx={{ mb: '12px' }}>
-            <Box sx={{ fontWeight: 700, fontSize: 15, my: '6px' }}>{g.nombre}{n === 0 && g.claves.test(cargo) ? ' · para tu cargo' : ''}</Box>
+            <Box sx={{ fontWeight: 700, fontSize: TAMANO.media, my: '6px' }}>{g.nombre}{n === 0 && g.claves.test(cargo) ? ' · para tu cargo' : ''}</Box>
             {(g[que] as string[]).map((t) => (
               <ButtonBase key={t} data-t="hv-frase" onClick={() => { alElegir(t); toast('＋ Agregada'); }}
-                sx={{ display: 'block', width: '100%', textAlign: 'left', p: '10px', mb: '4px', borderRadius: '10px', border: '1px solid', borderColor: 'divider', fontSize: 15, minHeight: 44 }}>
+                sx={{ display: 'block', width: '100%', textAlign: 'left', p: '10px', mb: '4px', borderRadius: ESQUINA.campo, border: '1px solid', borderColor: 'divider', fontSize: TAMANO.media, minHeight: 44 }}>
                 ＋ {t}
               </ButtonBase>
             ))}
@@ -183,11 +183,11 @@ function Recorte({ src, cerrar, alGuardar }: { src: string | null; cerrar: () =>
           {vista ? <Box component="img" src={vista} alt="Cómo queda la foto" sx={{ width: '100%', height: '100%', display: 'block' }} /> : null}
         </Box>
         <Box sx={{ display: 'grid', gap: '2px', px: '6px' }}>
-          <Box component="label" sx={{ fontSize: 14 }}>🔍 Acercar</Box>
+          <Box component="label" sx={{ fontSize: TAMANO.nota }}>🔍 Acercar</Box>
           <Slider value={z} min={1} max={3} step={0.05} onChange={(_, v) => ponerZ(v as number)} aria-label="Acercar" />
-          <Box component="label" sx={{ fontSize: 14 }}>↔️ Izquierda o derecha</Box>
+          <Box component="label" sx={{ fontSize: TAMANO.nota }}>↔️ Izquierda o derecha</Box>
           <Slider value={x} min={0} max={100} onChange={(_, v) => ponerX(v as number)} aria-label="Mover a la izquierda o a la derecha" />
-          <Box component="label" sx={{ fontSize: 14 }}>↕️ Arriba o abajo</Box>
+          <Box component="label" sx={{ fontSize: TAMANO.nota }}>↕️ Arriba o abajo</Box>
           <Slider value={y} min={0} max={100} onChange={(_, v) => ponerY(v as number)} aria-label="Mover arriba o abajo" />
         </Box>
         <Nota>Se guarda cuadrada de 400 px (pesa poco). La hoja la muestra en un círculo.</Nota>
@@ -207,7 +207,7 @@ function Nivel({ valor, nombre, alCambiar }: { valor: number; nombre: string; al
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: '12px', px: '6px' }}>
       <Slider value={v} min={0} max={100} step={5} onChange={(_, n) => ponerV(n as number)} onChangeCommitted={(_, n) => alCambiar(n as number)} aria-label={nombre} />
-      <Box component="span" sx={{ width: 44, textAlign: 'right', fontSize: 14, flex: 'none' }}>{v} %</Box>
+      <Box component="span" sx={{ width: 44, textAlign: 'right', fontSize: TAMANO.nota, flex: 'none' }}>{v} %</Box>
     </Box>
   );
 }
@@ -241,12 +241,12 @@ function VistaPrevia({ h, formato, alMedir, editar, nombre = 'hv-vista' }: { h: 
   }, [huella]);
   const escala = ancho ? ancho / ANCHO_PX : 0.5;
   return (
-    <Box ref={caja} sx={{ width: '100%', height: ALTO_PX * paginas * escala, position: 'relative', overflow: 'hidden', borderRadius: '6px', boxShadow: '0 2px 14px rgba(0,0,0,.35)', bgcolor: '#fff' }}>
+    <Box ref={caja} sx={{ width: '100%', height: ALTO_PX * paginas * escala, position: 'relative', overflow: 'hidden', borderRadius: ESQUINA.mini, boxShadow: '0 2px 14px rgba(0,0,0,.35)', bgcolor: '#fff' }}>
       <Box component="iframe" ref={marco} data-t={nombre} title={'Hoja de vida (' + (formato === 'portales' ? 'portales' : 'diseño') + ')' + (editar ? ': toca un texto para cambiarlo' : '')} tabIndex={editar ? 0 : -1}
         sx={{ position: 'absolute', top: 0, left: 0, width: ANCHO_PX + 'px', height: ALTO_PX * paginas + 'px', border: 0, transform: `scale(${escala})`, transformOrigin: '0 0', pointerEvents: editar ? 'auto' : 'none', bgcolor: '#fff' }} />
       {Array.from({ length: paginas - 1 }, (_, i) => (
         <Box key={i} aria-hidden="true" sx={{ position: 'absolute', left: 0, right: 0, top: ALTO_PX * (i + 1) * escala, borderTop: '2px dashed', borderColor: tokens.rojo, pointerEvents: 'none' }}>
-          <Box component="span" sx={{ position: 'absolute', right: 6, top: 2, fontSize: 12, fontWeight: 700, color: '#fff', bgcolor: tokens.rojo, borderRadius: '6px', px: '6px' }}>Página {i + 2}</Box>
+          <Box component="span" sx={{ position: 'absolute', right: 6, top: 2, fontSize: TAMANO.mini, fontWeight: 700, color: '#fff', bgcolor: tokens.rojo, borderRadius: ESQUINA.mini, px: '6px' }}>Página {i + 2}</Box>
         </Box>
       ))}
     </Box>
@@ -334,7 +334,7 @@ function Editor({ h }: { h: Fin }) {
                 {x.cargos.map((k: Fin, j: number) => {
                   const k0 = e0 + '.cargos.' + k.id;
                   return (
-                    <Box key={k.id} data-t="hv-cargo" sx={{ display: 'grid', gap: '8px', p: '10px', borderRadius: '10px', bgcolor: tokens.surface, border: '1px solid', borderColor: 'divider' }}>
+                    <Box key={k.id} data-t="hv-cargo" sx={{ display: 'grid', gap: '8px', p: '10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface, border: '1px solid', borderColor: 'divider' }}>
                       <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: '6px' }}>
                         <Box sx={{ flex: 1, minWidth: 0 }}><Campo key={llave(k0 + '.cargo')} etiqueta={x.cargos.length > 1 ? 'Cargo ' + (j + 1) + (j === 0 ? ' (el más reciente)' : '') : 'Cargo'} {...campo(k0 + '.cargo')} /></Box>
                         {x.cargos.length > 1 ? <Mover l={x.cargos} i={j} alCambiar={al} nombre="cargo" quitar={() => { if (confirm('¿Quitar el cargo «' + (k.cargo || 'sin nombre') + '»?')) c(() => x.cargos.splice(j, 1)); }} /> : null}
@@ -344,7 +344,7 @@ function Editor({ h }: { h: Fin }) {
                         <MesAno id={'hv-hasta-' + k.id} etiqueta="Hasta" valor={k.hasta} actual alCambiar={(v) => c(() => { k.hasta = v; })} />
                       </Box>
                       {x.cargos.length > 1 ? <FormControlLabel control={<Checkbox checked={!!k.duracion} onChange={(ev) => c(() => { k.duracion = ev.target.checked; })} />} label="Mostrar cuánto duró (diseño)" /> : null}
-                      <Box sx={{ fontSize: 14, color: 'text.secondary' }}>Viñetas (lo que hacías y lograste)</Box>
+                      <Box sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>Viñetas (lo que hacías y lograste)</Box>
                       {k.vinetas.map((v: Fin, n: number) => {
                         const r = k0 + '.vinetas.' + v.id + '.t';
                         return (
@@ -352,10 +352,10 @@ function Editor({ h }: { h: Fin }) {
                             <OutlinedInput key={llave(r)} fullWidth multiline minRows={1} defaultValue={v.t} inputProps={{ 'aria-label': 'Viñeta ' + (n + 1), maxLength: 400, 'data-ruta': r }}
                               onBlur={(ev) => guardarRuta(id, r, ev.target.value)} sx={faltaLlenar(v.t) ? { '& fieldset': { borderColor: tokens.amarillo } } : undefined} />
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                              <NativeSelect value={v.en} onChange={(ev) => c(() => { v.en = ev.target.value; })} input={<OutlinedInput size="small" />} inputProps={{ 'aria-label': 'Dónde sale la viñeta ' + (n + 1) }} sx={{ fontSize: 14 }}>
+                              <NativeSelect value={v.en} onChange={(ev) => c(() => { v.en = ev.target.value; })} input={<OutlinedInput size="small" />} inputProps={{ 'aria-label': 'Dónde sale la viñeta ' + (n + 1) }} sx={{ fontSize: TAMANO.nota }}>
                                 {DONDE.map(([d, t]) => <option key={d} value={d}>{t}</option>)}
                               </NativeSelect>
-                              {faltaLlenar(v.t) ? <Box component="span" sx={{ fontSize: 13, color: tokens.amarillo }}>falta llenar «__»</Box> : null}
+                              {faltaLlenar(v.t) ? <Box component="span" sx={{ fontSize: TAMANO.chica, color: tokens.amarillo }}>falta llenar «__»</Box> : null}
                               <Box sx={{ flex: 1 }} />
                               <Mover l={k.vinetas} i={n} alCambiar={al} nombre="viñeta" />
                             </Box>
@@ -479,17 +479,17 @@ function Editor({ h }: { h: Fin }) {
               const activa = h.colores.principal === k.principal && h.colores.acento === k.acento;
               return (
                 <ButtonBase key={k.id} data-t="hv-combinacion" aria-pressed={activa} aria-label={k.nombre} title={k.nombre} onClick={() => c((x) => { x.colores = { principal: k.principal, acento: k.acento }; })}
-                  sx={{ display: 'flex', alignItems: 'center', gap: '6px', p: '6px 10px', minHeight: 44, borderRadius: '999px', border: '2px solid', borderColor: activa ? 'primary.main' : 'divider' }}>
+                  sx={{ display: 'flex', alignItems: 'center', gap: '6px', p: '6px 10px', minHeight: 44, borderRadius: ESQUINA.pildora, border: '2px solid', borderColor: activa ? 'primary.main' : 'divider' }}>
                   <Box component="span" sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: k.principal }} />
                   <Box component="span" sx={{ width: 18, height: 18, borderRadius: '50%', bgcolor: k.acento, ml: '-10px', border: '2px solid', borderColor: tokens.surface }} />
-                  <Box component="span" sx={{ fontSize: 14 }}>{k.nombre}</Box>
+                  <Box component="span" sx={{ fontSize: TAMANO.nota }}>{k.nombre}</Box>
                 </ButtonBase>
               );
             })}
           </Box>
           <Box sx={DOS}>
             {[['principal', 'Principal (columna)'], ['acento', 'Acento']].map(([k, t]) => (
-              <Box key={k} component="label" sx={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: 44, fontSize: 15 }}>
+              <Box key={k} component="label" sx={{ display: 'flex', alignItems: 'center', gap: '8px', minHeight: 44, fontSize: TAMANO.media }}>
                 <Box component="input" type="color" value={h.colores[k]} data-t={'hv-color-' + k} onChange={(ev: Fin) => { const v = ev.target.value; c((x) => { x.colores = { ...x.colores, [k]: v }; }); }}
                   sx={{ width: 44, height: 44, p: 0, border: 0, bgcolor: 'transparent', cursor: 'pointer' }} />
                 {t}
@@ -505,7 +505,7 @@ function Editor({ h }: { h: Fin }) {
         <Box sx={{ display: 'grid', gap: '6px' }}>
           {FORMATOS.map(([f, t]) => (
             <Box key={f}>
-              <Box component="b" sx={{ fontSize: 14 }}>{t}</Box>
+              <Box component="b" sx={{ fontSize: TAMANO.nota }}>{t}</Box>
               <Opciones nombre={'Tamaño de letra: ' + t} chica envolver opciones={(TAMANOS_LETRA as [number, string][]).map(([k, n]) => [String(k), n] as [string, string])}
                 activa={String((h.letra && h.letra[f]) || 1)} alElegir={(k) => c((x) => { x.letra = { diseno: 1, portales: 1, ...(x.letra || {}), [f]: Number(k) }; })} datos={(k) => ({ 'data-t': 'hv-letra', 'data-f': f, 'data-k': k })} sx={{ pb: 0 }} />
             </Box>
@@ -575,7 +575,7 @@ function Hoja({ h, volver }: { h: Fin; volver: () => void }) {
       {formato === 'diseno' && col.avisos.length ? <Alert severity="info" sx={{ py: 0 }}>{col.avisos.join(' ')}</Alert> : null}
     </Box>
   );
-  const pista = <Nota sx={{ mt: 0, mb: '6px', fontSize: 13 }}>✍️ Toca un texto de la hoja para cambiarlo ahí mismo (Enter guarda, Esc deshace). Fechas, barras y títulos abren el formulario.</Nota>;
+  const pista = <Nota sx={{ mt: 0, mb: '6px', fontSize: TAMANO.chica }}>✍️ Toca un texto de la hoja para cambiarlo ahí mismo (Enter guarda, Esc deshace). Fechas, barras y títulos abren el formulario.</Nota>;
   const exportar = () => {
     const nombre = ('Hoja de vida - ' + h.nombre).replace(/[\\/:*?"<>|]+/g, ' ').trim() + '.json';
     bajarArchivo(nombre, JSON.stringify(paraExportar(h), null, 2));
@@ -590,7 +590,7 @@ function Hoja({ h, volver }: { h: Fin; volver: () => void }) {
       {/* Una sola barra: volver, nombre, formato y lo que se hace con la hoja */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', mb: '8px' }}>
         <Button color="secondary" data-t="hv-volver" onClick={volver} sx={{ ...BOTON, flex: 'none' }}>← Todas</Button>
-        <Box sx={{ flex: pc ? '1 1 100px' : '1 1 0', minWidth: 0, fontWeight: 700, fontSize: 18, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📄 {h.nombre}</Box>
+        <Box sx={{ flex: pc ? '1 1 100px' : '1 1 0', minWidth: 0, fontWeight: 700, fontSize: TAMANO.destacado, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📄 {h.nombre}</Box>
         {/* En el celular el ⋯ va junto al nombre; en el computador, al final */}
         <IconButton aria-label="Más opciones de esta hoja" data-t="hv-mas" onClick={(ev) => ponerMenu(ev.currentTarget)} sx={{ width: 44, height: 44, order: pc ? 9 : 0 }}>⋯</IconButton>
         <Box sx={{ flex: pc ? 'none' : '1 1 100%' }}>{formatos}</Box>
@@ -690,8 +690,8 @@ export default function HojasVida({ pestana }: { pestana?: string }) {
       {lista.length ? (
         <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0, display: 'grid', gap: '8px', gridTemplateColumns: { md: 'repeat(auto-fill, minmax(340px, 1fr))' } }}>
           {lista.map((x) => (
-            <Box component="li" key={x.id} data-t="hv-fila" data-id={x.id} sx={{ display: 'flex', alignItems: 'center', gap: '6px', p: '6px 6px 6px 12px', borderRadius: '12px', bgcolor: tokens.surface, border: '1px solid', borderColor: 'divider' }}>
-              <ButtonBase data-t="hv-abrir" onClick={() => abrir(x.id)} sx={{ flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left', gap: '10px', minHeight: 48, borderRadius: '8px' }}>
+            <Box component="li" key={x.id} data-t="hv-fila" data-id={x.id} sx={{ display: 'flex', alignItems: 'center', gap: '6px', p: '6px 6px 6px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface, border: '1px solid', borderColor: 'divider' }}>
+              <ButtonBase data-t="hv-abrir" onClick={() => abrir(x.id)} sx={{ flex: 1, minWidth: 0, justifyContent: 'flex-start', textAlign: 'left', gap: '10px', minHeight: 48, borderRadius: ESQUINA.chico }}>
                 <Box sx={{ width: 40, height: 40, flex: 'none', borderRadius: '50%', overflow: 'hidden', bgcolor: tokens.surface2, display: 'grid', placeItems: 'center' }}>
                   {x.foto ? <Box component="img" src={x.foto} alt="" sx={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span aria-hidden="true">📄</span>}
                 </Box>

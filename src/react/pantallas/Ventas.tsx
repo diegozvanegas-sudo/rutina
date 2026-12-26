@@ -10,7 +10,7 @@ import { leerMonto } from '../../finanzas.js';
 import { ventasDe, nuevoProducto, nuevaVenta, faltantes, resumenVentas, avanceLista, paginaVenta, pesosCOP, ESTADOS_PRODUCTO, CANALES, LISTA_LANZAMIENTO } from '../../ventas.js';
 import { PDFS } from '../../ventas-pdf.js';
 import { usarEstado } from '../usarEstado';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista, DOS } from '../ui/Campo';
 import { TituloPantalla, Nota, Detalle } from '../ui/Textos';
@@ -42,7 +42,7 @@ const CAMPOS = { display: 'grid', gap: '8px' };
 const visto: { pestana: Pestana; elegido: string | null; ancho: 'cel' | 'pc' } = { pestana: 'productos', elegido: null, ancho: 'cel' };
 const lineas = (xs: string[]) => (xs || []).join('\n');
 const slug = (s: string) => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'pagina';
-const Basura = ({ nombre, alTocar }: { nombre: string; alTocar: () => void }) => <IconButton aria-label={nombre} onClick={alTocar} sx={{ fontSize: 20 }}>🗑</IconButton>;
+const Basura = ({ nombre, alTocar }: { nombre: string; alTocar: () => void }) => <IconButton aria-label={nombre} onClick={alTocar} sx={{ fontSize: TAMANO.cifra }}>🗑</IconButton>;
 
 export default function Ventas() {
   const estado = usarEstado(), v = ventasDe(estado) as Datos;
@@ -128,7 +128,7 @@ export default function Ventas() {
           const area = (k: Renglones, t: string, valor: string, ayuda: string, filas = 3) => <CampoLargo etiqueta={t} filas={filas} data-i={i} data-k={k} defaultValue={valor} placeholder={ayuda} onBlur={(ev) => guardarRenglones(p, k, ev.currentTarget)} />;
           return (
             <TarjetaPlegable key={p.id} vista={VISTA} clave={p.nombre + ' ' + est[1]}
-              titulo={<>{p.nombre} <Box component="small" sx={{ fontSize: 12, fontWeight: 700, p: '2px 8px', borderRadius: 999, bgcolor: tokens.surface2, color: COLOR_ESTADO[p.estado] || 'text.secondary', verticalAlign: 'middle' }}>{est[1]}</Box></>}>
+              titulo={<>{p.nombre} <Box component="small" sx={{ fontSize: TAMANO.mini, fontWeight: 700, p: '2px 8px', borderRadius: 999, bgcolor: tokens.surface2, color: COLOR_ESTADO[p.estado] || 'text.secondary', verticalAlign: 'middle' }}>{est[1]}</Box></>}>
               <Nota>{p.formato} · {p.precio > 0 ? pesosCOP(p.precio) : 'sin precio'}{f.length ? <> · <Box component="span" sx={{ color: 'warning.main' }}>Falta: {f.join(', ')}</Box></> : ' · ✓ completo'}</Nota>
               <Opciones nombre="Estado" chica envolver activa={p.estado} alElegir={(k) => ponerEstado(p, k)} opciones={ESTADOS} />
               <Box sx={CAMPOS}>
@@ -231,10 +231,10 @@ export default function Ventas() {
               <Box><Barras datos={r.meses.map((m) => ({ etiqueta: mes(m.mes), v: m.monto, tip: mes(m.mes) + ': ' + pesosCOP(m.monto) + ' · ' + m.n + ' ventas' }))} formato={(n) => (n >= 1e6 ? Math.round(n / 1e5) / 10 + ' M' : Math.round(n / 1000) + ' k')} /></Box>
               <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '8px' }}>
                 {r.porProducto.map((x) => (
-                  <Box component="li" key={x.producto} sx={{ display: 'grid', gridTemplateColumns: 'minmax(70px, 30%) minmax(0, 1fr) auto', gap: '8px', alignItems: 'center', fontSize: 14 }}>
+                  <Box component="li" key={x.producto} sx={{ display: 'grid', gridTemplateColumns: 'minmax(70px, 30%) minmax(0, 1fr) auto', gap: '8px', alignItems: 'center', fontSize: TAMANO.nota }}>
                     <Box component="span" sx={{ overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{nombre(x.producto)}</Box>
-                    <Box component="span" sx={{ position: 'relative', height: 12, borderRadius: '6px', bgcolor: tokens.surface2 }}>
-                      <Box component="span" sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: '6px', bgcolor: 'success.main', width: Math.round(x.monto / r.porProducto[0].monto * 100) + '%' }} />
+                    <Box component="span" sx={{ position: 'relative', height: 12, borderRadius: ESQUINA.mini, bgcolor: tokens.surface2 }}>
+                      <Box component="span" sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, borderRadius: ESQUINA.mini, bgcolor: 'success.main', width: Math.round(x.monto / r.porProducto[0].monto * 100) + '%' }} />
                     </Box>
                     <Box component="b" sx={{ fontVariantNumeric: 'tabular-nums', minWidth: '4.5em', textAlign: 'right' }}>{x.n}</Box>
                   </Box>
@@ -308,5 +308,5 @@ export default function Ventas() {
 
 // Aviso amarillo (lo que falta, lo que hay que tener en cuenta)
 function Aviso({ children }: { children: ReactNode }) {
-  return <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14, my: '8px' }}>{children}</Box>;
+  return <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, my: '8px' }}>{children}</Box>;
 }

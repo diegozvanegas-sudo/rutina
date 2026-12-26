@@ -3,6 +3,7 @@
 // El gym de hoy no va aquí: es el otro botón redondo (🏋️), al lado del ＋, y solo el día que toca entrenar.
 // El gasto y el recordatorio usan fin-rapido y rec-rapido (reglas en src/anotar-rapido.js). Cada cosa usa la misma acción de su
 // sección (dieta-peso, meta, dieta-comer-todo), así que se guarda igual que allá. main.js la abre con "rutina:anotar".
+import { TAMANO, ESQUINA } from '../tema';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, Button, Chip, Drawer } from '@mui/material';
 import { iso, sumarDias, fechaLarga } from '../../fechas.js';
@@ -22,7 +23,7 @@ type Fin = any;
 function Fila({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <Box sx={{ display: 'grid', gap: '6px', py: '10px', borderBottom: '1px solid', borderColor: 'divider' }}>
-      <Box component="b" sx={{ fontSize: 16 }}>{titulo}</Box>
+      <Box component="b" sx={{ fontSize: TAMANO.base }}>{titulo}</Box>
       {children}
     </Box>
   );
@@ -44,7 +45,7 @@ function GastoRapido({ est }: { est: Fin }) {
           onChange={(ev) => poner(ev.target.value)} onKeyDown={(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); guardar(); } }} />
         <Button data-t="anotar-gasto-guardar" onClick={guardar} sx={{ minHeight: 44 }}>Guardar</Button>
       </Box>
-      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '4px 12px', fontSize: 14, color: 'text.secondary' }}>
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '4px 12px', fontSize: TAMANO.nota, color: 'text.secondary' }}>
         <span data-t="anotar-gasto-previa">{m ? pesos(m.monto) + ' · ' + c.icono + ' ' + c.nombre + ' · ' + cuenta : 'La categoría y la cuenta las pongo yo; las cambias en Movimientos.'}</span>
         <Box component="a" href="#finanzas/registrar" data-teclado="#fin-monto" sx={{ color: 'primary.main' }}>Con más detalle →</Box>
       </Box>
@@ -113,8 +114,8 @@ function numCampo(t: string) {
 }
 const rirOk = (v: number | null | undefined) => v != null && Number.isInteger(v) && v >= 0 && v <= 4;
 const CAJA_NUM = {
-  width: 64, minWidth: 44, minHeight: 44, boxSizing: 'border-box', font: 'inherit', fontSize: 16, textAlign: 'center',
-  border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'background.paper', color: 'text.primary', px: '4px', '&::placeholder': { color: 'text.secondary', opacity: 1, fontSize: 14 },
+  width: 64, minWidth: 44, minHeight: 44, boxSizing: 'border-box', font: 'inherit', fontSize: TAMANO.base, textAlign: 'center',
+  border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.chico, bgcolor: 'background.paper', color: 'text.primary', px: '4px', '&::placeholder': { color: 'text.secondary', opacity: 1, fontSize: TAMANO.nota },
 };
 
 // ⏱ El contador del entreno: la hoja no lo arranca sola (puede ser un entreno que ya pasó). ▶ lo arranca ya, con el calentamiento.
@@ -122,7 +123,7 @@ function RelojGym({ plan, est }: { plan: Fin; est: Fin }) {
   const x = ((est.dias || {})[iso()] || {}).entreno;
   if (x && x.dia !== plan.id) return null;
   if (x && x.fin) return null;
-  if (x) return <Box data-t="anotar-gym-reloj" sx={{ fontSize: 14, color: 'success.main', minWidth: 0 }}>{'⏱ Entreno en marcha desde las ' + new Date(x.inicio).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}</Box>;
+  if (x) return <Box data-t="anotar-gym-reloj" sx={{ fontSize: TAMANO.nota, color: 'success.main', minWidth: 0 }}>{'⏱ Entreno en marcha desde las ' + new Date(x.inicio).toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' })}</Box>;
   return (
     <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', minWidth: 0 }}>
       <Button data-t="anotar-gym-empezar" onClick={() => accion('gym-entreno-empezar', { dia: plan.id })} sx={{ minHeight: 44 }}>▶ Empezar el entreno</Button>
@@ -215,11 +216,11 @@ function GymRapido({ plan, alIr }: { plan: Fin; alIr: () => void }) {
             const detalle = (varias && f.tipo ? f.tipo : '') + (varias && f.tipo && rango ? ' · ' : '') + (rango ? rango + ' reps' : '');
             return (
               <Box key={f.id} data-fila={f.id} sx={{ display: 'grid', gap: '6px', minWidth: 0 }}>
-                {detalle ? <Box sx={{ fontSize: 14, color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>{detalle}</Box> : null}
+                {detalle ? <Box sx={{ fontSize: TAMANO.nota, color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere' }}>{detalle}</Box> : null}
                 {hechasDe(f) >= seriesDe(f) && !edit.cajas.length ? (
                   // Fila completa: una línea con lo hecho y la opción de seguir con ese peso
                   <Box data-t="anotar-gym-completa" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                    <Box sx={{ fontSize: 14, color: 'success.main', minWidth: 0, flex: '1 1 140px', overflowWrap: 'anywhere' }}>
+                    <Box sx={{ fontSize: TAMANO.nota, color: 'success.main', minWidth: 0, flex: '1 1 140px', overflowWrap: 'anywhere' }}>
                       {'✓ ' + hechasDe(f) + ' de ' + seriesDe(f) + ' hecha' + (seriesDe(f) > 1 ? 's' : '') + ' (' + repsDe(f.reps).join(' · ') + ')'}
                     </Box>
                     <Button color="secondary" aria-label={'Otra serie de ' + ej.nombre + extra}
@@ -229,7 +230,7 @@ function GymRapido({ plan, alIr }: { plan: Fin; alIr: () => void }) {
                   </Box>
                 ) : null}
                 {hechasDe(f) && !(hechasDe(f) >= seriesDe(f) && !edit.cajas.length) ? (
-                  <Box data-t="anotar-gym-hechas" sx={{ fontSize: 14, color: 'success.main', minWidth: 0, overflowWrap: 'anywhere' }}>
+                  <Box data-t="anotar-gym-hechas" sx={{ fontSize: TAMANO.nota, color: 'success.main', minWidth: 0, overflowWrap: 'anywhere' }}>
                     {'✓ ' + hechasDe(f) + ' de ' + seriesDe(f) + ' hechas (' + repsDe(f.reps).join(' · ') + ')' + (hechasDe(f) < seriesDe(f) ? ' · falta' + (seriesDe(f) - hechasDe(f) > 1 ? 'n ' : ' ') + (seriesDe(f) - hechasDe(f)) : '')}
                   </Box>
                 ) : null}
@@ -241,9 +242,9 @@ function GymRapido({ plan, alIr }: { plan: Fin; alIr: () => void }) {
                   {edit.cajas.length < 8 ? (
                     <Box component="button" type="button" aria-label={'Otra serie de ' + ej.nombre + extra}
                       onClick={() => cambiar(f, (e) => e.cajas.length >= 8 ? e : { ...e, cajas: [...e.cajas, { reps: '', rir: null }] })}
-                      sx={{ minWidth: 44, minHeight: 44, fontSize: 22, lineHeight: 1, border: '1px solid', borderColor: 'divider', borderRadius: '8px', bgcolor: 'transparent', color: 'text.primary', cursor: 'pointer' }}>＋</Box>
+                      sx={{ minWidth: 44, minHeight: 44, fontSize: TAMANO.cifraGrande, lineHeight: 1, border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.chico, bgcolor: 'transparent', color: 'text.primary', cursor: 'pointer' }}>＋</Box>
                   ) : null}
-                  {ej.corporal ? <Box sx={{ fontSize: 14, color: 'text.secondary', minWidth: 0 }}>con tu peso</Box> : (
+                  {ej.corporal ? <Box sx={{ fontSize: TAMANO.nota, color: 'text.secondary', minWidth: 0 }}>con tu peso</Box> : (
                     <>
                       <Box component="input" aria-label={'Peso de ' + ej.nombre + extra} inputMode="decimal" enterKeyHint="done" value={edit.peso} placeholder="peso"
                         onChange={(ev) => cambiar(f, (e) => ({ ...e, peso: (ev.target as HTMLInputElement).value }))}
@@ -267,7 +268,7 @@ function GymRapido({ plan, alIr }: { plan: Fin; alIr: () => void }) {
                   if (rep == null || rep < 0) return null;
                   return (
                     <Box key={'r' + i} role="group" data-t="anotar-gym-rir" aria-label={'¿Cuántas te quedaban? Serie ' + (hechasDe(f) + i + 1) + ' de ' + ej.nombre + extra}
-                      sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: 0, fontSize: 14, color: 'text.secondary' }}>
+                      sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px', minWidth: 0, fontSize: TAMANO.nota, color: 'text.secondary' }}>
                       <Box component="span" sx={{ minWidth: 0 }}>{'Serie ' + (hechasDe(f) + i + 1) + ' · te quedaban'}</Box>
                       {[0, 1, 2, 3, 4].map((v) => {
                         const si = c.rir === v;
@@ -313,7 +314,7 @@ export default function Anotar() {
     <Drawer anchor="bottom" open={abierto} onClose={() => poner(false)}
       slotProps={{ paper: { 'aria-label': 'Anotar rápido', sx: HOJA } as object }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', pt: '6px' }}>
-        <Box component="h2" sx={{ m: 0, fontSize: 20 }}>＋ Anotar rápido</Box>
+        <Box component="h2" sx={{ m: 0, fontSize: TAMANO.cifra }}>＋ Anotar rápido</Box>
         <Button color="secondary" aria-label="Cerrar" onClick={() => poner(false)} sx={{ minWidth: 44 }}>✕</Button>
       </Box>
       {ve('seccion', 'finanzas') ? <GastoRapido est={est} /> : null}
@@ -328,7 +329,7 @@ export default function Anotar() {
     <Drawer anchor="bottom" open={!!plan && gymAbierto} onClose={cerrarGym}
       slotProps={{ paper: { 'aria-label': 'Gym de hoy', sx: HOJA } as object }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', pt: '6px', minWidth: 0 }}>
-        <Box component="h2" sx={{ m: 0, fontSize: 20, minWidth: 0, overflowWrap: 'anywhere' }}>{'🏋️ Gym de hoy: ' + (plan ? plan.nombre : '')}</Box>
+        <Box component="h2" sx={{ m: 0, fontSize: TAMANO.cifra, minWidth: 0, overflowWrap: 'anywhere' }}>{'🏋️ Gym de hoy: ' + (plan ? plan.nombre : '')}</Box>
         <Button color="secondary" aria-label="Cerrar" onClick={cerrarGym} sx={{ minWidth: 44 }}>✕</Button>
       </Box>
       {plan && gymAbierto ? <GymRapido plan={plan} alIr={() => ponerGym(false)} /> : null}

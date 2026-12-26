@@ -122,7 +122,7 @@ export default async (p) => {
   await escribirN('#vista [data-cambio=cc-tiempo][data-campo=dias]', 0, '3');
   falla((await cl()).tiempo.dias === 3, 'no guardó los días por semana');
   await paso('ciclo editado');
-  await tocarTexto('🔄 Cambiar el tipo de ciclo', 'summary');
+  await tocarTexto('🔄 Cambiar el tipo de ciclo', 'summary, button');
   await tocarN('#vista [data-accion=cc-cambiar-tipo][data-t=fuerza]');
   falla((await a.aviso()).includes('Ciclo'), 'no cambió el tipo');
 
@@ -167,7 +167,7 @@ export default async (p) => {
   await pestana('app');
   await paso('app');
   await pestana('compartir');
-  await tocarTexto('Ver el texto', 'summary');
+  await tocarTexto('Ver el texto', 'summary, button');
   falla((await a.texto()).includes('Ana'), 'no muestra el texto');
   await paso('compartir');
   await a.escribir('#cl-plantilla-nombre', 'Hipertrofia base');

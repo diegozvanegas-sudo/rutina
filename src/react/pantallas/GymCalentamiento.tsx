@@ -1,4 +1,5 @@
 // 🔥 Calentamiento del día de gym. La cuenta cliente ve el botón y la aproximación, sin el texto para aprender.
+import { TAMANO, ESQUINA } from '../tema';
 import { Box, Button } from '@mui/material';
 import { e } from '../../estado.js';
 import { aproximacion, formatoPeso } from '../../gym.js';
@@ -18,7 +19,7 @@ const ICONO_SESION: Record<string, string> = { checklist: '✅', calentamiento: 
 function BotonSesion({ id, primario = false, texto = '' }: { id: string; primario?: boolean; texto?: string }) {
   const s = (e() as Fin).sesiones.find((x: Fin) => x.id === id);
   if (!s) return null;
-  return <Button color={primario ? 'primary' : 'secondary'} data-accion="sesion" data-sesion={s.id} sx={{ minHeight: 56, fontSize: 17 }}>{(ICONO_SESION[s.tipo] || '▶') + ' ' + (texto || s.nombre)}</Button>;
+  return <Button color={primario ? 'primary' : 'secondary'} data-accion="sesion" data-sesion={s.id} sx={{ minHeight: 56, fontSize: TAMANO.titulo }}>{(ICONO_SESION[s.tipo] || '▶') + ' ' + (texto || s.nombre)}</Button>;
 }
 
 export function calentamiento(d: Fin, sem: number) {
@@ -36,7 +37,7 @@ export function calentamiento(d: Fin, sem: number) {
       {corto ? null : <Movilidad sem={sem} />}
       <Nota>{plan ? <>Aproximación para <b>{plan.nombre}</b> (top set {formatoPeso(plan.peso)} {plan.unidad}):</> : 'Aproximación: escribe el peso del primer top set para calcularla.'}</Nota>
       <Box sx={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-        {lista.map((x: Fin) => <Box component="span" key={x.pct} sx={{ bgcolor: 'background.default', borderRadius: '10px', p: '8px 12px', display: 'grid', textAlign: 'center' }}><small>{x.pct} %</small><b>{x.peso ? formatoPeso(x.peso) : '—'}</b> × {x.reps}</Box>)}
+        {lista.map((x: Fin) => <Box component="span" key={x.pct} sx={{ bgcolor: 'background.default', borderRadius: ESQUINA.campo, p: '8px 12px', display: 'grid', textAlign: 'center' }}><small>{x.pct} %</small><b>{x.peso ? formatoPeso(x.peso) : '—'}</b> × {x.reps}</Box>)}
       </Box>
       {corto ? null : (
         <Desplegable titulo="Notas" abiertoAlInicio={!!d.notaCalentamiento} sx={{ mt: '8px' }}>

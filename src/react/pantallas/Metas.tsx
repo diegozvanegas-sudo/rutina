@@ -7,7 +7,7 @@ import { avanceMetas, segundosCrono } from '../../estado.js';
 import { iso, sumarDias, fechaCorta, reloj, diaSemana } from '../../fechas.js';
 import { pct, miles } from '../../ui.js';
 import { METAS as NOMBRES, visibles } from '../../orden.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, DOS } from '../ui/Campo';
@@ -22,13 +22,13 @@ const FILA = { display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between
 const UNIDAD: Record<string, string> = { agua: 'ml', pasos: '', calorias: 'kcal', lectura: 'min', pantalla: 'min' };
 const formato = (k: string, v: number | null | undefined) => (k === 'pantalla' && v == null ? '—' : k === 'agua' ? ((v || 0) / 1000).toLocaleString('es-CO', { maximumFractionDigits: 2 }) + ' L' : miles(v) + (UNIDAD[k] ? ' ' + UNIDAD[k] : ''));
 const nombres = NOMBRES as Record<string, string>;
-const Grande = { minHeight: 56, fontSize: 17 };
+const Grande = { minHeight: 56, fontSize: TAMANO.titulo };
 
 // El cronómetro de lectura corre aquí mismo (su propio reloj, sin el data-crono de las pantallas de antes)
 function Reloj({ c }: { c: Fin }) {
   const [, tic] = useState(0), corre = !!(c && c.inicio);
   useEffect(() => { if (!corre) return undefined; const t = setInterval(() => tic((n) => n + 1), 500); return () => clearInterval(t); }, [corre]);
-  return <Box component="span" role="timer" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: 22, fontWeight: 800, color: 'text.primary' }}>{reloj(segundosCrono(c))}</Box>;
+  return <Box component="span" role="timer" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: TAMANO.cifraGrande, fontWeight: 800, color: 'text.primary' }}>{reloj(segundosCrono(c))}</Box>;
 }
 
 function controles(e: Fin, k: string) {
@@ -48,7 +48,7 @@ function controles(e: Fin, k: string) {
         <Campo etiqueta="Fuera del plan" inputMode="numeric" data-cambio="meta" data-k="calorias" defaultValue={m.calorias || ''} placeholder="0" />
         <Campo etiqueta="Sumar comida" inputMode="numeric" data-cambio="comida" dePaso placeholder="kcal" />
       </Box>
-      <Link href="#dieta" sx={{ display: 'block', mt: '6px', fontSize: 14, color: 'text.secondary' }}>Las comidas del plan se marcan en 🥗 Dieta y se suman solas.</Link>
+      <Link href="#dieta" sx={{ display: 'block', mt: '6px', fontSize: TAMANO.nota, color: 'text.secondary' }}>Las comidas del plan se marcan en 🥗 Dieta y se suman solas.</Link>
     </>
   );
   if (k === 'pantalla') return (
@@ -100,13 +100,13 @@ export default function Metas() {
     <>
       <TituloPantalla>Metas del día</TituloPantalla>
       <Card component="section" sx={{ mb: '14px' }}>
-        <Box sx={{ ...FILA, mb: '6px' }}><b>Hoy</b><Box component="span" sx={{ fontSize: 22, fontWeight: 800 }}>{pct(hoy.total)}</Box></Box>
+        <Box sx={{ ...FILA, mb: '6px' }}><b>Hoy</b><Box component="span" sx={{ fontSize: TAMANO.cifraGrande, fontWeight: 800 }}>{pct(hoy.total)}</Box></Box>
         <Avance parte={hoy.total} />
       </Card>
       <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '16px' }}>{ks.map((k) => meta(e, k, hoy))}</Card>
       <TarjetaPlegable vista={VISTA} clave="Últimos 7 días" titulo="Últimos 7 días">
         <Box sx={{ overflowX: 'auto' }}>
-          <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, '& th, & td': { p: '6px 4px', textAlign: 'center' }, '& tbody th': { textAlign: 'left', whiteSpace: 'nowrap', fontWeight: 600 }, '& thead small': { display: 'block' } }}>
+          <Box component="table" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: TAMANO.nota, '& th, & td': { p: '6px 4px', textAlign: 'center' }, '& tbody th': { textAlign: 'left', whiteSpace: 'nowrap', fontWeight: 600 }, '& thead small': { display: 'block' } }}>
             <thead><tr><th></th>{semana.map((x) => <th key={x.f} title={fechaCorta(x.f)}>{letra(x.f)}<small>{String(fechaCorta(x.f)).split(' ')[0]}</small></th>)}</tr></thead>
             <tbody>
               {ks.map((k) => (
@@ -116,7 +116,7 @@ export default function Metas() {
                     const p = x.a ? x.a.partes[k] : 0;
                     return (
                       <td key={x.f}>
-                        <Box component="span" title={pct(p)} sx={{ display: 'inline-grid', placeItems: 'center', width: 28, height: 28, borderRadius: '50%', fontSize: 13, fontWeight: 800, color: 'primary.contrastText',
+                        <Box component="span" title={pct(p)} sx={{ display: 'inline-grid', placeItems: 'center', width: 28, height: 28, borderRadius: '50%', fontSize: TAMANO.chica, fontWeight: 800, color: 'primary.contrastText',
                           bgcolor: 'color-mix(in srgb, ' + tokens.verde + ' ' + Math.min(1, p) * 100 + '%, ' + tokens.surface2 + ')' }}>{p >= 1 ? '✓' : ''}</Box>
                       </td>
                     );

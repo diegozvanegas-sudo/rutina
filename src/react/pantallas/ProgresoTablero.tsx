@@ -4,7 +4,7 @@ import { Box } from '@mui/material';
 import { tablero } from '../../tablero.js';
 import { faseDe } from '../../analisis.js';
 import { iso } from '../../fechas.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO } from '../tema';
 import { Sparkline, Anillo } from '../ui/Graficos';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -20,15 +20,15 @@ function Ficha({ x }: { x: Fin }) {
   return (
     <Box component="a" href={x.ir} data-t="tablero-ficha" data-id={x.id} data-estado={x.estado}
       sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '10px 12px', display: 'grid', gap: '2px', alignContent: 'start', minWidth: 0, color: 'text.primary', textDecoration: 'none', minHeight: 44 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '6px', fontSize: 13, color: 'text.secondary' }}>
-        <Box component="span" sx={{ minWidth: 0, overflowWrap: 'break-word', hyphens: 'auto', '@media (max-width: 400px)': { fontSize: 12 } }}>{x.titulo}</Box>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '6px', fontSize: TAMANO.chica, color: 'text.secondary' }}>
+        <Box component="span" sx={{ minWidth: 0, overflowWrap: 'break-word', hyphens: 'auto', '@media (max-width: 400px)': { fontSize: TAMANO.mini } }}>{x.titulo}</Box>
         <Box component="span" title={nombre} aria-label={'Estado: ' + nombre} sx={{ color, fontWeight: 700 }}>{ic}</Box>
       </Box>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minWidth: 0 }}>
         <Box component="b" sx={{ fontSize: { xs: 20, sm: 24 }, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere', lineHeight: 1.15 }}>{x.valor}</Box>
         {x.anillo != null ? <Box sx={{ color }}><Anillo valor={x.anillo} texto={x.titulo + ': ' + Math.round(x.anillo * 100) + ' %'} /></Box> : null}
       </Box>
-      <Box component="span" sx={{ fontSize: 13, color: 'text.secondary', overflowWrap: 'anywhere' }}>{x.nota}</Box>
+      <Box component="span" sx={{ fontSize: TAMANO.chica, color: 'text.secondary', overflowWrap: 'anywhere' }}>{x.nota}</Box>
       {conDatos.length >= 2 && x.estado !== 'sin-dato' ? (
         <Box sx={{ color, mt: '4px' }}>
           <Sparkline puntos={serie} texto={x.titulo + ', últimas 8 semanas: ' + conDatos.map(fmt).join(', ')} />

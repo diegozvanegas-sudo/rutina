@@ -42,6 +42,8 @@ export default async (p) => {
   await paso('volumen: suben 3');
 
   // 🛡️ Plan de articulaciones: ✓ Hecho
+  await p.tocar('#vista [data-plegable*="Cuida tus articulaciones"] [data-t=plegar]');
+  await a.dormir(300);
   falla(await p.cuantos('#vista [data-t=cuidado-hecho]') >= 1, 'no salió el ✓ de Cuida tus articulaciones');
   await p.ev(`document.querySelector('#vista [data-t=cuidado-hecho]').click()`);
   await a.dormir(400);

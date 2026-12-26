@@ -9,7 +9,7 @@ import { innovacionDe } from '../../innovacion.js';
 import { pitchDe, sugerencias, avancePitch, textoPitch, segundosDe, BLOQUES_PITCH, PREGUNTAS_DIFICILES, CONSEJOS, SEGUNDOS_PITCH } from '../../pitch.js';
 import { ensayoPitch } from '../../vistas/pitch.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { CampoLargo, CampoLargoSolo } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
@@ -64,7 +64,7 @@ export function pitch(estado: Fin) {
                 <b>{t}</b><Box component="small" sx={{ color: 'text.secondary', fontVariantNumeric: 'tabular-nums' }}>{v ? '≈ ' + segundosDe(v) + ' s' : ''}</Box>
               </Box>
               <CampoLargoSolo aria-label={t} data-cambio="pi-bloque" data-k={k} defaultValue={v} placeholder={ayuda} />
-              {sug[k] && !v.trim() ? <Enlace onClick={() => accion('pi-sugerencia', { k })} sx={{ fontSize: 13 }}>✨ Usar del módulo 4: «{sug[k].length > 70 ? sug[k].slice(0, 70) + '…' : sug[k]}»</Enlace> : null}
+              {sug[k] && !v.trim() ? <Enlace onClick={() => accion('pi-sugerencia', { k })} sx={{ fontSize: TAMANO.chica }}>✨ Usar del módulo 4: «{sug[k].length > 70 ? sug[k].slice(0, 70) + '…' : sug[k]}»</Enlace> : null}
             </Box>
           );
         })}

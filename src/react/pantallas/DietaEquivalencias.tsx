@@ -9,7 +9,7 @@ import * as Q from '../../equivalencias.js';
 import { tipoDieta, planDieta } from '../../estado.js';
 import { TIPOS_PLAN } from '../../vistas/dieta.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Nota } from '../ui/Textos';
 import { Opciones } from '../ui/Varios';
@@ -18,7 +18,7 @@ import { FichaEtiqueta } from './FichaEtiqueta';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 const VISTA = 'dieta';
-const CAMPO = { font: 'inherit', fontSize: 16, color: 'text.primary', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px 12px', minHeight: 44, minWidth: 0, width: '100%', boxSizing: 'border-box' };
+const CAMPO = { font: 'inherit', fontSize: TAMANO.base, color: 'text.primary', bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, p: '10px 12px', minHeight: 44, minWidth: 0, width: '100%', boxSizing: 'border-box' };
 const FILA = { display: 'flex', alignItems: 'center', gap: '8px' };
 const NOMBRE: Record<string, string> = Q.CRITERIOS;
 const CRITERIOS = Object.entries(NOMBRE) as [string, string][];
@@ -38,11 +38,11 @@ function ElegirAlimento({ lista, valor, alElegir, etiqueta }: { lista: Fin[]; va
   const res: Fin[] = useMemo(() => (texto.trim() || cat ? Q.buscar(lista, texto, { categoria: (cat || null) as Fin, max: cat && !texto.trim() ? 40 : 10 }) : []), [lista, texto, cat]);
   if (valor && !abierto) {
     return (
-      <Box data-t={'elegido-' + etiqueta} sx={{ ...FILA, justifyContent: 'space-between', p: '8px 10px', borderRadius: '12px', bgcolor: tokens.surface2 }}>
+      <Box data-t={'elegido-' + etiqueta} sx={{ ...FILA, justifyContent: 'space-between', p: '8px 10px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 }}>
         <Box sx={{ minWidth: 0 }}>
-          <Box component="small" sx={{ display: 'block', color: 'text.secondary', fontSize: 12 }}>{etiqueta}</Box>
+          <Box component="small" sx={{ display: 'block', color: 'text.secondary', fontSize: TAMANO.mini }}>{etiqueta}</Box>
           <b>{ICONO_CAT[valor.categoria] || '🍽'} {Q.nombreCompleto(valor)}</b>
-          <Box component="small" sx={{ display: 'block', color: 'text.secondary', fontSize: 12 }}>{numero(valor.kcal)} kcal · P {numero(valor.p, 1)} · C {numero(valor.c, 1)} · G {numero(valor.g, 1)} {base(valor)}{valor.propio ? ' · tus valores' : ''}</Box>
+          <Box component="small" sx={{ display: 'block', color: 'text.secondary', fontSize: TAMANO.mini }}>{numero(valor.kcal)} kcal · P {numero(valor.p, 1)} · C {numero(valor.c, 1)} · G {numero(valor.g, 1)} {base(valor)}{valor.propio ? ' · tus valores' : ''}</Box>
         </Box>
         <Button color="secondary" data-teclado="" onClick={() => { ponerAbierto(true); setTimeout(() => campo.current?.focus(), 0); }} sx={{ flex: 'none' }}>Cambiar</Button>
       </Box>
@@ -63,7 +63,7 @@ function ElegirAlimento({ lista, valor, alElegir, etiqueta }: { lista: Fin[]; va
           {res.map((a) => (
             <li key={a.id}>
               <Box component="button" type="button" data-alimento={a.id} onClick={() => { alElegir(a); ponerTexto(''); ponerAbierto(false); }}
-                sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', ...FILA, justifyContent: 'space-between', p: '8px 10px', minHeight: 44, borderRadius: '10px', bgcolor: tokens.surface2, '&:hover': { bgcolor: tokens.line }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+                sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', ...FILA, justifyContent: 'space-between', p: '8px 10px', minHeight: 44, borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, '&:hover': { bgcolor: tokens.line }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
                 <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ICONO_CAT[a.categoria] || '🍽'} {Q.nombreCompleto(a)}{a.propio ? <Box component="small" sx={{ color: 'primary.main', ml: '6px' }}>tuyo</Box> : null}</Box>
                 <Box component="small" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>{numero(a.kcal)} kcal {a.por === 'u' ? '/u' : '/100 g'}</Box>
               </Box>
@@ -80,7 +80,7 @@ function ElegirAlimento({ lista, valor, alElegir, etiqueta }: { lista: Fin[]; va
 function Tabla({ tabla, orig, sust }: { tabla: Fin[]; orig: Fin; sust: Fin }) {
   const celda = { p: '6px 3px', verticalAlign: 'top' as const, borderBottom: '1px solid', borderColor: 'divider', textAlign: 'right' as const, fontVariantNumeric: 'tabular-nums' };
   return (
-    <Box component="table" data-t="comparacion" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: 14, '@media (max-width: 480px)': { fontSize: 13 }, '& th': { ...celda, color: 'text.secondary', fontWeight: 600, fontSize: 12 }, '& td': celda, '& th:first-of-type, & td:first-of-type': { textAlign: 'left' } }}>
+    <Box component="table" data-t="comparacion" sx={{ width: '100%', borderCollapse: 'collapse', fontSize: TAMANO.nota, '@media (max-width: 480px)': { fontSize: TAMANO.chica }, '& th': { ...celda, color: 'text.secondary', fontWeight: 600, fontSize: TAMANO.mini }, '& td': celda, '& th:first-of-type, & td:first-of-type': { textAlign: 'left' } }}>
       <thead><tr><th>Nutriente</th><th title={Q.nombreCompleto(orig)}>Original</th><th title={Q.nombreCompleto(sust)}>Sustituto</th><th>Cambio</th></tr></thead>
       <tbody>
         {tabla.map((x) => {
@@ -94,7 +94,7 @@ function Tabla({ tabla, orig, sust }: { tabla: Fin[]; orig: Fin; sust: Fin }) {
               <td>{x.original == null ? '—' : numero(x.original, dec) + ' ' + x.unidad}</td>
               <td>{x.sustituto == null ? 's/d' : numero(x.sustituto, dec) + ' ' + x.unidad}</td>
               <Box component="td" sx={{ color: fuerte ? tokens.amarillo : 'text.secondary', fontWeight: fuerte ? 700 : 400 }}>
-                {x.diferencia == null ? '—' : igual ? '= igual' : <>{signo(x.diferencia, dec)}{x.variacion != null ? <Box component="small" sx={{ display: 'block', fontSize: 11, fontWeight: 400 }}>{signo(x.variacion) + ' %'}</Box> : null}</>}
+                {x.diferencia == null ? '—' : igual ? '= igual' : <>{signo(x.diferencia, dec)}{x.variacion != null ? <Box component="small" sx={{ display: 'block', fontSize: TAMANO.mini, fontWeight: 400 }}>{signo(x.variacion) + ' %'}</Box> : null}</>}
               </Box>
             </tr>
           );
@@ -154,10 +154,10 @@ export function Equivalencias({ e, cambio = null }: { e: Fin; cambio?: Fin }) {
   return (
     <>
       <Card component="section" data-t="equivalencias" sx={{ mb: '14px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '10px' }}>
-        <Box component="h2" sx={{ m: 0, fontSize: 18 }}>🔄 Cambiar un alimento por otro</Box>
+        <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>🔄 Cambiar un alimento por otro</Box>
         {cambio && comida ? (
           // Abierta desde una comida: cuál comida, qué alimento de ella y salir
-          <Box data-t="cambiando" sx={{ display: 'grid', gap: '6px', p: '10px', borderRadius: '12px', border: '1px solid', borderColor: 'primary.main', bgcolor: tokens.brandSoft }}>
+          <Box data-t="cambiando" sx={{ display: 'grid', gap: '6px', p: '10px', borderRadius: ESQUINA.boton, border: '1px solid', borderColor: 'primary.main', bgcolor: tokens.brandSoft }}>
             <Box sx={{ ...FILA, justifyContent: 'space-between' }}>
               <span>Cambiando en <b>{comida.nombre}</b> · {(TIPOS_PLAN as Record<string, string>)[cambio.tipo] || cambio.tipo}</span>
               <Button size="small" color="secondary" onClick={() => accion('dieta-equiv-salir')} aria-label="Salir sin cambiar">✕</Button>
@@ -180,7 +180,7 @@ export function Equivalencias({ e, cambio = null }: { e: Fin; cambio?: Fin }) {
         {cambio && comida && !item ? null : ficha(orig)}
         <Box sx={{ display: 'grid', gap: '6px' }}>
           <Box sx={{ ...FILA, flexWrap: 'wrap' }}>
-            <Box component="label" htmlFor="equiv-cant" sx={{ fontSize: 14, color: 'text.secondary' }}>Cantidad</Box>
+            <Box component="label" htmlFor="equiv-cant" sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>Cantidad</Box>
             <Box sx={{ ...FILA, flex: '1 1 8em', maxWidth: '12em' }}>
               <Box component="input" id="equiv-cant" inputMode="decimal" value={texto} onChange={(ev: Fin) => ponerTexto(ev.target.value)} aria-invalid={!cantidad} sx={{ ...CAMPO, textAlign: 'right', fontWeight: 700, borderColor: cantidad ? 'divider' : tokens.rojo }} />
               <b>{unidad}</b>
@@ -199,7 +199,7 @@ export function Equivalencias({ e, cambio = null }: { e: Fin; cambio?: Fin }) {
         {ficha(sust)}
 
         {r ? (
-          <Box ref={resultado} data-t="resultado" sx={{ minWidth: 0, overflowX: 'auto', display: 'grid', gap: '6px', p: '12px', borderRadius: '12px', border: '1px solid', borderColor: r.error ? tokens.rojo : 'primary.main', bgcolor: 'background.default' }}>
+          <Box ref={resultado} data-t="resultado" sx={{ minWidth: 0, overflowX: 'auto', display: 'grid', gap: '6px', p: '12px', borderRadius: ESQUINA.boton, border: '1px solid', borderColor: r.error ? tokens.rojo : 'primary.main', bgcolor: 'background.default' }}>
             {r.error ? <Box component="p" role="alert" sx={{ m: 0, color: tokens.rojoSuave }}>{r.error}</Box> : (
               <>
                 <Box component="small" sx={{ color: 'text.secondary' }}>{cant(cantidad as number, orig)} de {Q.nombreCompleto(orig)} equivalen a</Box>
@@ -207,11 +207,11 @@ export function Equivalencias({ e, cambio = null }: { e: Fin; cambio?: Fin }) {
                 <b>de {Q.nombreCompleto(sust)}</b>
                 {sust.unidadG && r.unidad === 'g' ? <Box component="small" data-t="en-unidades" sx={{ color: 'text.secondary' }}>≈ {numero(r.cantidad / sust.unidadG, 1)} {r.cantidad / sust.unidadG >= 1.05 ? 'unidades' : 'unidad'} de {sust.unidadG} g (según la etiqueta)</Box> : null}
                 <Box component="small" sx={{ color: 'text.secondary' }}>en {NOMBRE[criterio].toLowerCase()}: {numero(r.objetivo, criterio === 'kcal' ? 0 : 1)} {criterio === 'kcal' ? 'kcal' : 'g'}{r.cantidad !== Math.round(r.exacta * 10) / 10 ? ' (exacto: ' + cant(r.exacta, sust) + ')' : ''}</Box>
-                {!r.practica.ok ? <Box component="p" data-t="poco-practica" sx={{ m: 0, color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14 }}>⚠ Porción poco práctica: {r.practica.motivo}. Mira los sugeridos de abajo.</Box> : null}
+                {!r.practica.ok ? <Box component="p" data-t="poco-practica" sx={{ m: 0, color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota }}>⚠ Porción poco práctica: {r.practica.motivo}. Mira los sugeridos de abajo.</Box> : null}
                 <Nota sx={{ my: 0 }}>{Q.AVISO_MACROS}</Nota>
                 <Tabla tabla={r.tabla} orig={orig} sust={sust} />
                 <Box sx={{ ...FILA, flexWrap: 'wrap', justifyContent: 'space-between' }}>
-                  <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>Datos: {[orig, sust].map((a: Fin) => (a.propio ? 'tus valores' : a.deEtiqueta ? 'etiqueta del empaque' : 'USDA ' + a.fdc)).filter((x, i, l) => l.indexOf(x) === i).join(' · ')}</Box>
+                  <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>Datos: {[orig, sust].map((a: Fin) => (a.propio ? 'tus valores' : a.deEtiqueta ? 'etiqueta del empaque' : 'USDA ' + a.fdc)).filter((x, i, l) => l.indexOf(x) === i).join(' · ')}</Box>
                   <Box sx={{ display: 'flex', gap: '6px' }}>
                     <Button size="small" color="secondary" onClick={alternarFavorito} aria-pressed={esFavorito} aria-label={esFavorito ? 'Quitar de favoritos' : 'Guardar como favorito'}>{esFavorito ? '★ Favorito' : '☆ Favorito'}</Button>
                     {item ? null : <Button size="small" color="secondary" onClick={intercambiar} aria-label="Intercambiar original y sustituto">⇄ Al revés</Button>}
@@ -238,9 +238,9 @@ export function Equivalencias({ e, cambio = null }: { e: Fin; cambio?: Fin }) {
               return (
                 <Box component="li" key={f.de.id + f.a.id + f.criterio} sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '6px', alignItems: 'center' }}>
                   <Box component="button" type="button" data-favorito={f.de.id + '>' + f.a.id} onClick={() => usarFavorito(f)}
-                    sx={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', minWidth: 0, p: '8px 10px', borderRadius: '10px', bgcolor: tokens.surface2, '&:hover': { bgcolor: tokens.line }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
+                    sx={{ all: 'unset', boxSizing: 'border-box', cursor: 'pointer', minWidth: 0, p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, '&:hover': { bgcolor: tokens.line }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
                     <Box sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{Q.nombreCompleto(f.de)} → <b>{Q.nombreCompleto(f.a)}</b></Box>
-                    <Box component="small" sx={{ color: 'text.secondary', fontSize: 12 }}>en {(NOMBRE[f.criterio] || '').toLowerCase()}{v && !v.error ? ' · ' + cant(cantidad as number, f.de) + ' → ' + cant(v.cantidad, f.a) : ''}</Box>
+                    <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>en {(NOMBRE[f.criterio] || '').toLowerCase()}{v && !v.error ? ' · ' + cant(cantidad as number, f.de) + ' → ' + cant(v.cantidad, f.a) : ''}</Box>
                   </Box>
                   <Button size="small" color="secondary" aria-label={'Quitar el favorito ' + f.de.nombre + ' por ' + f.a.nombre} onClick={() => accion('dieta-equiv-fav', f.clave)} sx={{ minWidth: 40 }}>✕</Button>
                 </Box>
@@ -260,11 +260,11 @@ export function Equivalencias({ e, cambio = null }: { e: Fin; cambio?: Fin }) {
             {sugeridas.map((s) => (
               <li key={s.alimento.id}>
                 <Box component="button" type="button" data-sugerido={s.alimento.id} onClick={() => elegirSust(s.alimento)} aria-pressed={sustId === s.alimento.id}
-                  sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '2px 8px', p: '8px 10px', borderRadius: '10px',
+                  sx={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '2px 8px', p: '8px 10px', borderRadius: ESQUINA.campo,
                     bgcolor: sustId === s.alimento.id ? tokens.brandSoft : tokens.surface2, opacity: s.practica.ok ? 1 : 0.7, '&:hover': { bgcolor: tokens.line }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
                   <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ICONO_CAT[s.alimento.categoria] || '🍽'} {Q.nombreCompleto(s.alimento)}{s.alimento.propio ? <Box component="small" sx={{ color: 'primary.main', ml: '6px' }}>tuyo</Box> : null}</Box>
                   <Box component="b" sx={{ textAlign: 'right', whiteSpace: 'nowrap' }}>{cant(s.cantidad, s.alimento)}</Box>
-                  <Box component="small" sx={{ color: 'text.secondary', fontSize: 12, gridColumn: '1 / -1' }}>{s.practica.ok ? cambiosCortos(s.tabla, criterio) : '⚠ ' + s.practica.motivo}</Box>
+                  <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini, gridColumn: '1 / -1' }}>{s.practica.ok ? cambiosCortos(s.tabla, criterio) : '⚠ ' + s.practica.motivo}</Box>
                 </Box>
               </li>
             ))}

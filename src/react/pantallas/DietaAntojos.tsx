@@ -8,7 +8,7 @@ import { iso, hora, fechaCorta } from '../../fechas.js';
 import { totalPlan } from '../../dieta.js';
 import { ANTOJOS, MOTIVOS, DECISIONES, ESPERA_MIN, POR_QUE, ESTRATEGIAS, antojoDe, motivoDe, anotarAntojo, borrarAntojo, patronesAntojos, pesoDelAntojo } from '../../antojos.js';
 import { miles, toast } from '../../ui.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
@@ -17,9 +17,9 @@ import { Avance } from '../ui/Varios';
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 const VISTA = 'dieta';
-const CAJA = { p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2, display: 'grid', gap: '6px' } as const;
-const chip = (si: boolean) => ({ clickable: true, 'aria-pressed': si, color: si ? 'primary' as const : 'default' as const, variant: si ? 'filled' as const : 'outlined' as const, sx: { minHeight: 40, fontSize: 15 } });
-const Paso = ({ n, children }: { n: number; children: ReactNode }) => <Box component="h3" sx={{ m: '12px 0 6px', fontSize: 16 }}>{n}. {children}</Box>;
+const CAJA = { p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, display: 'grid', gap: '6px' } as const;
+const chip = (si: boolean) => ({ clickable: true, 'aria-pressed': si, color: si ? 'primary' as const : 'default' as const, variant: si ? 'filled' as const : 'outlined' as const, sx: { minHeight: 40, fontSize: TAMANO.media } });
+const Paso = ({ n, children }: { n: number; children: ReactNode }) => <Box component="h3" sx={{ m: '12px 0 6px', fontSize: TAMANO.base }}>{n}. {children}</Box>;
 
 // Los 10 minutos: cuenta hacia atrás sin repintar toda la app
 function Espera({ alTerminar }: { alTerminar: () => void }) {
@@ -53,7 +53,7 @@ function Antojo({ kcalPlan }: { kcalPlan: number }) {
   };
   return (
     <Card component="section" data-t="antojos" sx={{ mb: '14px' }}>
-      <Box component="h2" sx={{ m: '0 0 4px', fontSize: 18 }}>🍟 Tengo un antojo</Box>
+      <Box component="h2" sx={{ m: '0 0 4px', fontSize: TAMANO.destacado }}>🍟 Tengo un antojo</Box>
       <Nota sx={{ mt: 0 }}>Antes de decidir, 1 minuto: qué es, por qué llegó y qué te conviene hacer.</Nota>
 
       <Paso n={1}>¿Qué se te antoja?</Paso>
@@ -77,7 +77,7 @@ function Antojo({ kcalPlan }: { kcalPlan: number }) {
             <Box key={id} sx={CAJA}>
               <b>{m.icono} {m.nombre}</b>
               <Nota sx={{ m: 0 }}><b>Por qué:</b> {m.porque}</Nota>
-              <Box component="span" sx={{ fontSize: 15 }}><b>Haz esto:</b> {m.hacer}</Box>
+              <Box component="span" sx={{ fontSize: TAMANO.media }}><b>Haz esto:</b> {m.hacer}</Box>
             </Box>
           ); })}
           <Box sx={{ ...CAJA, border: '1px solid', borderColor: 'primary.main' }}>
@@ -110,7 +110,7 @@ function Patrones({ lista }: { lista: Fin[] }) {
     <Box data-t="antojos-patrones" sx={{ display: 'grid', gap: '6px' }}>
       <Nota sx={{ mt: 0 }}>Últimos 30 días: <b>{p.total} antojos</b>, controlaste <b>{p.controlados}</b> ({Math.round(p.parte * 100)} %).</Nota>
       <Avance parte={p.parte} />
-      <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px', fontSize: 15 }}>
+      <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px', fontSize: TAMANO.media }}>
         {m ? <li>El motivo que más se repite: <b>{m.icono} {m.nombre}</b> ({p.motivo.veces} veces). {m.hacer}</li> : null}
         {p.dia ? <li>El día: <b>{p.dia.nombre}</b> ({p.dia.veces}). Ese día deja planeada la comida o lleva el refrigerio.</li> : null}
         {p.franja ? <li>La hora: <b>{p.franja.nombre}</b> ({p.franja.veces}).</li> : null}
@@ -134,14 +134,14 @@ export function Antojos({ e }: { e: Fin }) {
         <Box sx={{ display: 'grid', gap: '8px' }}>
           {POR_QUE.map((x) => <Box key={x.t} sx={CAJA}><b>{x.t}</b><Nota sx={{ m: 0 }}>{x.d}</Nota></Box>)}
         </Box>
-        <Box component="h3" sx={{ m: '14px 0 6px', fontSize: 16 }}>Lo que más ayuda</Box>
-        <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px', fontSize: 15 }}>{ESTRATEGIAS.map((x) => <li key={x}>{x}</li>)}</Box>
+        <Box component="h3" sx={{ m: '14px 0 6px', fontSize: TAMANO.base }}>Lo que más ayuda</Box>
+        <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px', fontSize: TAMANO.media }}>{ESTRATEGIAS.map((x) => <li key={x}>{x}</li>)}</Box>
       </TarjetaPlegable>
       {recientes.length ? (
         <TarjetaPlegable vista={VISTA} clave="🍟 Anotados" titulo={'📝 Anotados (' + lista.length + ')'}>
           <Box component="ul" data-t="antojos-lista" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '4px' }}>
             {recientes.map((x) => { const a = antojoDe(x.antojo); return (
-              <Box component="li" key={x.id} sx={{ display: 'flex', alignItems: 'center', gap: '8px', p: '6px 8px', borderRadius: '10px', bgcolor: tokens.surface2, fontSize: 14 }}>
+              <Box component="li" key={x.id} sx={{ display: 'flex', alignItems: 'center', gap: '8px', p: '6px 8px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, fontSize: TAMANO.nota }}>
                 <span aria-hidden>{a.icono}</span>
                 <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   <b>{x.otro || a.nombre}</b> · {fechaCorta(x.fecha)} {x.hora || ''} · {(x.motivos || []).map((id: string) => motivoDe(id)?.icono).join('')} · {(DECISIONES as Fin)[x.decision]}

@@ -153,6 +153,8 @@ export default async (p) => {
   await paso('alimentos');
   const al = async () => (await dieta()).alimentos;
   const n0 = (await al())[0].nombre;
+  falla(await p.cuantos('#vista [aria-label=Nombre]') === 0, 'los alimentos no vienen cerrados');
+  await p.tocar('#vista [data-r="dieta.alimentos.0"]');
   await escribirN('#vista [aria-label=Nombre]', 0, n0 + ' x');
   falla((await al())[0].nombre === n0 + ' x', 'no guardó el nombre del alimento');
   await escribirCampo('kcal', '150');

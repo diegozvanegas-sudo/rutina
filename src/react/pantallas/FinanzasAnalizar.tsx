@@ -10,7 +10,7 @@ import { mesDe, sumarMeses } from '../../finanzas.js';
 import { promptGastos, INSTRUCCIONES_GASTOS, instruccionesGastos, opcionesGastos, nombreMesLargo } from '../../prompt-gastos.js';
 import { copiarTexto, toast } from '../../ui.js';
 import { claveIA, pedirRevisionIA, vinoGuardada, AVISO_GUARDADA } from '../../ia';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Desplegable } from '../ui/Desplegable';
 import { CampoLargo } from '../ui/Campo';
@@ -23,7 +23,7 @@ type Fin = any;
 const VISTA = 'finanzas';
 const SISTEMA = 'Eres un asesor financiero personal. Respondes en español de Colombia, directo y honesto, sin halagos. Usa títulos cortos, tablas y listas. ' +
   'Haz las cuentas con los datos que te dan y no inventes ninguno.';
-const TEXTO = { width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px' } as const;
+const TEXTO = { width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, p: '10px' } as const;
 
 const ajustes = (): Fin => (e().finanzas.analisis ??= {});
 function poner(k: string, v: unknown) {
@@ -67,7 +67,7 @@ function Analizar({ f }: { f: Fin }) {
   return (
     <>
       <Card component="section" data-t="analizar">
-        <Box component="h2" sx={{ m: '0 0 4px', fontSize: 18 }}>🤖 Analizar tus gastos con IA</Box>
+        <Box component="h2" sx={{ m: '0 0 4px', fontSize: TAMANO.destacado }}>🤖 Analizar tus gastos con IA</Box>
         <Nota>El prompt completo: tus gastos del mes contra tu plan (🎯 Presupuesto, fijos, deudas y metas), movimiento por movimiento, con las instrucciones para que la IA te diga en qué se va la plata y cómo mejorar. Sin tu nombre ni tu correo.</Nota>
         <Opciones nombre="Mes" opciones={meses(f, hoy)} activa={mes} alElegir={ponerMes} chica />
         <Nota sx={{ mt: 0 }}><b>{nombreMesLargo(mes)}</b> · {r.movimientos} movimientos · {r.texto.length.toLocaleString('es-CO')} caracteres</Nota>

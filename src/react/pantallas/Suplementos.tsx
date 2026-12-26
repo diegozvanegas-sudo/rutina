@@ -6,7 +6,7 @@ import { Box, Button, ButtonBase, Checkbox, Chip } from '@mui/material';
 import { iso, sumarDias, hora } from '../../fechas.js';
 import { MOMENTOS, NOMBRE_MOMENTO, PLANTILLAS, avisoPastilla, mismoNombre, deHoy, tomado, racha, constancia, seAcaba } from '../../suplementos.js';
 import { piezasSuplementos } from '../../vistas/suplementos.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLista, CampoSolo, DOS } from '../ui/Campo';
@@ -18,7 +18,7 @@ const VISTA = 'suplementos';
 const S = piezasSuplementos as Fin;
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
 const DIAS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-const Detalle = ({ children, sx }: { children: ReactNode; sx?: object }) => <Box sx={{ color: 'text.secondary', fontSize: 14, ...sx }}>{children}</Box>;
+const Detalle = ({ children, sx }: { children: ReactNode; sx?: object }) => <Box sx={{ color: 'text.secondary', fontSize: TAMANO.nota, ...sx }}>{children}</Box>;
 const Mini = ({ activo, datos, children }: { activo?: boolean; datos: Record<string, string | number>; children: ReactNode }) => (
   <Chip clickable size="small" {...datos} aria-pressed={activo} color={activo ? 'primary' : 'default'} variant={activo ? 'filled' : 'outlined'} label={children} sx={activo ? null : { color: 'info.main' }} />
 );
@@ -39,18 +39,18 @@ export function lista(e: Fin, f: string, corta = false) {
         const reg = tomado(e.dias, f, s.id) && e.dias[f].suplementos[s.id], aviso = avisoPastilla(s, e.habitos);
         const detalle = reg ? 'Tomado a las ' + hora(reg.ts) : [s.dosis, (NOMBRE_MOMENTO as Record<string, string>)[s.momento]].filter(Boolean).join(' · ');
         return (
-          <Box component="li" key={s.id} sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', p: '10px', borderRadius: '12px', bgcolor: 'background.default' }}>
+          <Box component="li" key={s.id} sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', p: '10px', borderRadius: ESQUINA.boton, bgcolor: 'background.default' }}>
             <ButtonBase data-accion="sup-marcar" data-id={s.id} data-f={f} aria-pressed={!!reg} aria-label={s.nombre}
-              sx={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', border: '2px solid', fontSize: 22, fontWeight: 800, ...(reg ? { bgcolor: 'primary.main', borderColor: 'primary.main', color: 'primary.contrastText' } : { bgcolor: tokens.surface2, borderColor: 'divider', color: 'text.secondary' }) }}>
+              sx={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', border: '2px solid', fontSize: TAMANO.cifraGrande, fontWeight: 800, ...(reg ? { bgcolor: 'primary.main', borderColor: 'primary.main', color: 'primary.contrastText' } : { bgcolor: tokens.surface2, borderColor: 'divider', color: 'text.secondary' }) }}>
               {reg ? '✓' : s.emoji || '💊'}
             </ButtonBase>
             <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: '6px', pt: '4px' }}>
-              <Box sx={{ fontWeight: 700, fontSize: 17, ...(reg ? { color: 'text.secondary', textDecoration: 'line-through', textDecorationColor: tokens.line } : null) }}>{s.nombre}</Box>
+              <Box sx={{ fontWeight: 700, fontSize: TAMANO.titulo, ...(reg ? { color: 'text.secondary', textDecoration: 'line-through', textDecorationColor: tokens.line } : null) }}>{s.nombre}</Box>
               <Detalle>{detalle}</Detalle>
               {!corta && aviso && !reg ? <Detalle sx={{ color: 'warning.main' }}>⚠️ {aviso}</Detalle> : null}
               {seAcaba(s) ? (
                 <Detalle sx={{ color: 'warning.main' }}>{s.quedan ? '📦 Quedan ' + s.quedan + ' tomas' : '📦 Se acabó'}{' '}
-                  {corta ? null : <Button variant="text" data-accion="sup-comprar" data-id={s.id} sx={{ minHeight: 36, p: '4px 8px', color: 'text.primary', fontWeight: 400, fontSize: 14 }}>🛒 A Compras</Button>}
+                  {corta ? null : <Button variant="text" data-accion="sup-comprar" data-id={s.id} sx={{ minHeight: 36, p: '4px 8px', color: 'text.primary', fontWeight: 400, fontSize: TAMANO.nota }}>🛒 A Compras</Button>}
                 </Detalle>
               ) : null}
             </Box>
@@ -82,10 +82,10 @@ function constanciaDe(e: Fin) {
                 {semana.map((f) => {
                   const x = S.info(f), toca = deHoy([s], x.diaSemana, x.entrena).length && !(s.creado && f < s.creado);
                   const estado = !toca ? 'nada' : tomado(e.dias, f, s.id) ? 'si' : f === hoy ? 'hoy' : 'no';
-                  return <Box component="span" key={f} title={f} sx={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: 12, fontWeight: 700, border: '1px solid', borderColor: 'divider', color: 'text.secondary', ...PUNTO[estado] }}>{DIAS[x.diaSemana - 1]}</Box>;
+                  return <Box component="span" key={f} title={f} sx={{ width: 34, height: 34, borderRadius: '50%', display: 'grid', placeItems: 'center', fontSize: TAMANO.mini, fontWeight: 700, border: '1px solid', borderColor: 'divider', color: 'text.secondary', ...PUNTO[estado] }}>{DIAS[x.diaSemana - 1]}</Box>;
                 })}
               </Box>
-              <Box component="small" sx={{ color: 'text.secondary', fontSize: 14 }}>{c.parte == null ? 'Aún sin días para medir' : 'Últimos 30 días: ' + c.tomados + ' de ' + c.tocaban + ' (' + Math.round(c.parte * 100) + ' %)'}</Box>
+              <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>{c.parte == null ? 'Aún sin días para medir' : 'Últimos 30 días: ' + c.tomados + ' de ' + c.tocaban + ' (' + Math.round(c.parte * 100) + ' %)'}</Box>
             </Box>
           );
         })}

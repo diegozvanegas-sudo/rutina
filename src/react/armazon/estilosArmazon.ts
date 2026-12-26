@@ -30,7 +30,8 @@ h1 { font-size: 26px; margin: 4px 0 12px; }
 h2 { font-size: 17px; margin: 0 0 10px; }
 h3 { font-size: 17px; margin: 0; }
 a { color: ${t.brand}; }
-small { color: ${t.muted}; }
+/* El <small> del navegador es 5/6 de la letra de al lado: nunca por debajo de 12 px */
+small { color: ${t.muted}; font-size: max(12px, .8333em); }
 .nota-corta { color: ${t.muted}; font-size: 14px; margin: 6px 0; }
 .app { min-height: 100dvh; }
 #vista { padding: 12px 16px calc(100px + var(--abajo, 0px) + env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; }
@@ -149,6 +150,13 @@ body:has(#boton-notas[hidden]) .boton-gym { right: 16px; }
   body.barra-izquierda .boton-gym { right: calc(24px + 68px); }
   body:has(#boton-notas[hidden]) .boton-gym { right: calc(var(--ancho-barra, 260px) + 24px); }
   body.barra-izquierda:has(#boton-notas[hidden]) .boton-gym { right: 24px; }
+}
+/* Celular: el ancho que ocupan los botones redondos. Una barra pegada abajo (Guardar) lo deja libre con pr y pl */
+@media (max-width: 899px) {
+  body:has(.boton-notas:not([hidden])) { --redondos-der: 68px; }
+  body:has(#boton-gym):has(#boton-notas:not([hidden])) { --redondos-der: 136px; }
+  body.una-mano.mano-izquierda:has(.boton-notas:not([hidden])) { --redondos-der: 0px; --redondos-izq: 68px; }
+  body.una-mano.mano-izquierda:has(#boton-gym):has(#boton-notas:not([hidden])) { --redondos-der: 0px; --redondos-izq: 136px; }
 }
 /* Que el 📝 nunca tape lo último de la pantalla: el espacio de abajo crece cuando el botón sube (cronómetro, ☰ de una mano).
    En el computador, además, el contenido deja libre la columna del botón a la derecha */

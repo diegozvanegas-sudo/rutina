@@ -7,7 +7,7 @@ import { fechaCorta } from '../../fechas.js';
 import { planDe } from '../../desempleo.js';
 import { innovacionDe, puntaje, ranking, cuadrante, fraseValor, resultadoExperimento, avanceInnovacion, TIPOS_INNOVACION, CRITERIOS, SCAMPER, PROTOTIPOS, VEREDICTOS, pasosGuia, META_IDEAS } from '../../innovacion.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLargoSolo, CampoSolo } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
@@ -19,9 +19,9 @@ import { VISTA, Punto, Guia, Pasos, Vinetas, ChipSi, FilaChips, Caja, FilaCampo,
 type Fin = any;
 const T0 = '🚀 Módulo 4: Innovación', GUIA = '🧭 Explora la innovación en acción';
 const LISTA = { display: 'grid', gap: '8px', my: '8px' };
-const CHICO = { color: 'text.secondary', fontSize: 13 };
-const Borrar = ({ nombre, alTocar }: { nombre: string; alTocar: () => void }) => <IconButton aria-label={nombre} onClick={alTocar} sx={{ fontSize: 18, color: 'error.main' }}>🗑</IconButton>;
-const Estrella = ({ si, nombre, alTocar }: { si: boolean; nombre: string; alTocar: () => void }) => <IconButton aria-pressed={si} aria-label={nombre} onClick={alTocar} sx={{ fontSize: 20, color: si ? undefined : 'text.secondary' }}>{si ? '⭐' : '☆'}</IconButton>;
+const CHICO = { color: 'text.secondary', fontSize: TAMANO.chica };
+const Borrar = ({ nombre, alTocar }: { nombre: string; alTocar: () => void }) => <IconButton aria-label={nombre} onClick={alTocar} sx={{ fontSize: TAMANO.destacado, color: 'error.main' }}>🗑</IconButton>;
+const Estrella = ({ si, nombre, alTocar }: { si: boolean; nombre: string; alTocar: () => void }) => <IconButton aria-pressed={si} aria-label={nombre} onClick={alTocar} sx={{ fontSize: TAMANO.cifra, color: si ? undefined : 'text.secondary' }}>{si ? '⭐' : '☆'}</IconButton>;
 // Botón para agregar: verde mientras falta llegar a lo que se pide, gris después
 const Agregar = ({ primario, nombre, children }: { primario: boolean; nombre: string; children: ReactNode }) => <Button color={primario ? 'primary' : 'secondary'} onClick={() => accion(nombre)} sx={{ my: '4px' }}>{children}</Button>;
 const COLOR_Q: Record<string, string> = { ya: tokens.verde, plan: tokens.azul, rapida: tokens.amarillo, no: tokens.muted };
@@ -93,14 +93,14 @@ function matriz(x: Fin) {
   const con = (x.ideas as Fin[]).filter((i) => cuadrante(i));
   if (!con.length) return null;
   const caja = (k: string, t: string) => (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignContent: 'start', gap: '4px', minHeight: 76, p: '8px', borderRadius: '10px', bgcolor: tokens.surface2, border: '1px solid', borderColor: k === 'ya' ? 'success.main' : 'divider', opacity: k === 'no' ? 0.7 : 1 }}>
-      <Box component="small" sx={{ width: '100%', fontWeight: 700, fontSize: 12, color: k === 'no' ? undefined : COLOR_Q[k] }}>{t}</Box>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', alignContent: 'start', gap: '4px', minHeight: 76, p: '8px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, border: '1px solid', borderColor: k === 'ya' ? 'success.main' : 'divider', opacity: k === 'no' ? 0.7 : 1 }}>
+      <Box component="small" sx={{ width: '100%', fontWeight: 700, fontSize: TAMANO.mini, color: k === 'no' ? undefined : COLOR_Q[k] }}>{t}</Box>
       {con.filter((i) => (cuadrante(i) as string[])[0] === k).map((i) => (
-        <Box component="span" key={i.id} sx={{ fontSize: 12, p: '2px 8px', borderRadius: 999, bgcolor: 'background.paper', outline: x.idea === i.id ? '1px solid ' + tokens.amarillo : 'none' }}>{i.texto || 'sin nombre'}</Box>
+        <Box component="span" key={i.id} sx={{ fontSize: TAMANO.mini, p: '2px 8px', borderRadius: 999, bgcolor: 'background.paper', outline: x.idea === i.id ? '1px solid ' + tokens.amarillo : 'none' }}>{i.texto || 'sin nombre'}</Box>
       ))}
     </Box>
   );
-  const eje = { fontSize: 12, color: 'text.secondary' };
+  const eje = { fontSize: TAMANO.mini, color: 'text.secondary' };
   return (
     <Box role="img" aria-label="Matriz de impacto y esfuerzo" sx={{ display: 'grid', gridTemplateColumns: '22px 1fr 1fr', gridTemplateRows: 'auto auto auto', gap: '6px', m: '12px 0 4px' }}>
       <Box component="span" sx={{ ...eje, gridColumn: 1, gridRow: '1 / 3', writingMode: 'vertical-rl', transform: 'rotate(180deg)', textAlign: 'center' }}>Impacto ↑</Box>
@@ -114,12 +114,12 @@ function ideas(x: Fin) {
   const pr = (x.problemas as Fin[]).find((p) => p.id === x.elegido), con = (x.ideas as Fin[]).filter((i) => i.texto).length;
   return (
     <>
-      {pr ? <Box component="p" sx={{ m: '0 0 10px', p: '10px 12px', borderRadius: '10px', bgcolor: tokens.surface2, fontSize: 14 }}>🧩 Problema: <b>{pr.texto}</b></Box> : <Aviso>Elige primero un problema en el punto 2.</Aviso>}
+      {pr ? <Box component="p" sx={{ m: '0 0 10px', p: '10px 12px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2, fontSize: TAMANO.nota }}>🧩 Problema: <b>{pr.texto}</b></Box> : <Aviso>Elige primero un problema en el punto 2.</Aviso>}
       <Guia><b>SCAMPER:</b> siete preguntas para sacar ideas de algo que ya existe. Responde las que te salgan, sin juzgar.</Guia>
       <Box sx={{ display: 'grid', gap: '6px', m: '6px 0 12px' }}>
         {(SCAMPER as [string, string, string][]).map(([k, n, q]) => (
           <Campo key={k} data-cambio="in-scamper" data-k={k} defaultValue={x.scamper[k] || ''}
-            etiqueta={<span><Box component="b" sx={{ display: 'inline-grid', placeItems: 'center', width: 24, height: 24, borderRadius: '6px', bgcolor: tokens.rosa, color: tokens.rosaInk, fontSize: 13, mr: '4px' }}>{k.toUpperCase()}</Box> {n} <Box component="small" sx={{ display: 'block', color: 'text.secondary', fontSize: 12 }}>{q}</Box></span>} />
+            etiqueta={<span><Box component="b" sx={{ display: 'inline-grid', placeItems: 'center', width: 24, height: 24, borderRadius: ESQUINA.mini, bgcolor: tokens.rosa, color: tokens.rosaInk, fontSize: TAMANO.chica, mr: '4px' }}>{k.toUpperCase()}</Box> {n} <Box component="small" sx={{ display: 'block', color: 'text.secondary', fontSize: TAMANO.mini }}>{q}</Box></span>} />
         ))}
       </Box>
       <Guia><b>10 ideas locas:</b> no te frenes: entre más raras, mejor (ej.: usar IA para crear un CV automatizado). Pueden salir del SCAMPER. Después ubícalas según su impacto y su esfuerzo y elige la mejor con la ⭐.</Guia>
@@ -134,14 +134,14 @@ function ideas(x: Fin) {
                 <Estrella si={si} nombre={'Elegir la idea ' + (i + 1)} alTocar={() => accion('in-idea-elegir', { id: idea.id })} />
                 <Borrar nombre="Borrar la idea" alTocar={() => accion('in-idea-borrar', { i })} />
               </FilaCampo>
-              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', fontSize: 13, color: 'text.secondary' }}>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', fontSize: TAMANO.chica, color: 'text.secondary' }}>
                 {([['impacto', 'Impacto', ['alto', 'bajo']], ['esfuerzo', 'Esfuerzo', ['bajo', 'alto']]] as [string, string, string[]][]).map(([k, t, vs]) => (
                   <Box component="span" key={k} role="group" aria-label={t} sx={{ display: 'inline-flex', alignItems: 'center', gap: '4px', mr: '8px' }}>
                     <Box component="small" sx={{ minWidth: 58 }}>{t}</Box>
                     {vs.map((v) => <ChipSi key={v} si={idea[k] === v} nombre="in-idea-eje" datos={{ i, k, v }} sx={{ minWidth: 52 }}>{v}</ChipSi>)}
                   </Box>
                 ))}
-                {q ? <Box component="b" sx={{ fontSize: 13, p: '3px 8px', borderRadius: 999, bgcolor: 'background.paper', color: COLOR_Q[q[0]] }}>{q[1]}</Box> : null}
+                {q ? <Box component="b" sx={{ fontSize: TAMANO.chica, p: '3px 8px', borderRadius: 999, bgcolor: 'background.paper', color: COLOR_Q[q[0]] }}>{q[1]}</Box> : null}
               </Box>
             </Caja>
           );
@@ -167,7 +167,7 @@ function valor(x: Fin) {
         {campo('alternativa', 'a diferencia de (¿qué usan hoy?)', 'Ej.: los domicilios caros y poco saludables')}
       </Box>
       {f
-        ? <Box component="blockquote" sx={{ m: '10px 0 0', p: '12px 14px', borderLeft: '4px solid', borderColor: 'primary.main', borderRadius: '8px', bgcolor: tokens.brandSoft, fontSize: 16, lineHeight: 1.45 }}>💬 {f}</Box>
+        ? <Box component="blockquote" sx={{ m: '10px 0 0', p: '12px 14px', borderLeft: '4px solid', borderColor: 'primary.main', borderRadius: ESQUINA.chico, bgcolor: tokens.brandSoft, fontSize: TAMANO.base, lineHeight: 1.45 }}>💬 {f}</Box>
         : <Nota>Llena al menos «para» y «mi solución» y aquí sale tu frase.</Nota>}
     </>
   );
@@ -181,7 +181,7 @@ function prueba(x: Fin) {
       <Guia>No gastes en grande antes de saber si funciona. Haz la versión <b>más barata y rápida</b> que deje a alguien decir «sí, lo quiero» (mejor si paga o aparta).</Guia>
       <FilaChips nombre="Tipo de prototipo">{(PROTOTIPOS as [string, string][]).map(([k, t]) => <ChipSi key={k} si={x.prototipo === k} nombre="in-prototipo" datos={{ v: k }}>{t}</ChipSi>)}</FilaChips>
       <Campo etiqueta="🔬 Creo que… (tu hipótesis)" data-cambio="in-exp" data-k="hipotesis" defaultValue={ex.hipotesis || ''} placeholder="Ej.: de 10 vecinos, al menos 3 apartan el menú pagando la mitad" />
-      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px', mt: '8px', '& label': { fontSize: 13 } }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: '6px', mt: '8px', '& label': { fontSize: TAMANO.chica } }}>
         {num('personas', 'Le mostré a')}{num('si', 'Dijeron que sí / pagaron')}{num('meta', 'Mi meta era')}
       </Box>
       {r && (
@@ -221,7 +221,7 @@ export function innovacion(estado: Fin) {
         <Guia>Enfrentar un problema es la oportunidad perfecta para desafiar lo establecido y descubrir nuevas soluciones. En este ejercicio pondrás en práctica el proceso de innovación para abordar un desafío real, transformando ideas en propuestas concretas. <b>¡Es momento de crear!</b></Guia>
         <Box component="ol" sx={{ listStyle: 'none', m: '8px 0 0', p: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))', gap: '8px' }}>
           {(pasosGuia(x) as Fin[]).map((p) => (
-            <Box component="li" key={p.n} sx={{ display: 'grid', gap: '4px', p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2, borderLeft: '4px solid', borderLeftColor: p.hecho ? tokens.verde : tokens.rosa }}>
+            <Box component="li" key={p.n} sx={{ display: 'grid', gap: '4px', p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, borderLeft: '4px solid', borderLeftColor: p.hecho ? tokens.verde : tokens.rosa }}>
               <Box component="b" sx={p.hecho ? { color: 'success.main' } : null}>{p.hecho ? '✓ ' : ''}Paso {p.n}: {p.titulo}</Box>
               <Box component="small" sx={CHICO}>{p.ejemplo} → se hace en el punto {p.tarjeta}.</Box>
             </Box>
@@ -232,7 +232,7 @@ export function innovacion(estado: Fin) {
       <Punto n={1} titulo="Qué es innovar">
         <Guia>Innovar no es inventar algo que nadie ha visto: es <b>resolver mejor un problema</b> y que alguien lo use (o pague). Casi siempre es una mejora pequeña sobre algo que ya existe.</Guia>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '8px', m: '8px 0 12px' }}>
-          {(TIPOS_INNOVACION as [string, string][]).map(([t, d]) => <Box key={t} sx={{ display: 'grid', gap: '4px', p: '10px', borderRadius: '12px', bgcolor: tokens.surface2 }}><b>{t}</b><Box component="small" sx={CHICO}>{d}</Box></Box>)}
+          {(TIPOS_INNOVACION as [string, string][]).map(([t, d]) => <Box key={t} sx={{ display: 'grid', gap: '4px', p: '10px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 }}><b>{t}</b><Box component="small" sx={CHICO}>{d}</Box></Box>)}
         </Box>
         {area('tipo', '🔎 Piensa en un negocio que admiras: ¿qué innovó y de qué tipo fue?', 'Ej.: Rappi innovó en servicio: te llevan cualquier cosa, no solo comida', 2)}
       </Punto>

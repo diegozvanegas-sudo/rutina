@@ -9,7 +9,7 @@ import { estadoEspera, resumenEsperas } from '../../vida.js';
 import { piezasCalculadora } from '../../vistas/calculadora.js';
 import { piezasEsperas } from '../../vistas/vida.js';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLista, CampoSolo, DOS } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
@@ -116,13 +116,13 @@ export function Calcular() {
       <TarjetaPlegable vista={VISTA} clave="🧮 Calculadora" titulo="🧮 Calculadora">
         {/* Enter = resultado y Escape = borrar los atiende src/vistas/calculadora.js; al soltar la tecla se pinta el resultado */}
         <CampoSolo id="calc-expr" inputMode="none" data-calc="expr" defaultValue={calc.expr} placeholder="0" aria-label="Cuenta" onKeyUp={repintar} noVaciar
-          sx={{ mt: '8px', '& input': { fontSize: 26, textAlign: 'right', fontVariantNumeric: 'tabular-nums' } }} />
-        <Box component="p" aria-live="polite" sx={{ textAlign: 'right', fontSize: 22, fontWeight: 700, color: 'success.main', m: '6px 4px 10px', minHeight: '1.4em', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{resultadoCalc()}</Box>
+          sx={{ mt: '8px', '& input': { fontSize: TAMANO.pantalla, textAlign: 'right', fontVariantNumeric: 'tabular-nums' } }} />
+        <Box component="p" aria-live="polite" sx={{ textAlign: 'right', fontSize: TAMANO.cifraGrande, fontWeight: 700, color: 'success.main', m: '6px 4px 10px', minHeight: '1.4em', fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' }}>{resultadoCalc()}</Box>
         <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px' }}>
           {TECLAS.map((t) => {
             const numeroOComa = /\d/.test(t) || t === ',';
             return <Button key={t} color={t === '=' ? 'primary' : 'secondary'} onClick={() => { accion('calc-tecla', { t }); repintar(); }}
-              sx={{ minHeight: 56, fontSize: 22, p: '6px', minWidth: 0, color: t === '=' || numeroOComa ? undefined : 'primary.main' }}>{t}</Button>;
+              sx={{ minHeight: 56, fontSize: TAMANO.cifraGrande, p: '6px', minWidth: 0, color: t === '=' || numeroOComa ? undefined : 'primary.main' }}>{t}</Button>;
           })}
         </Box>
         <Button fullWidth color="secondary" sx={{ mt: '8px' }} onClick={() => accion('calc-usar')}>➕ Registrar este valor como gasto o ingreso</Button>
@@ -131,7 +131,7 @@ export function Calcular() {
       <TarjetaPlegable vista={VISTA} clave="％ Porcentajes" titulo="％ Porcentajes">
         <Box sx={DOS}>{campo('Valor', 'monto')}{campo('Porcentaje %', 'pct', false)}</Box>
         {salidaPorcentaje()}
-        <Box component="h3" sx={{ mt: '14px', mb: '6px', fontSize: 17 }}>¿Qué porcentaje es?</Box>
+        <Box component="h3" sx={{ mt: '14px', mb: '6px', fontSize: TAMANO.titulo }}>¿Qué porcentaje es?</Box>
         <Box sx={DOS}>{campo('Esto', 'parte')}{campo('De esto', 'total')}</Box>
         {salidaProporcion()}
       </TarjetaPlegable>
@@ -203,7 +203,7 @@ export function esperas(f: Fin) {
           <Campo dePaso etiqueta="Por qué lo quiero" id="espera-motivo" placeholder="Ej.: los míos ya fallan / me prometen el 10 % mensual" />
         </Box>
         {inversion && (
-          <Box sx={{ mt: '10px', p: '10px 12px', borderRadius: '10px', borderLeft: '3px solid', borderColor: 'warning.main', bgcolor: 'background.default', fontSize: 14, display: 'grid', gap: '4px' }}>
+          <Box sx={{ mt: '10px', p: '10px 12px', borderRadius: ESQUINA.campo, borderLeft: '3px solid', borderColor: 'warning.main', bgcolor: 'background.default', fontSize: TAMANO.nota, display: 'grid', gap: '4px' }}>
             <b>🚩 Señales de alerta</b>
             <div>Si se cumple una sola, no metas plata:</div>
             <Box component="ul" sx={{ pl: '20px', m: 0 }}>{SENALES.map((t) => <li key={t}>{t}</li>)}</Box>

@@ -9,7 +9,7 @@ import { iso, hora, reloj, fechaCorta } from '../../fechas.js';
 import { brujula } from '../../mivida.js';
 import { IDEAS_HABITOS } from '../../datos_iniciales.js';
 import { textoEspera, piezasManana } from '../../vistas/manana.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { CampoLargo, CampoLargoSolo, CampoSolo } from '../ui/Campo';
 import { TituloPantalla, Nota } from '../ui/Textos';
@@ -21,9 +21,9 @@ type Fin = any;
 const M = piezasManana as Fin;
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
 const Suave = ({ datos, children }: { datos: Record<string, string>; children: ReactNode }) => (
-  <Button variant="text" {...datos} sx={{ justifySelf: 'start', minHeight: 44, p: '8px 6px', color: 'text.secondary', fontWeight: 400, fontSize: 14, textAlign: 'left', '&:hover': { bgcolor: tokens.surface2, color: 'text.primary' } }}>{children}</Button>
+  <Button variant="text" {...datos} sx={{ justifySelf: 'start', minHeight: 44, p: '8px 6px', color: 'text.secondary', fontWeight: 400, fontSize: TAMANO.nota, textAlign: 'left', '&:hover': { bgcolor: tokens.surface2, color: 'text.primary' } }}>{children}</Button>
 );
-const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: '10px', p: '8px 10px', fontSize: 14 }}>{children}</Box>;
+const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota }}>{children}</Box>;
 
 // Se vuelve a pintar sola cada medio segundo mientras algo corre (la espera, un cronómetro)
 function usarTic(activo: boolean) {
@@ -34,7 +34,7 @@ const ESPERA: Record<string, object> = { esperar: { bgcolor: tokens.amarilloFond
 function Espera({ desde }: { desde: number }) {
   usarTic(true);
   const t = textoEspera(desde) as Fin;
-  return <Box sx={{ fontWeight: 700, fontSize: 15, p: '8px 10px', borderRadius: '10px', ...ESPERA[t.clase] }}>{t.texto}</Box>;
+  return <Box sx={{ fontWeight: 700, fontSize: TAMANO.media, p: '8px 10px', borderRadius: ESQUINA.campo, ...ESPERA[t.clase] }}>{t.texto}</Box>;
 }
 function Cronometro({ h, c, fecha }: { h: Fin; c: Fin; fecha: string }) {
   const corre = !!(c && c.inicio);
@@ -42,7 +42,7 @@ function Cronometro({ h, c, fecha }: { h: Fin; c: Fin; fecha: string }) {
   const s = segundosCrono(c) as number;
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', color: 'text.secondary' }} data-f={fecha}>
-      <Box component="span" role="timer" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: 22, fontWeight: 800, color: 'text.primary' }}>{reloj(s)}</Box> / {reloj(h.segundos)}{' '}
+      <Box component="span" role="timer" sx={{ fontVariantNumeric: 'tabular-nums', fontSize: TAMANO.cifraGrande, fontWeight: 800, color: 'text.primary' }}>{reloj(s)}</Box> / {reloj(h.segundos)}{' '}
       <Button color="secondary" data-accion="crono" data-id={h.id}>{corre ? '⏸ Pausa' : '▶ ' + (s ? 'Seguir' : 'Iniciar')}</Button>
     </Box>
   );
@@ -103,7 +103,7 @@ function Brujula({ e, fecha }: { e: Fin; fecha: string }) {
   return (
     <Box sx={{ display: 'grid', gap: '8px', mb: '10px' }}>
       <Box sx={{ borderLeft: '3px solid', borderColor: 'primary.main', pl: '10px', display: 'grid', gap: '4px' }}>
-        {b.proposito ? <Box component="p" sx={{ m: 0, fontSize: 17, fontWeight: 600 }}>🧭 {b.proposito}</Box> : null}
+        {b.proposito ? <Box component="p" sx={{ m: 0, fontSize: TAMANO.titulo, fontWeight: 600 }}>🧭 {b.proposito}</Box> : null}
         {b.meta ? <Box component="p" sx={{ m: 0 }}>🎯 {b.meta}{b.limite ? <Box component="small" sx={{ color: 'text.secondary' }}> · hasta el {fechaCorta(b.limite)}</Box> : null}</Box> : null}
       </Box>
       <Paso hecho={false} datos={datos}>Lo leí y me vi lográndolo (1 min)</Paso>
@@ -123,7 +123,7 @@ function Prioridades({ fecha }: { fecha: string }) {
   return (
     <Box sx={{ mb: '10px', display: 'grid', gap: '6px' }}>
       <Box sx={FILA}><b>🎯 Mis prioridades de hoy</b><Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: '4px' }}><b>{p.hechas}/{p.total}</b><Button variant="text" onClick={() => setEditando(true)} aria-label="Cambiar las prioridades" sx={{ minWidth: 44, minHeight: 40, p: 0 }}>✏️</Button></Box></Box>
-      <Pasos>{(p.lista as Fin[]).map((x, i) => <Paso key={x.texto} hecho={!!x.hecha} marca={i + 1} datos={{ 'data-accion': 'prioridad', 'data-f': fecha, 'data-t': x.texto }}>{x.texto}{x.hecha ? <Box component="small" sx={{ color: 'text.secondary', fontSize: 13 }}> · {hora(x.hecha)}</Box> : null}</Paso>)}</Pasos>
+      <Pasos>{(p.lista as Fin[]).map((x, i) => <Paso key={x.texto} hecho={!!x.hecha} marca={i + 1} datos={{ 'data-accion': 'prioridad', 'data-f': fecha, 'data-t': x.texto }}>{x.texto}{x.hecha ? <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}> · {hora(x.hecha)}</Box> : null}</Paso>)}</Pasos>
     </Box>
   );
 }
@@ -144,7 +144,7 @@ export function ListaManana({ e, fecha = iso(), compacta = false }: { e: Fin; fe
       <Box component="ol" sx={{ listStyle: 'none', m: '8px 0 0', p: 0, display: 'grid', gap: '8px' }}>
         {plegar ? (
           <Box component="li" sx={{ listStyle: 'none' }}>
-            <ButtonBase data-t="manana-hechos" onClick={() => ponerVerHechos(true)} sx={{ width: '100%', justifyContent: 'flex-start', minHeight: 44, p: '8px 12px', borderRadius: '12px', bgcolor: 'background.default', color: 'primary.main', fontWeight: 700, font: 'inherit' }}>
+            <ButtonBase data-t="manana-hechos" onClick={() => ponerVerHechos(true)} sx={{ width: '100%', justifyContent: 'flex-start', minHeight: 44, p: '8px 12px', borderRadius: ESQUINA.boton, bgcolor: 'background.default', color: 'primary.main', fontWeight: 700, font: 'inherit' }}>
               ✓ {nHechos} {nHechos === 1 ? 'hecho' : 'hechos'} · ver
             </ButtonBase>
           </Box>
@@ -153,14 +153,14 @@ export function ListaManana({ e, fecha = iso(), compacta = false }: { e: Fin; fe
           const reg = d.habitos[h.id], partido = !reg && corta && esCaminata(h);
           if (plegar && reg) return null;
           return (
-            <Box component="li" key={h.id} data-tip={reg && h.detalle ? h.nombre + '\n' + h.detalle : undefined} sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', p: '10px', borderRadius: '12px', bgcolor: 'background.default' }}>
+            <Box component="li" key={h.id} data-tip={reg && h.detalle ? h.nombre + '\n' + h.detalle : undefined} sx={{ display: 'flex', gap: '12px', alignItems: 'flex-start', p: '10px', borderRadius: ESQUINA.boton, bgcolor: 'background.default' }}>
               <ButtonBase data-accion="marcar" data-id={h.id} aria-pressed={!!reg} aria-label={h.nombre}
-                sx={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', border: '2px solid', fontSize: 20, fontWeight: 800, ...(reg ? { bgcolor: 'primary.main', borderColor: 'primary.main', color: 'primary.contrastText' } : { bgcolor: tokens.surface2, borderColor: 'divider', color: 'text.secondary' }) }}>
+                sx={{ flex: 'none', width: 52, height: 52, borderRadius: '50%', border: '2px solid', fontSize: TAMANO.cifra, fontWeight: 800, ...(reg ? { bgcolor: 'primary.main', borderColor: 'primary.main', color: 'primary.contrastText' } : { bgcolor: tokens.surface2, borderColor: 'divider', color: 'text.secondary' }) }}>
                 {reg ? '✓' : i + 1}
               </ButtonBase>
               <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: '6px', pt: '4px' }}>
-                <Box sx={{ fontWeight: 700, fontSize: 17, ...(reg ? { color: 'text.secondary', textDecoration: 'line-through', textDecorationColor: tokens.line } : null) }}>{h.nombre}</Box>
-                <Box sx={{ color: 'text.secondary', fontSize: 14 }}>{reg ? (reg.minimo ? '🌱 Versión mínima a las ' : 'Hecho a las ') + hora(reg.ts) : h.detalle || ''}</Box>
+                <Box sx={{ fontWeight: 700, fontSize: TAMANO.titulo, ...(reg ? { color: 'text.secondary', textDecoration: 'line-through', textDecorationColor: tokens.line } : null) }}>{h.nombre}</Box>
+                <Box sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>{reg ? (reg.minimo ? '🌱 Versión mínima a las ' : 'Hecho a las ') + hora(reg.ts) : h.detalle || ''}</Box>
                 {extra(e, h, d, fecha)}
                 {partido ? <Suave datos={{ 'data-accion': 'marcar-minimo', 'data-id': h.id }}>⚽ Versión partido: 20 min suaves</Suave> : null}
                 {!partido && !reg && h.minimo ? <Suave datos={{ 'data-accion': 'marcar-minimo', 'data-id': h.id }}>🌱 Hoy solo el mínimo: {h.minimo}</Suave> : null}

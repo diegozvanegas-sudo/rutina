@@ -3,14 +3,14 @@
 import { useState } from 'react';
 import { Box, ButtonBase, Card, Chip, Collapse } from '@mui/material';
 import { JUGOS, MOMENTOS, EVIDENCIA, jugosPara } from '../../jugos.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { Nota } from '../ui/Textos';
 import { Flecha } from '../ui/Flecha';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
-const CAJA = { p: '10px 12px', borderRadius: '12px', bgcolor: tokens.surface2, display: 'grid', gap: '4px' } as const;
-const chip = (si: boolean) => ({ clickable: true, 'aria-pressed': si, color: si ? 'primary' as const : 'default' as const, variant: si ? 'filled' as const : 'outlined' as const, sx: { minHeight: 40, fontSize: 15 } });
+const CAJA = { p: '10px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2, display: 'grid', gap: '4px' } as const;
+const chip = (si: boolean) => ({ clickable: true, 'aria-pressed': si, color: si ? 'primary' as const : 'default' as const, variant: si ? 'filled' as const : 'outlined' as const, sx: { minHeight: 40, fontSize: TAMANO.media } });
 const momentoDe = (id: string) => MOMENTOS.find((m) => m.id === id);
 
 function Detalle({ j }: { j: Fin }) {
@@ -35,7 +35,7 @@ export function Jugos() {
   const lista = jugosPara(momento) as Fin[];
   return (
     <Card component="section" data-t="jugos" sx={{ mb: '14px' }}>
-      <Box component="h2" sx={{ m: '0 0 4px', fontSize: 18 }}>🥤 Jugos</Box>
+      <Box component="h2" sx={{ m: '0 0 4px', fontSize: TAMANO.destacado }}>🥤 Jugos</Box>
       <Nota sx={{ mt: 0 }}>{JUGOS.length} mezclas de redes con lo que de verdad hacen. Ninguna sube la testosterona por sí sola: eso lo hacen dormir bien, entrenar, comer suficiente y no tener grasa de más.</Nota>
       <Box role="group" aria-label="Cuándo tomarlo" sx={{ display: 'flex', flexWrap: 'wrap', gap: '6px', mb: '10px' }}>
         <Chip label="Todos" onClick={() => ponerMomento('todos')} {...chip(momento === 'todos')} />
@@ -47,10 +47,10 @@ export function Jugos() {
           return (
             <Box component="li" key={j.id} data-jugo={j.id} sx={{ borderTop: '1px solid', borderColor: 'divider' }}>
               <ButtonBase onClick={() => ponerAbierto(si ? null : j.id)} aria-expanded={si} sx={{ width: '100%', minHeight: 48, py: '8px', display: 'flex', alignItems: 'center', gap: '10px', textAlign: 'left', justifyContent: 'flex-start' }}>
-                <Box component="span" aria-hidden sx={{ fontSize: 22 }}>{j.icono}</Box>
+                <Box component="span" aria-hidden sx={{ fontSize: TAMANO.cifraGrande }}>{j.icono}</Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Box sx={{ fontWeight: 600 }}>{j.nombre}</Box>
-                  <Box sx={{ fontSize: 13, color: 'text.secondary' }}>{ev.icono} {ev.nombre} · {j.momentos.map((m: string) => momentoDe(m)?.icono).join(' ')} {momentoDe(j.momentos[0])?.nombre}</Box>
+                  <Box sx={{ fontSize: TAMANO.chica, color: 'text.secondary' }}>{ev.icono} {ev.nombre} · {j.momentos.map((m: string) => momentoDe(m)?.icono).join(' ')} {momentoDe(j.momentos[0])?.nombre}</Box>
                 </Box>
                 <Flecha abierta={si} />
               </ButtonBase>

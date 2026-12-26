@@ -8,7 +8,7 @@ import { iso } from '../../fechas.js';
 import { promptAsesor, opcionesAsesor, instruccionesAsesor, INSTRUCCIONES_ASESOR, TEMAS_ASESOR, RIESGOS } from '../../asesor.js';
 import { copiarTexto, toast } from '../../ui.js';
 import { claveIA, pedirRevisionIA, vinoGuardada, AVISO_GUARDADA } from '../../ia';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Desplegable } from '../ui/Desplegable';
 import { Campo, CampoLargo } from '../ui/Campo';
@@ -21,7 +21,7 @@ type Fin = any;
 const VISTA = 'finanzas';
 const SISTEMA = 'Eres un asesor financiero personal profesional. Respondes en español de Colombia, sencillo y honesto, sin halagos. Usa títulos cortos, tablas y listas. ' +
   'Haz las cuentas con los datos que te dan, no inventes cifras ni rendimientos y no prometas ganancias.';
-const TEXTO = { width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: '10px', p: '10px' } as const;
+const TEXTO = { width: '100%', boxSizing: 'border-box', whiteSpace: 'pre-wrap', font: '13px/1.5 ui-monospace, Consolas, monospace', bgcolor: 'background.default', color: 'text.primary', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.campo, p: '10px' } as const;
 const TEMA: Record<string, { icono: string; nombre: string }> = TEMAS_ASESOR;
 const TEMAS = Object.entries(TEMAS_ASESOR).map(([k, t]) => [k, t.icono + ' ' + t.nombre]) as [string, string][];
 const OPC_RIESGO = Object.entries(RIESGOS).map(([k, v]) => [k, v.split(' (')[0]]) as [string, string][];
@@ -56,7 +56,7 @@ function Asesor({ f }: { f: Fin }) {
   return (
     <>
       <Card component="section" data-t="asesor">
-        <Box component="h2" sx={{ m: '0 0 4px', fontSize: 18 }}>🧑‍💼 Tu asesor financiero</Box>
+        <Box component="h2" sx={{ m: '0 0 4px', fontSize: TAMANO.destacado }}>🧑‍💼 Tu asesor financiero</Box>
         <Nota>Un asesor que te enseña y te arma un plan con cantidades, porcentajes y plazos, usando tus datos reales de Finanzas (últimos 3 meses, deudas, ahorros y patrimonio). Sin tu nombre ni tu correo.</Nota>
         <Nota sx={{ mb: '4px' }}><b>¿En qué te ayudo?</b></Nota>
         <Opciones nombre="Tema del asesor" opciones={TEMAS} activa={op.tema} alElegir={(t) => poner('tema', t === 'todo' ? null : t)} chica envolver />

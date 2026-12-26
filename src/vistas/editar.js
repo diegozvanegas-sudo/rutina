@@ -1,5 +1,6 @@
 // Editar hábitos, rutina, sesiones y pantallas: agregar, cambiar, duplicar, reordenar, mover y borrar.
 // Cada campo lleva data-ruta ("rutina.0.ejercicios.3.nombre") y se guarda al salir de él.
+import { trasMover, trasBorrar, trasInsertar } from '../item-abierto.js';
 import { e, guardar, repintar, semanaActual } from '../estado.js';
 import { congelarAntesDe, esDeRutina } from '../rutina-versiones.js';
 import { moverPestana, fijarPestana, restablecerPestanas, fijarAtajo, moverAtajo } from '../orden-manual.js';
@@ -212,6 +213,7 @@ registrar({
     const arr = obtener(ruta), copia = duplicado(ruta, arr[Number(i)]);
     if (!copia) return;
     arr.splice(Number(i) + 1, 0, copia);
+    itemAbierto = trasInsertar(itemAbierto, ruta, Number(i) + 1);
     guardar();
   },
   // "#editar/habitos" (desde la tarjeta de la mañana)
@@ -294,6 +296,7 @@ registrar({
     if (b < 0 || b >= arr.length) return;
     antesDeCambiar(ruta);
     [arr[a], arr[b]] = [arr[b], arr[a]];
+    itemAbierto = trasMover(itemAbierto, ruta, a, b);
     guardar();
   },
   'ed-borrar'({ lista: ruta, i, nombre }) {
@@ -312,6 +315,7 @@ registrar({
     if (!confirm('¿Borrar "' + nombre + '"?' + (movsDeuda ? '\nSus ' + movsDeuda + ' movimientos (compras y pagos) quedan en tu historial de Finanzas.' : '') + (ruta === 'rutina' || /\.ejercicios$/.test(ruta) ? '\nLas semanas anteriores lo siguen mostrando como lo hiciste.' : ''))) return;
     antesDeCambiar(ruta);
     arr.splice(Number(i), 1);
+    itemAbierto = trasBorrar(itemAbierto, ruta, Number(i));
     guardar();
   },
   // Ejercicio nuevo desde el renglón de abajo: queda listo y el cursor vuelve al nombre para seguir agregando

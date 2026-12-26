@@ -19,7 +19,7 @@ import { diaDeHoy } from '../../vistas/gym.js';
 import { fechaPartidoPendiente } from '../../vistas/registro.js';
 import { pendienteSuplementos } from '../../vistas/suplementos.js';
 import { piezasHoy } from '../../vistas/hoy.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { Flecha } from '../ui/Flecha';
 import { Nota } from '../ui/Textos';
@@ -84,16 +84,19 @@ function entrenamiento(e: Fin, compacta = false) {
   if (!d && (hayFutbol() || pendiente)) return futbol;
   if (!d) return (
     <Tarjeta titulo="🏋️ Hoy">
-      <Box component="p" sx={{ fontSize: 20, m: '4px 0 12px !important' }}>Día de descanso 😌</Box>
+      <Box component="p" sx={{ fontSize: TAMANO.cifra, m: '4px 0 12px !important' }}>Día de descanso 😌</Box>
       {e.rutina.length ? null : <Nota sx={{ m: 0 }}>Aún no tienes rutina. <Link href="#editar/rutina">Arma tus días →</Link></Nota>}
       <Botones>{(e.config.sesionesDescanso || []).map((id: string) => <BotonSesion key={id} e={e} id={id} />)}</Botones>
     </Tarjeta>
   );
   const regs = e.semanas[semanaActual()] || {};
+  const total = { hechas: 0, plan: 0 };
+  for (const ej of d.ejercicios as Fin[]) for (const f of ej.filas as Fin[]) { const c = estadoFila(f, regs[f.id]) as Fin; total.hechas += Math.min(c.hechas, c.plan); total.plan += c.plan; }
   const PUNTO: Record<string, string> = { falta: tokens.amarillo, completo: tokens.verde, sube: tokens.azul };
   return (
     <>
       <Tarjeta titulo={'🏋️ ' + d.nombre} lado={<Button data-accion="ir-dia" data-dia={d.id}>Abrir registro →</Button>}>
+        <Pliegue k="gym-ejercicios" titulo={d.ejercicios.length + (d.ejercicios.length === 1 ? ' ejercicio' : ' ejercicios') + ' · ' + total.hechas + '/' + total.plan + ' series'} compacta={compacta}>
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '6px' }}>
           {(d.ejercicios as Fin[]).map((ej) => {
             const colores = (ej.filas as Fin[]).map((f) => estadoFila(f, regs[f.id]) as Fin);
@@ -107,6 +110,7 @@ function entrenamiento(e: Fin, compacta = false) {
             );
           })}
         </Box>
+        </Pliegue>
       </Tarjeta>
       {futbol}
       {d.calentamiento ? <Pliegue k="calentamiento" titulo="🔥 Calentamiento" compacta={compacta}>{calentamiento(d, semanaActual())}</Pliegue> : null}
@@ -129,7 +133,7 @@ function tarjetas(e: Fin, compacta: boolean): Record<string, () => ReactNode> {
       const m = avanceMetas() as Fin, ks = m.activas as string[];
       if (!ks.length) return null;
       return (
-        <Tarjeta titulo="🎯 Metas" lado={<Box component="span" sx={{ fontSize: 22, fontWeight: 800 }}>{pct(m.total)}</Box>}>
+        <Tarjeta titulo="🎯 Metas" lado={<Box component="span" sx={{ fontSize: TAMANO.cifraGrande, fontWeight: 800 }}>{pct(m.total)}</Box>}>
           <Avance parte={m.total} />
           {ks.map((k) => <Box key={k} sx={{ mt: '10px' }}>{filaMeta(e, k, m, true)}</Box>)}
           <Button fullWidth color="secondary" href="#metas">Registrar metas →</Button>
@@ -142,7 +146,7 @@ function tarjetas(e: Fin, compacta: boolean): Record<string, () => ReactNode> {
     animo: () => Animo({ e }),
     trabajo: () => <Trabajo e={e} compacta={compacta} />,
     estandares: () => Estandares({ e }),
-    dieta: () => <Tarjeta titulo="🥗 Comidas" lado={<Link href="#dieta" sx={{ fontSize: 14, color: 'text.secondary' }}>Ver plan →</Link>}>{comidasHoy(e, true)}</Tarjeta>,
+    dieta: () => <Tarjeta titulo="🥗 Comidas" lado={<Link href="#dieta" sx={{ fontSize: TAMANO.nota, color: 'text.secondary' }}>Ver plan →</Link>}>{comidasHoy(e, true)}</Tarjeta>,
     plata: () => PlataHoy({ e }),
     metasGrandes: () => <MetasGrandesHoy e={e} Tarjeta={Tarjeta} />,
     dia: () => <DiaHoras e={e} />,
@@ -156,7 +160,7 @@ function tarjetas(e: Fin, compacta: boolean): Record<string, () => ReactNode> {
       );
       if (!p) return null;
       return (
-        <Tarjeta titulo="💊 Suplementos" lado={<Box component="span" sx={{ fontSize: 22, fontWeight: 800 }}>{p[0]}/{p[1]}</Box>}>
+        <Tarjeta titulo="💊 Suplementos" lado={<Box component="span" sx={{ fontSize: TAMANO.cifraGrande, fontWeight: 800 }}>{p[0]}/{p[1]}</Box>}>
           {listaSuplementos(e, iso(), true)}
           <Button fullWidth color="secondary" href="#suplementos">Ver constancia →</Button>
         </Tarjeta>
@@ -172,7 +176,7 @@ function Plegada({ k, children }: { k: string; children: ReactNode }) {
   const abierta = H.abierta(k) as boolean;
   return (
     <Box data-plegar={k} sx={{ mb: '14px', borderRadius: tokens.radio + 'px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', p: '10px 14px', '& > .MuiCollapse-root section, & > .MuiCollapse-root .MuiCard-root': { border: 0, p: 0, mb: 0, bgcolor: 'transparent' } }}>
-      <ButtonBase data-accion="hoy-plegar" data-k={k} aria-expanded={abierta} sx={{ width: '100%', justifyContent: 'flex-start', gap: '6px', minHeight: 40, font: 'inherit', fontWeight: 700, fontSize: 17, color: 'text.primary', textAlign: 'left' }}>
+      <ButtonBase data-accion="hoy-plegar" data-k={k} aria-expanded={abierta} sx={{ width: '100%', justifyContent: 'flex-start', gap: '6px', minHeight: 40, font: 'inherit', fontWeight: 700, fontSize: TAMANO.titulo, color: 'text.primary', textAlign: 'left' }}>
         <Flecha abierta={abierta} />{NOMBRES[k]}
       </ButtonBase>
       <Collapse in={abierta} timeout={150}><Box sx={{ pt: '8px' }}><EnPlegada.Provider value={NOMBRES[k]}>{children}</EnPlegada.Provider></Box></Collapse>
@@ -237,7 +241,7 @@ function pendienteHoy(e: Fin) {
   return (
     <Box component="nav" aria-label="Lo de hoy" sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', mb: '14px' }}>
       {fichas.map(([i, t, ir, ok]) => (
-        <Box component="a" key={i} href={ir} sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: 44, p: '6px 14px', borderRadius: 999, border: '1px solid', borderColor: ok ? 'primary.main' : 'divider', bgcolor: 'background.paper', color: ok ? 'primary.main' : 'text.primary', fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>
+        <Box component="a" key={i} href={ir} sx={{ display: 'inline-flex', alignItems: 'center', gap: '6px', minHeight: 44, p: '6px 14px', borderRadius: 999, border: '1px solid', borderColor: ok ? 'primary.main' : 'divider', bgcolor: 'background.paper', color: ok ? 'primary.main' : 'text.primary', fontWeight: 700, fontSize: TAMANO.media, textDecoration: 'none' }}>
           <span aria-hidden="true">{i}</span> {t}
         </Box>
       ))}
@@ -269,9 +273,9 @@ function Hechas({ ids, abrir }: { ids: string[]; abrir: (k: string) => void }) {
   if (!ids.length) return null;
   return (
     <Box data-t="hoy-hechas" sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', mb: '14px' }}>
-      <Box component="span" sx={{ color: 'text.secondary', fontSize: 14 }}>Ya hecho:</Box>
+      <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>Ya hecho:</Box>
       {ids.map((k) => (
-        <ButtonBase key={k} data-hecha={k} onClick={() => abrir(k)} sx={{ minHeight: 44, p: '6px 14px', borderRadius: 999, border: '1px solid', borderColor: 'primary.main', color: 'primary.main', fontWeight: 700, fontSize: 15 }}>
+        <ButtonBase key={k} data-hecha={k} onClick={() => abrir(k)} sx={{ minHeight: 44, p: '6px 14px', borderRadius: 999, border: '1px solid', borderColor: 'primary.main', color: 'primary.main', fontWeight: 700, fontSize: TAMANO.media }}>
           ✓ {NOMBRES[k].replace(/\s*\(.*\)$/, '')}
         </ButtonBase>
       ))}
@@ -285,8 +289,8 @@ function AnilloHoy({ n }: { n: number }) {
     <Box component="a" href="#progreso" title="Puntaje del día: mañana, metas, gym y dieta" aria-label={'Puntaje del día: ' + v + ' de 100'}
       sx={{ width: 76, height: 76, flex: 'none', borderRadius: '50%', display: 'grid', placeItems: 'center', textDecoration: 'none', color: 'text.primary', background: 'conic-gradient(from -90deg, ' + tokens.brand + ' ' + (v * 3.6) + 'deg, ' + tokens.surface2 + ' 0)' }}>
       <Box sx={{ width: 60, height: 60, borderRadius: '50%', bgcolor: 'background.default', display: 'grid', placeItems: 'center', lineHeight: 1.05 }}>
-        <Box component="b" sx={{ fontSize: 18 }}>{v}</Box>
-        <Box component="small" sx={{ color: 'text.secondary', fontSize: 11 }}>/100</Box>
+        <Box component="b" sx={{ fontSize: TAMANO.destacado }}>{v}</Box>
+        <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.mini }}>/100</Box>
       </Box>
     </Box>
   );
@@ -312,7 +316,7 @@ export default function Hoy() {
     <>
       <Box sx={{ ...FILA, alignItems: 'flex-start', mb: '10px' }}>
         <div>
-          <Box component="h1" sx={{ m: '4px 0 4px', fontSize: 26, fontWeight: 700, lineHeight: 1.25 }}>{H.saludo()}</Box>
+          <Box component="h1" sx={{ m: '4px 0 4px', fontSize: TAMANO.pantalla, fontWeight: 700, lineHeight: 1.25 }}>{H.saludo()}</Box>
           <Box component="p" sx={{ color: 'text.secondary', m: 0 }}>{fechaLarga(iso())} · semana {semanaActual()}</Box>
         </div>
         <AnilloHoy n={p ? p.total : 0} />
@@ -328,8 +332,8 @@ export default function Hoy() {
           </Box>
           <Nota sx={{ m: 0 }}>Cada día anotas lo que haces y la app te dice cómo vas. ¿Prefieres ver cómo se ve todo lleno? Carga el ejemplo y cámbialo a tu gusto.</Nota>
           <Botones>
-            <Button data-accion="plantilla" data-vacia="1" sx={{ minHeight: 56, fontSize: 17 }}>✓ Entendido, empiezo</Button>
-            <Button color="secondary" data-accion="plantilla" data-vacia="" sx={{ minHeight: 56, fontSize: 17 }}>📋 Cargar el ejemplo (rutina, hábitos y fútbol)</Button>
+            <Button data-accion="plantilla" data-vacia="1" sx={{ minHeight: 56, fontSize: TAMANO.titulo }}>✓ Entendido, empiezo</Button>
+            <Button color="secondary" data-accion="plantilla" data-vacia="" sx={{ minHeight: 56, fontSize: TAMANO.titulo }}>📋 Cargar el ejemplo (rutina, hábitos y fútbol)</Button>
           </Botones>
         </Tarjeta>
       ) : null}

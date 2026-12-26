@@ -3,7 +3,7 @@
 // HtmlViejo) y el globo de ayuda de los gráficos (#tip, main.js). Salen del tema (tokens). Se monta una sola vez al abrir la
 // app (main.js, montarFijo), antes que cualquier pantalla, y las clases son las mismas que escriben esos archivos.
 import { GlobalStyles } from '@mui/material';
-import { tokens as t } from '../tema';
+import { tokens as t, TAMANO } from '../tema';
 import { ARMAZON } from './estilosArmazon';
 
 const FUENTE = 'system-ui, sans-serif';
@@ -28,18 +28,18 @@ const ESTILOS = {
   '.calendario': { maxWidth: 300 },
   '.calendario rect:focus': { stroke: t.ink, strokeWidth: 1.5, outline: 'none' },
   '.cal-0': { fill: t.surface2 }, '.cal-1': { fill: t.rampa1 }, '.cal-2': { fill: t.rampa2 }, '.cal-3': { fill: t.rampa3 }, '.cal-4': { fill: t.rampa4 },
-  '.leyenda': { display: 'flex', gap: '14px', fontSize: 13, color: t.muted, marginBottom: 4 },
+  '.leyenda': { display: 'flex', gap: '14px', fontSize: TAMANO.chica, color: t.muted, marginBottom: 4 },
   '.leyenda i': { width: 12, height: 12, borderRadius: 3, display: 'inline-block', marginRight: 6, verticalAlign: '-1px' },
   '.leyenda i.serie-1': { background: t.serie1 }, '.leyenda i.serie-2': { background: t.serie2 }, '.leyenda i.serie-3': { background: t.serie3 },
   '.barras-h': { display: 'grid', gap: '8px' },
-  '.bh': { display: 'grid', gridTemplateColumns: 'minmax(90px, 38%) 1fr auto', gap: '8px', alignItems: 'center', fontSize: 14, outline: 'none' },
+  '.bh': { display: 'grid', gridTemplateColumns: 'minmax(90px, 38%) 1fr auto', gap: '8px', alignItems: 'center', fontSize: TAMANO.nota, outline: 'none' },
   '.bh:focus .bh-pista, .bh:hover .bh-pista': { background: t.graficoPista },
   '.bh-et': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   '.bh-pista': { height: 12, borderRadius: 4, background: t.surface2, overflow: 'hidden' },
   '.bh-barra': { display: 'block', height: '100%', background: t.serie1, borderRadius: '0 4px 4px 0' },
-  '.bh-v': { fontVariantNumeric: 'tabular-nums', color: t.muted, fontSize: 13 },
-  '.ver-datos': { marginTop: 6, fontSize: 14 },
-  '.tip': { position: 'fixed', zIndex: 70, pointerEvents: 'none', background: t.ink, color: t.bg, padding: '6px 10px', borderRadius: 8, fontSize: 13, fontWeight: 600,
+  '.bh-v': { fontVariantNumeric: 'tabular-nums', color: t.muted, fontSize: TAMANO.chica },
+  '.ver-datos': { marginTop: 6, fontSize: TAMANO.nota },
+  '.tip': { position: 'fixed', zIndex: 70, pointerEvents: 'none', background: t.ink, color: t.bg, padding: '6px 10px', borderRadius: 8, fontSize: TAMANO.chica, fontWeight: 600,
     maxWidth: 'min(320px, 92vw)', whiteSpace: 'pre-line', boxShadow: `0 6px 18px ${t.prSombraFuerte}` },
   '.tip[hidden]': { display: 'none' },
 

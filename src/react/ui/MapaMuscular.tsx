@@ -1,6 +1,7 @@
 // 🗺️ Mapa muscular de la semana (📈 Progreso): frente y espalda en SVG, cada zona coloreada por cómo van sus series
 // (src/mapa-musculos.js + src/revision-gym.js). Tocar una zona muestra sus series y el rango; la leyenda dice el estado
 // con texto (nunca solo color) y «Ver datos» trae la tabla.
+import { TAMANO, ESQUINA } from '../tema';
 import { useState } from 'react';
 import { Box, useTheme } from '@mui/material';
 import { ZONAS, SILUETA, mapaSemana } from '../../mapa-musculos.js';
@@ -37,24 +38,24 @@ function Figura({ vista, zonas, elegida, elegir }: { vista: string; zonas: Fin; 
           );
         })}
       </svg>
-      <Box component="figcaption" sx={{ fontSize: 13, color: 'text.secondary' }}>{vista === 'frente' ? 'Frente' : 'Espalda'}</Box>
+      <Box component="figcaption" sx={{ fontSize: TAMANO.chica, color: 'text.secondary' }}>{vista === 'frente' ? 'Frente' : 'Espalda'}</Box>
     </Box>
   );
 }
 
 export function MapaMuscular({ musculos }: { musculos: Fin[] }) {
   const { zonas, otros } = mapaSemana(musculos) as Fin, [elegida, elegir] = useState<string | null>(null), x = elegida ? zonas[elegida] : null;
-  if (!Object.keys(zonas).length) return <Box sx={{ color: 'text.secondary', fontSize: 14 }}>Cuando tu rutina tenga ejercicios con su músculo, aquí ves cuáles van cortos o pasados esta semana.</Box>;
+  if (!Object.keys(zonas).length) return <Box sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>Cuando tu rutina tenga ejercicios con su músculo, aquí ves cuáles van cortos o pasados esta semana.</Box>;
   return (
     <Box data-t="mapa-muscular" sx={{ display: 'grid', gap: '8px', color: 'text.primary' }}>
       <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', maxWidth: 360, justifySelf: 'center', width: '100%' }}>
         <Figura vista="frente" zonas={zonas} elegida={elegida} elegir={elegir} />
         <Figura vista="espalda" zonas={zonas} elegida={elegida} elegir={elegir} />
       </Box>
-      <Box component="ul" aria-label="Leyenda" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', gap: '4px 14px', justifyContent: 'center', fontSize: 13 }}>
+      <Box component="ul" aria-label="Leyenda" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexWrap: 'wrap', gap: '4px 14px', justifyContent: 'center', fontSize: TAMANO.chica }}>
         {ESTADOS.map(([k, t, c]) => <Box component="li" key={k} sx={{ display: 'flex', alignItems: 'center', gap: '6px' }}><Box component="span" sx={{ width: 12, height: 12, borderRadius: '3px', bgcolor: c + '.main' }} />{t}</Box>)}
       </Box>
-      <Box data-t="mapa-detalle" aria-live="polite" sx={{ fontSize: 14, minHeight: 40, p: '8px 10px', borderRadius: '10px', bgcolor: 'action.hover' }}>
+      <Box data-t="mapa-detalle" aria-live="polite" sx={{ fontSize: TAMANO.nota, minHeight: 40, p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: 'action.hover' }}>
         {x ? <><b>{x.nombre}</b>{x.musculos.length > 1 ? ' (' + x.musculos.join(', ') + ')' : ''}: {x.hechas} de {x.plan} series · rango {x.min}-{x.max} · <b>{NOMBRE[x.estado]}</b>{x.consejos[0] ? <Box component="span" sx={{ display: 'block', color: 'text.secondary', mt: '2px' }}>{x.consejos[0]}</Box> : null}</>
           : <Box component="span" sx={{ color: 'text.secondary' }}>Toca un músculo para ver sus series. Es estimado: cada ejercicio cuenta para su músculo principal.</Box>}
       </Box>

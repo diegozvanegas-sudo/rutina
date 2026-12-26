@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Box, Button, ButtonBase } from '@mui/material';
 import { iso, fechaCorta } from '../../fechas.js';
 import { tareasDe, resumenTareas, etiquetaDe, nombreEtiqueta, LARGO_ETIQUETA } from '../../tareas.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { accion } from '../acciones';
 import { Campo, CampoLargo } from '../ui/Campo';
 import { Opciones } from '../ui/Varios';
@@ -16,7 +16,7 @@ import type { Tarea, EtiquetaTarea, FilaDeTarea, TareasPorEstado, ResumenTareas 
 
 const BORDE: Record<string, string> = { vencida: tokens.rojo, hoy: tokens.amarillo, manana: tokens.azul };
 const COLOR: Record<string, string> = { vencida: tokens.rojo, hoy: tokens.amarillo };
-const REDONDO = { minWidth: 44, width: 44, height: 44, p: 0, borderRadius: '50%', fontSize: 20, flex: 'none' };
+const REDONDO = { minWidth: 44, width: 44, height: 44, p: 0, borderRadius: '50%', fontSize: TAMANO.cifra, flex: 'none' };
 
 const PASAR = { maxWidth: '100%', minHeight: 44, whiteSpace: 'normal', textAlign: 'left', overflowWrap: 'anywhere' };
 
@@ -51,24 +51,24 @@ function FilaTarea({ x, i, c, h, etiquetas, abierta, abrir }: FilaDeTarea & { et
   const linea = [cuando, x.nota ? '📝 ' + x.nota : ''].filter(Boolean).join(' · ');
   return (
     <Box component="li" data-t="tarea" data-tarea-id={x.id}
-      sx={{ listStyle: 'none', borderRadius: '10px', bgcolor: 'background.paper', border: '1px solid', borderColor: abierta ? 'primary.main' : 'divider', borderLeft: '4px solid', borderLeftColor: hecha ? 'divider' : haciendo ? tokens.azul : BORDE[c?.tipo || ''] || 'divider' }}>
+      sx={{ listStyle: 'none', borderRadius: ESQUINA.campo, bgcolor: 'background.paper', border: '1px solid', borderColor: abierta ? 'primary.main' : 'divider', borderLeft: '4px solid', borderLeftColor: hecha ? 'divider' : haciendo ? tokens.azul : BORDE[c?.tipo || ''] || 'divider' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', p: '6px 8px' }}>
         <Button color={hecha ? 'primary' : 'secondary'} data-accion={hecha ? 'tarea-reabrir' : 'tarea-hecha'} data-id={x.id}
           aria-label={(hecha ? 'Volver a Por hacer: ' : 'Marcar hecha: ') + x.nombre} title={hecha ? 'Volver a Por hacer' : 'Marcar hecha'} sx={REDONDO}>
           {hecha ? '✓' : '○'}
         </Button>
         <ButtonBase onClick={abrir} aria-expanded={abierta} aria-label={'Editar: ' + x.nombre}
-          sx={{ flex: 1, minWidth: 0, minHeight: 44, display: 'grid', justifyItems: 'start', justifyContent: 'stretch', alignContent: 'center', textAlign: 'left', font: 'inherit', color: 'text.primary', borderRadius: '8px' }}>
-          <Box component="b" sx={{ maxWidth: '100%', fontSize: 16, overflowWrap: 'anywhere', textDecoration: hecha ? 'line-through' : 'none', color: hecha ? 'text.secondary' : 'text.primary' }}>
+          sx={{ flex: 1, minWidth: 0, minHeight: 44, display: 'grid', justifyItems: 'start', justifyContent: 'stretch', alignContent: 'center', textAlign: 'left', font: 'inherit', color: 'text.primary', borderRadius: ESQUINA.chico }}>
+          <Box component="b" sx={{ maxWidth: '100%', fontSize: TAMANO.base, overflowWrap: 'anywhere', textDecoration: hecha ? 'line-through' : 'none', color: hecha ? 'text.secondary' : 'text.primary' }}>
             {x.importante && !hecha ? '⭐ ' : ''}{x.nombre}
           </Box>
-          <Box component="small" sx={{ maxWidth: '100%', fontSize: 13, color: hecha ? 'text.secondary' : COLOR[c?.tipo || ''] || 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linea}</Box>
+          <Box component="small" sx={{ maxWidth: '100%', fontSize: TAMANO.chica, color: hecha ? 'text.secondary' : COLOR[c?.tipo || ''] || 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{linea}</Box>
         </ButtonBase>
         {!hecha && !haciendo ? (
           <Button color="primary" data-accion="tarea-haciendo" data-id={x.id} data-t="tarea-empezar"
             aria-label={'La estoy haciendo: ' + x.nombre} title="La estoy haciendo" sx={REDONDO}>▶</Button>
         ) : null}
-        <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary', fontSize: 12, flex: 'none' }}>{abierta ? '▾' : '▸'}</Box>
+        <Box component="span" aria-hidden="true" sx={{ color: 'text.secondary', fontSize: TAMANO.mini, flex: 'none' }}>{abierta ? '▾' : '▸'}</Box>
       </Box>
       {abierta ? <Editor x={x} i={i} etiquetas={etiquetas} /> : null}
     </Box>

@@ -26,7 +26,7 @@ import { asesor } from './FinanzasAsesor';
 import { Aportar, Aviso, CampoFecha, CampoNumero, CampoPesos, CampoTexto, Chico, Controles, Estado, FILA, FILA_BOTONES, GRANDE, Item, Selector } from './finanzasPiezas';
 import { NombreMetodo } from '../ui/IconoMetodo';
 import { accion } from '../acciones';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { CampoSolo, DOS } from '../ui/Campo';
 import { Desplegable } from '../ui/Desplegable';
@@ -110,9 +110,9 @@ function CategoriaPresupuesto({ c, i, total }: { c: Fin; i: number; total: numbe
   return (
     <Box sx={{ borderBottom: i < total - 1 ? '1px solid' : 0, borderColor: 'divider' }}>
       <ButtonBase data-t="categoria" aria-expanded={abierta} onClick={() => poner(!abierta)}
-        sx={{ width: '100%', minHeight: 48, display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between', textAlign: 'left', font: 'inherit', color: 'inherit', borderRadius: '8px', px: '2px' }}>
+        sx={{ width: '100%', minHeight: 48, display: 'flex', alignItems: 'center', gap: '8px', justifyContent: 'space-between', textAlign: 'left', font: 'inherit', color: 'inherit', borderRadius: ESQUINA.chico, px: '2px' }}>
         <Box component="span" sx={{ display: 'flex', alignItems: 'center', gap: '4px', minWidth: 0 }}><Flecha abierta={abierta} /><Box component="b" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{c.icono} {c.nombre}</Box></Box>
-        <Box component="span" sx={{ flex: 'none', fontSize: 14, color: c.presupuesto ? 'text.primary' : 'text.secondary' }}>{c.presupuesto ? pesos(c.presupuesto) : 'sin monto'} <Box component="span" sx={{ color: 'text.secondary' }}>· {c.grupo === 'deseo' ? 'Deseo' : 'Necesidad'}</Box></Box>
+        <Box component="span" sx={{ flex: 'none', fontSize: TAMANO.nota, color: c.presupuesto ? 'text.primary' : 'text.secondary' }}>{c.presupuesto ? pesos(c.presupuesto) : 'sin monto'} <Box component="span" sx={{ color: 'text.secondary' }}>· {c.grupo === 'deseo' ? 'Deseo' : 'Necesidad'}</Box></Box>
       </ButtonBase>
       {abierta ? (
         <Box sx={{ display: 'grid', gap: '8px', pb: '12px' }}>
@@ -162,7 +162,7 @@ function tarjetaFijo(f: Fin, x: Fin, i: number) {
   return (
     <Item key={x.id}>
       <Box sx={{ ...FILA, gap: '8px' }}><b>{cat(ingreso ? 'ingreso' : 'gasto', x.categoria).icono} {x.nombre}</b><Estado estado={s.estado}>{(ingreso ? ESTADOS_INGRESO : ESTADOS)[s.estado]}</Estado></Box>
-      <Box sx={{ ...FILA, color: 'text.secondary', fontSize: 14 }}><span>Día {x.dia} de cada mes · {fechaCorta(s.fecha)}</span><Box component="b" sx={{ color: ingreso ? 'success.main' : 'text.primary' }}>{pesos(x.monto)}</Box></Box>
+      <Box sx={{ ...FILA, color: 'text.secondary', fontSize: TAMANO.nota }}><span>Día {x.dia} de cada mes · {fechaCorta(s.fecha)}</span><Box component="b" sx={{ color: ingreso ? 'success.main' : 'text.primary' }}>{pesos(x.monto)}</Box></Box>
       {s.estado !== 'pagado' && <Button fullWidth onClick={() => accion('fin-pagar-fijo', { id: x.id })}>{(ingreso ? 'Registrar ingreso de ' : 'Registrar pago de ') + pesos(x.monto)}</Button>}
       <Desplegable titulo="Editar">
         <Box sx={{ ...DOS, mb: '8px' }}>
@@ -278,7 +278,7 @@ function ahorro(f: Fin) {
         <Desplegable titulo="Agregar con un toque">
           {([['Ahorro', (x: Fin) => !x.inversion], ['Inversión', (x: Fin) => x.inversion]] as [string, (x: Fin) => boolean][]).map(([t, filtro]) => (
             <Box key={t}>
-              <Parrafo sx={{ fontSize: 14, color: 'text.secondary', my: '6px' }}>{t}</Parrafo>
+              <Parrafo sx={{ fontSize: TAMANO.nota, color: 'text.secondary', my: '6px' }}>{t}</Parrafo>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px', pb: '8px' }}>
                 {(PLANTILLAS_META as Fin[]).filter(filtro).map((x) => <Chip key={x.nombre} variant="outlined" clickable label={x.icono + ' ' + x.nombre} onClick={() => accion('fin-meta-plantilla', { nombre: x.nombre })} />)}
               </Box>

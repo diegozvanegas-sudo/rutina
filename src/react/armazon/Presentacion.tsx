@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Chip } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material/styles';
 import { unoRM } from '../../gym.js';
-import { tokens } from '../tema';
+import { tokens, TAMANO, ESQUINA } from '../tema';
 
 // WhatsApp para pedir acceso (solo dígitos, con indicativo: 57…). Vacío = no se muestra el botón
 export const CONTACTO_WHATSAPP = '';
@@ -46,18 +46,18 @@ const PANTALLA = {
   [GRANDE]: { minHeight: 290 },
   '@media (prefers-reduced-motion: no-preference)': { transition: 'transform .25s ease', 'figure:hover > &': { transform: 'translateY(-4px)' } },
 };
-const CHIQUITO = { px: '8px', py: '2px', borderRadius: '999px', fontSize: 12, fontWeight: 800, whiteSpace: 'nowrap' };
+const CHIQUITO = { px: '8px', py: '2px', borderRadius: ESQUINA.pildora, fontSize: TAMANO.mini, fontWeight: 800, whiteSpace: 'nowrap' };
 
 function Muestra({ titulo, nombre, extra = false, children }: { titulo: string; nombre: string; extra?: boolean; children: ReactNode }) {
   return (
     <Box component="figure" aria-label={nombre} sx={[{ m: 0, display: 'grid', gridTemplateRows: 'auto 1fr', gap: '8px' }, extra ? { '@media (min-width: 640px) and (max-width: 1199px)': { gridColumn: '1 / -1' } } : null]}>
-      <Box component="figcaption" sx={{ color: 'text.secondary', fontSize: 13, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em' }}>{titulo}</Box>
+      <Box component="figcaption" sx={{ color: 'text.secondary', fontSize: TAMANO.chica, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em' }}>{titulo}</Box>
       <Box sx={PANTALLA}>{children}</Box>
     </Box>
   );
 }
 const Cabeza = ({ titulo, lado }: { titulo: ReactNode; lado: string }) => (
-  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}><b>{titulo}</b><Box component="span" sx={{ color: 'text.secondary', fontSize: 13 }}>{lado}</Box></Box>
+  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}><b>{titulo}</b><Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{lado}</Box></Box>
 );
 
 // Gym: se escogen las reps, se anota la serie, corre el descanso y se ve si fue récord (con la fórmula del Gym)
@@ -74,35 +74,35 @@ function MuestraGym() {
   const fuerza = unoRM(PESO, reps) as number, record = fuerza > RECORD;
   const reloj = Math.floor(falta / 60) + ':' + String(falta % 60).padStart(2, '0');
   const cambiar = (d: number) => setReps((r) => Math.min(8, Math.max(3, r + d)));
-  const paso = { minWidth: 34, minHeight: 42, borderRadius: '10px', fontSize: 20, color: 'text.primary' };
+  const paso = { minWidth: 34, minHeight: 42, borderRadius: ESQUINA.campo, fontSize: TAMANO.cifra, color: 'text.primary' };
   return (
     <Muestra titulo="Así anotas en el gym · pruébalo" nombre="Ejemplo de la pantalla del Gym">
       <Cabeza titulo="Press plano" lado="Pecho" />
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: 14 }}>
-        <Box component="span" sx={{ ...CHIQUITO, borderRadius: '6px', bgcolor: tokens.topFondo, color: tokens.topInk }}>TOP</Box><span>1×4-7</span>
-        <Box component="span" sx={{ ml: 'auto', px: '10px', py: '2px', borderRadius: '999px', bgcolor: hecha ? 'primary.main' : tokens.surface2, color: hecha ? 'primary.contrastText' : 'text.primary', transition: 'background-color .3s' }}>{hecha ? 1 : 0} / 1</Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, fontSize: TAMANO.nota }}>
+        <Box component="span" sx={{ ...CHIQUITO, borderRadius: ESQUINA.mini, bgcolor: tokens.topFondo, color: tokens.topInk }}>TOP</Box><span>1×4-7</span>
+        <Box component="span" sx={{ ml: 'auto', px: '10px', py: '2px', borderRadius: ESQUINA.pildora, bgcolor: hecha ? 'primary.main' : tokens.surface2, color: hecha ? 'primary.contrastText' : 'text.primary', transition: 'background-color .3s' }}>{hecha ? 1 : 0} / 1</Box>
       </Box>
-      <Box component="p" sx={{ m: 0, fontSize: 14 }}>🎯 Hoy: <Box component="b" sx={{ color: tokens.prAzul }}>{coma(PESO)} kg × 5 ⬆</Box> <Box component="span" sx={{ color: 'text.secondary' }}>· último 60 kg · 7</Box></Box>
+      <Box component="p" sx={{ m: 0, fontSize: TAMANO.nota }}>🎯 Hoy: <Box component="b" sx={{ color: tokens.prAzul }}>{coma(PESO)} kg × 5 ⬆</Box> <Box component="span" sx={{ color: 'text.secondary' }}>· último 60 kg · 7</Box></Box>
       {hecha ? (
-        <Button onClick={() => { setHecha(false); setFalta(DESCANSO); }} color="secondary" sx={{ minHeight: 42, fontSize: 14 }}>✓ {reps} reps anotadas · otra vez</Button>
+        <Button onClick={() => { setHecha(false); setFalta(DESCANSO); }} color="secondary" sx={{ minHeight: 42, fontSize: TAMANO.nota }}>✓ {reps} reps anotadas · otra vez</Button>
       ) : (
         <Box sx={{ display: 'grid', gridTemplateColumns: 'auto minmax(0, 1fr)', gap: '8px' }}>
-          <Box role="group" aria-label="Reps" sx={{ display: 'flex', alignItems: 'center', border: 1, borderColor: 'divider', borderRadius: '10px' }}>
+          <Box role="group" aria-label="Reps" sx={{ display: 'flex', alignItems: 'center', border: 1, borderColor: 'divider', borderRadius: ESQUINA.campo }}>
             <ButtonBase aria-label="Una rep menos" onClick={() => cambiar(-1)} sx={paso}>−</ButtonBase>
             <Box component="span" aria-live="polite" sx={{ minWidth: 44, textAlign: 'center', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>{reps} <Box component="small" sx={{ color: 'text.secondary', fontWeight: 400 }}>reps</Box></Box>
             <ButtonBase aria-label="Una rep más" onClick={() => cambiar(1)} sx={paso}>＋</ButtonBase>
           </Box>
-          <Button onClick={() => setHecha(true)} sx={{ minHeight: 42, fontSize: 14, fontWeight: 800 }}>＋ Serie 1 y descanso</Button>
+          <Button onClick={() => setHecha(true)} sx={{ minHeight: 42, fontSize: TAMANO.nota, fontWeight: 800 }}>＋ Serie 1 y descanso</Button>
         </Box>
       )}
-      <Box component="p" aria-live="polite" sx={{ m: 0, color: hecha && record ? 'primary.main' : 'warning.main', fontWeight: 700, fontSize: 14 }}>
+      <Box component="p" aria-live="polite" sx={{ m: 0, color: hecha && record ? 'primary.main' : 'warning.main', fontWeight: 700, fontSize: TAMANO.nota }}>
         {!hecha ? '🏆 Récord: fuerza estimada ' + coma(RECORD) + ' kg'
           : record ? '🏆 ¡Nuevo récord! Fuerza estimada ' + coma(fuerza) + ' kg (antes ' + coma(RECORD) + ')'
             : '💪 Fuerza estimada ' + coma(fuerza) + ' kg · tu récord sigue en ' + coma(RECORD)}
       </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: '8px 12px', borderRadius: '12px', bgcolor: tokens.prReloj, border: 1, borderColor: 'primary.main', opacity: hecha ? 1 : 0.6, transition: 'opacity .3s' }}>
-        <Box component="span" sx={{ color: 'text.secondary', fontSize: 13 }}>{!hecha ? 'Descanso' : falta > 0 ? 'Descansando…' : '¡A la siguiente serie!'}</Box>
-        <Box component="b" sx={{ color: 'primary.main', fontSize: 24, fontVariantNumeric: 'tabular-nums' }}>{reloj}</Box>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: '8px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.prReloj, border: 1, borderColor: 'primary.main', opacity: hecha ? 1 : 0.6, transition: 'opacity .3s' }}>
+        <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{!hecha ? 'Descanso' : falta > 0 ? 'Descansando…' : '¡A la siguiente serie!'}</Box>
+        <Box component="b" sx={{ color: 'primary.main', fontSize: TAMANO.icono, fontVariantNumeric: 'tabular-nums' }}>{reloj}</Box>
       </Box>
     </Muestra>
   );
@@ -123,14 +123,14 @@ function MuestraCoach() {
       <Box role="group" aria-label="Clientes de ejemplo" sx={{ display: 'grid' }}>
         {CLIENTES.map((x, i) => (
           <ButtonBase key={x.n} aria-pressed={i === ver} onClick={() => setVer(i)}
-            sx={{ display: 'grid', gridTemplateColumns: '32px minmax(0, 1fr) auto', gap: '10px', alignItems: 'center', textAlign: 'left', p: '6px', mx: '-6px', borderBottom: 1, borderColor: 'divider', borderRadius: '8px', transition: 'background-color .2s', bgcolor: i === ver ? tokens.surface2 : 'transparent', '&:hover': { bgcolor: tokens.surface2 } }}>
+            sx={{ display: 'grid', gridTemplateColumns: '32px minmax(0, 1fr) auto', gap: '10px', alignItems: 'center', textAlign: 'left', p: '6px', mx: '-6px', borderBottom: 1, borderColor: 'divider', borderRadius: ESQUINA.chico, transition: 'background-color .2s', bgcolor: i === ver ? tokens.surface2 : 'transparent', '&:hover': { bgcolor: tokens.surface2 } }}>
             <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 32, height: 32, borderRadius: '50%', fontWeight: 800, background: `linear-gradient(135deg, ${tokens.prAvatarA}, ${tokens.prAvatarB})`, outline: i === ver ? `2px solid ${tokens.brand}` : 'none' }}>{x.n[0]}</Box>
-            <span><b>{x.n}</b><Box component="small" sx={{ display: 'block', color: 'text.secondary', fontSize: 12 }}>{x.s}</Box></span>
+            <span><b>{x.n}</b><Box component="small" sx={{ display: 'block', color: 'text.secondary', fontSize: TAMANO.mini }}>{x.s}</Box></span>
             <Box component="span" sx={{ ...CHIQUITO, bgcolor: x.pronto ? tokens.amarilloFondo : tokens.brandSoft, color: x.pronto ? 'warning.main' : 'primary.main' }}>{x.e}</Box>
           </ButtonBase>
         ))}
       </Box>
-      <Box component="p" aria-live="polite" sx={{ m: 0, fontSize: 13, color: 'text.secondary' }}>Constancia de <b>{c.n}</b> por semana</Box>
+      <Box component="p" aria-live="polite" sx={{ m: 0, fontSize: TAMANO.chica, color: 'text.secondary' }}>Constancia de <b>{c.n}</b> por semana</Box>
       <Box aria-hidden="true" sx={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '8px', alignItems: 'end', height: 64, m: '0 0 14px' }}>
         {Array.from({ length: 5 }, (_, i) => c.semanas[i]).map((s, i) => (
           <Box key={i} sx={{ position: 'relative', height: s ? s[1] + '%' : '0%', borderRadius: '6px 6px 2px 2px', background: `linear-gradient(180deg, ${tokens.prAzul}, ${tokens.prAzulTenue})`, transition: 'height .45s ease' }}>
@@ -177,13 +177,13 @@ function MuestraProgreso() {
           </g>
         ))}
       </Box>
-      <Box component="p" aria-live="polite" sx={{ m: 0, fontSize: 13, color: 'text.secondary' }}>Semana {punto + 1}: <Box component="b" sx={{ color: 'text.primary' }}>{coma(l.valores[punto])} {l.unidad}</Box></Box>
+      <Box component="p" aria-live="polite" sx={{ m: 0, fontSize: TAMANO.chica, color: 'text.secondary' }}>Semana {punto + 1}: <Box component="b" sx={{ color: 'text.primary' }}>{coma(l.valores[punto])} {l.unidad}</Box></Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
         {[['Peso (7 días)', '▼ 0,6 kg'], ['Récords del mes', '3 🏆'], ['Sueño', '7,4 h']].map(([t, v]) => (
-          <Box key={t} sx={{ display: 'grid', gap: '2px', p: '8px', borderRadius: '10px', bgcolor: tokens.surface2 }}><Box component="small" sx={{ color: 'text.secondary', fontSize: 11 }}>{t}</Box><Box component="b" sx={{ fontSize: 15 }}>{v}</Box></Box>
+          <Box key={t} sx={{ display: 'grid', gap: '2px', p: '8px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2 }}><Box component="small" sx={{ color: 'text.secondary', fontSize: 11 }}>{t}</Box><Box component="b" sx={{ fontSize: TAMANO.media }}>{v}</Box></Box>
         ))}
       </Box>
-      <Box component="p" sx={{ m: 0, fontSize: 14 }}><Box component="b" sx={{ color: tokens.prAzul }}>{l.consejo[0]}</Box> <Box component="span" sx={{ color: 'text.secondary' }}>{l.consejo[1]}</Box></Box>
+      <Box component="p" sx={{ m: 0, fontSize: TAMANO.nota }}><Box component="b" sx={{ color: tokens.prAzul }}>{l.consejo[0]}</Box> <Box component="span" sx={{ color: 'text.secondary' }}>{l.consejo[1]}</Box></Box>
     </Muestra>
   );
 }
@@ -195,16 +195,16 @@ const BLOQUE = {
   '& p': { m: 0, color: 'text.secondary', lineHeight: 1.55 },
 };
 const Kicker = ({ children, color = tokens.brand }: { children: ReactNode; color?: string }) => (
-  <Box component="p" sx={{ fontSize: 13, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.08em', color: `${color} !important` }}>{children}</Box>
+  <Box component="p" sx={{ fontSize: TAMANO.chica, fontWeight: 800, textTransform: 'uppercase', letterSpacing: '.08em', color: `${color} !important` }}>{children}</Box>
 );
-const SMALL = { display: 'block', color: 'text.secondary', fontSize: 14, lineHeight: 1.45, mt: '2px' };
+const SMALL = { display: 'block', color: 'text.secondary', fontSize: TAMANO.nota, lineHeight: 1.45, mt: '2px' };
 
 function Puntos({ items, suave }: { items: [string, string, string][]; suave: string }) {
   return (
     <Box component="ul" sx={lista({ display: 'grid', gap: '6px', [MEDIANA]: { gridTemplateColumns: '1fr 1fr' } })}>
       {items.map(([ic, t, x]) => (
-        <Box component="li" key={t} sx={{ display: 'grid', gridTemplateColumns: '42px minmax(0, 1fr)', gap: '12px', alignItems: 'start', p: '10px', borderRadius: '12px', transition: 'background-color .15s', '&:hover': { bgcolor: tokens.surface2 }, '&:hover > span:first-of-type': { transform: 'scale(1.08) rotate(-4deg)' } }}>
-          <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 42, height: 42, borderRadius: '12px', bgcolor: suave, border: 1, borderColor: 'divider', fontSize: 20, transition: 'transform .2s ease' }}>{ic}</Box>
+        <Box component="li" key={t} sx={{ display: 'grid', gridTemplateColumns: '42px minmax(0, 1fr)', gap: '12px', alignItems: 'start', p: '10px', borderRadius: ESQUINA.boton, transition: 'background-color .15s', '&:hover': { bgcolor: tokens.surface2 }, '&:hover > span:first-of-type': { transform: 'scale(1.08) rotate(-4deg)' } }}>
+          <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 42, height: 42, borderRadius: ESQUINA.boton, bgcolor: suave, border: 1, borderColor: 'divider', fontSize: TAMANO.cifra, transition: 'transform .2s ease' }}>{ic}</Box>
           <span><b style={{ display: 'block' }}>{t}</b><Box component="small" sx={SMALL}>{x}</Box></span>
         </Box>
       ))}
@@ -235,7 +235,7 @@ function Pasos() {
       {PASOS.map(([t, x], i) => (
         <li key={t} style={{ position: 'relative' }}>
           <ButtonBase aria-current={activo === i ? 'step' : undefined} onClick={() => { setActivo(i); setTocado(true); }}
-            sx={{ width: '100%', height: '100%', display: 'block', textAlign: 'left', p: '14px', borderRadius: '14px', bgcolor: 'background.default', border: 1, borderColor: activo === i ? 'primary.main' : 'divider', transition: 'border-color .3s, transform .3s', transform: activo === i ? 'translateY(-2px)' : 'none', [GRANDE]: { p: '20px' } }}>
+            sx={{ width: '100%', height: '100%', display: 'block', textAlign: 'left', p: '14px', borderRadius: ESQUINA.tarjeta, bgcolor: 'background.default', border: 1, borderColor: activo === i ? 'primary.main' : 'divider', transition: 'border-color .3s, transform .3s', transform: activo === i ? 'translateY(-2px)' : 'none', [GRANDE]: { p: '20px' } }}>
             <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 34, height: 34, mb: '10px', borderRadius: '50%', fontWeight: 900, boxShadow: `0 0 0 4px ${tokens.bg}`, transition: 'all .3s',
               ...(activo === i ? { background: `linear-gradient(135deg, ${tokens.brand}, ${tokens.prAzul})`, color: tokens.azulInk } : { bgcolor: tokens.surface2, color: 'text.secondary' }) }}>{i + 1}</Box>
             <b style={{ display: 'block' }}>{t}</b><Box component="small" sx={SMALL}>{x}</Box>
@@ -260,7 +260,7 @@ function Extras() {
     <>
       <Box role="group" aria-label="Qué más trae" sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
         {EXTRAS.map(([t], i) => (
-          <Chip key={t} clickable label={t} aria-pressed={ver === i} color={ver === i ? 'primary' : 'default'} variant={ver === i ? 'filled' : 'outlined'} onClick={() => setVer(ver === i ? null : i)} sx={{ fontSize: 14, height: 36 }} />
+          <Chip key={t} clickable label={t} aria-pressed={ver === i} color={ver === i ? 'primary' : 'default'} variant={ver === i ? 'filled' : 'outlined'} onClick={() => setVer(ver === i ? null : i)} sx={{ fontSize: TAMANO.nota, height: 36 }} />
         ))}
       </Box>
       <Box component="p" aria-live="polite" sx={{ minHeight: '1.55em' }}>{ver === null ? 'Toca uno para ver qué hace.' : EXTRAS[ver][1]}</Box>
@@ -282,16 +282,16 @@ export default function Presentacion({ formulario }: { formulario: ReactNode }) 
           background: `radial-gradient(28% 38% at 30% 50%, ${tokens.prBrilloVerde}, transparent), radial-gradient(24% 34% at 74% 42%, ${tokens.prBrilloAzul}, transparent)` },
         [ANGOSTA]: { pb: 0 },
         [GRANDE]: { gridColumn: '1 / 8', gridRow: 1, alignSelf: 'center', py: '30px', px: 0, '&::before': { inset: '-60px -40px auto', height: 460 } } }}>
-        <Box component="p" sx={{ m: 0, justifySelf: 'start', p: '6px 12px', borderRadius: '999px', border: 1, borderColor: 'divider', bgcolor: 'background.paper', fontSize: 14, fontWeight: 700 }}><span aria-hidden="true">🏋️</span> Rutina · gym, comida y progreso</Box>
+        <Box component="p" sx={{ m: 0, justifySelf: 'start', p: '6px 12px', borderRadius: ESQUINA.pildora, border: 1, borderColor: 'divider', bgcolor: 'background.paper', fontSize: TAMANO.nota, fontWeight: 700 }}><span aria-hidden="true">🏋️</span> Rutina · gym, comida y progreso</Box>
         <Box component="h1" sx={{ m: 0, fontSize: 'clamp(32px, 5.2vw, 56px)', lineHeight: 1.04, letterSpacing: '-.02em', textWrap: 'balance', [GRANDE]: { fontSize: 'clamp(48px, 4.6vw, 76px)' } }}>
           Entrena con un plan.<br /><Box component="span" sx={{ background: DEGRADADO, WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>Mira cómo mejoras.</Box>
         </Box>
-        <Box component="p" sx={{ m: 0, color: 'text.secondary', fontSize: 18, lineHeight: 1.55, maxWidth: '58ch', [GRANDE]: { fontSize: 20 } }}>Tu rutina, tu comida y tu progreso en un solo lugar, para ti y para el entrenador que te acompaña. Anotas cada serie en segundos y funciona sin señal en el gym.</Box>
+        <Box component="p" sx={{ m: 0, color: 'text.secondary', fontSize: TAMANO.destacado, lineHeight: 1.55, maxWidth: '58ch', [GRANDE]: { fontSize: TAMANO.cifra } }}>Tu rutina, tu comida y tu progreso en un solo lugar, para ti y para el entrenador que te acompaña. Anotas cada serie en segundos y funciona sin señal en el gym.</Box>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
           {wa ? <Button href={wa} target="_blank" rel="noopener" sx={CTA}>💬 Quiero usarla</Button> : null}
           <Button color="secondary" onClick={verComo} sx={CTA}>Ver cómo funciona ↓</Button>
         </Box>
-        <Box component="ul" sx={lista({ mt: '4px', display: 'flex', flexWrap: 'wrap', gap: '8px 16px', color: 'text.secondary', fontSize: 14, [ANGOSTA]: { display: 'none' } })}>
+        <Box component="ul" sx={lista({ mt: '4px', display: 'flex', flexWrap: 'wrap', gap: '8px 16px', color: 'text.secondary', fontSize: TAMANO.nota, [ANGOSTA]: { display: 'none' } })}>
           <li>📶 Funciona sin internet</li><li>📱 Celular y computador</li><li>🔒 Tus datos son tuyos</li>
         </Box>
       </Aparece>
@@ -330,7 +330,7 @@ export default function Presentacion({ formulario }: { formulario: ReactNode }) 
       </Aparece>
 
       <Aparece sx={[BLOQUE, { gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'start', borderColor: 'primary.main', background: `linear-gradient(135deg, ${tokens.prVerdeLeve}, ${tokens.surface} 60%)`, [GRANDE]: { gridColumn: '1 / 7' } }]}>
-        <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 52, height: 52, borderRadius: '16px', bgcolor: tokens.brandSoft, fontSize: 26 }}>🔒</Box>
+        <Box component="span" aria-hidden="true" sx={{ display: 'grid', placeItems: 'center', width: 52, height: 52, borderRadius: '16px', bgcolor: tokens.brandSoft, fontSize: TAMANO.pantalla }}>🔒</Box>
         <Box sx={{ display: 'grid', gap: '6px' }}><h2>Tus datos son tuyos</h2><p>Cada persona ve solo lo suyo. Tu entrenador (y el administrador de la app) ve únicamente el resumen de avance que aceptas compartir, nunca el resto de tus datos, y puedes dejar de compartir cuando quieras.</p></Box>
       </Aparece>
 

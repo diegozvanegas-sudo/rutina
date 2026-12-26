@@ -1,37 +1,24 @@
-// Las skills de frontend: completas, sin repetirse y sin citar archivos, comandos o pruebas que ya no existen
+// docs/FRONTEND.md no cita archivos ni comandos que ya no existen, y las skills de frontend no se copian aquí: son globales
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { comparar } from '../.claude/skills/visual-regression-tester/scripts/comparar.mjs';
+import { comparar } from '../tools/comparar-pantallas.mjs';
 
 const raiz = new URL('../', import.meta.url), leer = (r) => readFileSync(new URL(r, raiz), 'utf8');
-const SKILLS = ['ui-ux-designer', 'design-system-architect', 'responsive-design-expert', 'user-experience-optimizer', 'frontend-architect', 'advanced-data-tables', 'form-experience-engineer',
+const GLOBALES = ['ui-ux-designer', 'design-system-architect', 'responsive-design-expert', 'user-experience-optimizer', 'frontend-architect', 'advanced-data-tables', 'form-experience-engineer',
   'interaction-motion-designer', 'frontend-performance', 'accessibility-auditor', 'api-integration-expert', 'state-management-architect', 'frontend-security-auditor', 'visual-regression-tester', 'frontend-quality-auditor'];
-const SECCIONES = ['Objetivo', 'Rol profesional', 'Cuándo utilizarla', 'Procedimiento de análisis', 'Reglas de implementación', 'Criterios de calidad', 'Herramientas de verificación', 'Restricciones'];
-const texto = Object.fromEntries(SKILLS.map((s) => [s, leer('.claude/skills/' + s + '/SKILL.md').replace(/\r\n/g, '\n')]));
 
-for (const s of SKILLS) test('skill ' + s + ': encabezado válido y las 8 partes con contenido', () => {
-  const m = texto[s].match(/^---\nname: (.+)\ndescription: (.+)\n---\n/);
-  assert.ok(m, 'encabezado mal formado');
-  assert.equal(m[1], s);
-  assert.ok(m[2].length <= 1024, 'descripción muy larga');
-  assert.doesNotMatch(m[2], /: | #/, 'eso rompe el YAML sin comillas');
-  assert.match(m[2], /Usar /, 'la descripción no dice cuándo usarla');
-  for (const t of SECCIONES) assert.match(texto[s], new RegExp('\n## ' + t + '\n(?!\n)[^#\n]'), 'falta o está vacía: ' + t);
+test('las skills globales de frontend no están repetidas en el proyecto', () => {
+  assert.deepEqual(GLOBALES.filter((s) => existsSync(new URL('.claude/skills/' + s + '/SKILL.md', raiz))), []);
 });
 
-test('las descripciones no se repiten', () => {
-  assert.equal(new Set(SKILLS.map((s) => texto[s].match(/description: (.+)/)[1])).size, SKILLS.length);
-});
-
-test('los archivos, comandos y skills que citan existen', () => {
-  const { scripts } = JSON.parse(leer('package.json')), faltan = [];
-  for (const [s, t] of [...Object.entries(texto), ['FRONTEND.md', leer('docs/FRONTEND.md')]]) {
-    for (const [, r] of t.matchAll(/((?:src|tests|docs|supabase|\.claude)\/[\w./-]+\.(?:tsx?|m?js|md|sql))/g)) if (!existsSync(new URL(r, raiz))) faltan.push(s + ': ' + r);
-    for (const [, r] of t.matchAll(/`ui\/(\w+\.tsx)`/g)) if (!existsSync(new URL('src/react/ui/' + r, raiz))) faltan.push(s + ': ui/' + r);
-    for (const [, c] of t.matchAll(/npm run ([\w:]+)/g)) if (!scripts[c]) faltan.push(s + ': npm run ' + c);
-    for (const [, k] of t.matchAll(/[Ss]kill `([\w-]+)`/g)) if (!existsSync(new URL('.claude/skills/' + k + '/SKILL.md', raiz))) faltan.push(s + ': skill ' + k);
-  }
+test('los archivos y comandos que cita docs/FRONTEND.md existen', () => {
+  const { scripts } = JSON.parse(leer('package.json')), t = leer('docs/FRONTEND.md'), faltan = [];
+  const archivos = [...t.matchAll(/((?:src|tests|docs|supabase|tools|\.claude)\/[\w./-]+\.(?:tsx?|m?js|md|sql))/g)].map((m) => m[1]);
+  assert.ok(archivos.length > 20, 'la búsqueda de archivos no encontró casi nada');
+  for (const r of archivos) if (!existsSync(new URL(r, raiz))) faltan.push(r);
+  for (const [, r] of t.matchAll(/`ui\/(\w+\.tsx)`/g)) if (!existsSync(new URL('src/react/ui/' + r, raiz))) faltan.push('ui/' + r);
+  for (const [, c] of t.matchAll(/npm run ([\w:]+)/g)) if (!scripts[c]) faltan.push('npm run ' + c);
   assert.deepEqual(faltan, []);
 });
 

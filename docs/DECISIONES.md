@@ -97,3 +97,7 @@
 - Lo secundario se pliega, no se quita: movilidad, articulaciones, ejercicios en Hoy, alimentos y las listas de Editar → Pantallas.
 - «Cuida tus articulaciones» viene cerrada y se abre si hay una molestia reciente. El perfil de Progreso sigue abierto mientras falten datos.
 - No aplica por ahora: otra librería de interfaz, de tablas, de formularios o de estado.
+
+## 2026-12-25 · Skills de frontend: un solo juego, global
+- Diego las quiere iguales en todos los proyectos: quedan las de `~/.claude/skills` y se quitaron las copias de Rutina, que tenían el mismo nombre.
+- Lo propio de la app pasó a `docs/FRONTEND.md`; medir y comparar pantallas, a `tools/`.

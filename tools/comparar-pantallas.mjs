@@ -1,5 +1,5 @@
-// Compara dos carpetas de medir.mjs: qué empeoró, qué mejoró y qué capturas cambiaron.
-//   node comparar.mjs <antes> <despues>     (sale con 1 si algo empeoró o falta una pantalla)
+// Compara dos carpetas de medir-pantallas.mjs: qué empeoró, qué mejoró y qué capturas cambiaron.
+//   node tools/comparar-pantallas.mjs <antes> <despues>     (sale con 1 si algo empeoró o falta una pantalla)
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -33,7 +33,7 @@ function leer(carpeta) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [, , a, d] = process.argv;
-  if (!a || !d) { console.error('Uso: node comparar.mjs <antes> <despues>'); process.exit(2); }
+  if (!a || !d) { console.error('Uso: node tools/comparar-pantallas.mjs <antes> <despues>'); process.exit(2); }
   const antes = leer(a), despues = leer(d), r = comparar(antes, despues);
   const fotos = Object.keys(antes).filter((k) => despues[k]).filter((k) => {
     const [x, y] = [join(a, k + '.png'), join(d, k + '.png')];

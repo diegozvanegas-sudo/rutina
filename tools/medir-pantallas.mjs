@@ -1,5 +1,5 @@
 // Mide y fotografía pantallas en celular (390) y PC. Deja medidas.json y las capturas en la carpeta.
-//   PANTALLAS=hoy,finanzas/registrar node .claude/skills/probar-rutina/scripts/probar.mjs <este archivo> <carpeta>
+//   PANTALLAS=hoy,finanzas/registrar node .claude/skills/probar-rutina/scripts/probar.mjs tools/medir-pantallas.mjs <carpeta>
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 

@@ -10,6 +10,7 @@ import { accion } from '../acciones';
 import { usarEstado } from '../usarEstado';
 import { Ordenable } from '../ui/Ordenable';
 import { MarcaCabecera } from '../ui/Marca';
+import Lente from './Lente';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -137,7 +138,8 @@ function Mas({ d, chica }: { d: Fin; chica: boolean }) {
 
 function Secciones({ d, chica, lista, nombre = 'Secciones' }: { d: Fin; chica: boolean; lista?: Fin[]; nombre?: string }) {
   return (
-    <Box component="nav" aria-label={nombre} sx={{ display: 'grid', gap: '4px' }}>
+    <Box component="nav" aria-label={nombre} sx={{ position: 'relative', display: 'grid', gap: '4px' }}>
+      <Lente />
       {((lista || d.enlaces) as Fin[]).map((x) => <Enlace key={x.k} d={d} x={x} chica={chica} />)}
     </Box>
   );
@@ -148,11 +150,11 @@ function Enlace({ d, x, chica }: { d: Fin; x: Fin; chica: boolean }) {
   const acento = d.marca && d.marca.color ? d.marca.color : null;
   return (
         <Box component="a" href={'#' + x.k} title={x.nombre} aria-current={x.actual ? 'page' : undefined}
-          sx={[{ display: 'flex', alignItems: 'center', gap: '14px', minHeight: { xs: 56, md: 0 }, p: '12px 14px', borderRadius: ESQUINA.boton, color: 'text.secondary', textDecoration: 'none', fontWeight: 600, fontSize: { xs: 18, md: 16 },
+          sx={[{ position: 'relative', display: 'flex', alignItems: 'center', gap: '14px', minHeight: { xs: 56, md: 0 }, p: '12px 14px', borderRadius: ESQUINA.tarjeta, color: 'text.secondary', textDecoration: 'none', fontWeight: 600, fontSize: { xs: 18, md: 16 },
             '&:hover': { bgcolor: tokens.surface2, color: 'text.primary' }, '&:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' } },
-            x.actual ? { bgcolor: tokens.brandSoft, color: 'primary.main', fontWeight: 700, '&:hover': { bgcolor: tokens.brandSoft, color: 'primary.main' } } : null,
-            x.actual && acento ? { bgcolor: tokens.surface2, color: 'text.primary', boxShadow: 'inset 4px 0 0 ' + acento, '&:hover': { bgcolor: tokens.surface2 } } : null,
-            chica ? { position: 'relative', justifyContent: 'center', p: '10px', gap: 0 } : null]}>
+            x.actual ? { color: 'primary.main', fontWeight: 700, '&:hover': { color: 'primary.main' } } : null,
+            x.actual && acento ? { color: 'text.primary', boxShadow: 'inset 4px 0 0 ' + acento } : null,
+            chica ? { justifyContent: 'center', p: '10px', gap: 0 } : null]}>
           <Box component="span" aria-hidden="true" sx={{ fontSize: TAMANO.cifraGrande, width: 28, textAlign: 'center' }}>{x.icono}</Box>
           {chica ? null : <span>{x.nombre}</span>}
           {x.insignia ? <Insignia n={x.insignia} sola={chica} /> : null}
@@ -166,7 +168,8 @@ function Grupos({ d, chica }: { d: Fin; chica: boolean }) {
   const [subAbierta, ponerSub] = useState<string | null>(null), abiertos = (d.abiertos || []) as string[];
   if (chica) return <Secciones d={d} chica lista={(d.grupos as Fin[]).flatMap((g) => g.items)} />;
   return (
-    <Box component="nav" aria-label="Secciones" data-t="grupos" sx={{ display: 'grid', gap: '2px' }}>
+    <Box component="nav" aria-label="Secciones" data-t="grupos" sx={{ position: 'relative', display: 'grid', gap: '2px' }}>
+      <Lente />
       {(d.grupos as Fin[]).map((gr) => {
         const aqui = (gr.items as Fin[]).some((x) => x.actual), abierto = aqui || abiertos.includes(gr.g), pendientes = (gr.items as Fin[]).reduce((s, x) => s + (x.insignia || 0), 0);
         return (
@@ -257,7 +260,7 @@ export default function Lateral() {
       {pc && !chica ? <Borde lado={d.lado} /> : null}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: TAMANO.destacado, justifyContent: chica ? 'center' : undefined }}>
         {d.marca ? <Box sx={{ flex: 1, minWidth: 0 }}><MarcaCabecera marca={d.marca} chica={chica} sub={d.modo === 'cliente' ? 'Tu entrenador' + (d.marca.correo && !d.marca.negocio ? ' · ' + d.marca.correo : '') : 'Tu negocio · Rutina'} /></Box>
-          : chica ? null : <><Box component="span" aria-hidden="true" sx={{ width: 34, height: 34, borderRadius: ESQUINA.campo, bgcolor: tokens.brandSoft, display: 'grid', placeItems: 'center', fontSize: TAMANO.destacado }}>🏋️</Box><b>Rutina</b></>}
+          : chica ? null : <><Box component="span" aria-hidden="true" sx={{ width: 34, height: 34, borderRadius: ESQUINA.campo, bgcolor: tokens.brandSoft, display: 'grid', placeItems: 'center', fontSize: TAMANO.destacado }}>🏋️</Box><Box component="b" sx={{ whiteSpace: 'nowrap' }}>Rutina</Box></>}
         {pc && !chica ? lupa : null}
         {pc ? (
           <ButtonBase data-accion="barra-compacta" aria-pressed={!!d.compacta} aria-label={plegar} title={plegar}
@@ -268,7 +271,7 @@ export default function Lateral() {
       {d.organizando ? <Organizar d={d} pc={pc} /> : abajo ? <>{extras}{secciones}</> : <>{secciones}{extras}</>}
       {/* Con sesión: quién está adentro y Salir, siempre a la vista (en el celular, al abrir ☰) */}
       {d.correo ? (
-        <Box sx={{ position: 'sticky', bottom: -20, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: chica ? 'center' : 'space-between', gap: '8px', m: chica ? 'auto -8px -20px' : 'auto -16px -20px',
+        <Box sx={{ position: 'sticky', bottom: -20, zIndex: 2, display: 'flex', alignItems: 'center', justifyContent: chica ? 'center' : 'space-between', gap: '8px', m: 'auto calc(-1 * var(--lat-x)) -20px',
           p: chica ? '10px 8px 14px' : '10px 16px 14px', borderTop: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', fontSize: TAMANO.chica, color: 'text.secondary' }}>
           {chica ? null : <Box component="span" title={d.correo} sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>👤 {d.correo}</Box>}
           <ButtonBase data-accion="nube-salir" title="Cerrar sesión" aria-label={'Cerrar sesión de ' + d.correo}

@@ -42,9 +42,12 @@ const OSCURO = {
   // 🎓 Figuras de los cursos (dibujo): siempre sobre papel claro, como un dibujo a lápiz; los valores van del más claro al más oscuro
   figPapel: '#f3efe6', figGrafito: '#2b2925', figGuia: '#9a958b', figAcento: '#c8463d',
   figV1: '#e4dfd3', figV2: '#bdb7ab', figV3: '#8f8a80', figV4: '#5c5852', figV5: '#2b2925',
-  // Armazón: la barra de arriba del celular (translúcida), el velo y la sombra del menú abierto, la sombra del aviso y el
+  // Armazón: el velo y la sombra del menú abierto, la sombra del aviso y el
   // fondo del cronómetro flotante
-  barraArriba: 'rgba(16, 20, 24, .92)', velo: 'rgba(0, 0, 0, .5)', sombraAviso: 'rgba(0, 0, 0, .4)', flotanteFondo: '#0b2a1c',
+  velo: 'rgba(0, 0, 0, .5)', sombraAviso: 'rgba(0, 0, 0, .4)', flotanteFondo: '#0b2a1c',
+  // 🫧 Vidrio de los menús (armazon/): el fondo translúcido, su borde y su brillo, y la burbuja de la opción abierta (Lente.tsx)
+  vidrio: 'rgba(24, 30, 36, .82)', vidrioBorde: 'rgba(255, 255, 255, .14)', vidrioBrillo: 'rgba(255, 255, 255, .22)', vidrioSombra: 'rgba(0, 0, 0, .35)',
+  lente: 'rgba(61, 214, 140, .12)', lenteBorde: 'rgba(61, 214, 140, .32)',
   // 📄 Papel: la vista del PDF de Ventas y el PDF del plan al imprimir (siempre blanco con tinta oscura)
   papelFondo: '#fff', papelTinta: '#111', papelTitulo: '#0d6b45', papelLinea: '#ddd', papelLineaImpresa: '#ccc', papelCabeza: '#f1f5f3', papelGris: '#555',
   // 📈 Gráficos (ui/Graficos.tsx): la línea de base, la zona al pasar encima y la pista de las barras horizontales al pasar encima
@@ -70,7 +73,9 @@ const CLARO: Partial<typeof OSCURO> = {
   brandClaro: '#0f6b3e', mapaQuiero: 'rgba(168, 107, 0, .16)',
   topFondo: '#fdebd3', topInk: '#8a4b00', backoffInk: '#1d5fbf', subeFondo: '#e3eefc', azulInk: '#ffffff',
   moradoFondo: '#ece8fb', moradoInk: '#5b3fc4',
-  barraArriba: 'rgba(244, 246, 248, .92)', velo: 'rgba(0, 0, 0, .35)', sombraAviso: 'rgba(0, 0, 0, .2)', flotanteFondo: '#e6f6ee',
+  velo: 'rgba(0, 0, 0, .35)', sombraAviso: 'rgba(0, 0, 0, .2)', flotanteFondo: '#e6f6ee',
+  vidrio: 'rgba(255, 255, 255, .8)', vidrioBorde: 'rgba(20, 26, 32, .12)', vidrioBrillo: 'rgba(255, 255, 255, .9)', vidrioSombra: 'rgba(20, 26, 32, .16)',
+  lente: 'rgba(220, 243, 230, .85)', lenteBorde: 'rgba(17, 119, 70, .3)',
   graficoBase: '#b8c3cc', graficoZona: 'rgba(0, 0, 0, .05)', graficoPista: '#e3e8ed',
   fgObjeto: '#9aa8b4', fgLejos: '#7d8a95', fgPierna: '#4f5b66', fgPiernaLejos: '#a9b4be',
   hover: '#dde3e9',

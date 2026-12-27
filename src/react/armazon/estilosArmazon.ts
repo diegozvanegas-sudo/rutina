@@ -20,8 +20,14 @@ export const ARMAZON = `:root {
   --azul: ${t.azul};
   --rojo: ${t.rojo};
   --radio: ${t.radio}px;
+  --vidrio: ${t.vidrio};
+  --desenfoque: blur(20px) saturate(1.8);
+  --filo: inset 0 1px 0 ${t.vidrioBrillo}, 0 8px 28px ${t.vidrioSombra};
   color-scheme: ${claro ? 'light' : 'dark'};
 }
+/* 🫧 Sin vidrio si el equipo pide menos transparencia o el navegador no sabe desenfocar: fondo sólido, para que se lea */
+@media (prefers-reduced-transparency: reduce) { :root { --vidrio: ${t.surface}; --desenfoque: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --vidrio: ${t.surface}; } }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: transparent; }
 /* Un texto sin espacios (un enlace, un código) se parte en vez de estirar su caja y salirse de la pantalla: nunca quitar */
@@ -35,13 +41,13 @@ small { color: ${t.muted}; font-size: max(12px, .8333em); }
 .nota-corta { color: ${t.muted}; font-size: 14px; margin: 6px 0; }
 .app { min-height: 100dvh; }
 #vista { padding: 12px 16px calc(100px + var(--abajo, 0px) + env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; }
-.top-movil { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: ${t.barraArriba}; backdrop-filter: blur(8px); border-bottom: 1px solid ${t.line}; }
+.top-movil { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; background: var(--vidrio); -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border-bottom: 1px solid ${t.vidrioBorde}; }
 .marca { display: flex; align-items: center; gap: 8px; font-size: 18px; }
 .logo { width: 34px; height: 34px; border-radius: 10px; background: ${t.brandSoft}; display: grid; place-items: center; font-size: 18px; }
 .icono { min-width: 44px; min-height: 44px; display: grid; place-items: center; font-size: 20px; text-decoration: none; background: none; border: 0; color: ${t.ink}; border-radius: 10px; cursor: pointer; }
 .menu { font-size: 26px; width: 52px; height: 52px; background: ${t.surface2}; }
-#lateral { position: fixed; top: 0; right: 0; bottom: 0; z-index: 45; width: min(300px, 86vw); display: flex; flex-direction: column; gap: 18px; overflow-y: auto; padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); background: ${t.surface}; border-left: 1px solid ${t.line}; transform: translateX(105%); transition: transform .22s ease; visibility: hidden; }
-.menu-abierto #lateral { transform: none; visibility: visible; box-shadow: -12px 0 40px ${t.velo}; }
+#lateral { --lat-x: 16px; position: fixed; top: calc(8px + env(safe-area-inset-top)); right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 45; width: min(300px, 86vw); display: flex; flex-direction: column; gap: 18px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: ${t.line} transparent; padding: 20px var(--lat-x); background: color-mix(in srgb, ${t.surface}, var(--vidrio)); -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border: 1px solid ${t.vidrioBorde}; border-radius: 28px; transform: translateX(calc(100% + 16px)); transition: transform .22s ease; visibility: hidden; }
+.menu-abierto #lateral { transform: none; visibility: visible; box-shadow: var(--filo); }
 .velo { position: fixed; inset: 0; z-index: 44; background: ${t.velo}; }
 /* Deslizar el menú hacia su borde lo cierra (main.js): el navegador no usa ese gesto (ni "atrás") */
 #lateral, .velo { touch-action: pan-y; overscroll-behavior: contain; }
@@ -53,8 +59,8 @@ small { color: ${t.muted}; font-size: max(12px, .8333em); }
    Mientras escribes se esconde, para dejarle el espacio al teclado */
 .abajo { display: none; }
 @media (max-width: 899px) {
-  .con-abajo { --abajo: 64px; }
-  .con-abajo .abajo { display: flex; align-items: center; gap: 2px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; height: calc(64px + env(safe-area-inset-bottom)); padding: 2px 6px env(safe-area-inset-bottom); background: ${t.barraArriba}; backdrop-filter: blur(8px); border-top: 1px solid ${t.line}; }
+  .con-abajo { --abajo: 74px; }
+  .con-abajo .abajo { display: flex; align-items: center; gap: 2px; position: fixed; left: 10px; right: 10px; bottom: calc(8px + env(safe-area-inset-bottom)); z-index: 41; height: 64px; max-width: 520px; margin-inline: auto; padding: 4px; background: var(--vidrio); -webkit-backdrop-filter: var(--desenfoque); backdrop-filter: var(--desenfoque); border: 1px solid ${t.vidrioBorde}; border-radius: 999px; box-shadow: var(--filo); }
   body.con-abajo:has(:is(input, textarea, select, [contenteditable="true"]):focus) { --abajo: 0px; }
   body.con-abajo:has(:is(input, textarea, select, [contenteditable="true"]):focus) .abajo { display: none; }
 }
@@ -62,8 +68,8 @@ small { color: ${t.muted}; font-size: max(12px, .8333em); }
 [data-deslizando="hecho"] { box-shadow: inset 6px 0 0 ${t.brand}, 0 0 0 2px ${t.brand} !important; }
 [data-deslizando="abrir"] { box-shadow: inset -6px 0 0 ${t.azul}, 0 0 0 2px ${t.azul} !important; }
 @media (max-width: 899px) {
-  .mano-izquierda #lateral { right: auto; left: 0; border-left: 0; border-right: 1px solid ${t.line}; transform: translateX(-105%); }
-  .menu-abierto.mano-izquierda #lateral { transform: none; box-shadow: 12px 0 40px ${t.velo}; }
+  .mano-izquierda #lateral { right: auto; left: 8px; transform: translateX(calc(-100% - 16px)); }
+  .menu-abierto.mano-izquierda #lateral { transform: none; }
   .una-mano .menu-pulgar { display: grid; place-items: center; position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 43; width: 60px; height: 60px; border-radius: 50%; border: 0; font-size: 28px; background: ${t.brand}; color: ${t.brandInk}; box-shadow: 0 6px 20px ${t.velo}; cursor: pointer; }
   .una-mano.mano-izquierda .menu-pulgar { right: auto; left: 16px; }
   .una-mano:has(#flotante:not([hidden])) .menu-pulgar { bottom: calc(96px + env(safe-area-inset-bottom)); }
@@ -80,13 +86,15 @@ small { color: ${t.muted}; font-size: max(12px, .8333em); }
   .app { display: grid; grid-template-columns: minmax(0, 1fr) var(--ancho-barra, 260px); }
   .barra-compacta { --ancho-barra: 76px; }
   .barra-izquierda .app { grid-template-columns: var(--ancho-barra, 260px) minmax(0, 1fr); }
-  .barra-izquierda #lateral { order: -1; border-left: 0; border-right: 1px solid ${t.line}; }
+  .barra-izquierda #lateral { order: -1; }
   .barra-compacta .marca { justify-content: center; }
-  .barra-compacta #lateral { padding-inline: 8px; align-items: center; }
+  .barra-compacta #lateral { --lat-x: 5px; margin-inline: 6px; border-radius: 22px; scrollbar-width: none; align-items: center; }
   .barra-compacta .ocultable, .barra-compacta .marca b, .barra-compacta .marca .logo, .barra-compacta .barra-organizar, .barra-compacta .resumen-lateral, .barra-compacta .asa-barra { display: none; }
   .top-movil, .velo { display: none; }
   #vista { padding: 24px 32px 120px; max-width: 1100px; width: 100%; }
-  #lateral { position: sticky; right: auto; bottom: auto; z-index: auto; width: auto; height: 100dvh; padding: 20px 16px; transform: none; visibility: visible; transition: none; box-shadow: none; background: ${t.bg}; }
+  /* Aquí nada pasa por detrás del menú: es un panel flotante sin desenfoque (un backdrop-filter además encerraría el borde de
+     cambiar el ancho, que es fixed). */
+  #lateral { --lat-x: 8px; position: sticky; top: 8px; right: auto; bottom: auto; z-index: auto; width: auto; height: calc(100dvh - 16px); margin: 8px; transform: none; visibility: visible; transition: none; box-shadow: var(--filo); -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(165deg, ${t.lente}, transparent 34%) ${t.surface}; }
 }
 @media (min-width: 1400px) {
   #vista[data-vista="hoy"] { max-width: 1640px; }

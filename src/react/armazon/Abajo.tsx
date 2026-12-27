@@ -5,12 +5,13 @@ import { Box, ButtonBase } from '@mui/material';
 import { datosLateral } from '../armazon.js';
 import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
+import Lente from './Lente';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 const CASILLA = {
-  flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', height: 60, px: '2px',
-  borderRadius: ESQUINA.boton, font: 'inherit', fontSize: 11.5, fontWeight: 600, textDecoration: 'none', color: 'text.secondary', position: 'relative',
+  flex: '1 1 0', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '2px', height: 54, px: '2px',
+  borderRadius: ESQUINA.pildora, font: 'inherit', fontSize: 11.5, fontWeight: 600, textDecoration: 'none', color: 'text.primary', position: 'relative',
   '&.Mui-focusVisible, &:focus-visible': { outline: '2px solid', outlineColor: 'primary.main' },
   '& .ic': { fontSize: TAMANO.cifraGrande, lineHeight: 1 }, '& .nom': { maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
 };
@@ -26,9 +27,10 @@ export default function Abajo() {
   const enBarra = new Set((d.abajo as Fin[]).map((x) => x.k)), fuera = enBarra.has('recordatorios') ? 0 : d.avisos;
   return (
     <>
+      <Lente />
       {(d.abajo as Fin[]).map((x) => (
         <ButtonBase key={x.k} component="a" href={'#' + x.k} data-t="abajo" data-k={x.k} aria-current={x.actual ? 'page' : undefined}
-          sx={[CASILLA, x.actual ? { color: 'primary.main', bgcolor: tokens.brandSoft } : null]}>
+          sx={[CASILLA, x.actual ? { color: 'primary.main', fontWeight: 700 } : null]}>
           <span className="ic" aria-hidden="true">{x.icono}</span><span className="nom">{x.nombre}</span>
           {x.insignia ? <Punto n={x.insignia} /> : null}
         </ButtonBase>

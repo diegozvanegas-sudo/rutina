@@ -24,6 +24,23 @@ const PARES = [
   ['brand', 'brandSoft'], ['amarillo', 'amarilloFondo'], ['azul', 'azulFondo'], ['azul', 'subeFondo'], ['rojoSuave', 'rojoFondo'],
   ['topInk', 'topFondo'], ['moradoInk', 'moradoFondo'], ['brandInk', 'brand'], ['amarilloInk', 'amarillo'], ['azulInk', 'azul'],
 ];
+// 🫧 Vidrio de los menús: el color translúcido se suma a lo que pasa por detrás, y encima va la burbuja de la opción abierta
+const rgba = (nombre, clave) => {
+  const m = fuente.slice(fuente.indexOf('const ' + nombre)).match(new RegExp('\\b' + clave + ": 'rgba\\((\\d+), (\\d+), (\\d+), ([\\d.]+)\\)'"));
+  assert.ok(m, 'no está ' + clave + ' en ' + nombre);
+  return m.slice(1).map(Number);
+};
+const encima = ([r, g, b, a], hex) => '#' + [r, g, b].map((v, i) => Math.round(v * a + parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) * (1 - a)).toString(16).padStart(2, '0')).join('');
+for (const [nombre, tema] of [['OSCURO', OSCURO], ['CLARO', CLARO]]) {
+  test('vidrio ' + nombre + ': el menú se lee aunque por detrás pase un botón de color', () => {
+    const malos = [];
+    for (const atras of ['bg', 'surface', 'surface2', 'brand', 'azul', 'rojo']) {
+      const vidrio = encima(rgba(nombre, 'vidrio'), tema[atras]), lente = encima(rgba(nombre, 'lente'), vidrio);
+      for (const [t, f, donde] of [['ink', vidrio, 'vidrio'], ['brand', lente, 'burbuja']]) if (!(contraste(tema[t], f) >= 4.5)) malos.push(t + ' en ' + donde + ' con ' + atras + ' detrás ' + contraste(tema[t], f).toFixed(2));
+    }
+    assert.deepEqual(malos, []);
+  });
+}
 test('la cuenta de contraste es la de WCAG', () => {
   assert.equal(contraste('#000000', '#ffffff').toFixed(2), '21.00');
   assert.equal(contraste('#777777', '#777777'), 1);

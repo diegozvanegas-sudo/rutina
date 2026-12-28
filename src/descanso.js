@@ -5,6 +5,7 @@
 import { e, guardar, dia, descansaEl, movidoDe, sesionesDeFecha } from './estado.js';
 import { iso, sumarDias, lunesDe, diaSemana } from './fechas.js';
 import { juegaEl } from './futbol.js';
+import { extraDe, extraHecho } from './dia-extra.js';
 import { hayPartido } from './registro.js';
 
 export const fechaDeSesion = (d, sem) => (d && d.diaSemana ? sumarDias(lunesDe(sem), d.diaSemana - 1) : null);
@@ -45,6 +46,8 @@ export function descansosSemana(sem, est = e()) {
 // ¿Ese día hubo (o hay) gym o fútbol? Pasado: se anotó entreno o partido, o era día de fútbol. Hoy y adelante: lo que toca
 export function diaActivo(f, hoy = iso(), est = e()) {
   const d = (est.dias || {})[f] || {};
+  // ＋ Día extra: cuenta si se hizo o, de hoy en adelante, si está puesto (aunque ese día fuera de descanso)
+  if (extraDe(est, f) && (f >= hoy || extraHecho(est, f))) return true;
   if (d.descanso && !d.movido) return f <= hoy ? !!(d.entreno || hayPartido(d.partido)) : false;
   if (d.entreno || hayPartido(d.partido)) return true;
   if (f < hoy) return !!juegaEl(est.config, f);

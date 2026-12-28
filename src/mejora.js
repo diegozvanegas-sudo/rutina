@@ -2,6 +2,7 @@
 import { e, avanceMetas, fraccionManana, habitosDe, mananaCompleta, comidasDelDia, planDieta, avancePrioridades } from './estado.js';
 import { iso, sumarDias, semanaDe, diasEntre } from './fechas.js';
 import { resumenSemana } from './gym.js';
+import { extrasDeSemana } from './dia-extra.js';
 import { pesos as pesosCorporales, tendencia } from './dieta.js';
 import { horasSueno } from './registro.js';
 import { puntajeDia, rango } from './progreso.js';
@@ -36,7 +37,7 @@ export function comparativa(hoy = iso()) {
   // Gym: la última semana completa frente a las 4 anteriores (la de ahora todavía no termina)
   const s = semanaDe(hoy) - 1, series = (n) => {
     const reg = e().semanas[n];
-    return reg ? resumenSemana(e().rutina, reg, e().config.objetivos).hechas : null;
+    return reg ? resumenSemana([...e().rutina, ...extrasDeSemana(e(), n)], reg, e().config.objetivos).hechas : null;
   };
   const previas = [1, 2, 3, 4].map((k) => series(s - k)).filter((x) => x != null);
   lista.push(fila('gym', '🏋️', 'Series por semana', '#gym/resumen', '', [series(s), previas.length >= 2 ? promedio(previas) : null]));

@@ -9,6 +9,7 @@ import { e, planDieta, tipoDieta, sesionesDeFecha, descansaEl, hayFutbol, semana
 import { iso, sumarDias, lunesDe, semanaDe } from './fechas.js';
 import { pesos, medidasDe, cambioCintura, fuerzaDelMes } from './dieta.js';
 import { resumenSemana, progresoMes } from './gym.js';
+import { rutinaConExtras } from './dia-extra.js';
 import { rutinaDe, sinDescargas, esDescarga } from './descarga.js';
 import { horasSueno } from './registro.js';
 import { ritmoIdeal, comoVaRitmo } from './meta-peso.js';
@@ -47,7 +48,7 @@ export function revisionSemana(sem = semanaActual(), est = e()) {
   const meta = (est.dieta && est.dieta.config && est.dieta.config.meta) || null, bajar = meta != null && pEsta != null ? meta < pEsta : true;
   const r = pEsta ? ritmoIdeal(pEsta) : null, va = bajar && cambio != null && pEsta ? comoVaRitmo(cambio, pEsta) : null;
   const cintura = cambioCintura(medidasDe(est.dias));
-  const fuerza = fuerzaDelMes(progresoMes(sinDescargas(est.semanas || {}, est), est.rutina || [], sem));
+  const fuerza = fuerzaDelMes(progresoMes(sinDescargas(est.semanas || {}, est), rutinaConExtras(est), sem));
   // Comida: comidas marcadas de las del plan, en los días que ya pasaron
   let hechas = 0, plan = 0;
   for (const f of hasta) { const c = comidasDelDia(f, est); hechas += Math.min(c.hechas, c.plan); plan += c.plan; }

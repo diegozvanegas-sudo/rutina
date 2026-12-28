@@ -5,6 +5,7 @@
 import { lunesDe, sumarDias, diasEntre } from './fechas.js';
 import { progresoMes, numero, formatoPeso, repsDe } from './gym.js';
 import { faseDe } from './plan12.js';
+import { rutinaConExtras } from './dia-extra.js';
 
 export const RIR_DESCARGA = '3-4';
 // Cada 4-8 semanas de entreno duro, una de descarga: desde 6 seguidas se sugiere; con 3 o más estancados, desde 4
@@ -43,12 +44,12 @@ export const esDescanso = (sem, est) => origenDescarga(sem, est) === 'descanso';
 // 🛌 Un día de descanso suelto (dias[fecha].descanso) tampoco tiene series por hacer, salvo que su sesión se haya pasado a
 // otro día de la semana (dias[fecha].movido): esa sigue contando, porque se hace allá
 const descansaSinMover = (d, sem, est) => {
-  if (!d.diaSemana) return false;
+  if (!d.diaSemana || d.extra) return false; // el ＋ día extra se hace aunque ese día fuera de descanso
   const x = ((est.dias || {})[sumarDias(lunesDe(sem), d.diaSemana - 1)]) || {};
   return !!x.descanso && !x.movido;
 };
 export const rutinaDe = (rutina, sem, est) => (esDescarga(sem, est) || rutina.some((d) => descansaSinMover(d, sem, est))
-  ? rutina.map((d) => ({ ...d, ejercicios: d.ejercicios.map((ej) => ({ ...ej, filas: ej.filas.map((f) => (esDescanso(sem, est) || descansaSinMover(d, sem, est) ? { ...f, series: 0 } : esDescarga(sem, est) ? filaDescarga(f) : f)) })) }))
+  ? rutina.map((d) => ({ ...d, ejercicios: d.ejercicios.map((ej) => ({ ...ej, filas: ej.filas.map((f) => ((esDescanso(sem, est) && !d.extra) || descansaSinMover(d, sem, est) ? { ...f, series: 0 } : esDescarga(sem, est) ? filaDescarga(f) : f)) })) }))
   : rutina);
 
 // Las semanas sin las de descarga: así la meta de la semana siguiente sale de la última semana normal y el estancamiento
@@ -76,7 +77,7 @@ export function sugerirDescarga(sem, est) {
   if (esDescarga(sem + 1, est)) return null; // el plan ya la pone la próxima
   const semanas = semanasSinDescarga(sem, est);
   if (semanas < SEMANAS_CON_ESTANCADOS) return null;
-  const estancados = progresoMes(sinDescargas(est.semanas, est), est.rutina || [], sem - 1).filter((x) => x.est && x.est.estancado).length;
+  const estancados = progresoMes(sinDescargas(est.semanas, est), rutinaConExtras(est), sem - 1).filter((x) => x.est && x.est.estancado).length;
   if (semanas >= SEMANAS_SUGERIR) return { semanas, estancados, texto: 'Llevas ' + semanas + ' semanas seguidas entrenando sin descarga' + (estancados ? ' y ' + estancados + ' ejercicio' + (estancados > 1 ? 's' : '') + ' estancado' + (estancados > 1 ? 's' : '') : '') + '.' };
   if (estancados >= ESTANCADOS_SUGERIR) return { semanas, estancados, texto: estancados + ' ejercicios llevan 3 entrenos o más sin superar su marca: es fatiga acumulada, no falta de ganas.' };
   return null;

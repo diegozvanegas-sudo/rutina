@@ -1,6 +1,7 @@
 // La rutina de la semana como imagen (PNG): cada día con sus ejercicios, series y meta de peso, fútbol, descanso, core y balance por músculo
-import { lunesDe, sumarDias, fechaCorta } from './fechas.js';
-import { metaSesion, opcEj, ultimoRegistro, resumenSemana, varianteActual, nombreConVariante } from './gym.js';
+import { lunesDe, sumarDias, fechaCorta, semanaDe, iso } from './fechas.js';
+import { resumenSemana, varianteActual, nombreConVariante } from './gym.js';
+import { momento, metaVista } from './peso-hoy.js';
 import { entregarImagen } from './imagen.js';
 import { juegaEl } from './futbol.js';
 
@@ -14,8 +15,10 @@ export function resumenRutina(sem, estado, opciones = {}) {
   const nombreSesion = (id) => (sesiones.find((s) => s.id === id) || {}).nombre;
   const nombres = (ids) => (ids || []).map(nombreSesion).filter(Boolean);
   const serieDe = (ej) => ej.filas.reduce((s, f) => s + f.series, 0);
-  const ejercicio = (ej) => {
-    const v = varianteActual(ej), u = ej.filas[0] ? ultimoRegistro(estado.semanas, ej.filas[0], sem, { ej, v }, estado.rutina) : null, meta = ej.filas[0] ? metaSesion(ej.filas[0], u, opcEj(ej, u)) : null;
+  // El mismo peso que el día del gym (src/peso-hoy.js). fecha: el día en que se hace; solo el de hoy mira cómo llegas hoy
+  const actual = Math.max(1, semanaDe(), estado.semanaAbierta || 0);
+  const ejercicio = (ej, fecha = iso()) => {
+    const v = varianteActual(ej), meta = ej.filas[0] ? metaVista(momento(estado, sem, { actual, fecha }), ej, ej.filas[0], { ej, v }) : null;
     return {
       nombre: nombreConVariante(ej, v), musculo: ej.musculo, series: serieDe(ej), biserie: !!ej.biserie,
       esquema: ej.filas.map((f) => (f.tipo === 'Series' ? '' : f.tipo + ' ') + f.esquema).join(' · '),
@@ -29,7 +32,7 @@ export function resumenRutina(sem, estado, opciones = {}) {
       const extras = d.extras || (d.calentamiento === 'pierna' ? ['prevencion-futbol', 'rodilla', 'tobillo', 'lazo'] : ['hombro-codo', 'lazo']);
       return {
         nombre: d.nombre, series: d.ejercicios.reduce((s, ej) => s + serieDe(ej), 0), cardio: d.cardio || '',
-        calentamiento: d.calentamiento ? nombres([cal, ...extras]) : [], ejercicios: d.ejercicios.map(ejercicio),
+        calentamiento: d.calentamiento ? nombres([cal, ...extras]) : [], ejercicios: d.ejercicios.map((ej) => ejercicio(ej, sumarDias(lunes, n - 1))),
       };
     });
     const futbol = juegaEl(cfg, sumarDias(lunes, n - 1));
@@ -45,7 +48,7 @@ export function resumenRutina(sem, estado, opciones = {}) {
     titulo: opciones.titulo || '🏋️ Mi rutina semanal',
     totales: { dias: dias.filter((d) => d.entrenos.length).length, series: r.plan, ejercicios: rutina.reduce((s, d) => s + d.ejercicios.length, 0), partidos: dias.filter((d) => d.futbol).length },
     dias,
-    core: core && core.ejercicios.length ? core.ejercicios.map(ejercicio) : [],
+    core: core && core.ejercicios.length ? core.ejercicios.map((ej) => ejercicio(ej)) : [],
     musculos: Object.entries(r.musculos).map(([nombre, m]) => ({ nombre, plan: m.plan, min: m.min, max: m.max, estado: m.plan < m.min ? 'Bajo' : m.plan > m.max ? 'Alto' : 'En rango' })),
   };
 }

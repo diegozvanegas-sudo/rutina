@@ -7,7 +7,7 @@ import { iso } from '../../fechas.js';
 import { cuidadoDe } from '../../analisis.js';
 import { ARTICULACIONES, resumenArticulaciones } from '../../articulaciones.js';
 import { cargaArticulaciones } from '../../progresion.js';
-import { rutinaDeSemana } from '../../rutina-versiones.js';
+import { semanaConExtras } from '../../dia-extra.js';
 import { delZona, causasDolor, patronDolor, planDe, decisionPlan, afectaPlan, cambioPorDolor, consejoPatron, PATRONES, DIAS_PLAN, DOLOR_OK, REPS_VUELTA, SEMANAS_ENTRE_SUBIDAS } from '../../dolor.js';
 import { accion } from '../acciones';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
@@ -134,7 +134,7 @@ export function DolorYPlan({ d, sem }: { d: Fin; sem: number }) {
   usarEstado();
   if (sem !== semanaActual() || !d || d.id === 'core') return null;
   const est = e() as Fin, hoy = iso(), cu = cuidadoDe(hoy) as Fin;
-  const rutinaDe = (s: number) => rutinaDeSemana(est, s), carga = cargaArticulaciones(est, sem, rutinaDe, cu.molestias) as Fin;
+  const rutinaDe = (s: number) => semanaConExtras(est, s), carga = cargaArticulaciones(est, sem, rutinaDe, cu.molestias) as Fin;
   const ctx = { sem, rutinaDe, molestias: cu.molestias, carga, cuidado: cu, partidos: carga.partidos };
   const resumen = (resumenArticulaciones(cu.molestias) as Fin[]).filter((x) => ARRIBA.includes(x.zona) || planDe(est, x.zona));
   const zonas = [...new Set([...Object.keys(est.cuidadoPlan || {}), ...resumen.map((x) => x.zona)])];

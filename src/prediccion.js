@@ -6,6 +6,7 @@
 //   2. Fuerza: la recta del 1RM estimado de cada ejercicio, a 4 semanas, con su margen, y aviso de estancamiento.
 //   3. Carga: gym y fútbol juntos (minutos × esfuerzo). Carga de 7 días contra la de 6 semanas (fatiga contra forma).
 // Más el texto de la revisión semanal para pegar en una IA (promptSemanal).
+import { extrasDeSemana, rutinaConExtras } from './dia-extra.js';
 import { e, tipoDieta, comidasDelDia } from './estado.js';
 import { iso, sumarDias, diasEntre, lunesDe, semanaDe, fechaCorta } from './fechas.js';
 import { historial, lineasFuerza, resumenSemana, formatoPeso, progresoMes, estancamiento, registrosDeFila } from './gym.js';
@@ -189,7 +190,7 @@ export function cargasDiarias(est = e(), hasta = iso(), info = {}) {
   info.conRir = 0; info.dias = 0;
   const sumar = (f, n) => { if (n > 0 && f <= hasta) c[f] = (c[f] || 0) + n; };
   for (const n of Object.keys(est.semanas || {}).map(Number).filter((n) => n >= 1)) {
-    for (const d of est.rutina) {
+    for (const d of [...est.rutina, ...extrasDeSemana(est, n)]) {
       if (!d.diaSemana) continue;
       const f = sumarDias(lunesDe(n), d.diaSemana - 1), hechas = resumenSemana([d], est.semanas[n] || {}).hechas;
       if (!hechas) continue;
@@ -242,7 +243,7 @@ export function predicciones(hoy = iso(), est = e()) {
   const sem = semanaDe(hoy), lineas = lineasFuerza(est.rutina.filter((d) => d.id !== 'core'));
   // Las semanas de descarga no cuentan: ahí se baja el peso a propósito y frenarían la predicción
   const semanas = sinDescargas(est.semanas, est);
-  const hists = lineas.map((l) => ({ ...l, hist: historial(semanas, est.rutina, l.ej, 0, sem, l.v) }));
+  const hists = lineas.map((l) => ({ ...l, hist: historial(semanas, rutinaConExtras(est), l.ej, 0, sem, l.v) }));
   const pruebaFuerza = probarFuerza(hists.map((l) => l.hist)), modeloFuerza = pruebaFuerza.ganador || 'recta';
   const fuerza = hists.map((l) => ({ nombre: l.nombre, ...pronosticoFuerza(l.hist, sem, modeloFuerza) })).filter((x) => x.actual != null);
   const info = {}, cargas = cargasDiarias(est, hoy, info);
@@ -259,7 +260,7 @@ export function textoPrueba(p, unidad) {
 // ---------- 4. Revisión de la semana para pegar en una IA ----------
 // Sin nombre, correo ni nada que identifique a la persona: solo los números de la semana
 export function promptSemanal(hoy = iso(), est = e()) {
-  const P = predicciones(hoy, est), sem = semanaDe(hoy), mes = progresoMes(est.semanas, est.rutina, sem), c = (est.dieta || {}).config || {};
+  const P = predicciones(hoy, est), sem = semanaDe(hoy), mes = progresoMes(est.semanas, rutinaConExtras(est), sem), c = (est.dieta || {}).config || {};
   const foco = focoDe(est, sem), lista = pesos(est.dias).filter((x) => x.fecha <= hoy && diasEntre(x.fecha, hoy) < 14);
   const pe = P.peso, ga = P.gasto, ca = P.carga;
   const lineasPeso = pe.listo

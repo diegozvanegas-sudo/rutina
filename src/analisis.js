@@ -3,13 +3,13 @@
 import { e, alCambiar } from './estado.js';
 import { iso, sumarDias, lunesDe, fechaCorta } from './fechas.js';
 import { historial, estancamiento, metaSesion, opcEj, registrosDeFila, repsDe, resumenSemana, formatoPeso, progresoMes, varianteEn, nombreConVariante } from './gym.js';
+import { rutinaConExtras, semanaConExtras, extrasDeSemana } from './dia-extra.js';
 import { disposicion, cargaFutbol, textoCarga, proteinaSemana, queTeHaceRendir } from './entrenador.js';
 import { pesos, tendencia } from './dieta.js';
 import { promedioSueno, partidos } from './registro.js';
 import { pausaEn } from './futbol.js';
 import { ritmoReal } from './meta-peso.js';
 import { faseNutricional, topeSubidas, FASES, cargaArticulaciones, textoCarga as textoCargaArt, PROTEINA_MIN } from './progresion.js';
-import { rutinaDeSemana } from './rutina-versiones.js';
 import { contextoUsuario, textoContexto } from './contexto.js';
 import { contextoCuidado, semaforo, cuidarMeta, cambioEstancado, avisoReps, resumenArticulaciones, textoArticulacion, ICONO_SEMAFORO } from './articulaciones.js';
 
@@ -40,7 +40,7 @@ export function resumenEjercicios(d, sem, est = e()) {
   const regs = est.semanas[sem] || {};
   return d.ejercicios.map((ej) => {
     const fila = ej.filas[0], reg = fila ? registrosDeFila(regs, fila).at(-1) : null, v = varianteEn(ej, regs);
-    const hist = historial(est.semanas, est.rutina, ej, 0, sem, v), hoy = hist.find((p) => p.semana === sem), antes = hist.filter((p) => p.semana !== sem);
+    const hist = historial(est.semanas, rutinaConExtras(est), ej, 0, sem, v), hoy = hist.find((p) => p.semana === sem), antes = hist.filter((p) => p.semana !== sem);
     const previo = antes.at(-1), mejorAntes = antes.length ? Math.max(...antes.map((p) => p.rm)) : null, parado = estancamiento(hist);
     const hechas = ej.filas.reduce((s, f) => s + registrosDeFila(regs, f).reduce((n, r) => n + repsDe(r.reps).length, 0), 0);
     const plan = ej.filas.reduce((s, f) => s + f.series, 0);
@@ -87,11 +87,11 @@ export function contexto(fecha, est = e()) {
 }
 
 // Series por músculo de la semana contra el rango objetivo
-export const volumenSemana = (sem, est = e()) => Object.entries(resumenSemana(est.rutina.filter((d) => d.id !== 'core'), est.semanas[sem] || {}, est.config.objetivos).musculos)
+export const volumenSemana = (sem, est = e()) => Object.entries(resumenSemana([...est.rutina.filter((d) => d.id !== 'core'), ...extrasDeSemana(est, sem)], est.semanas[sem] || {}, est.config.objetivos).musculos)
   .map(([m, x]) => m + ' ' + x.hechas + '/' + x.plan + ' (objetivo ' + x.min + '-' + x.max + ', ' + x.estado.toLowerCase() + ')');
 
 export function promptEntreno(d, sem, textoDia, est = e()) {
-  const fecha = fechaDelDia(d, sem), ejercicios = resumenEjercicios(d, sem, est), mes = progresoMes(est.semanas, est.rutina, sem);
+  const fecha = fechaDelDia(d, sem), ejercicios = resumenEjercicios(d, sem, est), mes = progresoMes(est.semanas, rutinaConExtras(est), sem);
   const lineaEj = (x) => '- ' + x.nombre + ' (' + x.musculo + '): ' + TEXTO_ESTADO[x.estado] + (x.hoy ? ', mejor serie ' + serie(x.hoy) + ' (1RM estimado ' + f1(x.hoy.rm) + ')' : '') +
     (x.previo ? ', la vez anterior ' + serie(x.previo) : '') + ', series ' + x.hechas + '/' + x.plan + (x.rir != null ? ', reps en reserva al final: ' + (x.rir >= 4 ? '4 o más' : x.rir) : '') +
     (x.semanasParado >= 2 ? ', ' + x.semanasParado + ' entrenos sin superar su marca' : '') + (x.meta ? '. Meta que propone la app: ' + x.meta : '') +
@@ -131,7 +131,7 @@ export function promptEntreno(d, sem, textoDia, est = e()) {
     ...(() => { const r = resumenArticulaciones(cuidadoDe(fecha, est).molestias); return r.length ? r.map((x) => '- ' + textoArticulacion(x)) : ['- Ninguna anotada (en el gym se marcan con 🤕 en cada ejercicio)']; })(),
     '',
     '## Carga por articulación esta semana (series hechas; fútbol estimado en 1 serie cada 15 min; promedio de las 4 semanas anteriores)',
-    ...(() => { const c = cargaArticulaciones(est, sem, (s) => rutinaDeSemana(est, s), cuidadoDe(fecha, est).molestias); return c.zonas.length ? c.zonas.map((x) => '- ' + textoCargaArt(x)) : ['- Sin series anotadas esta semana']; })(),
+    ...(() => { const c = cargaArticulaciones(est, sem, (s) => semanaConExtras(est, s), cuidadoDe(fecha, est).molestias); return c.zonas.length ? c.zonas.map((x) => '- ' + textoCargaArt(x)) : ['- Sin series anotadas esta semana']; })(),
     '',
     '## Fase de la comida y tope de subidas que usa la app',
     '- ' + lineaFase(fecha, est),

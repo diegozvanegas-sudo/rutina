@@ -30,7 +30,9 @@ import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
 import { Avance, Cifras, Opciones } from '../ui/Varios';
 import { Linea, TablaDatos } from '../ui/Graficos';
-import { rutinaDeSemana, diaDelEjercicio } from '../../rutina-versiones.js';
+import { diaDelEjercicio } from '../../rutina-versiones.js';
+import { rutinaConExtras } from '../../dia-extra.js';
+import { EditarExtra } from './GymDiaExtra';
 import { EditorEjercicios } from './Editar';
 import { esquemaDe } from '../../vistas/editar.js';
 import { GymDecision, SiguienteSerie } from './GymDecision';
@@ -63,7 +65,8 @@ const Contador = ({ color, children, sx }: { color?: string; children: ReactNode
 const TIPO: Record<string, { bgcolor: string; color: string }> = { top: { bgcolor: tokens.topFondo, color: tokens.topInk }, 'back-off': { bgcolor: tokens.azulFondo, color: tokens.backoffInk } };
 
 // 🗂️ El día de un ejercicio: en la rutina de ahora o, en una semana pasada, en la de ese momento (src/rutina-versiones.js)
-const diaDe = (ej: Fin) => ((diaDelEjercicio(e(), ej) as Fin) || {}).d as Fin;
+// o en un ＋ día extra
+const diaDe = (ej: Fin) => (((diaDelEjercicio(e(), ej) as Fin) || {}).d || (rutinaConExtras(e()) as Fin[]).find((d) => d.ejercicios.includes(ej))) as Fin;
 const regs = (sem: number) => (e() as Fin).semanas[sem] || {};
 // ⏱ Cuánto tomó cada ejercicio ese día (gym.js tiemposEjercicios: con la hora de cada serie anotada en vivo)
 const tiemposDe = (d: Fin, sem: number) => { const f = (tiemposDia(d, sem, e()) as Fin).fuerza; return tiemposEjercicios(d.ejercicios, regs(sem), f ? f.inicio : null) as Record<string, Fin>; };
@@ -257,7 +260,7 @@ function textoRegistro(r: Fin) {
 // ---------- Una fila de series (Top, Back-off, Series) ----------
 const cuando = (s: number, sem: number) => (s === 0 ? 'antes de la app' : s === sem ? 'esta semana' : 'semana ' + s + ' (hace ' + (sem - s) + ' sem)');
 function lineaFuerza(ej: Fin, i: number, sem: number, v: Fin, conMeta: boolean) {
-  const est0 = e() as Fin, hist = historial(sinDescargas(est0.semanas, est0), rutinaDeSemana(est0, sem), ej, i, sem, v) as Fin[];
+  const est0 = e() as Fin, hist = historial(sinDescargas(est0.semanas, est0), rutinaConExtras(est0, sem), ej, i, sem, v) as Fin[];
   if (!hist.length) return null;
   const u = hist[0].unidad, rec = (records(hist) as Fin[]).find((p) => p.semana === sem && sem > 0);
   const sub = ultimaSubida(hist) as Fin, est = estancamiento(hist.filter((p) => p.semana < sem)) as Fin, gris = { fontSize: TAMANO.nota, color: 'text.secondary', mt: '2px', '& b': { color: 'text.primary' } };
@@ -355,7 +358,7 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
   const todo = e() as Fin, descarga = esDescarga(sem, todo), fd = filaDe(f, sem, todo) as Fin;
   const reg = regs(sem)[clave] || {}, est = estadoFila(fd, reg) as Fin, filtro = ej && G.filtroEn(ej, sem, G.sufijoDe(clave));
-  const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaDeSemana(todo, sem)), meta = G.metaDe(f, ult, sem) as Fin;
+  const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaConExtras(todo, sem)), meta = G.metaDe(f, ult, sem) as Fin;
   // El mismo peso que se guarda al anotar con el campo vacío
   const sug = G.pesoDeHoy(f, ej, sem, filtro) as Fin;
   const unidad = unidadParaHoja(reg, ult, sug), calent = !!(ej && ej.calentamiento), conCuerpo = calent || esCorporal(ej), corporal = conCuerpo ? G.pesoDelDia(clave, sem) : null;
@@ -459,7 +462,7 @@ export function HistorialEjercicio({ ej, sem, v }: { ej: Fin; sem: number; v: Fi
 }
 function historialPlegado(ej: Fin, sem: number, v: Fin) {
   const est = e() as Fin;
-  if ((historial(est.semanas, rutinaDeSemana(est, sem), ej, 0, sem, v) as Fin[]).length < 2) return null;
+  if ((historial(est.semanas, rutinaConExtras(est, sem), ej, 0, sem, v) as Fin[]).length < 2) return null;
   return <Desplegable perezoso titulo={'📈 Historial' + (v ? ' · ' + v : '')} sx={{ mb: '6px' }}><HistorialEjercicio ej={ej} sem={sem} v={v} /></Desplegable>;
 }
 const notas = (ej: Fin) => (
@@ -747,12 +750,12 @@ function cardio(d: Fin, sem: number) {
           </Box>
         </Desplegable>
         {ult && !hecho ? <Button color="secondary" onClick={() => accion('cardio-repetir', { dia: d.id })} sx={{ justifySelf: 'start' }}>↻ Igual que la última vez</Button> : null}
-        <Desplegable titulo="Editar plan del cardio">
+        {i < 0 ? null : <Desplegable titulo="Editar plan del cardio">
           <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <Campo etiqueta="Cardio de este día" data-cambio="ed" data-ruta={'rutina.' + i + '.cardio'} defaultValue={d.cardio} />
             <Campo etiqueta="Parámetros (todos los días)" data-cambio="ed" data-ruta="config.cardioPlan" defaultValue={G.planCardio()} />
           </Box>
-        </Desplegable>
+        </Desplegable>}
       </Box>
     </TarjetaPlegable>
   );
@@ -861,7 +864,7 @@ function ContadorEntreno({ d, sem }: { d: Fin; sem: number }) {
   );
   if (sem !== semanaActual()) return null;
   // Hoy ya se entrenó otro día de la rutina: este no arranca solo
-  if (!x && hoyX) return null;
+  if (!x && (hoyX || (d.extra && d.fecha !== iso()))) return null;
   if (!x) return (
     <Box data-t="entreno" sx={caja}>
       <Box component="span" sx={GRIS}>⏱ El contador del entreno arranca con tu primera serie</Box>
@@ -981,9 +984,9 @@ export function dia(d: Fin, sem: number) {
           <Box component="span" sx={{ color: 'text.primary' }}>Camina 30-45 minutos o haz 10 de movilidad si quieres moverte. Si igual vienes, la app te pone la mitad de las series y el mismo peso.</Box>
         </Box>
       ) : null}
-      <DescansoDia d={d} sem={sem} />
+      {d.extra ? null : <DescansoDia d={d} sem={sem} />}
       {calentamiento(d, sem)}
-      <Box sx={{ ...FILA, mt: '4px', mb: '6px' }}><b>{d.nombre}</b><span>{r.hechas} / {r.plan} series</span></Box>
+      <Box sx={{ ...FILA, mt: '4px', mb: '6px' }}><Box component="b" sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>{d.nombre}{d.extra ? ' · extra' : ''}</Box><span>{r.hechas} / {r.plan} series</span></Box>
       <Avance parte={r.plan ? r.hechas / r.plan : 0} />
       {cliente ? null : <PlanDelDia d={d} sem={sem} />}
       <ContadorEntreno d={d} sem={sem} />
@@ -1002,6 +1005,7 @@ export function dia(d: Fin, sem: number) {
       {core(d, sem)}
       {cardio(d, sem)}
       {cliente ? null : <EditarDia d={d} sem={sem} />}
+      <EditarExtra d={d} estado={e()} />
       {r.hechas ? <>
         {copiarDia(d, sem)}
         {!cliente && r.plan > 0 && r.hechas >= r.plan ? <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} /> : null}

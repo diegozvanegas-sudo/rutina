@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { Box, Button, Card, Chip } from '@mui/material';
 import { e, semanaActual, hayFutbol } from '../../estado.js';
 import { iso, sumarDias, lunesDe } from '../../fechas.js';
-import { ultimoRegistro, sugerencia, opcEj, numero, formatoPeso, aproximacion, estadoFila } from '../../gym.js';
+import { ultimoRegistro, numero, formatoPeso, aproximacion, estadoFila } from '../../gym.js';
 import { sinDescargas, filaDe } from '../../descarga.js';
 import { esDiaPierna } from '../../entreno-hoy.js';
 import { piezasGym, estaSaltado } from '../../vistas/gym.js';
@@ -20,6 +20,7 @@ import { cumplimiento, resumenCumplimiento } from '../../decision-gym.js';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
+import { rutinaConExtras } from '../../dia-extra.js';
 import { Desplegable } from '../ui/Desplegable';
 import { Nota } from '../ui/Textos';
 
@@ -28,7 +29,7 @@ type Fin = any;
 const G = piezasGym as Fin;
 const GRIS = { color: 'text.secondary', fontSize: TAMANO.nota };
 const regs = (sem: number) => ((e() as Fin).semanas || {})[sem] || {};
-const ultimoDe = (sem: number) => (f: Fin) => { const est = e() as Fin; return (ultimoRegistro as Fin)(sinDescargas(est.semanas, est), f, sem, null, est.rutina); };
+const ultimoDe = (sem: number) => (f: Fin) => { const est = e() as Fin; return (ultimoRegistro as Fin)(sinDescargas(est.semanas, est), f, sem, null, rutinaConExtras(est)); };
 const juntar = (l: string[]) => (l.length <= 1 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]);
 // La fecha del día de la rutina en esa semana (el lunes de la semana + su día)
 const fechaDe = (d: Fin, sem: number) => (d.diaSemana ? sumarDias(lunesDe(sem), d.diaSemana - 1) : iso());
@@ -108,11 +109,11 @@ export function Ocupadas({ d, sem }: { d: Fin; sem: number }) {
 // Antes de la primera serie: 70 % × 5 y 85 % × 2 (ya vienes caliente). El primero del día la tiene en el calentamiento
 export function AproxEjercicio({ ej, sem }: { ej: Fin; sem: number }) {
   if (sem !== semanaActual() || !esCompuesto(ej)) return null;
-  const d = (e() as Fin).rutina.find((x: Fin) => x.ejercicios.includes(ej)), primero = d && G.pesoPlaneado(d, sem);
+  const d = (rutinaConExtras(e()) as Fin[]).find((x: Fin) => x.ejercicios.includes(ej)), primero = d && G.pesoPlaneado(d, sem);
   if (primero && primero.nombre === ej.nombre) return null;
   const f = ej.filas[0], reg = regs(sem)[f.id] || {};
   if ((estadoFila(filaDe(f, sem, e()), reg) as Fin).hechas) return null;
-  const sug = sugerencia(f, ultimoDe(sem)(f), opcEj(ej, ultimoDe(sem)(f))) as Fin, peso = numero(reg.peso) ?? (sug && sug.peso), unidad = reg.unidad || (sug && sug.unidad) || 'kg';
+  const sug = G.pesoDeHoy(f, ej, sem) as Fin, peso = numero(reg.peso) ?? (sug && sug.peso), unidad = reg.unidad || (sug && sug.unidad) || 'kg';
   if (!(peso >= 20) || unidad !== 'kg') return null;
   const pasos = (aproximacion(peso, unidad) as Fin[]).slice(1);
   return (

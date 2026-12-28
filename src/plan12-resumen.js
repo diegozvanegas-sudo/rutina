@@ -3,6 +3,7 @@
 // · avance: peso, cintura y fuerza desde que empezó el plan, con el peso de cada semana para la mini gráfica
 // · detalleSemana: lo que toca (o tocó) en una semana cualquiera del plan, con lo que hiciste si ya pasó
 import { sumarDias, semanaDe, diaSemana } from './fechas.js';
+import { rutinaConExtras } from './dia-extra.js';
 import { resumenSemana, historial, lineasFuerza, registrosDeFila } from './gym.js';
 import { rutinaDeSemana } from './rutina-versiones.js';
 import { pesos, tendencia, medidasDe } from './dieta.js';
@@ -75,7 +76,7 @@ export function avance(est, p, hoy) {
   const semIni = semanaDe(p.inicio), semHoy = semanaDe(hoy), fuerza = [];
   for (const l of lineasFuerza((est.rutina || []).filter((d) => d.id !== 'core'))) {
     if (l.ej.calentamiento) continue;
-    const h = historial(est.semanas, est.rutina, l.ej, 0, semHoy, l.v).filter((x) => x.semana >= semIni && x.unidad === 'kg');
+    const h = historial(est.semanas, rutinaConExtras(est), l.ej, 0, semHoy, l.v).filter((x) => x.semana >= semIni && x.unidad === 'kg');
     if (h.length < 2 || h[h.length - 1].semana === h[0].semana || !(h[0].rm > 0)) continue;
     fuerza.push({ nombre: l.nombre, antes: h[0].rm, ahora: h[h.length - 1].rm, pct: h[h.length - 1].rm / h[0].rm - 1 });
   }

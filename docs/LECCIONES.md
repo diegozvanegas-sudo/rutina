@@ -40,7 +40,7 @@
 - 2026-12-23 · El 🏋️ encima del ＋ tapaba tarjetas a media pantalla · va a la misma altura, a la izquierda del ＋; el right del gym se declara después del de .boton-notas porque si no lo pisa.
 - 2026-12-23 · Al dejar hueco a la derecha para los dos botones, el aviso de arriba tapó «＋ Nuevo» y el e2e de Recordatorios falló en GitHub · el aviso no recibe clics (pointer-events: none); solo el botón Deshacer.
 - 2026-12-24 · en los e2e, `data-plegable` va sin números ni signos («La curva del 1 %» queda «La curva del») y `abrir()` no avisa si no encuentra la tarjeta · buscar por el texto sin números.
-- 2026-12-24 · `src/vistas/*.js` no lo revisa `npm run tipos`: un nombre borrado que seguía en uso tumbó todo el día del Gym y solo lo vio el e2e · al renombrar algo ahí, buscar todos sus usos y correr gymdia.
+- 2026-12-24 · `src/vistas/*.js` no lo revisa `npm run tipos`: un nombre borrado que seguía en uso tumbó todo el día del Gym y solo lo vio el e2e · desde 2026-12-27 `npm run tipos` lo encuentra; igual correr gymdia.
 - 2026-12-24 · Un e2e del Gym cambia de resultado según el día (con partido mañana la pierna queda suave) · sembrar `config.futbol = []` si la prueba no es de fútbol.
 - 2026-12-24 · Con 6 e2e a la vez fallan algunos que solos pasan (anotar, nube, guardado, aviso-copia) · en el equipo, máximo 4, y repetir solo el que falle antes de creerle.
 - 2026-12-24 · Lo anotado mientras la app sincronizaba se perdía: `datosParaNube()` comparte los días con el estado y lo de aquí se miraba antes de esperar a la nube · en nube.js, volver a mirar el estado después de cada `await` y subir una copia completa (tests/e2e/nube.mjs, 5b y 5c).
@@ -48,3 +48,4 @@
 - 2026-12-25 · Tres pruebas en Chrome arrancadas en el mismo segundo: una no abrió ninguna pantalla («Failed to fetch dynamically imported module») · los servidores de Vite chocan al preparar su caché; arrancarlos con unos 3 segundos de diferencia.
 - 2026-12-25 · Al importar un nombre corto del tema en 80 pantallas, tres se rompieron: ya tenían su propia variable con ese nombre · buscar el nombre en todo `src` antes de elegirlo, y abrir cada pantalla después.
 - 2026-12-25 · «🛡️ Cuida tus articulaciones» no veía la molestia de hoy al abrir el día del lunes un viernes: las molestias se miran hasta la fecha del día de la rutina · para saber cómo estás ahora, usar `cuidadoDe(iso())`.
+- 2026-12-27 · «Quiénes suben hoy» se recordaba por el largo de los datos, no por su contenido: un cambio del mismo largo dejaba los pesos de antes · si se recuerda un cálculo, borrarlo con cada cambio (`alCambiar`), no comparar largos.

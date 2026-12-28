@@ -2,6 +2,7 @@
 // sueño, partidos de fútbol, cierre de la semana con su foco y los avisos del día (y su archivo de calendario).
 import { iso, sumarDias, semanaDe, diaSemana } from './fechas.js';
 import { resumenSemana } from './gym.js';
+import { extraDe, extraHecho } from './dia-extra.js';
 import { juegaEl, futbolEnPausa } from './futbol.js';
 
 // ---------- Sueño: dias[fecha].sueno = { acoste: 'HH:MM', levante: 'HH:MM', calidad: 1-5 } (fecha = la mañana en que te levantas) ----------
@@ -27,7 +28,9 @@ export const cargaPartido = (p) => (Number(p.minutos) || 0) * (Number(p.rpe) || 
 export function piernaAntes(est, fecha) {
   return [sumarDias(fecha, -1), fecha].some((f) => {
     const d = est.rutina.find((x) => x.diaSemana === diaSemana(f) && x.calentamiento === 'pierna');
-    return !!d && resumenSemana([d], est.semanas[semanaDe(f)] || {}).hechas > 0;
+    if (d && resumenSemana([d], est.semanas[semanaDe(f)] || {}).hechas > 0) return true;
+    const x = extraDe(est, f);
+    return !!x && x.calentamiento === 'pierna' && extraHecho(est, f);
   });
 }
 export function partidos(est) {

@@ -15,7 +15,7 @@ import { Avance } from '../ui/Varios';
 import { Tarjeta } from './HoyTarjetas';
 import { cargaArticulaciones } from '../../progresion.js';
 import { molestiasRecientes, ARTICULACIONES } from '../../articulaciones.js';
-import { rutinaDeSemana } from '../../rutina-versiones.js';
+import { rutinaConExtras, semanaConExtras, extrasDeSemana } from '../../dia-extra.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -27,9 +27,9 @@ const NOMBRE_NIVEL = Object.fromEntries(NIVELES as [string, string][]);
 
 // Todo lo de la semana `sem`: la revisión, la recuperación y si subir
 function datos(estado: Fin, sem: number) {
-  const rutina = rutinaDe(estado.rutina, sem, estado) as Fin[], hoy = iso(), vienen = porVenir(rutina, sem, semanaActual(), hoy, sesionesDeFecha) as string[];
+  const rutina = rutinaDe([...estado.rutina, ...extrasDeSemana(estado, sem)], sem, estado) as Fin[], hoy = iso(), vienen = porVenir(rutina, sem, semanaActual(), hoy, sesionesDeFecha) as string[];
   const r = (revisionSemana as Fin)({ rutina, registros: estado.semanas[sem] || {}, objetivos: estado.config.objetivos, porVenir: vienen }) as Fin;
-  const subir = (subirOQuedarse as Fin)(r.musculos, recuperacionSemana(estado.dias, sem, hoy), progresoMes(estado.semanas, estado.rutina, sem)) as Fin;
+  const subir = (subirOQuedarse as Fin)(r.musculos, recuperacionSemana(estado.dias, sem, hoy), progresoMes(estado.semanas, rutinaConExtras(estado), sem)) as Fin;
   return { r, subir, vienen };
 }
 const Subir = ({ s }: { s: Fin }) => (
@@ -98,7 +98,7 @@ export function RevisionSemana({ estado, sem }: { estado: Fin; sem: number }) {
 // 🦴 Carga por articulación (src/progresion.js): series de la semana que cargan cada una, el fútbol como series estimadas
 // (1 cada 15 minutos) y el promedio de las 4 semanas anteriores. ⚠️ si subió más de 30 % y te molestó en 14 días
 function CargaArticulaciones({ estado, sem }: { estado: Fin; sem: number }) {
-  const hoy = iso(), c = cargaArticulaciones(estado, sem, (s: number) => rutinaDeSemana(estado, s), molestiasRecientes(estado, hoy)) as Fin;
+  const hoy = iso(), c = cargaArticulaciones(estado, sem, (s: number) => semanaConExtras(estado, s), molestiasRecientes(estado, hoy)) as Fin;
   if (!c.zonas.length) return null;
   const A = ARTICULACIONES as Record<string, string>;
   return (

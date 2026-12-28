@@ -2,6 +2,7 @@
 // exportar/importar en Ajustes. Sin nube configurada se usa "rutina_v1".
 import { HABITOS, METAS, ESPERA, RUTINA, SESIONES, OBJETIVOS, FUTBOL, filasDeEsquema } from './datos_iniciales.js';
 import { juegaEl } from './futbol.js';
+import { extraDe } from './dia-extra.js';
 import { aplicarHoja } from './datos_hoja.js';
 import { ALIMENTOS, PLANES, CONFIG_DIETA } from './datos_dieta.js';
 import { FINANZAS, RECORDATORIOS, CATEGORIAS_GASTO, CATEGORIAS_INGRESO, CATEGORIAS_NUEVAS_V2 } from './datos_finanzas.js';
@@ -571,8 +572,13 @@ const RECARGA_DESDE = '2026-11-01';
 const rutinaDelDia = (fecha) => { const n = diaSemana(fecha); return e().rutina.find((x) => x.id !== 'core' && x.diaSemana === n) || null; };
 export const descansaEl = (fecha) => !!(((e().dias || {})[fecha]) || {}).descanso;
 export const movidoDe = (fecha) => (((e().dias || {})[fecha]) || {}).movido || null;
-// Las sesiones de una fecha: la suya (si no descansa) y las que se pasaron a ese día
+// Las sesiones de una fecha: la suya (si no descansa), las que se pasaron a ese día y, al final, el ＋ día extra
+// (src/dia-extra.js). Lo que mide si cumpliste el plan usa sesionesDelPlan: el extra no suma ni cuenta como que faltó
 export function sesionesDeFecha(fecha) {
+  const x = extraDe(e(), fecha), plan = sesionesDelPlan(fecha);
+  return x ? [...plan, x] : plan;
+}
+export function sesionesDelPlan(fecha) {
   const out = [], propia = rutinaDelDia(fecha);
   if (propia && !descansaEl(fecha)) out.push(propia);
   for (let i = -6; i <= 6; i++) {

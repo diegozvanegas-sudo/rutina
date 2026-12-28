@@ -1,7 +1,8 @@
 // Entrenador: lo que la app concluye de tus datos para decirte qué hacer hoy (sin pantalla, para poder probarlo).
 // Disposición del día, carga del fútbol, qué te hace rendir, lo único que mejorar, constancia del gym, proteína de la semana
 // y peso corporal para la fuerza relativa.
-import { e, avanceMetas, hayFutbol, planDieta, comidasDelDia, hechosManana, sesionesDeFecha } from './estado.js';
+import { e, avanceMetas, hayFutbol, planDieta, comidasDelDia, hechosManana, sesionesDeFecha, sesionesDelPlan } from './estado.js';
+import { extraHecho } from './dia-extra.js';
 import { iso, sumarDias, semanaDe, lunesDe, diaSemana, diasEntre } from './fechas.js';
 import { mejorSerie, resumenSemana } from './gym.js';
 import { horasSueno, partidos, hayPartido } from './registro.js';
@@ -15,6 +16,7 @@ const f2 = (n) => n.toFixed(2).replace('.', ',');
 const promedio = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 // 🛌 La sesión de esa fecha: un día de descanso no tiene (no cuenta como que faltó) y la que se pasó a otro día cuenta allá
 const diaGym = (fecha) => sesionesDeFecha(fecha)[0] || null;
+const diaPlan = (fecha) => sesionesDelPlan(fecha)[0] || null;
 
 // ---------- Carga del fútbol (agudo:crónico) ----------
 // Carga de 7 días contra el promedio semanal de 28 días. Por encima de 1,3 sube el riesgo de lesión; de 1,5, mucho.
@@ -61,6 +63,12 @@ export function disposicion(fecha = iso()) {
   }
   const molestias = [...new Set(partidos(e()).filter((p) => p.fecha <= fecha && diasEntre(p.fecha, fecha) <= 3).flatMap((p) => p.molestias || []))];
   if (molestias.length) restar(25, 'Molestia reciente: ' + molestias.join(', ').toLowerCase());
+  // 🤕 Lo marcado en los ejercicios (gym-molestia) hoy y ayer. Lo de ayer que tiene dolor 0-10 ya se cuenta abajo
+  const deAyer = e().dias[sumarDias(fecha, -1)] || {}, duelen = {};
+  for (const [n, v] of [...Object.entries(deAyer.molestias || {}).filter(([n]) => !(n in (deAyer.dolor || {}))), ...Object.entries(d.molestias || {})]) duelen[n] = Math.max(duelen[n] || 0, Number(v) || 0);
+  const enEj = (nivel) => Object.keys(duelen).filter((n) => duelen[n] === nivel), fuertes = enEj(2), leves = enEj(1);
+  if (fuertes.length) restar(35, 'Molestia fuerte en ' + fuertes.join(', ').toLowerCase());
+  if (leves.length) restar(10, 'Molestia leve en ' + leves.join(', ').toLowerCase());
   const carga = cargaFutbol(fecha);
   if (carga && carga.estado === 'peligro') restar(20, 'Carga del fútbol muy alta (' + f2(carga.ratio) + ')');
   else if (carga && carga.estado === 'alta') restar(10, 'Carga del fútbol alta (' + f2(carga.ratio) + ')');
@@ -77,6 +85,7 @@ export function disposicion(fecha = iso()) {
   puntos = Math.max(0, puntos);
   const nivel = puntos >= 80 ? 'verde' : puntos >= 55 ? 'amarillo' : 'rojo', gym = diaGym(fecha);
   let consejo = NIVELES[nivel].consejo;
+  if (nivel === 'verde' && leves.length) consejo += ' En ' + leves.join(', ').toLowerCase() + ' no subas hoy.';
   if (molestias.length && gym && gym.calentamiento === 'pierna') consejo += ' Con molestia en ' + molestias.join(', ').toLowerCase() + ', hoy nada de pierna pesada.';
   else if (mananaJuega && gym && gym.calentamiento === 'pierna') consejo += ' Mañana juegas: pierna liviana, sin llegar al fallo.';
   return { puntos, nivel, ...NIVELES[nivel], consejo, razones, sinSueno: h == null, molestias, carga };
@@ -157,8 +166,8 @@ export function unicoMejorar(fecha = iso()) {
       const a = avanceMetas(ayer), k = visibles(e().config, 'metas').filter((x) => x in a.partes).sort((x, y) => a.partes[x] - a.partes[y])[0];
       if (k && META[k]) op.push({ v: a.partes[k], icono: '🎯', ir: '#metas', texto: META[k](a.valores[k], a.meta[k]) });
     }
-    if (partes.gym != null && diaGym(ayer)) {
-      const r = resumenSemana([diaGym(ayer)], e().semanas[semanaDe(ayer)] || {});
+    if (partes.gym != null && diaPlan(ayer)) {
+      const r = resumenSemana([diaPlan(ayer)], e().semanas[semanaDe(ayer)] || {});
       op.push({ v: partes.gym, icono: '🏋️', ir: '#gym', texto: 'Ayer hiciste ' + r.hechas + ' de ' + r.plan + ' series. Hoy lo único: no te saltes el primer ejercicio; empezar ya es la mitad.' });
     }
     if (partes.dieta != null) {
@@ -176,8 +185,10 @@ export function unicoMejorar(fecha = iso()) {
 // ---------- Constancia del gym (para el calendario) ----------
 // hecho: al menos una serie anotada ese día (en el gym o en casa, ver plan12.js) · falto: ya pasó sin nada · pendiente: hoy o más adelante · null: no toca gym
 export function estadoGym(fecha, hoy = iso()) {
-  const d = diaGym(fecha), sem = semanaDe(fecha);
-  if (!d || sem < 1) return null;
+  const d = diaPlan(fecha), sem = semanaDe(fecha);
+  if (sem < 1) return null;
+  // ＋ Día extra: si lo hiciste cuenta como entreno; si no, no es faltar
+  if (!d) return extraHecho(e(), fecha) ? 'hecho' : null;
   if (resumenSemana([d], e().semanas[sem] || {}).hechas > 0 || casaHecha(fecha)) return 'hecho';
   return fecha < hoy ? 'falto' : 'pendiente';
 }
@@ -189,7 +200,7 @@ export function constanciaGym(mes, hoy = iso()) {
     if (s === 'hecho') racha++;
     else if (s === 'falto' || (s === null && semanaDe(f) < 1)) break;
   }
-  const fechas = Array.from({ length: 31 }, (_, i) => sumarDias(mes + '-01', i)).filter((f) => f.startsWith(mes) && f <= hoy);
+  const fechas = Array.from({ length: 31 }, (_, i) => sumarDias(mes + '-01', i)).filter((f) => f.startsWith(mes) && f <= hoy && diaPlan(f)); // solo días del plan: un extra no tapa uno que faltó
   const estados = fechas.map((f) => estadoGym(f, hoy)).filter((s) => s === 'hecho' || s === 'falto');
   return { racha, hechos: estados.filter((s) => s === 'hecho').length, plan: estados.length };
 }

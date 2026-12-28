@@ -26,8 +26,11 @@ import { RevisionSemana } from './GymRevision';
 import { ResumenSemanaGym } from './GymResumenSemana';
 import { NIVELES, rangoNivel, baseDe, nivelDe } from '../../revision-gym.js';
 import { DescansosSemana } from './GymDescanso';
+import { DiaExtra } from './GymDiaExtra';
+import { rutinaConExtras, semanaConExtras, extrasDeSemana } from '../../dia-extra.js';
 import { descansaEl, movidoDe } from '../../estado.js';
 import { rutinaDeSemana, cambiosDesde } from '../../rutina-versiones.js';
+import { momento, metaVista } from '../../peso-hoy.js';
 import { modoGym } from '../../gym-modo.js';
 import { miRol, correoSesion } from '../../permisos.js';
 
@@ -70,18 +73,20 @@ const Estado = ({ estado }: { estado: string }) => (
 
 // ---------- La semana: días y series por músculo ----------
 function semana(estado: Fin, sem: number, editando: boolean) {
-  const r = resumenSemana(rutinaDe(estado.rutina, sem, estado), estado.semanas[sem] || {}, estado.config.objetivos) as Fin;
-  const pos = (id: string) => { const d = estado.rutina.find((x: Fin) => x.id === id); return id === 'core' ? 100 : (d && d.diaSemana) || 99; };
+  // ＋ Día extra: suma al volumen por músculo y sale en la lista, pero no en las series del plan
+  const extras = extrasDeSemana(estado, sem) as Fin[], todos = [...estado.rutina, ...extras] as Fin[], cuenta = (l: Fin[]) => resumenSemana(rutinaDe(l, sem, estado), estado.semanas[sem] || {}, estado.config.objetivos) as Fin;
+  const delPlan = cuenta(estado.rutina), r = extras.length ? { ...cuenta(todos), hechas: delPlan.hechas, plan: delPlan.plan } : delPlan, deExtra = extras.length ? cuenta(extras).hechas : 0;
+  const pos = (id: string) => { const d = todos.find((x: Fin) => x.id === id); return id === 'core' ? 100 : (d && d.diaSemana) || 99; };
   r.dias.sort((a: Fin, b: Fin) => pos(a.id) - pos(b.id));
-  const tip = (id: string) => { const d = estado.rutina.find((x: Fin) => x.id === id); return d && d.ejercicios.length ? d.nombre + '\n\n' + d.ejercicios.map((ej: Fin) => '• ' + ej.nombre).join('\n') : undefined; };
+  const tip = (id: string) => { const d = todos.find((x: Fin) => x.id === id); return d && d.ejercicios.length ? d.nombre + '\n\n' + d.ejercicios.map((ej: Fin) => '• ' + ej.nombre).join('\n') : undefined; };
   const MINI = { textAlign: 'left', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.boton, p: '10px', color: 'text.primary', font: 'inherit', fontSize: TAMANO.nota, display: 'grid', gap: '4px', justifyContent: 'stretch', '& [role=progressbar]': { m: 0 } };
   return (
     <>
-      <Box sx={{ ...FILA, mb: '6px' }}><b>Semana {sem}</b><span>{r.hechas} / {r.plan} series</span></Box>
+      <Box sx={{ ...FILA, mb: '6px' }}><b>Semana {sem}</b><span>{r.hechas} / {r.plan} series{deExtra ? ' · +' + deExtra + ' extra' : ''}</span></Box>
       <Avance parte={r.plan ? r.hechas / r.plan : 0} />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '8px', mb: '8px' }}>
         {(r.dias as Fin[]).map((d) => {
-          const cuerpo = <><span>{DIAS[pos(d.id)] ? DIAS[pos(d.id)] + ' · ' : ''}{d.nombre}</span><b>{d.hechas}/{d.plan}</b><Avance parte={d.plan ? d.hechas / d.plan : 0} /></>;
+          const cuerpo = <><span>{DIAS[pos(d.id)] ? DIAS[pos(d.id)] + ' · ' : ''}{d.nombre}{extras.some((x) => x.id === d.id) ? ' (extra)' : ''}</span><b>{d.hechas}/{d.plan}</b><Avance parte={d.plan ? d.hechas / d.plan : 0} /></>;
           return d.id === 'core'
             ? <Box key={d.id} sx={MINI}>{cuerpo}</Box>
             : <ButtonBase key={d.id} data-tip={tip(d.id)} onClick={() => accion('ir-dia', { dia: d.id })} sx={[MINI, { '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }]}>{cuerpo}</ButtonBase>;
@@ -130,7 +135,7 @@ function semana(estado: Fin, sem: number, editando: boolean) {
 // ---------- 💪 Fuerza ----------
 // Registros de las últimas 4 semanas que se salen del esquema y aún no se han respondido
 function raros(estado: Fin, hasta: number) {
-  const lista = registrosRaros(estado.semanas, estado.rutina, hasta - 3, hasta) as Fin[];
+  const lista = registrosRaros(estado.semanas, rutinaConExtras(estado), hasta - 3, hasta) as Fin[];
   if (!lista.length) return null;
   const chip = { minHeight: 32, p: '4px 10px', borderRadius: 999, fontSize: TAMANO.chica, fontWeight: 700, bgcolor: 'background.paper', color: 'text.primary', border: '1px solid', borderColor: 'divider' };
   return (
@@ -171,8 +176,8 @@ function proximo(estado: Fin, semActual: number) {
   for (let k = 0; k < 7; k++) {
     const f = sumarDias(hoy, k), d = estado.rutina.find((x: Fin) => x.id !== 'core' && x.diaSemana === diaSemana(f));
     if (!d) continue;
-    const sem = semActual + (k && diaSemana(f) < diaSemana(hoy) ? 1 : 0);
-    const metas = (d.ejercicios as Fin[]).map((ej) => ({ ej, m: G.metaDeSesion(ej.filas[0], (ultimoRegistro as Fin)(estado.semanas, ej.filas[0], sem, { ej, v: varianteActual(ej) }, estado.rutina), ej) as Fin })).filter((x) => x.m);
+    const sem = semActual + (k && diaSemana(f) < diaSemana(hoy) ? 1 : 0), cuando = momento(estado, sem, { actual: semActual, hoy, fecha: f });
+    const metas = (d.ejercicios as Fin[]).map((ej) => ({ ej, m: (metaVista as Fin)(cuando, ej, ej.filas[0], { ej, v: varianteActual(ej) }) })).filter((x) => x.m);
     if (!metas.length) return null;
     return (
       <>
@@ -218,7 +223,7 @@ function queRindes() {
 
 // Un ejercicio a la vez: su 1RM estimado semana a semana
 function graficoEjercicio(estado: Fin, hasta: number, elegido: string | null) {
-  const nombres = (lineasFuerza(estado.rutina) as Fin[]).filter((x) => (historial(estado.semanas, estado.rutina, x.ej, 0, hasta, x.v) as Fin[]).length >= 2);
+  const nombres = (lineasFuerza(rutinaConExtras(estado)) as Fin[]).filter((x) => (historial(estado.semanas, rutinaConExtras(estado), x.ej, 0, hasta, x.v) as Fin[]).length >= 2);
   if (!nombres.length) return null;
   const sel = nombres.find((x) => x.nombre === elegido) || nombres[0];
   return (
@@ -231,16 +236,16 @@ function graficoEjercicio(estado: Fin, hasta: number, elegido: string | null) {
 }
 
 export function fuerza(estado: Fin, hasta: number, semActual: number, elegido: string | null) {
-  const lista = progresoMes(estado.semanas, estado.rutina, hasta) as Fin[];
+  const lista = progresoMes(estado.semanas, rutinaConExtras(estado), hasta) as Fin[];
   const suben = lista.filter((x) => x.cambio > 0.005), quietos = lista.filter((x) => x.est && x.est.estancado);
   const recs: Fin[] = [];
-  for (const { ej, v, nombre } of lineasFuerza(estado.rutina) as Fin[]) {
-    for (const p of records(historial(estado.semanas, estado.rutina, ej, 0, hasta, v)) as Fin[]) if (p.semana > 0) recs.push({ ...p, nombre });
+  for (const { ej, v, nombre } of lineasFuerza(rutinaConExtras(estado)) as Fin[]) {
+    for (const p of records(historial(estado.semanas, rutinaConExtras(estado), ej, 0, hasta, v)) as Fin[]) if (p.semana > 0) recs.push({ ...p, nombre });
   }
   recs.sort((a, b) => b.semana - a.semana);
   const arriba = <>{raros(estado, hasta)}{hasta === semActual ? proximo(estado, semActual) : null}</>;
   if (!lista.length && !recs.length) return <>{arriba}<Nota>Cuando tengas el mismo ejercicio anotado en 2 semanas vas a ver aquí en qué estás mejorando.</Nota></>;
-  const lineaDe = (nombre: string) => (lineasFuerza(estado.rutina) as Fin[]).find((x) => x.nombre === nombre);
+  const lineaDe = (nombre: string) => (lineasFuerza(rutinaConExtras(estado)) as Fin[]).find((x) => x.nombre === nombre);
   const cambio = (x: Fin) => ({ k: x.nombre, nombre: x.nombre, detalle: formatoPeso(x.de.peso) + ' × ' + x.de.reps + ' → ' + formatoPeso(x.a.peso) + ' × ' + x.a.reps + ' ' + x.a.unidad, cifra: G.porcentaje(x.cambio), color: COLOR_CAMBIO(x.cambio) });
   return (
     <>
@@ -424,8 +429,9 @@ export default function Gym() {
   const marca = (x: Fin) => { if (!x.diaSemana) return ''; const f = sumarDias(lunes, x.diaSemana - 1), a = movidoDe(f) as string | null; return a ? ' → ' + DIAS[diaSemana(a) as number] : descansaEl(f) ? ' 🛌' : ''; };
   // 🗂️ Una semana pasada se ve con la rutina de ese momento (nombres, orden y ejercicios como los hiciste)
   const rut = rutinaDeSemana(estado, sem) as Fin[], estSem = rut === estado.rutina ? estado : { ...estado, rutina: rut };
-  const dias: [string, string][] = (diasEnOrden(rut) as Fin[]).map((x) => [x.id, (x.diaSemana ? DIAS[x.diaSemana] + ' · ' : '') + x.nombre + marca(x)]);
-  const hoyDia = rut.find((x) => x.id === ver.dia);
+  const conExtra = semanaConExtras(estado, sem) as Fin[]; // con los ＋ días extra de esa semana
+  const dias: [string, string][] = (diasEnOrden(conExtra) as Fin[]).map((x) => [x.id, (x.extra ? '＋ ' : '') + (x.diaSemana ? DIAS[x.diaSemana] + ' · ' : '') + x.nombre + (x.extra ? '' : marca(x))]);
+  const hoyDia = conExtra.find((x) => x.id === ver.dia);
   // Los días de entreno en una fila (el de hoy con borde verde) y las vistas en otra: en el computador ya no se cortan
   const vistas: [string, string][] = [['resumen', '📊 Resumen'], ['plan12', '📆 12 semanas'], ['casa', '🏠 En casa']];
   const deHoy = sem === actual ? (diaDeHoy() as Fin) : null, ir = (id: string) => ({ 'data-accion': 'ir-dia', 'data-dia': id });
@@ -460,6 +466,7 @@ export default function Gym() {
       <RutinaDeEsaSemana estado={estado} sem={sem} />
       <Descarga estado={estado} sem={sem} actual={actual} />
       <DescansosSemana sem={sem} />
+      {sem === actual ? <DiaExtra estado={estado} /> : null}
       </>}
       <PlanNuevo estado={estado} />
       <Opciones nombre="Día" activa={ver.dia} opciones={dias} datos={ir} marcada={deHoy ? { id: deHoy.id, titulo: 'Hoy' } : null} sx={{ pb: '8px' }} />

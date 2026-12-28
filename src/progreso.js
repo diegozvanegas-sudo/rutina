@@ -1,8 +1,9 @@
 // Puntaje del día (0–100) y revisión semanal: junta mañana, metas, gym y dieta en un solo número
 // y saca frases con lo que mejoró, lo que falta y qué hacer. Cada frase lleva "ir": la sección donde se arregla.
-import { e, avanceMetas, habitosDe, mananaCompleta, fraccionManana, planDieta, comidasDelDia, sesionesDeFecha } from './estado.js';
+import { e, avanceMetas, habitosDe, mananaCompleta, fraccionManana, planDieta, comidasDelDia, sesionesDelPlan } from './estado.js';
 import { iso, sumarDias, semanaDe, diaSemana } from './fechas.js';
 import { resumenSemana, progresoMes } from './gym.js';
+import { rutinaConExtras, extrasDeSemana } from './dia-extra.js';
 import { pesos as pesosCorporales, tendencia } from './dieta.js';
 import { resumenMes, mesDe, pesos, gastoDe } from './finanzas.js';
 import { promedioSueno, partidos } from './registro.js';
@@ -18,7 +19,7 @@ export function puntajeDia(fecha = iso()) {
   // Sin hábitos de mañana, esa parte no cuenta
   if (habitosDe(fecha).length) partes.manana = fraccionManana(fecha);
   // 🛌 Un día de descanso no baja el puntaje del gym; un entreno movido cuenta en su nuevo día
-  const diaGym = sesionesDeFecha(fecha)[0];
+  const diaGym = sesionesDelPlan(fecha)[0]; // el ＋ día extra no cuenta
   if (diaGym) {
     const r = resumenSemana([diaGym], e().semanas[semanaDe(fecha)] || {});
     partes.gym = r.plan ? r.hechas / r.plan : 0;
@@ -57,11 +58,13 @@ export function revisionSemanal(hoy = iso()) {
   }
   // Gym
   const r = resumenSemana(e().rutina, e().semanas[semanaDe(hoy)] || {}, e().config.objetivos);
-  const bajos = Object.entries(r.musculos).filter(([, m]) => m.estado === 'Bajo').map(([n]) => n);
+  // Las series, del plan; los músculos bajos, contando también los ＋ días extra
+  const conExtra = resumenSemana([...e().rutina, ...extrasDeSemana(e(), semanaDe(hoy))], e().semanas[semanaDe(hoy)] || {}, e().config.objetivos);
+  const bajos = Object.entries(conExtra.musculos).filter(([, m]) => m.estado === 'Bajo').map(([n]) => n);
   if (r.plan) frases.push({ icono: '🏋️', ir: '#gym/resumen', texto: 'Semana ' + semanaDe(hoy) + ' del gym: ' + r.hechas + ' de ' + r.plan + ' series (' + Math.round((r.hechas / r.plan) * 100) + ' %).' +
     (bajos.length && diaSemana(hoy) >= 6 ? ' Quedan bajos: ' + bajos.slice(0, 3).join(', ') + '.' : '') });
   // Fuerza: en qué subiste en 4 semanas y qué lleva 3+ semanas quieto
-  const fuerza = progresoMes(e().semanas, e().rutina, semanaDe(hoy)), suben = fuerza.filter((x) => x.cambio > 0.005), quietos = fuerza.filter((x) => x.est && x.est.estancado);
+  const fuerza = progresoMes(e().semanas, rutinaConExtras(e()), semanaDe(hoy)), suben = fuerza.filter((x) => x.cambio > 0.005), quietos = fuerza.filter((x) => x.est && x.est.estancado);
   if (fuerza.length) {
     const pct = (c) => '+' + (Math.round(c * 1000) / 10).toLocaleString('es-CO') + ' %';
     frases.push({ icono: '💪', ir: '#gym/resumen', texto: (suben.length ? 'En 4 semanas mejoraste en ' + suben.slice(0, 3).map((x) => x.nombre + ' (' + pct(x.cambio) + ')').join(', ') + '.' : 'En 4 semanas ningún ejercicio subió su 1RM estimado.') +

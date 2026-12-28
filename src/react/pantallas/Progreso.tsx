@@ -36,7 +36,7 @@ import { PerfilDeportista } from './ProgresoPerfil';
 import { TableroDeportista } from './ProgresoTablero';
 import { MapaMuscular } from '../ui/MapaMuscular';
 import { revisionSemana as revisionGym } from '../../revision-gym.js';
-import { rutinaDeSemana } from '../../rutina-versiones.js';
+import { semanaConExtras } from '../../dia-extra.js';
 import { calendarioDeporte } from '../../calendario-deporte.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -318,7 +318,7 @@ function constancia() {
 }
 // 🗺️ Mapa muscular de la semana (src/mapa-musculos.js) y 📅 el año deportivo (src/calendario-deporte.js)
 function musculos(e: Fin, sem: number) {
-  const r = revisionGym({ rutina: rutinaDeSemana(e, sem), registros: e.semanas[sem] || {}, objetivos: e.config.objetivos }) as Fin;
+  const r = revisionGym({ rutina: semanaConExtras(e, sem), registros: e.semanas[sem] || {}, objetivos: e.config.objetivos }) as Fin;
   return (
     <Grafica titulo="🗺️ Tus músculos esta semana" ir="#gym/resumen" nota={'Semana ' + sem + ': cómo van las series de cada músculo contra su rango.'}>
       <MapaMuscular musculos={r.musculos} />

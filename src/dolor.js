@@ -1,5 +1,5 @@
 // 🔍 ¿Por qué me duele? y 🛡️ plan de cuidado de 2 semanas para una articulación (codo, hombro…). Sin DOM, para probarlo.
-// Lo pinta src/react/pantallas/GymDolor.tsx; la meta del plan se engancha en metaSemaforo (src/vistas/gym.js).
+// Lo pinta src/react/pantallas/GymDolor.tsx; la meta del plan se engancha en metaSemaforo (src/peso-hoy.js).
 // Guardado (se agrega a lo de antes):
 //   e().cuidadoPlan = { codo: { desde: 'AAAA-MM-DD', hasta, sem, patron: 'tiron' | 'empuje' | 'ambos' } }
 //   dias[fecha].dolor = { ejercicio: 0-10 } (durante el plan, en cada ejercicio que carga esa articulación)

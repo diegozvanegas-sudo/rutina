@@ -1,7 +1,7 @@
 // 🎚️ Progresar sin locuras: cuántos ejercicios suben hoy según la fase de la comida (corte, mantener, volumen) y la
 // proteína, cuánto puede subir uno por semana, el plan de articulaciones (✓ hecho, 3 por semana, cuándo pasar a la versión
 // difícil) y la carga semanal de cada articulación con el fútbol. Sin pantalla, para poder probarlo; se usa en
-// src/vistas/gym.js (metaDe), GymDia.tsx (TocaSubir), GymExtras.tsx (Cuida tus articulaciones) y GymRevision.tsx.
+// src/peso-hoy.js (metaDe), GymDia.tsx (TocaSubir), GymExtras.tsx (Cuida tus articulaciones) y GymRevision.tsx.
 // Guardado (se agrega a lo de antes): dias[fecha].cuidado = ['hombro', 'codo', …] (zonas del banco hechas ese día)
 import { sumarDias, lunesDe } from './fechas.js';
 import { formatoPeso, repsDe, numero, baseDelPlan } from './gym.js';

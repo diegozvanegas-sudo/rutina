@@ -46,8 +46,8 @@ function mejorDeSemana(regs) {
   return mejor;
 }
 
-// rutina: la de esa semana; semanas: e().semanas; esDescarga(n): si esa semana fue de descarga
-export function resumenSemanaGym({ rutina = [], semanas = {}, sem, esDescarga = () => false }) {
+// rutina: la de esa semana; todas: la misma con los ＋ días extra de cualquier semana (para comparar con lo de antes); semanas: e().semanas; esDescarga(n): si esa semana fue de descarga
+export function resumenSemanaGym({ rutina = [], todas = rutina, semanas = {}, sem, esDescarga = () => false }) {
   const regsSem = semanas[sem] || {}, descarga = esDescarga(sem);
   // Para comparar: las semanas de descarga no cuentan (menos series a propósito), salvo la que se mira
   const base = {};
@@ -70,7 +70,7 @@ export function resumenSemanaGym({ rutina = [], semanas = {}, sem, esDescarga = 
         const mejor = mejorDeSemana(pares.flatMap((pf) => registrosDeFila(regsSem, pf)));
         if (!mejor) return;
         vistos.add(clave);
-        const hist = historial(base, rutina, ej, i, sem), ahora = hist.length && hist[hist.length - 1].semana === sem ? hist[hist.length - 1] : null;
+        const hist = historial(base, todas, ej, i, sem), ahora = hist.length && hist[hist.length - 1].semana === sem ? hist[hist.length - 1] : null;
         const previos = ahora ? hist.slice(0, -1) : hist, antes = previos.length ? previos[previos.length - 1] : null;
         const corporal = esCorporal(ej), unidad = mejor.m.unidad, reps = repsValidas(mejor.r);
         const cambio = descarga ? 'descarga' : comparar(mejor.m, antes);

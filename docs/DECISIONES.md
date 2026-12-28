@@ -1,5 +1,10 @@
 # Decisiones
 
+## 2026-12-27 · ⚖️ Un solo peso de hoy y una sola forma de anotar
+- El peso se calculaba en seis sitios y con molestia fuerte el Gym decía 55 kg y Hoy 65. Ahora todo lo pide a `src/peso-hoy.js`.
+- Un entreno que no es hoy no cuenta la molestia, el sueño, el cansancio ni «Descargar hoy»: mañana pueden haber pasado. Sí cuentan la descarga de la semana, el plan de cuidado, el tope de la máquina y cuántos suben por día.
+- Escribir más peso que el tope baja al tope en los tres caminos y avisa. Si la máquina sí da más, se cambia el tope.
+
 ## 2026-12-26 · ⛽ Tanqueos de la moto
 - Van dentro del vehículo (`tanqueos`), no como movimientos de Finanzas con campos de más: el gasto es un movimiento normal y `t.mov` los une. Si el gasto se corrige o se borra en Finanzas, la tarjeta usa ese valor.
 - El rendimiento solo sale de tanque lleno a tanque lleno; lo que se eche sin llenar se suma al siguiente. No se guarda calculado, así borrar uno no deja números viejos.
@@ -105,3 +110,9 @@
 ## 2026-12-25 · Skills de frontend: un solo juego, global
 - Diego las quiere iguales en todos los proyectos: quedan las de `~/.claude/skills` y se quitaron las copias de Rutina, que tenían el mismo nombre.
 - Lo propio de la app pasó a `docs/FRONTEND.md`; medir y comparar pantallas, a `tools/`.
+
+## 2026-12-27 · ＋ Día extra en el Gym
+- Va en su fecha (`dias[fecha].extra`) y no en la rutina: así no cambia el plan ni las semanas pasadas, y se sincroniza con el día.
+- Ejercicios con ids propios: con los del plan, repetir Empuje la misma semana mezclaba las series y marcaba como hecho el día original.
+- Suma al volumen, al historial, a la carga, a la comida y a los días seguidos. No suma a los días del plan: uno de más no tapa uno que faltó.
+- Quitarlo deja las series guardadas sin mostrarlas, para poder deshacer. Uno por día. «Otra actividad» (correr, bici, nadar) queda para después.

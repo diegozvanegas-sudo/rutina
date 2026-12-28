@@ -9,7 +9,7 @@ import { progresoMes, historial, lineasFuerza } from './gym.js';
 import { sinDescargas, sugerirDescarga } from './descarga.js';
 import { FASES, PROTEINA_MIN, cargaArticulaciones, cuidadoSemana, CUIDADO_SEMANA } from './progresion.js';
 import { molestiasRecientes, ARTICULACIONES, BANCO_DE } from './articulaciones.js';
-import { rutinaDeSemana } from './rutina-versiones.js';
+import { rutinaConExtras, semanaConExtras } from './dia-extra.js';
 import { base } from './recomendaciones.js';
 
 export const VERSION_MOTOR = 1;
@@ -22,7 +22,7 @@ const nombreArt = (z) => ARTICULACIONES[z].split(' ').slice(1).join(' ').toLower
 export function ritmoFuerza(est, sem, ventana = 8) {
   const semanas = sinDescargas(est.semanas, est), lista = [];
   for (const l of lineasFuerza((est.rutina || []).filter((d) => d.id !== 'core'))) {
-    const h = historial(semanas, est.rutina, l.ej, 0, sem, l.v).filter((p) => p.semana > 0 && p.semana > sem - ventana);
+    const h = historial(semanas, rutinaConExtras(est), l.ej, 0, sem, l.v).filter((p) => p.semana > 0 && p.semana > sem - ventana);
     if (h.length < 3) continue;
     const a = h[0], b = h[h.length - 1], n = b.semana - a.semana;
     if (n > 0 && a.rm > 0) lista.push({ nombre: l.nombre, semanal: (b.rm / a.rm - 1) / n, puntos: h.length });
@@ -41,7 +41,7 @@ export function perfilDe(est, hoy, { sem = semanaDe(hoy), completo = false, fase
     ritmoFuerza: fuerza.mediana, ejerciciosConRitmo: fuerza.ejercicios.length,
     sensibles: Object.entries(porZona).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).map(([zona, veces]) => ({ zona, veces })),
     sueno: suenos && suenos.noches >= 3 ? suenos.horas : null,
-    estancados: progresoMes(sinDescargas(est.semanas, est), est.rutina || [], sem).filter((x) => x.est && x.est.estancado).map((x) => x.nombre),
+    estancados: progresoMes(sinDescargas(est.semanas, est), rutinaConExtras(est), sem).filter((x) => x.est && x.est.estancado).map((x) => x.nombre),
     fase: fase && fase.fase, gkg: fase && fase.gkg != null ? Math.round(fase.gkg * 100) / 100 : null, tope: fase && fase.tope,
     ventanaDias: completo ? 90 : 28,
   };
@@ -54,7 +54,7 @@ export function perfilDe(est, hoy, { sem = semanaDe(hoy), completo = false, fase
 export function decisionesDe(est, hoy, perfil, { sem = semanaDe(hoy), fase = null, pesos = {} } = {}) {
   const out = [], poner = (id, impacto, titulo, porque, ir) => out.push({ id, impacto, titulo, porque, ir });
   // 🦴 Carga por articulación que subió de golpe con molestia
-  const carga = cargaArticulaciones(est, sem, (s) => rutinaDeSemana(est, s), molestiasRecientes(est, hoy));
+  const carga = cargaArticulaciones(est, sem, (s) => semanaConExtras(est, s), molestiasRecientes(est, hoy));
   for (const x of carga.zonas.filter((z) => z.alerta)) poner('carga-' + x.zona, 3, '⚠️ Baja 2-4 series de ' + nombreArt(x.zona) + ' esta semana', 'Su carga subió ' + pct(x.sube) + ' contra tus últimas semanas y te molestó hace poco.', '#gym/resumen');
   // ⚖️ Peso: bajar más de 1 % por semana se come el músculo; en corte sin bajar, no hay corte
   if (fase && fase.peso && fase.ritmo != null) {

@@ -12,7 +12,7 @@
     "humo": "node .claude/skills/probar-rutina/scripts/probar.mjs tools/humo.mjs",
     "iconos": "node tools/generar_iconos.mjs",
     "db:esquema": "node tools/aplicar_esquema.mjs",
-    "tipos": "tsc --noEmit",
+    "tipos": "tsc --noEmit && node tools/revisar-nombres.mjs",
     "dist:revisar": "node tools/probar-dist.mjs",
     "e2e": "node .claude/skills/probar-rutina/scripts/probar.mjs tests/e2e/todo.mjs",
     "db:nivel": "node tools/nivel_minimo.mjs"

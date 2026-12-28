@@ -9,12 +9,12 @@ import { modoGym } from '../../gym-modo.js';
 import { esCuentaCliente, miRol, correoSesion } from '../../permisos.js';
 import { reloj } from '../../fechas.js';
 import { restante } from '../../temporizador.js';
-import { ultimoRegistro, repsDe, rirDeSerie } from '../../gym.js';
-import { sinDescargas } from '../../descarga.js';
+import { repsDe, rirDeSerie } from '../../gym.js';
 import { piezasGym } from '../../vistas/gym.js';
 import { pasoEnFoco, moverPaso, siguientePaso, posicion } from '../../gym-foco.js';
 import { mantenerPrendida } from '../../pantalla-prendida.js';
 import { usarEstado } from '../usarEstado';
+import { diaDeEjercicio } from '../../dia-extra.js';
 import { accion } from '../acciones';
 import { tokens, TAMANO, ESQUINA } from '../tema';
 import { Avance } from '../ui/Varios';
@@ -39,8 +39,7 @@ const falta = (sem: number) => (ej: Fin) => !!G.avanceEj(ej, sem).fila;
 function proximaSerie(ej: Fin, sem: number) {
   const a = G.avanceEj(ej, sem), f = a.fila;
   if (!f) return null;
-  const todo = e() as Fin, ult = ultimoRegistro(sinDescargas(todo.semanas, todo), f, sem, G.filtroEn(ej, sem, ''), todo.rutina);
-  const meta = G.metaDe(f, ult, sem) as Fin, sug = G.sugerir(f, ult) as Fin;
+  const meta = G.metaVista(f, ej, sem) as Fin, sug = meta ? null : G.pesoDeHoy(f, ej, sem) as Fin;
   return 'Serie ' + (a.hechas + 1) + ' de ' + a.plan + ' · ' + (meta ? meta.texto : sug ? sug.texto + ' × ' + f.esquema : f.esquema);
 }
 
@@ -93,7 +92,7 @@ function AvisoEjercicio({ g, sem }: { g: Fin[]; sem: number }) {
 
 // ✓ El ejercicio que acabas de terminar ya no se ve (pasó al siguiente): sus «Te quedaban» de la última serie, hasta marcarlo
 function RirDelAnterior({ g, sem }: { g: Fin[]; sem: number }) {
-  const { ultimoEj } = G.verDia(), d = (e() as Fin).rutina.find((x: Fin) => x.ejercicios.some((y: Fin) => y.id === ultimoEj));
+  const { ultimoEj } = G.verDia(), d = diaDeEjercicio(e(), ultimoEj) as Fin;
   const ej = d && d.ejercicios.find((y: Fin) => y.id === ultimoEj);
   if (!ej || g.some((x) => x.id === ej.id) || G.avanceEj(ej, sem).fila) return null;
   const regs = ((e() as Fin).semanas[sem] || {}) as Fin, f = [...(ej.filas as Fin[])].reverse().find((x) => repsDe((regs[x.id] || {}).reps).length && x.unidad !== 's');

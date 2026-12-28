@@ -12,8 +12,10 @@ import { ZONAS, zonasDeMolestias } from '../../banco.js';
 import { experimentoActivo, estadoExperimento } from '../../mejora.js';
 import { animoDe, resumenAnimo, CARAS, trabajoDe, resumenTrabajo, accionesDe, ACCIONES_INGRESO, META_TRABAJO } from '../../mivida.js';
 import { RETOS, retoPorId, retoActivo, cuantosHechos, estadoRacha } from '../../retos.js';
+import { extrasDeSemana } from '../../dia-extra.js';
 import { disposicion, unicoMejorar, textoCarga } from '../../entrenador.js';
-import { resumenSemana, metaSesion, opcEj, ultimoRegistro, varianteActual, nombreConVariante } from '../../gym.js';
+import { resumenSemana, varianteActual, nombreConVariante } from '../../gym.js';
+import { momento, metaVista } from '../../peso-hoy.js';
 import { rutinaDe } from '../../descarga.js';
 import { deseosDelMes, pesos } from '../../finanzas.js';
 import { cupoDeHoy } from '../../gasto-hoy.js';
@@ -142,8 +144,8 @@ export function ProximoEntreno({ e, max = Infinity }: { e: Fin; max?: number }) 
   for (let k = 0; k < 7; k++) {
     const f = sumarDias(hoy, k) as string, d = (e.rutina as Fin[]).find((x) => x.id !== 'core' && x.diaSemana === diaSemana(f));
     if (!d) continue;
-    const sem = semanaActual() + (k && diaSemana(f) < diaSemana(hoy) ? 1 : 0);
-    const metas = (d.ejercicios as Fin[]).map((ej) => ({ ej, m: (() => { const u = (ultimoRegistro as Fin)(e.semanas, ej.filas[0], sem, { ej, v: varianteActual(ej) }, e.rutina); return metaSesion(ej.filas[0], u, opcEj(ej, u)); })() as Fin })).filter((x) => x.m);
+    const sem = semanaActual() + (k && diaSemana(f) < diaSemana(hoy) ? 1 : 0), cuando = momento(e, sem, { actual: semanaActual(), hoy, fecha: f });
+    const metas = (d.ejercicios as Fin[]).map((ej) => ({ ej, m: (metaVista as Fin)(cuando, ej, ej.filas[0], { ej, v: varianteActual(ej) }) })).filter((x) => x.m);
     if (!metas.length) return null;
     return (
       <>
@@ -378,14 +380,16 @@ export function CierreHoy({ e, ahora = new Date() }: { e: Fin; ahora?: Date }) {
 
 // ---------- 📅 La semana del gym (los días con su avance; tocar uno abre ese día) ----------
 export function SemanaGym({ e, sem = semanaActual() }: { e: Fin; sem?: number }) {
-  const r = resumenSemana(rutinaDe(e.rutina, sem, e), e.semanas[sem] || {}, e.config.objetivos) as Fin;
-  const pos = (id: string) => { const d = (e.rutina as Fin[]).find((x) => x.id === id); return id === 'core' ? 100 : (d && d.diaSemana) || 99; };
+  const extras = extrasDeSemana(e, sem) as Fin[], cuenta = (l: Fin[]) => resumenSemana(rutinaDe(l, sem, e), e.semanas[sem] || {}, e.config.objetivos) as Fin;
+  const r = cuenta(e.rutina), deExtra = extras.length ? cuenta(extras) : null, todos = [...e.rutina, ...extras] as Fin[]; // ＋ día extra: sale aparte de las series del plan
+  if (deExtra) r.dias.push(...deExtra.dias.map((d: Fin) => ({ ...d, nombre: d.nombre + ' (extra)' })));
+  const pos = (id: string) => { const d = todos.find((x) => x.id === id); return id === 'core' ? 100 : (d && d.diaSemana) || 99; };
   r.dias.sort((a: Fin, b: Fin) => pos(a.id) - pos(b.id));
-  const tip = (id: string) => { const d = (e.rutina as Fin[]).find((x) => x.id === id); return d && d.ejercicios.length ? d.nombre + '\n\n' + (d.ejercicios as Fin[]).map((ej) => '• ' + ej.nombre).join('\n') : undefined; };
+  const tip = (id: string) => { const d = todos.find((x) => x.id === id); return d && d.ejercicios.length ? d.nombre + '\n\n' + (d.ejercicios as Fin[]).map((ej) => '• ' + ej.nombre).join('\n') : undefined; };
   const MINI = { textAlign: 'left', bgcolor: 'background.default', border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.boton, p: '10px', color: 'text.primary', font: 'inherit', fontSize: TAMANO.nota, display: 'grid', gap: '4px', justifyContent: 'stretch', '& [role=progressbar]': { m: 0 } };
   return (
     <>
-      <Box sx={{ ...FILA, mb: '6px' }}><b>Semana {sem}</b><span>{r.hechas} / {r.plan} series</span></Box>
+      <Box sx={{ ...FILA, mb: '6px' }}><b>Semana {sem}</b><span>{r.hechas} / {r.plan} series{deExtra && deExtra.hechas ? ' · +' + deExtra.hechas + ' extra' : ''}</span></Box>
       <Avance parte={r.plan ? r.hechas / r.plan : 0} />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '8px' }}>
         {(r.dias as Fin[]).map((d) => {

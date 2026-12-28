@@ -2,6 +2,7 @@
 // Las reps van con "·" como en la hoja: así nunca se convierten en fecha.
 import { estadoFila, repsDe, textoCardio } from './gym.js';
 import { lunesDe } from './fechas.js';
+import { rutinaConExtras } from './dia-extra.js';
 import { celdaHabito } from './estado.js';
 import { horasSueno, hayPartido } from './registro.js';
 
@@ -15,8 +16,8 @@ const repsTexto = (r) => repsDe(r).join(' · ');
 export function csvGym(estado) {
   const filas = [['Semana', 'Lunes', 'Día', 'Ejercicio', 'Músculo', 'Tipo', 'Esquema', 'Peso', 'Unidad', 'Reps', 'Hechas', 'Series', 'Estado']];
   const porId = {}, nombreDia = {};
-  for (const d of estado.rutina) {
-    nombreDia[d.id] = d.nombre;
+  for (const d of rutinaConExtras(estado)) {
+    nombreDia[d.id] = d.nombre + (d.extra ? ' (extra)' : '');
     for (const ej of d.ejercicios) for (const f of ej.filas) porId[f.id] = { d, ej, f };
   }
   const ESTADO = { vacio: '', falta: 'Faltan series', completo: 'Completo', sube: 'Sube peso' };
@@ -28,7 +29,7 @@ export function csvGym(estado) {
     for (const k of claves) {
       const r = regs[k], { d, ej, f } = porId[k.split('@')[0]], est = estadoFila(f, r);
       if (!est.hechas && !String(r.peso || '').trim()) continue;
-      const dia = k.includes('@') ? nombreDia[k.split('@')[1]] + ' (core)' : d.nombre;
+      const dia = k.includes('@') ? nombreDia[k.split('@')[1]] + ' (core)' : nombreDia[d.id];
       filas.push([sem, lunesDe(sem), dia, ej.nombre, ej.musculo, f.tipo, f.esquema, r.peso || '', r.unidad || 'kg', repsTexto(r.reps), est.hechas, est.plan, ESTADO[est.color]]);
     }
     // Cardio de cada día: el detalle va en la columna de reps

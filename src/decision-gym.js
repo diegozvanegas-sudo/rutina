@@ -1,4 +1,4 @@
-// 🎯 Una sola decisión por ejercicio: junta la meta de hoy (metaDe en vistas/gym.js: descarga, semáforo, plan de cuidado,
+// 🎯 Una sola decisión por ejercicio: junta la meta de hoy (metaDe en peso-hoy.js: descarga, semáforo, plan de cuidado,
 // vuelta suave, tope por fase, salto del equipo, peso corporal) con el veredicto (src/veredicto.js) y el nivel de
 // estancamiento (src/gym.js nivelEstancamiento) y devuelve qué hacer, con cuánto, por qué y qué tan seguro.
 // Sin DOM, para probarlo. Lo pinta GymDecision.tsx en cada fila del Gym. El motor es de reglas: no necesita la IA.

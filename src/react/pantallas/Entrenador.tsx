@@ -9,7 +9,6 @@ import { planNuevo, marcaDeMiEntrenador } from '../../coach.js';
 import { semanaDeCiclo, OBJETIVOS_CLIENTE, PREGUNTAS_CHECKIN, comparacionValoraciones, MEDIDAS, PRUEBAS_CLIENTE } from '../../clientes.js';
 import { pesos } from '../../finanzas.js';
 import { MarcaCabecera } from '../ui/Marca';
-import { esCuentaCliente } from '../../permisos.js';
 import { piezasEntrenador } from '../../vistas/entrenador.js';
 import { tokens, TAMANO, ESQUINA } from '../tema';
 import { accion } from '../acciones';
@@ -58,7 +57,7 @@ function Plan({ e, a }: { e: Fin; a: Fin }) {
               <Button fullWidth data-accion="ent-usar" data-id={a.id}>✓ Usar este plan</Button>
               <Nota>Reemplaza tu rutina del Gym y tus planes de comida (tu core se queda). Lo de ahora queda guardado para volver.</Nota>
             </>
-          ) : <Parrafo>✓ Estás usando su plan del <b>{fecha(a.plan_version)}</b>. Míralo en 🏋️ Gym{esCuentaCliente() ? '' : ' y 🥗 Dieta'}.</Parrafo>}
+          ) : <Parrafo>✓ Estás usando su plan del <b>{fecha(a.plan_version)}</b>. Míralo en 🏋️ Gym y 🥗 Dieta.</Parrafo>}
           {w && w.n ? <Nota>📆 Semana <b>{w.n}</b> del ciclo · fase <b>{w.fase.nombre}</b> (reps en reserva {w.fase.rir}): {w.fase.objetivo}</Nota>
             : w && w.antes ? <Nota>📆 Tu ciclo empieza el {fechaCorta(p.ciclo.inicio)}.</Nota> : null}
           {p.nota ? <Nota>📝 {p.nota}</Nota> : null}

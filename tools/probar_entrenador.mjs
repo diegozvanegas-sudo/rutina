@@ -32,6 +32,17 @@ try {
   // Publicar
   const v = await sql(ENT, `select public.rutina_coach_publicar('cl1', $1::jsonb)`, [JSON.stringify({ nombre: 'Ana', rutina: [{ id: 'd1', nombre: 'Torso', ejercicios: [] }] })]);
   ok(typeof v === 'string' || typeof v === 'number', 'el entrenador publica el plan (versión ' + v + ')');
+  // 🆕 Crear la cuenta sin sesión con un código (en esta misma transacción: se deshace)
+  await db.query('savepoint reg');
+  const invReg = await sql(ENT, `select public.rutina_coach_invitar('cl-registro')`);
+  await db.query(`select set_config('request.jwt.claims', '{"role":"anon"}', true), set_config('request.jwt.claim.sub', '', true)`);
+  await db.query('set local role anon');
+  const reg = (await db.query(`select public.rutina_registrar($1, 'registro@prueba.local', 'clave-de-prueba-1') r`, [invReg.codigo])).rows[0].r;
+  await db.query('reset role');
+  const nueva = (await db.query(`select u.id, (select array_agg(x.app) from public.accesos x where x.usuario = u.id) apps, (select p.rol from rutina.perfiles p where p.usuario = u.id) rol,
+    (select p.rol from public.perfiles p where p.id = u.id) micro, (select count(*)::int from auth.identities i where i.user_id = u.id) ident from auth.users u where u.email = 'registro@prueba.local'`)).rows[0];
+  ok(reg.ok === true && nueva && nueva.apps.join() === 'rutina' && nueva.rol === 'cliente' && nueva.micro === 'interventor' && nueva.ident === 1, 'sin sesión y con el código se crea la cuenta: cliente y solo con acceso a Rutina ' + JSON.stringify({ reg, ...nueva, id: undefined }));
+  await db.query('rollback to savepoint reg');
   // Aceptar
   ok(/es tuyo/.test((await sql(ENT, `select public.rutina_cliente_aceptar($1)`, [inv.codigo])).error || ''), 'el entrenador no puede aceptar su propio código');
   ok(/no existe/.test((await sql(CLI, `select public.rutina_cliente_aceptar('ZZZZZZ')`)).error || ''), 'un código inventado no sirve');
@@ -52,7 +63,7 @@ try {
   ok((await sql(CLI, `select public.rutina_cliente_compartir($1::jsonb)`, [JSON.stringify({ semanas: [{ n: 1, hechas: 20, plan: 25 }] })])) === 1, 'el cliente comparte su resumen');
   const mis = await sql(ENT, `select public.rutina_coach_clientes()`);
   ok(mis.length === 1 && mis[0].correo === 'cliente@prueba.local' && mis[0].resumen.semanas[0].hechas === 20, 'el entrenador ve el correo y el resumen de su cliente');
-  ok((await sql(OTRO, `select public.rutina_coach_clientes()`)).length === 0, 'otro usuario no ve clientes ajenos');
+  ok(/rol de entrenador/.test((await sql(OTRO, `select public.rutina_coach_clientes()`)).error || ''), 'otro usuario no ve clientes ajenos');
   ok(/no es válido/.test((await sql(CLI, `select public.rutina_cliente_compartir('[1]'::jsonb)`)).error || ''), 'un resumen que no es un objeto se rechaza');
   await sql(CLI, `select public.rutina_cliente_compartir($1::jsonb)`, [JSON.stringify({ semanas: [{ n: 1, hechas: 20, plan: 25, extra: true }], finanzas: { saldo: 9 } })]);
   const limpio = (await sql(ENT, `select public.rutina_coach_clientes()`))[0].resumen;

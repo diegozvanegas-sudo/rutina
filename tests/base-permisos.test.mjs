@@ -4,6 +4,7 @@ import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 
 const ESQUEMA = fs.readFileSync(new URL('../supabase/esquema.sql', import.meta.url), 'utf8');
 const id = (n) => '00000000-0000-4000-a000-0000000000' + n;
@@ -11,11 +12,16 @@ const ANA = id('01'), BETO = id('02'), ENT = id('03'), ADMIN = id('04'), SIN = i
 let db;
 
 before(async () => {
-  db = new PGlite();
+  db = new PGlite({ extensions: { pgcrypto } });
   await db.exec(`
     create role anon; create role authenticated;
     create schema auth;
-    create table auth.users (id uuid primary key, email text, last_sign_in_at timestamptz);
+    create table auth.users (id uuid primary key, email text unique, last_sign_in_at timestamptz, instance_id uuid, aud text, role text, encrypted_password text,
+      email_confirmed_at timestamptz, raw_app_meta_data jsonb, raw_user_meta_data jsonb, created_at timestamptz, updated_at timestamptz, confirmation_token text,
+      recovery_token text, email_change_token_new text, email_change text, email_change_token_current text, reauthentication_token text);
+    create table auth.identities (id uuid primary key, user_id uuid references auth.users (id) on delete cascade, provider_id text, provider text, identity_data jsonb,
+      last_sign_in_at timestamptz, created_at timestamptz, updated_at timestamptz);
+    create schema extensions; create extension pgcrypto schema extensions;
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
     create table public.accesos (usuario uuid references auth.users (id) on delete cascade, app text, primary key (usuario, app));
@@ -64,11 +70,15 @@ test('todas las tablas de rutina tienen RLS y ninguna se lee ni se escribe desde
   }
 });
 
-test('sin sesión no se ejecuta ninguna función, y las internas no las ejecuta nadie', async () => {
+test('sin sesión no se ejecuta ninguna función (salvo crear la cuenta con código), y las internas no las ejecuta nadie', async () => {
   const { rows } = await db.query(`select n.nspname e, p.proname f, p.prosecdef definer, p.proconfig::text conf,
       has_function_privilege('anon', p.oid, 'execute') anon, has_function_privilege('authenticated', p.oid, 'execute') auth
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'rutina' or (n.nspname = 'public' and p.proname like 'rutina\\_%')`);
-  const publicas = rows.filter((x) => x.e === 'public');
+  // La única que se llama sin sesión, y solo así
+  const registro = rows.find((x) => x.f === 'rutina_registrar');
+  assert.deepEqual([registro.anon, registro.auth, registro.definer], [true, false, true]);
+  assert.match(registro.conf || '', /search_path/);
+  const publicas = rows.filter((x) => x.e === 'public' && x !== registro);
   assert.ok(publicas.length >= 20, 'funciones públicas: ' + publicas.length);
   for (const x of publicas) {
     assert.equal(x.anon, false, x.f + ' se puede ejecutar sin sesión');
@@ -170,4 +180,58 @@ test('un código vencido no sirve y al volver a invitar sale otro; los de antes 
 test('tras 8 códigos malos hay que esperar', async () => {
   for (let i = 0; i < 8; i++) assert.match((await aceptar(ENT2, 'NOEXISTE')).error, /no existe/);
   assert.match((await aceptar(ENT2, 'NOEXISTE')).error, /Demasiados intentos/);
+});
+
+const crear = (codigo, correo, clave = 'clave-larga-1') => como(null, 'select public.rutina_registrar($1, $2, $3)', [codigo, correo, clave]);
+const cuentas = async () => (await db.query('select count(*)::int n from auth.users')).rows[0].n;
+
+test('crear la cuenta con el código: queda de cliente, solo con Rutina y conectada a su entrenador', async () => {
+  const { codigo } = await invitar(ENT, 'nuevo1');
+  await como(ENT, `select public.rutina_coach_publicar('nuevo1', '{"nombre":"Laura"}'::jsonb)`);
+  assert.deepEqual(await crear(' ' + codigo.toLowerCase() + ' ', ' Laura@P.local '), { ok: true, entrenador: 'ent@p.local' });
+  const { rows: [u] } = await db.query(`select id, encrypted_password = extensions.crypt('clave-larga-1', encrypted_password) clave, email_confirmed_at is not null confirmado from auth.users where email = 'laura@p.local'`);
+  assert.deepEqual([u.clave, u.confirmado], [true, true]);
+  assert.deepEqual((await db.query('select app from public.accesos where usuario = $1', [u.id])).rows, [{ app: 'rutina' }]);
+  assert.equal((await db.query('select count(*)::int n from auth.identities where user_id = $1', [u.id])).rows[0].n, 1);
+  assert.equal((await como(u.id, 'select public.rutina_mis_permisos()')).rol, 'cliente');
+  assert.equal((await como(u.id, 'select public.rutina_cliente_planes()'))[0].plan.nombre, 'Laura');
+  // El mismo código no crea otra cuenta
+  assert.match((await crear(codigo, 'otra@p.local')).error, /ya se usó/);
+});
+
+test('sin un código vivo, o con datos malos, no se crea nada', async () => {
+  const antes = await cuentas(), { codigo } = await invitar(ENT, 'nuevo2');
+  for (const malo of [null, '', 'ABC', 'ZZZZZZZZZZZZ']) assert.match((await crear(malo, 'x@p.local')).error, /no sirve/);
+  assert.match((await crear('000000000000', 'x@p.local')).error, /no existe/);
+  await db.query(`insert into rutina.asignaciones (entrenador, cliente_local, codigo) values ($1, 'viejo6', 'AB12CE')`, [ENT]);
+  assert.match((await crear('AB12CE', 'x@p.local')).error, /no sirve/, 'uno de 6 se puede adivinar');
+  for (const correo of [null, '', 'sin-arroba', 'a@b', 'a b@c.co']) assert.match((await crear(codigo, correo)).error, /correo/);
+  for (const clave of [null, '', '1234567', 'a'.repeat(73), 'ñ'.repeat(37)]) assert.match((await crear(codigo, 'x@p.local', clave)).error, /contraseña/);
+  assert.match((await crear(codigo, 'ANA@p.local')).error, /ya tiene cuenta/);
+  assert.equal(await cuentas(), antes);
+  // Los intentos malos no gastan el código, pero vencido o cancelado ya no sirve
+  await db.query(`update rutina.asignaciones set vence = now() - interval '1 minute' where codigo = $1`, [codigo]);
+  assert.match((await crear(codigo, 'x@p.local')).error, /venció/);
+  const otro = (await invitar(ENT, 'nuevo2')).codigo;
+  await como(ENT, `select public.rutina_coach_terminar('nuevo2')`);
+  assert.match((await crear(otro, 'x@p.local')).error, /no existe/);
+  assert.equal(await cuentas(), antes);
+});
+
+test('con un código no se puede averiguar qué correos tienen cuenta: a los 10 deja de servir', async () => {
+  const { codigo } = await invitar(ENT, 'nuevo4');
+  for (let i = 0; i < 10; i++) assert.match((await crear(codigo, 'ana@p.local')).error, /ya tiene cuenta/);
+  assert.match((await crear(codigo, 'ana@p.local')).error, /Demasiados intentos/);
+  assert.match((await crear(codigo, 'libre@p.local')).error, /Demasiados intentos/);
+  // Otra invitación empieza de cero
+  await como(ENT, `select public.rutina_coach_terminar('nuevo4')`);
+  assert.equal((await crear((await invitar(ENT, 'nuevo4')).codigo, 'libre@p.local')).ok, true);
+});
+
+test('el código de quien ya no es entrenador no crea cuentas', async () => {
+  const { codigo } = await invitar(ENT2, 'nuevo3');
+  await db.query(`update rutina.perfiles set rol = 'estudiante' where usuario = $1`, [ENT2]);
+  assert.match((await crear(codigo, 'x@p.local')).error, /no existe/);
+  await db.query(`update rutina.perfiles set rol = 'entrenador' where usuario = $1`, [ENT2]);
+  assert.deepEqual(await crear(codigo, 'x@p.local'), { ok: true, entrenador: 'ent2@p.local' });
 });

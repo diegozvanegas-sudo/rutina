@@ -121,9 +121,9 @@ export default async (p) => {
   await a.dormir(600);
   const llamadas = await p.ev(`window.__unirme.llamadas.join(' ')`);
   falla(String(llamadas).includes('rutina_mis_permisos'), 'Unirme no releyó los permisos: ' + llamadas);
-  falla(await menu('#finanzas') === 0 && await menu('#hoy') === 0 && await menu('#dieta') === 0, 'el menú grande sigue después de Unirme');
+  falla(await menu('#finanzas') === 0 && await menu('#hoy') === 0 && await menu('#dieta') >= 1, 'el menú grande sigue después de Unirme');
   falla(await menu('#gym') >= 1 && await menu('#ajustes') >= 1, 'faltan Gym o Ajustes');
-  falla((await p.ev(`window.__unirme.pregunta || ''`)).includes('quedan solo Gym, Mi entrenador y Ajustes'), 'la pregunta de Unirme no dice que el menú queda corto');
+  falla((await p.ev(`window.__unirme.pregunta || ''`)).includes('quedan solo Gym, Dieta, Mi entrenador y Ajustes'), 'la pregunta de Unirme no dice que el menú queda corto');
   falla(await p.cuantos('#vista [data-t=aviso-menu]') === 0, 'el aviso del menú sigue después de unirse');
   await paso('menu corto');
   console.log('✓ Entrenador');

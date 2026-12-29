@@ -740,6 +740,8 @@ create index if not exists asignaciones_cliente on rutina.asignaciones (cliente)
 alter table rutina.asignaciones enable row level security;
 -- Hasta cuándo sirve un código sin usar (30 días). Los que se mandaron antes de esto quedan en null: no vencen
 alter table rutina.asignaciones add column if not exists vence timestamptz;
+-- Cuántas veces se probó este código con un correo que ya tiene cuenta (rutina_registrar): con 10 deja de servir para crear cuentas
+alter table rutina.asignaciones add column if not exists intentos int not null default 0;
 
 -- Pueden invitar el admin y quien tenga el rol entrenador
 create or replace function rutina.puede_entrenar()
@@ -769,7 +771,7 @@ begin
     if r.id is null then
       insert into rutina.asignaciones (entrenador, cliente_local, codigo, vence) values (auth.uid(), p_local, c, now() + interval '30 days') returning * into r;
     else
-      update rutina.asignaciones a set codigo = c, vence = now() + interval '30 days' where a.id = r.id returning * into r;
+      update rutina.asignaciones a set codigo = c, vence = now() + interval '30 days', intentos = 0 where a.id = r.id returning * into r;
     end if;
   end if;
   return jsonb_build_object('codigo', r.codigo, 'estado', r.estado, 'vence', r.vence);
@@ -938,7 +940,8 @@ begin
   if n >= 8 then
     return jsonb_build_object('error', 'Demasiados intentos. Espera 15 minutos y pídele el código a tu entrenador.');
   end if;
-  select * into r from rutina.asignaciones a where a.codigo = upper(trim(p_codigo));
+  -- for update: si a la vez alguien crea su cuenta con este código (rutina_registrar), el segundo espera y ve que ya se usó
+  select * into r from rutina.asignaciones a where a.codigo = upper(trim(p_codigo)) for update;
   if r.id is null or r.estado = 'terminado' then fallo := 'Ese código no existe o ya no sirve. Pídele uno nuevo a tu entrenador.';
   elsif r.entrenador = auth.uid() then fallo := 'Ese código es tuyo: mándaselo a tu cliente';
   elsif r.estado = 'activo' and r.cliente is distinct from auth.uid() then fallo := 'Ese código ya lo usó otra persona';
@@ -955,6 +958,72 @@ begin
   return jsonb_build_object('id', r.id, 'entrenador', correo);
 end;
 $$;
+
+-- 🆕 Crear la cuenta desde Rutina con el código de invitación. Es la ÚNICA función que se ejecuta sin sesión, por eso:
+--   · sin un código vivo de 12 caracteres (al azar) no hace nada; los de 6 de antes, que se pueden adivinar, no sirven aquí
+--   · cada código crea una sola cuenta («for update»: dos a la vez no pasan) y su entrenador tiene que seguir siéndolo
+--   · la cuenta queda con acceso solo a Rutina y con el rol cliente; nada de eso lo elige quien se registra
+-- La fila de auth.users es igual a la de admin_crear_usuario de microrrutas (0004). Los errores vuelven en { error }.
+create or replace function public.rutina_registrar(p_codigo text, p_correo text, p_clave text)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare r rutina.asignaciones; v_correo text := lower(trim(coalesce(p_correo, ''))); v_codigo text := upper(regexp_replace(coalesce(p_codigo, ''), '\s', '', 'g')); nuevo uuid := gen_random_uuid();
+begin
+  if v_codigo !~ '^[0-9A-F]{12}$' then
+    return jsonb_build_object('error', 'Ese código no sirve para crear una cuenta. Pídele uno nuevo a tu entrenador.');
+  end if;
+  select * into r from rutina.asignaciones a where a.codigo = v_codigo for update;
+  if r.id is null or r.estado = 'terminado' then
+    return jsonb_build_object('error', 'Ese código no existe o ya no sirve. Pídele uno nuevo a tu entrenador.');
+  elsif r.estado = 'activo' then
+    return jsonb_build_object('error', 'Ese código ya se usó. Si fuiste tú, entra con tu correo y tu contraseña.');
+  elsif r.vence is null or r.vence < now() then
+    return jsonb_build_object('error', 'Ese código ya venció. Pídele uno nuevo a tu entrenador.');
+  elsif not exists (select 1 from rutina.perfiles p join public.accesos x on x.usuario = p.usuario and x.app = 'rutina'
+                    where p.usuario = r.entrenador and p.rol in ('admin', 'entrenador')) then
+    return jsonb_build_object('error', 'Ese código no existe o ya no sirve. Pídele uno nuevo a tu entrenador.');
+  end if;
+  -- Sin este tope, con un código se podría averiguar qué correos tienen cuenta
+  if r.intentos >= 10 then
+    return jsonb_build_object('error', 'Demasiados intentos con este código. Pídele a tu entrenador que cancele la invitación y te mande otra.');
+  end if;
+  if length(v_correo) > 254 or v_correo !~ '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$' then
+    return jsonb_build_object('error', 'Revisa el correo: no parece válido.');
+  end if;
+  -- 72 bytes es el tope de bcrypt: lo que pase de ahí no contaría
+  if length(coalesce(p_clave, '')) < 8 or octet_length(p_clave) > 72 then
+    return jsonb_build_object('error', 'La contraseña debe tener entre 8 y 72 caracteres.');
+  end if;
+  if exists (select 1 from auth.users u where lower(u.email) = v_correo) then
+    update rutina.asignaciones set intentos = intentos + 1 where id = r.id;
+    return jsonb_build_object('error', 'Ese correo ya tiene cuenta. Toca «Ya tengo cuenta», entra y únete con el código.');
+  end if;
+  begin
+    insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                            raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                            confirmation_token, recovery_token, email_change_token_new, email_change,
+                            email_change_token_current, reauthentication_token)
+    values ('00000000-0000-0000-0000-000000000000', nuevo, 'authenticated', 'authenticated', v_correo,
+            extensions.crypt(p_clave, extensions.gen_salt('bf', 10)), now(),
+            -- origen: el correo de estas cuentas nadie lo confirmó (la persona no puede cambiar este dato)
+            '{"provider": "email", "providers": ["email"], "origen": "rutina_codigo"}', '{"email_verified": true}',
+            now(), now(), '', '', '', '', '', '');
+  exception when unique_violation then
+    update rutina.asignaciones set intentos = intentos + 1 where id = r.id;
+    return jsonb_build_object('error', 'Ese correo ya tiene cuenta. Toca «Ya tengo cuenta», entra y únete con el código.');
+  end;
+  insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+  values (gen_random_uuid(), nuevo, nuevo::text, 'email',
+          jsonb_build_object('sub', nuevo::text, 'email', v_correo, 'email_verified', true, 'phone_verified', false), null, now(), now());
+  insert into public.accesos (usuario, app) values (nuevo, 'rutina') on conflict do nothing;
+  insert into rutina.perfiles (usuario, rol) values (nuevo, 'cliente') on conflict (usuario) do update set rol = 'cliente';
+  update rutina.asignaciones set cliente = nuevo, estado = 'activo', aceptado = now() where id = r.id;
+  return jsonb_build_object('ok', true, 'entrenador', (select u.email from auth.users u where u.id = r.entrenador));
+end;
+$$;
+revoke execute on function public.rutina_registrar(text, text, text) from public, authenticated;
+grant execute on function public.rutina_registrar(text, text, text) to anon;
 
 -- Lo que el cliente recibe de sus entrenadores: el plan publicado
 create or replace function public.rutina_cliente_planes()

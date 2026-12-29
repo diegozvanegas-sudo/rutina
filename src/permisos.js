@@ -20,7 +20,7 @@ export const esSinAcceso = (mensaje) => /^Sin acceso a Rutina/.test(String(mensa
 export const SIEMPRE = { seccion: ['hoy', 'ajustes'] };
 // La cuenta con rol cliente no ve el resto de la app. Mi entrenador se queda: ahí usa el plan.
 // Se mira el rol real, no la vista previa: «Ver como» no le esconde el menú al admin.
-export const SECCIONES_CLIENTE = ['gym', 'entrenador', 'ajustes'];
+export const SECCIONES_CLIENTE = ['gym', 'dieta', 'entrenador', 'ajustes'];
 
 // p: { rol, reglas: [{ tipo, id, visible, usuario: true si es del usuario }] } o null (sin restricciones)
 export function puedeVer(p, tipo, id) {

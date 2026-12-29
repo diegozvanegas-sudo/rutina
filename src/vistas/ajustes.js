@@ -3,7 +3,8 @@
 import { e, guardar, repintar, exportar, importar, reiniciar, avanceMetas, semanaActual } from '../estado.js';
 import { csvGym, csvDias } from '../csv.js';
 import { iso, hora, fechaLarga, lunesDeFecha, ponerSemana1 } from '../fechas.js';
-import { nube, entrar, salir, sincronizar, usarLoDeLaNube, copiasNube, restaurarCopia } from '../nube.js';
+import { nube, entrar, salir, sincronizar, usarLoDeLaNube, copiasNube, restaurarCopia, registrarCuenta } from '../nube.js';
+import { limpiarCodigo, olvidarCodigo, revisarRegistro } from '../cuenta-nueva.js';
 import { enviarSemana } from '../hoja.js';
 import { calendarioIcs } from '../registro.js';
 import { activarAvisos, desactivarAvisos } from '../avisos.js';
@@ -35,12 +36,30 @@ async function enviar(semanas) {
   repintar();
 }
 
+let registrando = false;
 registrar({
   async 'nube-entrar'() {
     const correo = document.getElementById('nube-correo').value, clave = document.getElementById('nube-clave').value;
     if (!correo || !clave) { toast('Escribe correo y contraseña'); return; }
     abrir(); // con la contraseña no hace falta además la huella
     try { await entrar(correo, clave); toast('Sesión iniciada'); } catch (err) { toast(err.message); }
+  },
+  // 🆕 Crear la cuenta con el código del entrenador: queda conectado y abre en Mi entrenador
+  async 'nube-registrar'() {
+    if (registrando) return;
+    const v = (id) => (document.getElementById(id) || { value: '' }).value;
+    const x = { codigo: limpiarCodigo(v('reg-codigo')), correo: v('reg-correo'), clave: v('reg-clave'), repetida: v('reg-repetida') }, falta = revisarRegistro(x);
+    if (falta) { toast(falta); return; }
+    registrando = true;
+    toast('Creando tu cuenta…');
+    abrir();
+    try {
+      const entrenador = await registrarCuenta(x.codigo, x.correo, x.clave);
+      olvidarCodigo(); // ya está usado
+      location.hash = '#entrenador';
+      toast('🎉 Cuenta creada: entrenas con ' + (entrenador || 'tu entrenador'));
+    } catch (err) { toast('⚠️ ' + err.message); }
+    registrando = false;
   },
   'huella-abrir'() { desbloquear(); },
   async 'huella-contrasena'() { await salir(); },

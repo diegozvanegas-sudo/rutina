@@ -68,7 +68,7 @@ test('se guardan en el celular por usuario, y la vista previa no cambia los prop
   assert.equal(ve('seccion', 'finanzas'), true);
 });
 
-test('la cuenta cliente solo abre el gym, a su entrenador y Ajustes', () => {
+test('la cuenta cliente solo abre el gym, su dieta, a su entrenador y Ajustes', () => {
   ponerPermisos('C', { rol: 'cliente', reglas: [] });
   assert.equal(esCuentaCliente(), true);
   assert.equal(ve('seccion', 'gym'), true);
@@ -77,7 +77,7 @@ test('la cuenta cliente solo abre el gym, a su entrenador y Ajustes', () => {
   assert.equal(ve('seccion', 'hoy'), false);
   assert.equal(ve('seccion', 'finanzas'), false);
   assert.equal(ve('seccion', 'vida'), false);
-  assert.equal(ve('seccion', 'dieta'), false);
+  assert.equal(ve('seccion', 'dieta'), true);
   // «Ver como» cliente no le quita el menú a quien no lo es
   ponerPermisos('A', { rol: 'admin', reglas: [] });
   ponerVerComo('Cliente', { rol: 'cliente', reglas: [] });

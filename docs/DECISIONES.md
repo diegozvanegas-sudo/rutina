@@ -24,6 +24,12 @@
 - Cada persona crea las suyas («Esperando», «Compras») con ＋ Etiqueta. Son un estado más: la tarea está en uno solo.
 - Reemplaza lo del 2026-12-19 de no agregar «Esperando»: la app no trae ninguna de fábrica, así que solo ocupa espacio quien las crea.
 
+## 2026-12-29 · 🆕 El cliente crea su cuenta con el código, y ve Dieta
+- Antes las cuentas se creaban en Microrrutas. Ahora el enlace de la invitación abre «Crear mi cuenta» (`rutina_registrar`): correo y contraseña propia, acceso solo a Rutina, rol cliente y conectado a su entrenador.
+- Es la única función sin sesión. Pide un código vivo de 12 caracteres (los de 6 no sirven aquí) y cada código crea una cuenta. No hay registro abierto: las cuentas se comparten con Microrrutas.
+- El correo no se confirma (no hay envío de correos): alguien con código podría registrar uno ajeno. Antes de darle Microrrutas o subirle el rol a una cuenta así (`origen: rutina_codigo` en auth.users), ponerle una contraseña nueva. Las cuentas de entrenador se siguen creando en Microrrutas → Usuarios.
+- El rol cliente también abre Dieta: ahí están las comidas que le publican (cambia lo del 2026-12-23).
+
 ## 2026-12-23 · Cuenta cliente: solo el gym
 - El rol `cliente` abre Gym, Mi entrenador (ahí usa el plan) y Ajustes (para salir). El resto del menú no se abre ni por enlace. «Ver como» no le esconde el menú al admin: se mira el rol real. Al tocar Unirme se vuelven a leer los permisos en ese momento: el menú corto no espera a salir y volver.
 - El día de esa cuenta no trae el texto para aprender (calentamiento largo, articulaciones, análisis). Siguen el peso, las series y lo que cambia el peso de hoy (sueño, energía, descarga, dolor).

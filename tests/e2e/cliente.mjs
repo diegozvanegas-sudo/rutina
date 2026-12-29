@@ -26,9 +26,12 @@ export default async (p) => {
   await p.ir('libros');
   await a.dormir(400);
   falla((await p.ev(`document.getElementById('vista').dataset.vista`)) === 'gym', 'el enlace de Libros abre otra pantalla');
-  falla(await menu('#finanzas') === 0 && await menu('#hoy') === 0 && await menu('#vida') === 0 && await menu('#dieta') === 0, 'el menú sigue mostrando la vida');
-  falla(await menu('#gym') >= 1 && await menu('#ajustes') >= 1, 'faltan Gym o Ajustes');
+  falla(await menu('#finanzas') === 0 && await menu('#hoy') === 0 && await menu('#vida') === 0, 'el menú sigue mostrando la vida');
+  falla(await menu('#gym') >= 1 && await menu('#dieta') >= 1 && await menu('#ajustes') >= 1, 'faltan Gym, Dieta o Ajustes');
   falla(!(await a.texto()).includes('Conectar tu clave'), 'se ofrece la clave de IA');
+  await p.ir('dieta');
+  await a.dormir(500);
+  falla((await p.ev(`document.getElementById('vista').dataset.vista`)) === 'dieta', 'el cliente no puede abrir sus comidas');
   await paso('menu');
 
   const abrirDia = async (dia) => { await p.ir('gym'); await a.esperar('#vista h1'); await a.dormir(400); await tocarTexto(dia); await a.dormir(700); };

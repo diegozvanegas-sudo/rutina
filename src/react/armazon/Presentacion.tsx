@@ -346,7 +346,7 @@ export default function Presentacion({ formulario }: { formulario: ReactNode }) 
         {wa ? (<>
           <p>Escríbenos y te contamos cómo empezar, como persona o como entrenador.</p>
           <Button href={wa} target="_blank" rel="noopener" sx={{ ...CTA, justifySelf: 'start', bgcolor: tokens.prClaro, color: tokens.prClaroInk, '&:hover': { bgcolor: tokens.prClaro }, [GRANDE]: { justifySelf: 'center' } }}>💬 Escribir por WhatsApp</Button>
-        </>) : <p>Pídele el acceso a tu entrenador. Si eres entrenador y quieres llevar a tus clientes aquí, pide tu cuenta a quien te compartió este enlace.</p>}
+        </>) : <p>Pídele la invitación a tu entrenador: con su código creas tu cuenta aquí. Si eres entrenador y quieres llevar a tus clientes aquí, pide tu cuenta a quien te compartió este enlace.</p>}
       </Aparece>
     </>
   );

@@ -22,7 +22,7 @@ export async function cargarMiEntrenador(forzar = false) {
     m.lista = (lista || []).map((x) => ({ id: x.id, entrenador: x.entrenador, aceptado: x.aceptado, plan: x.plan, plan_version: x.plan_version }));
     ultimaCarga = Date.now(); ultimoUsuario = nube.usuario.id;
     if (JSON.stringify(m.lista) !== antes) guardar(); else repintar();
-    if (m.lista.length) compartirAvance();
+    if (m.lista.length) { codigoLink = ''; compartirAvance(); }
   } catch (err) { /* sin las funciones en la nube o sin conexión: queda lo último guardado */ }
   cargando = false;
 }
@@ -50,7 +50,7 @@ export const tieneEntrenador = () => !!(e().miEntrenador && e().miEntrenador.lis
 
 // Lo que lee la pantalla de React (react/pantallas/Entrenador.tsx)
 // El servidor pasa a «cliente» solo a quien era estudiante (rutina_cliente_aceptar), y no lo devuelve al salir: hay que decirlo antes
-const AVISO_MENU = 'Tu cuenta pasa a ser de cliente: en el menú quedan solo Gym, Mi entrenador y Ajustes. Lo que tengas en las otras secciones no se borra, pero para volver a verlas tienes que pedírselo al administrador.';
+const AVISO_MENU = 'Tu cuenta pasa a ser de cliente: en el menú quedan solo Gym, Dieta, Mi entrenador y Ajustes. Lo que tengas en las otras secciones no se borra, pero para volver a verlas tienes que pedírselo al administrador.';
 export const piezasEntrenador = { mi, avisoMenu: () => (miRol() === 'estudiante' ? AVISO_MENU : ''), codigoLink: () => codigoLink };
 
 registrar({
@@ -76,7 +76,7 @@ registrar({
     const r = aplicarPlan(e(), a);
     guardar();
     if (r) compartirAvance(true);
-    if (r) toast('✓ Plan listo: ' + cuantos(r.dias, 'día', 'días') + ' en 🏋️ Gym' + (esCuentaCliente() ? '' : ' y ' + cuantos(r.planes, 'plan', 'planes') + ' en 🥗 Dieta'));
+    if (r) toast('✓ Plan listo: ' + cuantos(r.dias, 'día', 'días') + ' en 🏋️ Gym y ' + cuantos(r.planes, 'plan', 'planes') + ' en 🥗 Dieta');
   },
   'ent-volver'() {
     if (!confirm('¿Volver a tu rutina y tus comidas de antes de usar el plan del entrenador?')) return;
@@ -97,7 +97,7 @@ registrar({
   async 'ent-compartir'() { if (await compartirAvance(true)) toast('🔄 Avance compartido'); },
   async 'ent-salir'({ id }) {
     const a = mi().lista.find((x) => x.id === id);
-    if (!a || !confirm('¿Dejar de compartir con ' + a.entrenador + '?\n\nDeja de ver tu avance y tú dejas de recibir su plan. ' + (esCuentaCliente() ? 'Lo que ya tienes en tu Gym se queda. Tu menú sigue igual: para ver las otras secciones, pídeselo al administrador.' : 'Lo que ya tienes en tu Gym y tu Dieta se queda.'))) return;
+    if (!a || !confirm('¿Dejar de compartir con ' + a.entrenador + '?\n\nDeja de ver tu avance y tú dejas de recibir su plan. ' + (esCuentaCliente() ? 'Lo que ya tienes en tu Gym y tu Dieta se queda. Tu menú sigue igual: para ver las otras secciones, pídeselo al administrador.' : 'Lo que ya tienes en tu Gym y tu Dieta se queda.'))) return;
     try { await llamar('rutina_cliente_salir', { p_id: id }); mi().lista = mi().lista.filter((x) => x.id !== id); guardar(); toast('Listo: ya no compartes con ' + a.entrenador); } catch (err) { toast('⚠️ ' + err.message); }
   },
 });

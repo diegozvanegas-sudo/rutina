@@ -292,6 +292,15 @@ export async function entrar(correo, clave) {
   const r = await supabase.rpc('rutina_mis_permisos');
   if (r.error && esSinAcceso(r.error.message)) { await rechazar(r.error.message); throw new Error(r.error.message); }
 }
+// 🆕 Crea la cuenta con el código del entrenador (la única función que se llama sin sesión) y entra con ella
+export async function registrarCuenta(codigo, correo, clave) {
+  if (!supabase) throw new Error('Esta versión de la app no tiene la nube configurada');
+  const { data, error } = await supabase.rpc('rutina_registrar', { p_codigo: codigo, p_correo: correo.trim(), p_clave: clave });
+  if (error) throw new Error(navigator.onLine ? 'No se pudo crear la cuenta: ' + error.message : 'Sin conexión: conéctate para crear tu cuenta');
+  if (!data || data.error) throw new Error((data && data.error) || 'No se pudo crear la cuenta');
+  try { await entrar(correo, clave); } catch (err) { throw new Error('Tu cuenta quedó creada. Toca «Ya tengo cuenta» y entra con tu correo y contraseña.'); }
+  return data.entrenador || '';
+}
 export async function salir() {
   await supabase.auth.signOut();
 }

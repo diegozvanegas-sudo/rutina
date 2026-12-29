@@ -432,7 +432,7 @@ function App({ c }: { c: Fin }) {
       {explicacion}
       {ver.error ? <Aviso>{ver.error}</Aviso> : null}
       <Box><Button data-accion="cl-invitar">🔗 Invitar a la app</Button></Box>
-      <Corta>Necesita un usuario para entrar. La app aún no deja crear cuentas: créaselo tú en Supabase (Authentication → Add user) y mándale su correo y contraseña.</Corta>
+      <Corta>Le mandas un enlace con su código y {c.nombre} crea ahí su cuenta con su propia contraseña. Si ya tiene cuenta, entra y se une con el mismo código.</Corta>
     </Tarjeta>
   );
   // El código sin usar sirve 30 días; las invitaciones de antes no traen fecha y no vencen

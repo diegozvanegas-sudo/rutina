@@ -41,6 +41,7 @@ import './vistas/lugares.js';
 import './vistas/suplementos.js';
 import './vistas/clientes.js';
 import { tieneEntrenador } from './vistas/entrenador.js';
+import { recordarEnlace } from './cuenta-nueva.js';
 import { pestanaPanel, marca as miMarca } from './vistas/panel.js';
 import { modoPortal, repartirMenu, MENU_NEGOCIO, iniciales, tintaSobre } from './marca.js';
 import { marcaDeMiEntrenador } from './coach.js';
@@ -143,6 +144,7 @@ function abrirPestana() {
   // Finanzas y Gym guardan su pestaña en su archivo de vistas (abrir-finanzas, abrir-gym); las demás la reciben al montarse
   if (CON_ABRIR.includes(v)) ejecutar('abrir-' + v, { dataset: { p: decodeURIComponent(sub) } });
   else pestanaReact = decodeURIComponent(sub);
+  recordarEnlace(location.hash);
   history.replaceState(null, '', '#' + v);
 }
 

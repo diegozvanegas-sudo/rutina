@@ -34,7 +34,7 @@ async function cargarRemotos() {
 }
 const enlaceInvitacion = (codigo) => location.origin + location.pathname + '#entrenador/' + codigo;
 const textoInvitacion = (c, codigo) => 'Hola ' + c.nombre.split(' ')[0] + ' 👋 Te invito a la app Rutina: ahí vas a tener tu plan de entrenamiento y de comidas, y me compartes tu avance.\n\n' +
-  '1. Abre este enlace: ' + enlaceInvitacion(codigo) + '\n2. Entra con tu usuario\n3. Toca «Unirme» (tu código es ' + codigo + ')';
+  '1. Abre este enlace: ' + enlaceInvitacion(codigo) + '\n2. Crea tu cuenta con tu correo y una contraseña (tu código es ' + codigo + ')\n3. Toca «Usar este plan» cuando te llegue\n\n¿Ya tienes cuenta? Toca «Ya tengo cuenta», entra y toca «Unirme».';
 
 // Lo que la pantalla de React (react/pantallas/Clientes.tsx) necesita de aquí: qué está abierto y elegido
 export const piezasClientes = {

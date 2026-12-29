@@ -40,6 +40,33 @@ export default async (p) => {
   falla((await p.ev(`document.getElementById('nube-correo').type`)) === 'email' && (await p.ev(`document.getElementById('nube-clave').type`)) === 'password', 'los campos no son de correo y contraseña');
   falla((await p.ev(`document.getElementById('nube-correo').autocomplete`)) === 'username' && (await p.ev(`document.getElementById('nube-clave').autocomplete`)) === 'current-password', 'el celular no podrá ofrecer la contraseña guardada');
 
+  // 🆕 Crear la cuenta con el código: se llega con el botón o con el enlace de la invitación, que lo trae escrito
+  await tocarTexto('Tengo un código: crear mi cuenta', 'button');
+  await a.esperar('#vista #reg-codigo');
+  await tocarTexto('Ya tengo cuenta', 'button');
+  await a.esperar('#vista #nube-correo');
+  await p.ev(`location.hash = '#entrenador/a1b2c3d4e5f6'`);
+  await sesion({ modo: 'entrar' });
+  await tocarTexto('Tengo un código: crear mi cuenta', 'button');
+  falla((await a.valor('#reg-codigo')) === 'A1B2C3D4E5F6', 'el enlace no dejó escrito el código: ' + await a.valor('#reg-codigo'));
+  await a.escribir('#reg-correo', 'laura@ejemplo.com');
+  await a.escribir('#reg-clave', 'secreta-1');
+  await a.escribir('#reg-repetida', 'secreta-2');
+  await tocarTexto('Crear mi cuenta', 'button');
+  falla((await a.aviso()).includes('no son iguales'), 'no avisó que las contraseñas son distintas: ' + await a.aviso());
+  falla(await p.sinDesborde(), 'crear la cuenta se sale en el computador');
+  await p.foto('registro-pc');
+  await p.celular();
+  await sesion({ modo: 'entrar' });
+  falla(await p.sinDesborde(), 'crear la cuenta se sale en el celular');
+  await p.ev(`document.querySelector('[data-t=registro]').scrollIntoView()`);
+  await p.foto('registro-cel');
+  await p.computador();
+  await p.ev(`location.hash = '#hoy'`);
+  await sesion({ modo: 'entrar' });
+  await tocarTexto('Ya tengo cuenta', 'button');
+  await paso('crear cuenta');
+
   // Sin conexión
   await p.cdp('Network.enable');
   await p.cdp('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });

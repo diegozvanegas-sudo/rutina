@@ -49,7 +49,7 @@ function Plan({ e, a }: { e: Fin; a: Fin }) {
   return (
     <TarjetaPlegable vista={VISTA} clave={'🧑‍🏫 ' + (a.entrenador || 'Tu entrenador')} titulo={'🧑‍🏫 ' + ((p && p.marca && p.marca.negocio ? String(p.marca.negocio).slice(0, 40) : '') || a.entrenador || 'Tu entrenador')}>
       <Nota>Desde el {a.aceptado ? fechaCorta(String(a.aceptado).slice(0, 10)) : ''}{o ? ' · ' + o[0] : ''}</Nota>
-      {!p ? <Nota>Aún no te ha mandado el plan. Te aparece aquí apenas lo publique.</Nota> : (
+      {!p ? <Nota>Aún no te ha mandado el plan: dile que te suba la rutina. Te aparece aquí apenas la publique.</Nota> : (
         <>
           {nuevo ? (
             <>

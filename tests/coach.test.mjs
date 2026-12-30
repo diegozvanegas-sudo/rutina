@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { RUTINA } from '../src/datos_iniciales.js';
 import { ALIMENTOS, PLANES } from '../src/datos_dieta.js';
 import { nuevoCliente, copiarRutina, copiarDieta, nuevoCiclo } from '../src/clientes.js';
-import { planParaPublicar, aplicarPlan, volverAntes, planNuevo, resumenAvance, resumenLimpio, checkinsNuevos } from '../src/coach.js';
+import { planParaPublicar, aplicarPlan, volverAntes, planNuevo, faltaDelEntrenador, resumenAvance, resumenLimpio, checkinsNuevos } from '../src/coach.js';
 
 const dieta = () => ({ alimentos: JSON.parse(JSON.stringify(ALIMENTOS)), planes: JSON.parse(JSON.stringify(PLANES)), config: { kcalKg: {}, protKg: { superior: 2 } } });
 
@@ -89,4 +89,35 @@ test('coach: el resumen que se comparte deja solo los campos previstos', () => {
   assert.equal(r.checkins[0].nota, 'bien');
   assert.equal(resumenLimpio(null), null);
   assert.equal(resumenLimpio([]), null);
+});
+
+test('faltaDelEntrenador: sin código, sin plan, plan por usar y ya con lo suyo', () => {
+  const dia = { id: 'd1', nombre: 'Pierna', ejercicios: [{ id: 'x', nombre: 'Sentadilla', filas: [] }] }, core = { id: 'core', ejercicios: [{ id: 'c' }] };
+  const est = { rutina: [], dieta: { planes: { superior: {} }, alimentos: [] } };
+  for (const que of ['rutina', 'comidas']) assert.equal(faltaDelEntrenador(est, que).falta, 'codigo', que);
+  // Solo el core o un día vacío no son una rutina
+  assert.equal(faltaDelEntrenador({ ...est, rutina: [core, { id: 'd0', ejercicios: [] }] }, 'rutina').falta, 'codigo');
+  // Conectado sin plan, y con un plan que no trae días ni comidas
+  const a = { id: 'a1', entrenador: 'ent@p.co', plan: null, plan_version: null };
+  est.miEntrenador = { lista: [a], aplicado: {} };
+  assert.deepEqual(faltaDelEntrenador(est, 'rutina'), { falta: 'plan', entrenador: 'ent@p.co' });
+  Object.assign(a, { plan: { rutina: [], dieta: { planes: {} } }, plan_version: 1 });
+  assert.equal(faltaDelEntrenador(est, 'rutina').falta, 'plan');
+  // Llegó la rutina sin comidas: la rutina está por usar y las comidas siguen faltando
+  Object.assign(a, { plan: { rutina: [dia], dieta: { planes: {} } }, plan_version: 2 });
+  assert.equal(faltaDelEntrenador(est, 'rutina').falta, 'usar');
+  assert.equal(faltaDelEntrenador(est, 'comidas').falta, 'plan');
+  aplicarPlan(est, a);
+  assert.equal(faltaDelEntrenador(est, 'rutina'), null);
+  // Ahora con comidas
+  Object.assign(a, { plan: { rutina: [dia], dieta: { planes: { superior: { comidas: [] } } } }, plan_version: 3 });
+  assert.equal(faltaDelEntrenador(est, 'comidas').falta, 'usar');
+  aplicarPlan(est, a);
+  assert.equal(faltaDelEntrenador(est, 'comidas'), null);
+  // Una versión nueva sin comidas no le quita las que ya usa; volver a lo de antes, sí
+  Object.assign(a, { plan: { rutina: [dia], dieta: { planes: {} } }, plan_version: 4 });
+  assert.equal(faltaDelEntrenador(est, 'comidas'), null);
+  volverAntes(est);
+  assert.equal(faltaDelEntrenador(est, 'comidas').falta, 'plan');
+  assert.equal(faltaDelEntrenador(est, 'rutina').falta, 'usar');
 });

@@ -63,6 +63,7 @@ export function aplicarPlan(estado, a) {
     for (const t of tipos) estado.dieta.planes[t] = copia(plan.dieta.planes[t]);
     for (const al of plan.alimentos || []) if (!estado.dieta.alimentos.some((x) => x.id === al.id)) estado.dieta.alimentos.push(copia(al));
   }
+  if (tipos.length) m.comidas = true;
   (m.aplicado ??= {})[a.id] = a.plan_version;
   if (plan.firma) (m.firmas ??= {})[a.id] = plan.firma;
   return { dias: estado.rutina.filter((d) => d.id !== 'core' && d.ejercicios.length).length, planes: tipos.length };
@@ -74,6 +75,7 @@ export function volverAntes(estado) {
   estado.rutina = copia(m.antes.rutina);
   if (estado.dieta) estado.dieta.planes = copia(m.antes.planes);
   delete m.antes;
+  delete m.comidas;
   m.aplicado = {};
   m.firmas = {};
   return true;
@@ -85,6 +87,19 @@ export function planNuevo(estado, a) {
   const m = estado.miEntrenador || {};
   if (a.plan.firma && (m.firmas || {})[a.id] === a.plan.firma) return false;
   return (m.aplicado || {})[a.id] !== a.plan_version;
+}
+
+// Qué le falta al cliente de su entrenador. que: 'rutina' o 'comidas'. null si ya lo tiene; si no, { falta, entrenador }:
+// 'codigo' (no está conectado con nadie), 'plan' (conectado, pero no se lo han subido) o 'usar' (le llegó y no lo ha usado)
+export function faltaDelEntrenador(estado, que) {
+  const m = estado.miEntrenador || {}, lista = m.lista || [];
+  const conDias = (r) => (r || []).some((d) => d.id !== 'core' && (d.ejercicios || []).length);
+  const trae = (a) => !!a.plan && (que === 'rutina' ? conDias(a.plan.rutina) : Object.keys((a.plan.dieta && a.plan.dieta.planes) || {}).length > 0);
+  // Las comidas de ejemplo no cuentan: solo las de un plan que ya usó (m.comidas; en los usados antes de esa marca, el de ahora)
+  if (que === 'rutina' ? conDias(estado.rutina) : m.comidas || lista.some((a) => trae(a) && !planNuevo(estado, a))) return null;
+  if (!lista.length) return { falta: 'codigo', entrenador: '' };
+  const nuevo = lista.find((a) => trae(a) && planNuevo(estado, a));
+  return nuevo ? { falta: 'usar', entrenador: nuevo.entrenador || '' } : { falta: 'plan', entrenador: lista[0].entrenador || '' };
 }
 
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);

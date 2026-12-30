@@ -22,6 +22,7 @@ import { Campo, CampoLista, CampoSolo, DOS } from '../ui/Campo';
 import { TituloPantalla, Nota } from '../ui/Textos';
 import { Opciones, Avance, Cifras, PestanasConMas } from '../ui/Varios';
 import { principalesDe } from '../../uso.js';
+import { PideEntrenador } from '../ui/PideEntrenador';
 import { Ajustar } from '../ui/Rapido';
 import { Controles } from '../ui/Controles';
 import { Flecha } from '../ui/Flecha';
@@ -422,6 +423,7 @@ export default function Dieta({ pestana }: { pestana?: string }) {
   return (
     <>
       <TituloPantalla>Dieta</TituloPantalla>
+      <PideEntrenador e={e} que="comidas" />
       {!e.dieta.config.pesoInicio && !(pesos(e.dias) as Fin[]).length ? (
         <Card component="section" sx={{ mb: '14px', borderColor: 'primary.main', display: 'grid', gap: '8px' }}>
           <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>🥗 Empieza por tu peso</Box>

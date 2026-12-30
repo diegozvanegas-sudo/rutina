@@ -33,7 +33,7 @@ export default function Avisos() {
     <>
       {como ? (
         <Box sx={{ ...CAJA, flexWrap: 'wrap', gap: '8px', mb: '12px', bgcolor: tokens.verComoFondo, borderColor: tokens.azul, color: 'text.primary' }}>
-          <span>👁 Estás viendo la app como <b>{como}</b></span>
+          <Box component="span" sx={{ flex: '1 1 200px', minWidth: 0, overflowWrap: 'anywhere' }}>👁 Estás viendo la app como <b>{como}</b>. <Box component="small">Los datos son los tuyos: cada persona ve solo los suyos.</Box></Box>
           <Button color="secondary" data-accion="adm-ver-salir">Volver a mi vista</Button>
         </Box>
       ) : null}

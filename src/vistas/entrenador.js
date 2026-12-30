@@ -50,7 +50,7 @@ export const tieneEntrenador = () => !!(e().miEntrenador && e().miEntrenador.lis
 
 // Lo que lee la pantalla de React (react/pantallas/Entrenador.tsx)
 // El servidor pasa a «cliente» solo a quien era estudiante (rutina_cliente_aceptar), y no lo devuelve al salir: hay que decirlo antes
-const AVISO_MENU = 'Tu cuenta pasa a ser de cliente: en el menú quedan solo Gym, Dieta, Mi entrenador y Ajustes. Lo que tengas en las otras secciones no se borra, pero para volver a verlas tienes que pedírselo al administrador.';
+const AVISO_MENU = 'Tu cuenta pasa a ser de cliente: en el menú quedan solo Gym, Dieta, Suplementos, Progreso, Sesiones, Mi entrenador y Ajustes. Lo que tengas en las otras secciones no se borra, pero para volver a verlas tienes que pedírselo al administrador.';
 export const piezasEntrenador = { mi, avisoMenu: () => (miRol() === 'estudiante' ? AVISO_MENU : ''), codigoLink: () => codigoLink };
 
 registrar({

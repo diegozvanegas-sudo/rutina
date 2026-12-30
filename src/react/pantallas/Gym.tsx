@@ -8,13 +8,14 @@ import { iso, semanaDe, lunesDe, sumarDias, fechaCorta, diaSemana } from '../../
 import { resumenSemana, progresoMes, records, historial, lineasFuerza, registrosRaros, seriesRaras, ultimoRegistro, varianteDe, nombreConVariante,
   varianteActual, consejoRir, formatoPeso, numero, registrosDeFila, tieneVariantes } from '../../gym.js';
 import { queTeHaceRendir, pesoCorporalEn } from '../../entrenador.js';
-import { planNuevo } from '../../coach.js';
+import { planNuevo, faltaDelEntrenador } from '../../coach.js';
 import { piezasGym, diasEnOrden, diaDeHoy, entrenoHoy } from '../../vistas/gym.js';
 import { accion } from '../acciones';
 import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { CampoLista, CampoSolo } from '../ui/Campo';
+import { PideEntrenador } from '../ui/PideEntrenador';
 import { TituloPantalla, Nota } from '../ui/Textos';
 import { Opciones, Avance } from '../ui/Varios';
 import { TablaDatos } from '../ui/Graficos';
@@ -437,6 +438,10 @@ export default function Gym() {
   const deHoy = sem === actual ? (diaDeHoy() as Fin) : null, ir = (id: string) => ({ 'data-accion': 'ir-dia', 'data-dia': id });
   // 🎯 En modo Entrenando solo quedan el título, los días y las vistas: lo de la semana (fechas, descarga, descansos) vuelve con «Ver todo»
   const foco = !!(hoyDia && modoDia(hoyDia, sem).modo);
+  // Cliente que entra y no tiene nada (ni rutina, ni días extra, ni semanas anotadas): solo qué pedirle a su entrenador
+  if (esCuentaCliente() && faltaDelEntrenador(estado, 'rutina') && !conExtra.some((x) => x.id !== 'core' && x.ejercicios.length) && !Object.values(estado.semanas || {}).some((r: Fin) => r && Object.keys(r).length)) {
+    return <><TituloPantalla>Gym</TituloPantalla><PideEntrenador e={estado} que="rutina" /><DiaExtra estado={estado} /></>;
+  }
   return (
     <>
       <Box sx={{ ...FILA, flexWrap: 'wrap' }}>
@@ -452,21 +457,17 @@ export default function Gym() {
         </Box>
         {sem === actual && <MasDeLaSemana descarga={conBotonDescarga(estado, sem, actual)} quitar={semanaQuitable() === actual ? actual : null} />}
       </Box>
-      {(estado.rutina as Fin[]).some((x) => x.id !== 'core' && x.ejercicios.length) ? null : (
+      {/* La cuenta cliente no abre Editar: su rutina llega de su entrenador */}
+      <PideEntrenador e={estado} que="rutina" />
+      {esCuentaCliente() || (estado.rutina as Fin[]).some((x) => x.id !== 'core' && x.ejercicios.length) ? null : (
         <Card component="section" sx={{ mb: '14px', borderColor: 'primary.main', display: 'grid', gap: '8px' }}>
           <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>🏋️ Aún no tienes rutina</Box>
-          {/* La cuenta cliente no abre Editar: su rutina llega de su entrenador */}
-          {esCuentaCliente() ? <>
-            <Nota sx={{ m: 0 }}>Te la manda tu entrenador: ábrela en 🧑‍🏫 Mi entrenador. Si aún no estás conectado, ahí pones el código que te dio. Mientras tanto puedes anotar un ＋ Día extra.</Nota>
-            <Button href="#entrenador" sx={{ justifySelf: 'start' }}>Ir a Mi entrenador →</Button>
-          </> : <>
           <Box component="ol" sx={{ m: 0, pl: '22px', display: 'grid', gap: '4px' }}>
             <li>En ✏️ Editar → Rutina agrega tus días (por ejemplo «Lunes · Pierna») y en cada uno sus ejercicios con series y reps.</li>
             <li>El día de entreno, aquí anotas el peso y las reps de cada serie; el descanso corre solo.</li>
             <li>Cada semana la app compara con la anterior y te dice cuándo subir el peso.</li>
           </Box>
           <Button href="#editar/rutina" sx={{ justifySelf: 'start' }}>Armar mi rutina →</Button>
-          </>}
         </Card>
       )}
       <RutinaDeEsaSemana estado={estado} sem={sem} />
@@ -474,7 +475,7 @@ export default function Gym() {
       <DescansosSemana sem={sem} />
       {sem === actual ? <DiaExtra estado={estado} /> : null}
       </>}
-      <PlanNuevo estado={estado} />
+      {esCuentaCliente() && faltaDelEntrenador(estado, 'rutina') ? null : <PlanNuevo estado={estado} />}
       <Opciones nombre="Día" activa={ver.dia} opciones={dias} datos={ir} marcada={deHoy ? { id: deHoy.id, titulo: 'Hoy' } : null} sx={{ pb: '8px' }} />
       <Opciones nombre="Vista" activa={ver.dia} opciones={vistas} datos={ir} chica />
       {ver.dia === 'plan12' ? plan12(estado) : ver.dia === 'casa' ? casa(estado) : hoyDia ? dia(hoyDia, sem) : resumen(estSem, sem, actual, ver)}

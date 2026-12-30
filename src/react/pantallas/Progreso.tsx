@@ -17,6 +17,7 @@ import { comparativa, queFunciona, experimentos } from '../../mejora.js';
 import { TEMAS_RETOS, RETOS, retoActivo, hechoDe, cuantosHechos, avisoFutbol } from '../../retos.js';
 import { libro } from '../../contenidos.js';
 import { predicciones, promptSemanal, textoPrueba } from '../../prediccion.js';
+import { esCuentaCliente, puedeAbrir } from '../../permisos.js';
 import { copiarTexto } from '../../ui.js';
 import { piezasGym } from '../../vistas/gym.js';
 import { tokens, TAMANO, ESQUINA } from '../tema';
@@ -55,6 +56,8 @@ const G = ({ children }: { children: ReactNode }) => <Box>{children}</Box>;
 const Lista = ({ children }: { children: ReactNode }) => <Box component="ul" sx={{ listStyle: 'none', m: '8px 0', p: 0, display: 'grid', gap: '8px', '& > li': { display: 'grid', gap: '2px', p: '8px 12px', borderRadius: ESQUINA.boton, bgcolor: tokens.surface2 } }}>{children}</Box>;
 // La tarjeta de un gráfico: el título se pliega y la › lleva a la sección de donde salen los datos
 function Grafica({ titulo, ir, nota, children }: { titulo: string; ir?: string; nota?: ReactNode; children: ReactNode }) {
+  // Un gráfico de una sección que no se le abre (la plata o Hoy a un cliente) no se muestra
+  if (ir && !puedeAbrir(ir)) return null;
   return (
     <TarjetaPlegable cerradaAlInicio vista={VISTA} clave={titulo} titulo={titulo} sx={{ m: { md: 0 } }}
       lado={ir ? <Link href={ir} aria-label={'Ir a ' + titulo} sx={{ color: 'primary.main', fontSize: TAMANO.cifraGrande, lineHeight: 1, textDecoration: 'none', minWidth: 44, minHeight: 44, display: 'inline-grid', placeItems: 'center', borderRadius: ESQUINA.campo }}>›</Link> : undefined}>
@@ -94,7 +97,7 @@ function indicadores(e: Fin) {
 const valor = (x: Fin, n: number) => (x.unidad === '$' ? '$ ' + Math.round(n).toLocaleString('es-CO') : x.unidad === '%' ? Math.round(n) + ' %' : (Math.round(n * 10) / 10).toLocaleString('es-CO') + (x.unidad === '/5' ? '/5' : x.unidad && x.unidad !== '/100' ? ' ' + x.unidad : ''));
 const MARCA: Record<string, [string, string, string]> = { mejor: ['▲', 'Mejor', 'primary.main'], peor: ['▼', 'Bajó', 'warning.main'], igual: ['＝', 'Igual', 'text.secondary'] };
 function mejora() {
-  const filas = comparativa() as Fin[], con = filas.filter((x) => x.estado !== 'sin-datos'), faltan = filas.filter((x) => x.estado === 'sin-datos');
+  const filas = (comparativa() as Fin[]).filter((x) => puedeAbrir(x.ir)), con = filas.filter((x) => x.estado !== 'sin-datos'), faltan = filas.filter((x) => x.estado === 'sin-datos');
   return (
     <TarjetaPlegable vista={VISTA} clave="📈 ¿Voy mejor que hace un mes?" titulo="📈 ¿Voy mejor que hace un mes?">
       <Nota sx={{ mt: 0 }}>Últimos 7 días frente a las 4 semanas anteriores. Un día no dice nada; la tendencia, sí.</Nota>
@@ -110,7 +113,7 @@ function mejora() {
             </li>
           ))}
         </Box>
-      ) : <Vacio icono="📈" accion={<Button href="#hoy" sx={{ minHeight: 44 }}>🏠 Anotar lo de hoy</Button>}>Todavía no hay datos para comparar. Sigue anotando: con unas semanas aparece tu tendencia.</Vacio>}
+      ) : <Vacio icono="📈" accion={puedeAbrir('#hoy') ? <Button href="#hoy" sx={{ minHeight: 44 }}>🏠 Anotar lo de hoy</Button> : <Button href="#gym" sx={{ minHeight: 44 }}>🏋️ Ir al Gym</Button>}>Todavía no hay datos para comparar. Sigue anotando: con unas semanas aparece tu tendencia.</Vacio>}
       {faltan.length && con.length ? <Nota>Aún sin datos para comparar: {faltan.map((x) => x.nombre).join(', ')}.</Nota> : null}
     </TarjetaPlegable>
   );
@@ -437,6 +440,8 @@ function futbol(e: Fin) {
 
 export default function Progreso() {
   const e = usarEstado() as Fin, [dias, ponerDias] = useState(rangoElegido), actual = semanaActual(), fuerzaEj = (piezasGym as Fin).ver().fuerzaEj;
+  // La cuenta cliente es solo gym: sin puntaje del día, cierre de la semana, experimentos ni retos
+  const soloGym = esCuentaCliente();
   return (
     <>
       <Box sx={{ ...FILA, flexWrap: 'wrap' }}>
@@ -447,15 +452,17 @@ export default function Progreso() {
       <TableroDeportista e={e} />
       <PerfilDeportista e={e} />
       {/* Los indicadores de siempre (puntaje, racha, ahorro…): plegados debajo del tablero */}
-      <Desplegable titulo="📊 Más indicadores (puntaje, racha, ahorro)" sx={{ mb: '14px' }}>{indicadores(e)}</Desplegable>
+      {soloGym ? null : <Desplegable titulo="📊 Más indicadores (puntaje, racha, ahorro)" sx={{ mb: '14px' }}>{indicadores(e)}</Desplegable>}
       <RevisionSemana />
       {mejora()}
       {prediccionesCard()}
-      {revision()}
-      {cierreSemana(e)}
-      {queTeFunciona()}
-      {experimentosAnteriores()}
-      {retos()}
+      {soloGym ? null : <>
+        {revision()}
+        {cierreSemana(e)}
+        {queTeFunciona()}
+        {experimentosAnteriores()}
+        {retos()}
+      </>}
       <Box sx={{ display: 'grid', gap: '10px', gridTemplateColumns: { md: '1fr 1fr' }, alignItems: 'start', '& > *': { mb: '0 !important' } }}>
         {constancia()}
         {musculos(e, actual)}

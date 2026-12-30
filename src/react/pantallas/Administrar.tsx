@@ -4,7 +4,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Box, Button, Card, FormControl, FormLabel, IconButton, NativeSelect, OutlinedInput } from '@mui/material';
 import { configurada } from '../../nube.js';
-import { esAdmin, TIPOS, reglaDe } from '../../permisos.js';
+import { esAdmin, TIPOS, reglaDe, fueraDelRol } from '../../permisos.js';
 import { piezasAdmin } from '../../vistas/administrar.js';
 import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
@@ -19,6 +19,10 @@ type Fin = any;
 const VISTA = 'administrar';
 const A = piezasAdmin as Fin;
 const regla = reglaDe as Fin;
+const fuera = fueraDelRol as (rol: string, tipo: string, id: string) => boolean;
+const SOLO_GYM = 'El rol Cliente es solo gym: Gym, Dieta, Suplementos, Progreso, Sesiones, Mi entrenador y Ajustes. Lo demás no se le abre; para darle más, cámbiale el rol.';
+// Lo que el rol no abre nunca: sin casilla, para no ofrecer un cambio que no haría nada
+const NoAbre = ({ quien }: { quien: string }) => <Box component="span" title={quien + ' es solo gym: no se le abre'} aria-label={'No se le abre a ' + quien} sx={{ color: 'text.disabled' }}>—</Box>;
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
 const Tarjeta = ({ children, sx }: { children: ReactNode; sx?: object }) => <Card component="section" sx={{ mb: '14px', ...sx }}>{children}</Card>;
 const Aviso = ({ children }: { children: ReactNode }) => <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota }}>{children}</Box>;
@@ -36,7 +40,7 @@ const TABLA = { width: '100%', borderCollapse: 'collapse', fontSize: TAMANO.nota
 function usuarios(d: Fin, vuelta: number) {
   if (!d.usuarios.length) return <Nota>{SIN_NADIE}</Nota>;
   return (d.usuarios as Fin[]).map((u) => {
-    const admin = u.rol === 'admin', propias = (d.reglas as Fin[]).filter((r) => r.usuario === u.id).length;
+    const admin = u.rol === 'admin', propias = (d.reglas as Fin[]).filter((r) => r.usuario === u.id && !fuera(u.rol, r.tipo, r.id)).length;
     return (
       <Tarjeta key={u.id} sx={{ display: 'grid', gap: '10px' }}>
         <Box sx={{ ...FILA, flexWrap: 'wrap' }}><Box component="b" sx={{ wordBreak: 'break-all' }}>{u.correo}</Box><Nota sx={{ m: 0 }}>Última entrada: {A.cuando(u.ultima)}</Nota></Box>
@@ -44,7 +48,8 @@ function usuarios(d: Fin, vuelta: number) {
         {admin ? <Nota sx={{ m: 0 }}>El administrador ve todo.</Nota> : (
           <Desplegable titulo={<Box component="span" sx={{ fontWeight: 400, color: 'text.secondary' }}>Excepciones de este usuario ({propias})</Box>}>
             <Nota>Mandan sobre lo de su rol. "Como su rol" quita la excepción.</Nota>
-            {(A.elementos() as [string, [string, string][]][]).map(([tipo, lista]) => (
+            {u.rol === 'cliente' ? <Nota>{SOLO_GYM}</Nota> : null}
+            {(A.elementos() as [string, [string, string][]][]).map(([tipo, todos]) => [tipo, todos.filter(([id]) => !fuera(u.rol, tipo, id))] as [string, [string, string][]]).filter(([, lista]) => lista.length).map(([tipo, lista]) => (
               <div key={tipo}>
                 <Box component="h3" sx={{ fontSize: TAMANO.media, m: '12px 0 6px' }}>{(TIPOS as Record<string, string>)[tipo]}</Box>
                 <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '8px' }}>
@@ -68,7 +73,7 @@ function porUsuario(d: Fin, vuelta: number) {
   if (!lista.length) return <Nota>{SIN_NADIE}</Nota>;
   return (
     <>
-      <Nota>Marcado = lo ve. Cada persona empieza con lo de su rol; lo que cambies aquí es solo para ella y queda resaltado. Si lo vuelves a dejar como su rol, sigue otra vez al rol. Hoy y Ajustes siempre se ven.</Nota>
+      <Nota>Marcado = lo ve. Cada persona empieza con lo de su rol; lo que cambies aquí es solo para ella y queda resaltado. Si lo vuelves a dejar como su rol, sigue otra vez al rol. Hoy y Ajustes siempre se ven. La raya (—) es lo que no se le abre a un Cliente: ese rol es solo gym.</Nota>
       {(A.elementos() as [string, [string, string][]][]).map(([tipo, filas]) => (
         <TarjetaPlegable key={tipo} vista={VISTA} clave={(TIPOS as Record<string, string>)[tipo]} titulo={(TIPOS as Record<string, string>)[tipo]}>
           <Box sx={{ overflowX: 'auto' }}>
@@ -79,6 +84,7 @@ function porUsuario(d: Fin, vuelta: number) {
                   <tr key={id}>
                     <th>{nombre}</th>
                     {lista.map((u) => {
+                      if (fuera(u.rol, tipo, id)) return <td key={u.id}><NoAbre quien={A.corto(u.correo)} /></td>;
                       const propia = regla(d, tipo, id, { usuario: u.id }) !== null, delRol = regla(d, tipo, id, { rol: u.rol }) !== false;
                       return (
                         <Box component="td" key={u.id} title={propia ? 'Solo para ' + A.corto(u.correo) + ' (su rol ' + (delRol ? 'lo ve' : 'no lo ve') + ')' : undefined} sx={propia ? { bgcolor: tokens.amarilloFondo } : null}>
@@ -101,7 +107,7 @@ function permisos(d: Fin, vuelta: number) {
   const roles = A.rolesNoAdmin() as Fin[];
   return (
     <>
-      <Nota>Marcado = lo ve. Lo nuevo que traiga la app aparece visible para todos hasta que lo quites. Hoy y Ajustes siempre se ven.</Nota>
+      <Nota>Marcado = lo ve. Lo nuevo que traiga la app aparece visible para todos hasta que lo quites. Hoy y Ajustes siempre se ven. La raya (—) es lo que no se le abre a un Cliente: ese rol es solo gym.</Nota>
       {(A.elementos() as [string, [string, string][]][]).map(([tipo, lista]) => (
         <TarjetaPlegable key={tipo} vista={VISTA} clave={(TIPOS as Record<string, string>)[tipo]} titulo={(TIPOS as Record<string, string>)[tipo]}>
           <Box sx={{ overflowX: 'auto' }}>
@@ -111,7 +117,7 @@ function permisos(d: Fin, vuelta: number) {
                 {lista.map(([id, nombre]) => (
                   <tr key={id}>
                     <th>{nombre}</th>
-                    {roles.map((r) => <td key={r.id}><Casilla ve={regla(d, tipo, id, { rol: r.id }) !== false} vuelta={vuelta} datos={{ 'data-cambio': 'adm-regla-rol', 'data-tipo': tipo, 'data-id': id, 'data-rol': r.id, 'aria-label': r.nombre + ' ve ' + nombre }} /></td>)}
+                    {roles.map((r) => <td key={r.id}>{fuera(r.id, tipo, id) ? <NoAbre quien={r.nombre} /> : <Casilla ve={regla(d, tipo, id, { rol: r.id }) !== false} vuelta={vuelta} datos={{ 'data-cambio': 'adm-regla-rol', 'data-tipo': tipo, 'data-id': id, 'data-rol': r.id, 'aria-label': r.nombre + ' ve ' + nombre }} />}</td>)}
                   </tr>
                 ))}
               </tbody>

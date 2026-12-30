@@ -68,7 +68,7 @@ registrar({
     if (!s) return;
     const quedo = marcar(dia(f || iso()), s);
     guardar();
-    if (quedo && s.quedan === 0) toast('📦 Se acabó ' + s.nombre + ': agrégalo a Compras');
+    if (quedo && s.quedan === 0) toast('📦 Se acabó ' + s.nombre + (ve('seccion', 'compras') ? ': agrégalo a Compras' : ''));
   },
   'sup-cual'({ k }) { cual = k; repintar(); },
   'sup-calendario'() { descargarCalendario(); toast('📅 Abre el archivo y elige "Agregar todo"'); },

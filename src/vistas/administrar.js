@@ -3,7 +3,7 @@
 import { repintar } from '../estado.js';
 import { registrar, toast } from '../ui.js';
 import { configurada, llamar, cargarPermisos } from '../nube.js';
-import { esAdmin, catalogo, tiposCatalogo, SIEMPRE, reglaDe, permisosDe, ponerVerComo } from '../permisos.js';
+import { esAdmin, catalogo, tiposCatalogo, SIEMPRE, reglaDe, fueraDelRol, permisosDe, ponerVerComo } from '../permisos.js';
 
 let datos = null, cargando = false, error = '', pestana = 'usuarios';
 // vuelta: sube cada vez que se vuelve a leer o falla un cambio; las casillas de React se rehacen con lo guardado
@@ -34,7 +34,7 @@ const cuando = (ts) => (ts ? new Date(ts).toLocaleString('es-CO', { dateStyle: '
 const elementos = () => tiposCatalogo().map((tipo) => [tipo, Object.entries(catalogo(tipo)).filter(([id]) => !(SIEMPRE[tipo] || []).includes(id))]);
 
 // Lo que ve cada usuario: su excepción si la tiene; si no, lo de su rol
-const veUsuario = (u, tipo, id) => { const v = reglaDe(datos, tipo, id, { usuario: u.id }); return v !== null ? v : reglaDe(datos, tipo, id, { rol: u.rol }) !== false; };
+const veUsuario = (u, tipo, id) => { if (fueraDelRol(u.rol, tipo, id)) return false; const v = reglaDe(datos, tipo, id, { usuario: u.id }); return v !== null ? v : reglaDe(datos, tipo, id, { rol: u.rol }) !== false; };
 const corto = (correo) => String(correo || '').split('@')[0];
 
 // 🧑‍🏫 Entrenadores: quién es cliente de quién (sin planes ni avance: eso solo lo ve cada entrenador)

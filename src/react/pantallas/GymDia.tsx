@@ -978,7 +978,7 @@ export function modoDia(d: Fin, sem: number) {
 
 // Aprender o Directo: solo el admin y diegozvanegas@gmail.com. El resto va en Directo.
 function ElegirModo() {
-  if (!puedeElegirModo(miRol(), correoSesion())) return null;
+  if (esCuentaCliente() || !puedeElegirModo(miRol(), correoSesion())) return null;
   const modo = modoGym((e() as Fin).config, miRol(), correoSesion());
   const opciones: [string, string][] = [['aprender', 'Aprender'], ['directo', 'Directo']];
   return (

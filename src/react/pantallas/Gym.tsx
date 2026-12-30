@@ -32,7 +32,7 @@ import { descansaEl, movidoDe } from '../../estado.js';
 import { rutinaDeSemana, cambiosDesde } from '../../rutina-versiones.js';
 import { momento, metaVista } from '../../peso-hoy.js';
 import { modoGym } from '../../gym-modo.js';
-import { miRol, correoSesion } from '../../permisos.js';
+import { miRol, correoSesion, esCuentaCliente } from '../../permisos.js';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -455,12 +455,18 @@ export default function Gym() {
       {(estado.rutina as Fin[]).some((x) => x.id !== 'core' && x.ejercicios.length) ? null : (
         <Card component="section" sx={{ mb: '14px', borderColor: 'primary.main', display: 'grid', gap: '8px' }}>
           <Box component="h2" sx={{ m: 0, fontSize: TAMANO.destacado }}>🏋️ Aún no tienes rutina</Box>
+          {/* La cuenta cliente no abre Editar: su rutina llega de su entrenador */}
+          {esCuentaCliente() ? <>
+            <Nota sx={{ m: 0 }}>Te la manda tu entrenador: ábrela en 🧑‍🏫 Mi entrenador. Si aún no estás conectado, ahí pones el código que te dio. Mientras tanto puedes anotar un ＋ Día extra.</Nota>
+            <Button href="#entrenador" sx={{ justifySelf: 'start' }}>Ir a Mi entrenador →</Button>
+          </> : <>
           <Box component="ol" sx={{ m: 0, pl: '22px', display: 'grid', gap: '4px' }}>
             <li>En ✏️ Editar → Rutina agrega tus días (por ejemplo «Lunes · Pierna») y en cada uno sus ejercicios con series y reps.</li>
             <li>El día de entreno, aquí anotas el peso y las reps de cada serie; el descanso corre solo.</li>
             <li>Cada semana la app compara con la anterior y te dice cuándo subir el peso.</li>
           </Box>
           <Button href="#editar/rutina" sx={{ justifySelf: 'start' }}>Armar mi rutina →</Button>
+          </>}
         </Card>
       )}
       <RutinaDeEsaSemana estado={estado} sem={sem} />

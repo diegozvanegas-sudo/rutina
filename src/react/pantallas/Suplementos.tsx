@@ -6,6 +6,7 @@ import { Box, Button, ButtonBase, Checkbox, Chip } from '@mui/material';
 import { iso, sumarDias, hora } from '../../fechas.js';
 import { MOMENTOS, NOMBRE_MOMENTO, PLANTILLAS, avisoPastilla, mismoNombre, deHoy, tomado, racha, constancia, seAcaba } from '../../suplementos.js';
 import { piezasSuplementos } from '../../vistas/suplementos.js';
+import { puedeAbrir } from '../../permisos.js';
 import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
@@ -50,7 +51,7 @@ export function lista(e: Fin, f: string, corta = false) {
               {!corta && aviso && !reg ? <Detalle sx={{ color: 'warning.main' }}>⚠️ {aviso}</Detalle> : null}
               {seAcaba(s) ? (
                 <Detalle sx={{ color: 'warning.main' }}>{s.quedan ? '📦 Quedan ' + s.quedan + ' tomas' : '📦 Se acabó'}{' '}
-                  {corta ? null : <Button variant="text" data-accion="sup-comprar" data-id={s.id} sx={{ minHeight: 36, p: '4px 8px', color: 'text.primary', fontWeight: 400, fontSize: TAMANO.nota }}>🛒 A Compras</Button>}
+                  {corta || !puedeAbrir('#compras') ? null : <Button variant="text" data-accion="sup-comprar" data-id={s.id} sx={{ minHeight: 36, p: '4px 8px', color: 'text.primary', fontWeight: 400, fontSize: TAMANO.nota }}>🛒 A Compras</Button>}
                 </Detalle>
               ) : null}
             </Box>

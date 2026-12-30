@@ -2,6 +2,7 @@
 // Las cuentas están en src/tablero.js. El estado va con ícono y color (nunca solo color); el texto, en los colores de texto.
 import { Box } from '@mui/material';
 import { tablero } from '../../tablero.js';
+import { puedeAbrir } from '../../permisos.js';
 import { faseDe } from '../../analisis.js';
 import { iso } from '../../fechas.js';
 import { tokens, TAMANO } from '../tema';
@@ -39,7 +40,7 @@ function Ficha({ x }: { x: Fin }) {
 }
 
 export function TableroDeportista({ e }: { e: Fin }) {
-  const hoy = iso(), lista = tablero(e, hoy, { fase: faseDe(hoy, e) }) as Fin[];
+  const hoy = iso(), lista = tablero(e, hoy, { fase: faseDe(hoy, e) }).filter((x: Fin) => puedeAbrir(x.ir)) as Fin[];
   return (
     <Box component="section" data-t="tablero" aria-label="Tablero del deportista"
       sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' }, gap: '8px', mb: '14px' }}>

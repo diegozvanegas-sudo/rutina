@@ -19,8 +19,11 @@ export const esSinAcceso = (mensaje) => /^Sin acceso a Rutina/.test(String(mensa
 // Siempre visibles: sin ellas no se puede cerrar sesión ni volver al inicio
 export const SIEMPRE = { seccion: ['hoy', 'ajustes'] };
 // La cuenta con rol cliente no ve el resto de la app. Mi entrenador se queda: ahí usa el plan.
-// Se mira el rol real, no la vista previa: «Ver como» no le esconde el menú al admin.
-export const SECCIONES_CLIENTE = ['gym', 'dieta', 'entrenador', 'ajustes'];
+// Vale también en «Ver como»: el admin ve lo mismo que el cliente, con el aviso para volver a su vista.
+export const SECCIONES_CLIENTE = ['gym', 'dieta', 'suplementos', 'progreso', 'sesiones', 'entrenador', 'ajustes'];
+// Lo que un rol no puede ver aunque le pongan una excepción (el cliente es solo gym: tampoco Estudiar ni sus cursos).
+// Administrar lo muestra así, para no decir «ve» de algo que la app no le abre
+export const fueraDelRol = (rol, tipo, id) => rol === 'cliente' && !(tipo === 'seccion' && SECCIONES_CLIENTE.includes(id));
 
 // p: { rol, reglas: [{ tipo, id, visible, usuario: true si es del usuario }] } o null (sin restricciones)
 export function puedeVer(p, tipo, id) {
@@ -59,7 +62,8 @@ export function permisosGuardados(usuario) {
 export function quitarPermisos() { actual = null; verComo = null; }
 export const esAdmin = () => !!actual && actual.rol === 'admin';
 export const miRol = () => (actual ? actual.rol : null);
-export const esCuentaCliente = () => miRol() === 'cliente';
+// También cuando el admin mira la app como un cliente: así ve lo mismo que él
+export const esCuentaCliente = () => rolVisto() === 'cliente';
 // Correo de quien entró. No se lee de nube.js: ese archivo carga el service worker y las pruebas de node no lo abren.
 let correoActual = '';
 export function ponerCorreoSesion(usuario) { correoActual = (usuario && usuario.correo) || ''; }
@@ -72,7 +76,9 @@ export const rolVisto = () => (verComo ? (verComo.p && verComo.p.rol) || null : 
 const efectivos = () => (verComo ? verComo.p : actual);
 export const ve = (tipo, id) => {
   if (tipo === 'seccion' && SOLO_ADMIN_SECCIONES.includes(id)) return !!efectivos() && efectivos().rol === 'admin';
-  if (tipo === 'seccion' && esCuentaCliente() && !SECCIONES_CLIENTE.includes(id)) return false;
+  if (fueraDelRol(rolVisto(), tipo, id)) return false;
   return puedeVer(efectivos(), tipo, id);
 };
+// Un enlace de la app («#dieta/peso»): ¿su sección se le abre a quien está mirando?
+export const puedeAbrir = (href) => ve('seccion', String(href || '').replace(/^#/, '').split('/')[0]);
 export const veRuta = (ruta) => puedeVerRuta(efectivos(), ruta);

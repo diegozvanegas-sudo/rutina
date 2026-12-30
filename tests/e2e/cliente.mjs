@@ -1,4 +1,4 @@
-// Cuenta cliente: el menú es el gym (y Ajustes) y el día no trae el texto para aprender.
+// Cuenta cliente: el menú es solo lo del gym (con dieta, suplementos, progreso y sesiones) y el día no trae el texto para aprender.
 //   node .claude/skills/probar-rutina/scripts/probar.mjs tests/e2e/cliente.mjs <carpeta de capturas>
 import { ayudas } from './ayudas.mjs';
 import { sembrar } from './gym.mjs';
@@ -32,7 +32,33 @@ export default async (p) => {
   await p.ir('dieta');
   await a.dormir(500);
   falla((await p.ev(`document.getElementById('vista').dataset.vista`)) === 'dieta', 'el cliente no puede abrir sus comidas');
+  falla(await menu('#suplementos') >= 1 && await menu('#progreso') >= 1 && await menu('#sesiones') >= 1 && await menu('#entrenador') >= 1, 'faltan Suplementos, Progreso, Sesiones o Mi entrenador');
   await paso('menu');
+
+  // Suplementos, Progreso y Sesiones abren, solo con lo del gym y sin enlaces a lo que no se le abre
+  const SUYAS = ['gym', 'dieta', 'suplementos', 'progreso', 'sesiones', 'entrenador', 'ajustes'];
+  const soloGym = async () => {
+    for (const s of ['suplementos', 'progreso', 'sesiones']) {
+      await p.ir(s);
+      await a.esperar('#vista h1');
+      await a.dormir(500);
+      falla((await p.ev(`document.getElementById('vista').dataset.vista`)) === s, 'el cliente no puede abrir ' + s);
+      await p.ev(`document.querySelectorAll('#vista [data-plegable][data-estado=cerrada] [data-t=plegar]').forEach((b) => b.click())`);
+      await a.dormir(400);
+      const fuera = await p.ev(`[...document.querySelectorAll('#vista a[href^="#"]')].map((x) => x.getAttribute('href')).filter((h) => !${JSON.stringify(SUYAS)}.includes(h.slice(1).split('/')[0]))`);
+      falla(!fuera.length, s + ' tiene enlaces que no se le abren: ' + fuera.join(', '));
+      const t = await a.texto();
+      if (s === 'progreso') {
+        falla(!/Ingresos y gastos|💰|Retos|Cierre de la semana|Puntaje por día/.test(t), 'Progreso muestra lo que no es del gym');
+        falla(t.includes('Series por semana') && t.includes('Fuerza') && t.includes('Predicciones'), 'a Progreso le falta lo del gym');
+      }
+      if (s === 'sesiones') falla(!t.includes('Checklists') && !t.includes('🧠 Mente') && t.includes('Calentamiento') && t.includes('Banco de ejercicios'), 'Sesiones no es solo del gym');
+      falla(await p.sinDesborde(), s + ' se sale de la pantalla');
+      await p.ev('window.scrollTo(0,0)');
+      await p.foto('cliente-' + s + ((await p.ev('innerWidth')) < 700 ? '-cel' : ''));
+    }
+  };
+  await soloGym();
 
   const abrirDia = async (dia) => { await p.ir('gym'); await a.esperar('#vista h1'); await a.dormir(400); await tocarTexto(dia); await a.dormir(700); };
   const unEjercicio = async () => {
@@ -70,6 +96,7 @@ export default async (p) => {
   await p.foto('cliente-dia');
 
   await p.celular();
+  await soloGym();
   await abrirDia('Lun · Empuje + Bíceps');
   await unEjercicio();
   await p.foto('cliente-uno-cel');

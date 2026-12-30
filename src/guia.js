@@ -80,7 +80,7 @@ export const DATOS = [
 export const ROLES = [
   ['🙋', 'Usuario', 'Usa la app para su propia vida: gym, comida, plata, estudio y hábitos.'],
   ['🧑‍💼', 'Entrenador', 'Tiene Panel y Clientes: arma la rutina y las comidas de cada cliente, con su marca.'],
-  ['🧑‍🎓', 'Cliente', 'En «Mi entrenador» se une con un código, usa el plan que le publican y manda su check-in.'],
+  ['🧑‍🎓', 'Cliente', 'Solo lo del gym: Gym, Dieta, Suplementos, Progreso y Sesiones. En «Mi entrenador» se une con un código, usa el plan que le publican y manda su check-in.'],
   ['🛡️', 'Administrador', 'Decide qué secciones ve cada persona o cada rol.'],
 ];
 

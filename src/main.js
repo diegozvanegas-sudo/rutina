@@ -50,7 +50,7 @@ import { iniciarHoja } from './hoja.js';
 import { iniciarAvisos } from './avisos.js';
 import { iniciarMotor } from './motor-equipo.js';
 import { SECCIONES, FIJAS, visibles, enOrden, oculto, alternar, colocar, restablecer, agrupar, grupoDe, moverAGrupo, GRUPOS, gruposAbiertos, alternarGrupo } from './orden.js';
-import { ve, veRuta, esAdmin, viendoComo, ponerPermisos, rolVisto, miRol, esCuentaCliente, SECCIONES_CLIENTE, ponerCorreoSesion } from './permisos.js';
+import { ve, veRuta, esAdmin, viendoComo, ponerPermisos, rolVisto, esCuentaCliente, SECCIONES_CLIENTE, ponerCorreoSesion } from './permisos.js';
 import { ponerDatosAdmin } from './vistas/administrar.js';
 
 // La app se actualiza sola: al abrirla, al volver a ella y cada hora (src/actualizar.js)
@@ -135,7 +135,7 @@ const permitida = (v) => {
     : v === 'panel' ? entrena() && ve('seccion', v) : ve('seccion', v);
 };
 // La cuenta cliente abre en el gym. Hoy sigue siendo el inicio de las demás.
-const inicio = () => (miRol() === 'cliente' ? 'gym' : 'hoy');
+const inicio = () => (esCuentaCliente() ? 'gym' : 'hoy');
 const actual = () => { const v = location.hash.slice(1).split('/')[0]; return VISTAS[v] && permitida(v) ? v : inicio(); };
 const CON_ABRIR = ['finanzas', 'gym', 'panel'];
 function abrirPestana() {
@@ -172,9 +172,9 @@ function datosLateral() {
   if (modoSesion()) return null;
   const c = e().config, b = ajustesBarra(), avisos = alertas().length, v = actual();
   if (b.compacta) organizandoMenu = false;
-  // "Mi entrenador" sale en el menú solo a quien tiene entrenador (por enlace se abre siempre, para unirse con el código)
+  // "Mi entrenador" sale en el menú solo a quien tiene entrenador o es cuenta cliente (por enlace se abre siempre, para unirse con el código)
   // 📝 Notas no va en la lista: tiene su botón siempre a la vista (#boton-notas)
-  const ids = visibles(c, 'menu').filter((k) => k !== 'notas' && ve('seccion', k) && (k !== 'entrenador' || tieneEntrenador() || v === 'entrenador') && (k !== 'panel' || permitida('panel'))).concat(SOLO_ADMIN.filter(permitida));
+  const ids = visibles(c, 'menu').filter((k) => k !== 'notas' && ve('seccion', k) && (k !== 'entrenador' || tieneEntrenador() || esCuentaCliente() || v === 'entrenador') && (k !== 'panel' || permitida('panel'))).concat(SOLO_ADMIN.filter(permitida));
   // 📱 Barra de abajo: de lo que puede abrir (también 📝 Notas), las que eligió o las de siempre
   const disponibles = ids.includes('notas') || !permitida('notas') ? ids : ids.concat('notas');
   const enlaceDe = (k) => ({ k, icono: VISTAS[k][0], nombre: VISTAS[k][1], actual: k === (DENTRO[v] || v), insignia: k === 'recordatorios' ? avisos : 0 });

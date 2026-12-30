@@ -4,6 +4,7 @@
 import { Box, Button, Card, Chip } from '@mui/material';
 import { prendido } from '../../motor-equipo.js';
 import { contextoUsuario } from '../../contexto.js';
+import { puedeAbrir } from '../../permisos.js';
 import { faseDe } from '../../analisis.js';
 import { iso, fechaCorta, diasEntre } from '../../fechas.js';
 import { IGNORAR } from '../../recomendaciones.js';
@@ -22,7 +23,7 @@ function Decision({ d, rec }: { d: Fin; rec?: Fin }) {
   return (
     <Box component="li" sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', gap: '2px 10px', alignItems: 'center', py: '8px', borderBottom: '1px solid', borderColor: 'divider' }}>
       <Box component="b" sx={{ color: d.impacto >= 3 ? COLOR[3] : 'text.primary', fontSize: TAMANO.media }}>{d.titulo}</Box>
-      {d.ir ? <Button size="small" color="secondary" href={d.ir} sx={{ minHeight: 40, gridRow: 'span 2' }}>Ver →</Button> : <span />}
+      {d.ir && puedeAbrir(d.ir) ? <Button size="small" color="secondary" href={d.ir} sx={{ minHeight: 40, gridRow: 'span 2' }}>Ver →</Button> : <span />}
       <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>{d.porque}</Box>
       {rec && rec.estado === 'nueva' ? (
         <Box role="group" aria-label={'Qué haces con: ' + d.titulo} data-t="reco" data-id={rec.id} sx={{ gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: '6px', mt: '4px' }}>
@@ -56,7 +57,7 @@ function Probadas({ recos, hoy }: { recos: Fin[]; hoy: string }) {
 }
 
 export function MotorTarjeta({ e }: { e: Fin }) {
-  const hoy = iso(), q = (contextoUsuario(e, hoy, { fase: faseDe(hoy, e) }) as Fin).calidad, pedir = [...q.viejos.filter((x: Fin) => !x.estimado), ...q.faltan].slice(0, 2);
+  const hoy = iso(), q = (contextoUsuario(e, hoy, { fase: faseDe(hoy, e) }) as Fin).calidad, faltantes = [...q.viejos.filter((x: Fin) => !x.estimado), ...q.faltan], pedir = faltantes.filter((x: Fin) => puedeAbrir(x.ir)).slice(0, 2);
   const recos: Fin[] = e.recomendaciones || [];
   // Las pospuestas y las ignoradas no se muestran mientras dure su plazo
   const oculta = (d: Fin) => recos.some((r) => r.tipo === d.id && ((r.estado === 'pospuesta' && r.hasta > hoy) || (r.estado === 'ignorada' && diasEntre(r.cambio || r.creada, hoy) < IGNORAR)));
@@ -71,7 +72,7 @@ export function MotorTarjeta({ e }: { e: Fin }) {
       {m && !lista.length ? <Box sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>Nada urgente: sigue el plan. Mientras más anotes (sueño, comidas, series y molestias), mejor decide.</Box> : null}
       <Box component="ul" data-t="motor-decisiones" sx={{ listStyle: 'none', m: 0, p: 0 }}>{arriba.map((d) => <Decision key={d.id} d={d} rec={recDe(d)} />)}</Box>
       <Box data-t="motor-calidad" sx={{ fontSize: TAMANO.nota, display: 'grid', gap: '2px' }}>
-        <span><Box component="b" sx={{ color: q.puntaje >= 70 ? undefined : 'warning.main' }}>📋 Tus datos: {q.puntaje}/100</Box>{pedir.length ? ' · lo que más ayuda a decidir mejor:' : ' · completos'}</span>
+        <span><Box component="b" sx={{ color: q.puntaje >= 70 ? undefined : 'warning.main' }}>📋 Tus datos: {q.puntaje}/100</Box>{pedir.length ? ' · lo que más ayuda a decidir mejor:' : faltantes.length ? '' : ' · completos'}</span>
         {pedir.map((x: Fin) => <Box component="a" key={x.ruta} href={x.ir} sx={{ color: 'primary.main', textDecoration: 'none', fontWeight: 600, minHeight: 36, display: 'flex', alignItems: 'center' }}>{x.texto} →</Box>)}
       </Box>
       {resto.length ? <Desplegable titulo={'Otras ' + resto.length}><Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>{resto.map((d) => <Decision key={d.id} d={d} rec={recDe(d)} />)}</Box></Desplegable> : null}

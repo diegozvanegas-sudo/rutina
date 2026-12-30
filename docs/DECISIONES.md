@@ -1,5 +1,11 @@
 # Decisiones
 
+## 2026-12-30 · 🏋️ El rol Cliente es la sesión «solo gym»
+- Diego eligió ampliar el rol Cliente en vez de crear otro: Gym, Dieta, Suplementos, Progreso, Sesiones, Mi entrenador y Ajustes (cambia lo del 2026-12-23 y 2026-12-29).
+- Progreso no le muestra plata, puntaje del día, retos ni cierre de la semana; Sesiones, solo calentamiento, estiramiento, fortalecimiento y el banco.
+- Administrar decía «ve» en todo porque no contaba ese límite. Ahora solo ofrece lo que de verdad se le abre.
+- «Ver como» un Cliente le muestra al admin ese mismo menú corto, con el botón para volver (cambia lo del 2026-12-23).
+
 ## 2026-12-29 · 👆 Gym Directo: anotar de un toque
 - Tocar «¿Cuántas te quedaban?» guarda la serie; no hay botón Listo aparte. Diego probó una demo y lo eligió. El error se cubre con Deshacer, y dos toques seguidos cuentan como uno.
 - Las reps vienen de tu serie anterior de hoy (en la primera, de la última vez). Si hoy sube el peso, viene el mínimo del plan: con más peso no se esperan las mismas reps.

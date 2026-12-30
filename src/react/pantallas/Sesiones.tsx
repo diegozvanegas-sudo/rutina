@@ -7,6 +7,7 @@ import { Box, Button, Card, Link } from '@mui/material';
 import { figuraPaso, videoPaso, figura, urlVideo } from '../../figuras.js';
 import { BANCO, ZONAS, NIVELES, fotosDe } from '../../banco.js';
 import { piezasSesiones } from '../../vistas/sesiones.js';
+import { esCuentaCliente } from '../../permisos.js';
 import { accion } from '../acciones';
 import { tokens, TAMANO, ESQUINA } from '../tema';
 import { usarEstado } from '../usarEstado';
@@ -151,12 +152,16 @@ function banco(e: Fin, zona: string) {
   );
 }
 
+// La cuenta cliente es solo gym: sin las de mente ni las listas del día (salir de casa, cerrar la noche)
+const DEL_GYM = ['calentamiento', 'estiramiento', 'fortalecimiento'];
+
 export default function Sesiones({ pestana }: { pestana?: string }) {
   // "#sesiones/banco" y "#sesiones/banco-rodilla" abren el banco en esa zona (una sola vez, al abrir)
   useState(() => { if (pestana) accion('abrir-sesiones', { p: pestana }); return 0; });
   const e = usarEstado() as Fin, ver = S.ver(), grupos: Record<string, Fin[]> = {};
   // Las checklists van primero: son las que se usan a diario
-  for (const s of [...(e.sesiones as Fin[])].sort((a, b) => Number(b.tipo === 'checklist') - Number(a.tipo === 'checklist'))) (grupos[s.tipo] ??= []).push(s);
+  const suyas = (e.sesiones as Fin[]).filter((s) => !esCuentaCliente() || DEL_GYM.includes(s.tipo));
+  for (const s of [...suyas].sort((a, b) => Number(b.tipo === 'checklist') - Number(a.tipo === 'checklist'))) (grupos[s.tipo] ??= []).push(s);
   const tipos = Object.keys(grupos);
   let tipo = ver.tipoVisto;
   if (!tipos.includes(tipo) && tipo !== 'banco') { tipo = tipos[0]; S.ponerTipo(tipo); }

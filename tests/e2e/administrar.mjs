@@ -5,11 +5,12 @@
 import { ayudas } from './ayudas.mjs';
 
 const DATOS = {
-  roles: [{ id: 'admin', nombre: 'Administrador' }, { id: 'estudiante', nombre: 'Estudiante' }, { id: 'entrenador', nombre: 'Entrenador' }],
+  roles: [{ id: 'admin', nombre: 'Administrador' }, { id: 'estudiante', nombre: 'Estudiante' }, { id: 'entrenador', nombre: 'Entrenador' }, { id: 'cliente', nombre: 'Cliente' }],
   usuarios: [
     { id: 'u1', correo: 'admin@prueba.co', rol: 'admin', ultima: '2026-11-10T15:00:00Z' },
     { id: 'u2', correo: 'ana@prueba.co', rol: 'estudiante', ultima: '2026-11-12T20:30:00Z' },
     { id: 'u3', correo: 'beto@prueba.co', rol: 'entrenador', ultima: null },
+    { id: 'u4', correo: 'caro@prueba.co', rol: 'cliente', ultima: null },
   ],
   reglas: [{ tipo: 'seccion', id: 'finanzas', rol: 'estudiante', visible: false }, { tipo: 'seccion', id: 'gym', usuario: 'u2', visible: false }],
 };
@@ -43,13 +44,24 @@ export default async (p) => {
   await p.poner('#vista [data-cambio=adm-regla][data-u=u2][data-id=gym]', '');
   await aviso('Inicia sesión en la nube');
 
+  // El Cliente es solo gym: se ofrece lo que sí se le abre y nada más
+  await p.ev(`document.querySelector('#vista [data-cambio=adm-rol][data-u=u4]').scrollIntoView()`);
+  await tocarTexto('Excepciones de este usuario (0)', '#vista section:has([data-u=u4]) button, #vista section:has([data-u=u4]) [role=button]');
+  await a.dormir(400);
+  const deCaro = await p.ev(`[...document.querySelectorAll('#vista [data-cambio=adm-regla][data-u=u4]')].map((x) => x.dataset.id).sort().join()`);
+  falla(deCaro === 'dieta,entrenador,gym,progreso,sesiones,suplementos', 'al cliente se le ofrece otra cosa: ' + deCaro);
+  falla((await a.texto()).includes('El rol Cliente es solo gym'), 'no explica que el cliente es solo gym');
+  await p.foto('administrar-cliente');
+
   await pestana('porUsuario');
   await paso('por usuario');
+  falla(await p.cuantos('#vista [data-u=u4][data-id=finanzas]') === 0 && await p.cuantos('#vista [data-u=u4][data-id=gym]') === 1, 'la tabla ofrece Finanzas al cliente');
   await p.tocar('#vista [data-cambio=adm-regla-usuario][data-u=u2][data-id=finanzas]');
   await aviso('Inicia sesión en la nube');
 
   await pestana('permisos');
   await paso('por rol');
+  falla(await p.cuantos('#vista [data-rol=cliente][data-id=finanzas]') === 0 && await p.cuantos('#vista [data-rol=cliente][data-id=progreso]') === 1, 'la tabla de roles ofrece Finanzas al cliente');
   await p.tocar('#vista [data-cambio=adm-regla-rol][data-rol=estudiante][data-id=finanzas]');
   await aviso('Inicia sesión en la nube');
 
@@ -80,6 +92,19 @@ export default async (p) => {
   await a.dormir(600);
   await a.esperar('#vista [data-accion=adm-pestana]');
   await paso('de vuelta');
+
+  // Ver como Cliente: el menú corto de verdad, y se puede volver
+  const menu = (k) => p.cuantos('#lateral a[href="#' + k + '"]');
+  await pestana('ver');
+  await p.poner('#vista [data-cambio=adm-ver]', 'rol:cliente');
+  await a.dormir(800);
+  falla((await p.ev(`document.getElementById('vista').dataset.vista`)) === 'gym', 'ver como Cliente no abre en el gym');
+  falla(await menu('progreso') >= 1 && await menu('finanzas') === 0 && await menu('hoy') === 0 && await menu('administrar') === 0, 'ver como Cliente muestra otro menú');
+  await p.foto('ver-como-cliente');
+  await tocarTexto('Volver a mi vista');
+  await a.dormir(600);
+  await a.esperar('#vista [data-accion=adm-pestana]');
+  falla(await p.cuantos('#lateral a[href="#administrar"]') >= 1, 'al volver no está el menú del admin');
 
   falla(await p.sinDesborde(), 'se sale de la pantalla en el computador');
   await pestana('usuarios');

@@ -39,7 +39,7 @@ export default async (p) => {
     const texto = await a.texto();
     falla(await p.cuantos('[data-t=foco]') === 1, 'el cliente no abre en un ejercicio');
     falla(await p.cuantos('[data-t=foco-tarjeta] article') === 1, 'se ve más de un ejercicio');
-    falla(await p.cuantos('[data-t=foco-tarjeta] [data-t=listo-serie]') >= 1, 'falta el botón Listo');
+    falla(await p.cuantos('[data-t=foco-tarjeta] [data-t=toque-rir] button') === 5, 'faltan los botones que guardan la serie');
     falla(texto.includes('Hoy:'), 'no dice el peso de hoy');
     falla(!texto.includes('Máquina ocupada') && !texto.includes('Buscar video') && !texto.includes('📈 Historial'), 'el extra sigue a la vista');
     falla(await p.cuantos('[data-t=foco-tarjeta] [data-t=mas-ejercicio]') === 1, 'falta Más');
@@ -48,13 +48,12 @@ export default async (p) => {
   await abrirDia('Lun · Empuje + Bíceps');
   await unEjercicio();
   const anotar = async () => {
-    await tocarTexto('2', '[data-t=foco-tarjeta] [data-rir-antes] button, [data-t=foco-tarjeta] [data-rir-antes] [role=button]');
-    await p.tocar('[data-t=listo-serie]');
-    await a.dormir(400);
+    await tocarTexto('2', '[data-t=foco-tarjeta] [data-t=toque-rir] button');
+    await a.dormir(900);
   };
   await anotar();
   await anotar();
-  falla(await p.cuantos('[data-t=foco-descanso]') === 1, 'Listo no abrió el descanso');
+  falla(await p.cuantos('[data-t=foco-descanso]') === 1, 'guardar la serie no abrió el descanso');
   await paso('un-ejercicio');
   await p.foto('cliente-uno');
 

@@ -1,5 +1,11 @@
 # Decisiones
 
+## 2026-12-29 · 👆 Gym Directo: anotar de un toque
+- Tocar «¿Cuántas te quedaban?» guarda la serie; no hay botón Listo aparte. Diego probó una demo y lo eligió. El error se cubre con Deshacer, y dos toques seguidos cuentan como uno.
+- Las reps vienen de tu serie anterior de hoy (en la primera, de la última vez). Si hoy sube el peso, viene el mínimo del plan: con más peso no se esperan las mismas reps.
+- Vale en Directo y en las cuentas cliente, solo en la semana actual. Aprender y las semanas pasadas siguen con los campos de siempre.
+- Se guarda igual que antes (un solo peso por ejercicio). Segundos, peso corporal y biserie se anotan como antes: van en la segunda parte.
+
 ## 2026-12-27 · ⚖️ Un solo peso de hoy y una sola forma de anotar
 - El peso se calculaba en seis sitios y con molestia fuerte el Gym decía 55 kg y Hoy 65. Ahora todo lo pide a `src/peso-hoy.js`.
 - Un entreno que no es hoy no cuenta la molestia, el sueño, el cansancio ni «Descargar hoy»: mañana pueden haber pasado. Sí cuentan la descarga de la semana, el plan de cuidado, el tope de la máquina y cuántos suben por día.

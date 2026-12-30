@@ -43,11 +43,16 @@ import { modoFoco, cuantosPendientes } from '../../gym-foco.js';
 import { modoGym, puedeElegirModo } from '../../gym-modo.js';
 import { miRol, correoSesion, esCuentaCliente } from '../../permisos.js';
 import GymFoco from './GymFoco';
+import { GymToque } from './GymToque';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
 const G = piezasGym as Fin;
 const directoHoy = () => esCuentaCliente() || modoGym((e() as Fin).config, miRol(), correoSesion()) === 'directo';
+// 👆 Directo en la semana de hoy: la tarjeta corta (lo demás en «Más») y anotar de un toque. Una semana pasada se ve completa
+const cortoEn = (sem: number) => sem === semanaActual() && directoHoy();
+// Lo que todavía se anota como siempre: segundos y peso corporal (la biserie no llega aquí: va por rondas)
+const conToque = (f: Fin, ej: Fin) => f.unidad !== 's' && !ej.calentamiento && !esCorporal(ej);
 const VISTA = 'gym';
 const FILA = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px' };
 const GRIS = { fontSize: TAMANO.nota, color: 'text.secondary', '& b': { color: 'text.primary' } };
@@ -354,7 +359,7 @@ function pesoDelCampo(reg: Fin, meta: Fin) {
 }
 
 // sinRapida: en una biserie las series se anotan por ronda. En un ejercicio el botón va en la fila que sigue, o en la última si el plan ya se cumplió («＋ Otra serie»).
-function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida: boolean, simple = false) {
+function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida: boolean, simple = false, toque = false) {
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
   const todo = e() as Fin, descarga = esDescarga(sem, todo), fd = filaDe(f, sem, todo) as Fin;
   const reg = regs(sem)[clave] || {}, est = estadoFila(fd, reg) as Fin, filtro = ej && G.filtroEn(ej, sem, G.sufijoDe(clave));
@@ -369,6 +374,29 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
   const subeProxima = est.color === 'sube' && !conCuerpo && !sinMasPeso && !!(G.sugerir(f, { ...reg, unidad }, ej) as Fin)?.sube;
   const descansoNuevo = meta && meta.topeMaquina && meta.topeMaquina.metodo === 'descanso' && meta.topeMaquina.descanso < f.descanso ? meta.topeMaquina.descanso : null;
   const tipo = f.tipo.toLowerCase(), directo = directoHoy();
+  if (toque) {
+    const activa = !sinRapida, dec = activa ? G.decisionFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin : null, corta = ej && sem === semanaActual() ? seriesCortas(fd.series, menosHoy(ej, sem)) : fd.series;
+    const hoy = meta ? meta.texto : sug ? sug.texto + ' × ' + f.esquema : '', lista = est.hechas >= est.plan;
+    return (
+      <Box component="section" key={clave} sx={{ display: 'grid', gap: '10px', mb: '12px', minWidth: 0, ...(i ? { borderTop: '1px solid', borderColor: 'divider', pt: '12px' } : null) }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: '4px 8px', flexWrap: 'wrap', fontSize: TAMANO.nota }}>
+          {ej.filas.length > 1 ? <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '3px 8px', borderRadius: ESQUINA.mini, textTransform: 'uppercase', ...(TIPO[tipo] || { bgcolor: tokens.surface2 }) }}>{f.tipo}</Box> : null}
+          <Box component="b" data-t="toque-va" sx={{ fontSize: TAMANO.base }}>{lista ? '✓ ' + est.hechas + ' de ' + est.plan : 'Serie ' + (est.hechas + 1) + ' de ' + est.plan}</Box>
+          <Box component="span" sx={{ color: 'text.secondary' }}>{f.esquema}</Box>
+          {descarga && fd.series < f.series ? <Box component="span" data-t="series-descarga" sx={{ color: tokens.moradoInk }}>🔻 {fd.series} de {f.series}</Box> : null}
+          {corta < fd.series ? <Box component="span" data-t="series-hoy" sx={{ color: 'warning.main' }}>⏱ hoy {corta}</Box> : null}
+          <Box component="span" title="Descanso" sx={{ color: 'text.secondary', ml: 'auto' }}>⏱ {reloj(descansoNuevo || f.descanso)}</Box>
+        </Box>
+        {dec ? <GymDecision d={dec} clave={clave} pesoAnotado={numero(reg.peso)} usar={!est.hechas && numero(reg.peso) != null} directo /> : hoy && !lista ? <Box sx={{ fontSize: TAMANO.nota, overflowWrap: 'anywhere' }}>🎯 Hoy: <b>{hoy}</b></Box> : null}
+        {activa && ult ? <Box sx={{ ...GRIS, mt: '-4px' }}>Último: <b>{textoRegistro(ult)}</b></Box> : null}
+        {activa && meta && meta.suave ? <Box data-t="suave" sx={{ fontSize: TAMANO.nota, color: 'warning.main' }}>🟡 Hoy vas suave: repite <b>{textoRegistro(ult)}</b> y sube la próxima.</Box> : null}
+        {avisosRaros(f, sem, clave, reg, ult)}
+        {activa && bajonReps(fd, reg) ? <Box data-t="bajon" sx={{ fontSize: TAMANO.nota, p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.amarilloFondo, color: 'warning.main' }}>Si no llegas a {f.min}, pasa al siguiente.</Box> : null}
+        {activa ? <SiguienteSerie s={G.siguienteDeFila(ej, f, reg, sem)} /> : null}
+        <GymToque key={clave + '|' + est.hechas} clave={clave} fila={fd} reg={reg} ult={ult} sug={sug} unidad={unidad} paso={pasoDe(ej, unidad)} tope={topeEj} activa={activa} />
+      </Box>
+    );
+  }
   return (
     <Box component="section" key={clave} sx={{ borderLeft: '5px solid', borderLeftColor: BORDE[est.color] || tokens.line, bgcolor: est.color === 'sube' ? tokens.subeFondo : 'background.default', borderRadius: ESQUINA.campo, p: '10px', mb: '8px', display: 'grid', gap: '8px' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: TAMANO.nota }}>
@@ -413,7 +441,7 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
           {f.unidad !== 's' ? <RirAntes clave={clave} /> : null}
           <Box data-ancla={'serie-' + clave} sx={{ display: 'grid', gridTemplateColumns: '90px 1fr', gap: '8px', '& input': { minHeight: 44, minWidth: 0, boxSizing: 'border-box' } }}>
             <input type="text" inputMode="numeric" data-solo="reps" enterKeyHint="send" autoComplete="off" placeholder={repsDelPlan(f)} aria-label="Repeticiones de esta serie" title={'El plan es ' + repsDelPlan(f) + '. Vacío anota ' + f.min + '. Varias de una vez: 15 15'} data-serie={clave} />
-            <Button data-accion="serie" data-fila={clave} data-t={simple && est.hechas < est.plan ? 'listo-serie' : undefined} sx={{ minHeight: simple ? 56 : 44, minWidth: 0, whiteSpace: 'normal', lineHeight: 1.2, fontSize: simple ? 17 : undefined, fontWeight: simple ? 800 : undefined }}>{est.hechas >= est.plan ? '＋ Otra serie' : simple ? 'Listo' : '＋ Serie ' + (est.hechas + 1) + ' y descanso'}</Button>
+            <Button data-accion="serie" data-fila={clave} data-t={simple && est.hechas < est.plan ? 'listo-serie' : undefined} sx={{ minHeight: simple ? 56 : 44, minWidth: 0, whiteSpace: 'normal', lineHeight: 1.2, fontSize: simple ? 17 : undefined, fontWeight: simple ? 800 : undefined }}>{est.hechas >= est.plan ? '＋ Otra serie' : simple && esCuentaCliente() ? 'Listo' : '＋ Serie ' + (est.hechas + 1) + ' y descanso'}</Button>
           </Box>
         </>
       ) : null}
@@ -498,6 +526,17 @@ function TopeMaquina({ ej }: { ej: Fin }) {
         <CampoSolo aria-label={'Peso máximo de la máquina de ' + ej.nombre} inputMode="decimal" data-cambio="gym-tope-numero" data-ej={ej.id} defaultValue={escrito} placeholder={topeEnDiscos(ej, cfg) ? topeEnDiscos(ej, cfg) + ' discos' : !escrito && conocido != null ? String(conocido).replace('.', ',') : 'sin tope'} />
       </Box>
       <Box component="span" sx={{ fontSize: TAMANO.chica, color: 'text.secondary' }}>kg</Box>
+    </Box>
+  );
+}
+// kg o discos: en la tarjeta corta vive en «Más» (casi nunca cambia). Una por fila: el top y el back-off guardan su unidad aparte
+function unidadPeso(ej: Fin, sem: number, f: Fin, sufijo: string) {
+  const todo = e() as Fin, clave = f.id + sufijo, reg = regs(sem)[clave] || {}, filtro = G.filtroEn(ej, sem, sufijo);
+  const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaConExtras(todo, sem)), unidad = unidadParaHoja(reg, ult, G.pesoDeHoy(f, ej, sem, filtro));
+  return (
+    <Box key={clave} sx={{ display: 'flex', alignItems: 'center', gap: '8px', mb: '8px', fontSize: TAMANO.chica, color: 'text.secondary' }}>
+      <span>El peso{ej.filas.length > 1 ? ' de ' + f.tipo : ''} va en</span>
+      <NativeSelect key={unidad} defaultValue={unidad} input={<OutlinedInput />} inputProps={{ 'aria-label': 'Unidad', 'data-cambio': 'unidad', 'data-fila': clave } as object}><option>kg</option><option>discos</option></NativeSelect>
     </Box>
   );
 }
@@ -597,7 +636,7 @@ function molestia(ej: Fin, empezado: boolean) {
 }
 
 // abierto: siempre abierto (🎯 modo Entrenando: la única tarjeta que se ve)
-function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false, simple = false) {
+function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false, simple = cortoEn(sem)) {
   const est = e() as Fin, { ultimoEj, actualId } = G.verDia(), d = diaDe(ej), nombres = nombresBiserie(ej.nombre) as string[] | null, es = !sufijo && ej.id === actualId;
   const proxima = (ej.filas as Fin[]).findIndex((f) => { const x = estadoFila(filaDe(f, sem, est), regs(sem)[f.id + sufijo] || {}) as Fin; return x.hechas < x.plan; });
   const donde = proxima >= 0 ? proxima : (ej.filas as Fin[]).length - 1;
@@ -613,7 +652,7 @@ function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false, simple = 
       {simple ? null : tecnica(ej)}
       {simple || sem !== semanaActual() ? null : <TopeMaquina ej={ej} />}
       {!sufijo ? <AproxEjercicio ej={ej} sem={sem} /> : null}
-      {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id + sufijo, ej, i, i !== donde, simple))}
+      {(ej.filas as Fin[]).map((f, i) => fila(f, sem, f.id + sufijo, ej, i, i !== donde, simple, simple && conToque(f, ej)))}
       {simple || !(!sufijo && d) ? null : lineaTiempo(ej, d, sem)}
       {!sufijo && sem === semanaActual() ? molestia(ej, G.avanceEj(ej, sem).hechas > 0) : null}
       {simple || !(es && !sufijo) ? null : <Button variant="text" onClick={() => accion('gym-ocupada', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', mb: '4px' }}>⏭ Máquina ocupada: hago otro primero</Button>}
@@ -624,6 +663,7 @@ function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false, simple = 
           {nombres && !sufijo && d && d.id !== 'core' ? <Button variant="text" onClick={() => accion('gym-biserie', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', m: '2px 0 6px' }}>🔁 Separar en biserie: {nombres.join(' + ')}</Button> : null}
           {chipsVariante(ej, sem, sufijo)}
           {tecnica(ej)}
+          {(ej.filas as Fin[]).filter((f) => conToque(f, ej)).map((f) => unidadPeso(ej, sem, f, sufijo))}
           {sem === semanaActual() ? <TopeMaquina ej={ej} /> : null}
           {!sufijo && d ? lineaTiempo(ej, d, sem) : null}
           {es && !sufijo ? <Button variant="text" onClick={() => accion('gym-ocupada', { ej: ej.id })} sx={{ ...ENLACE, display: 'block', mb: '4px' }}>⏭ Máquina ocupada: hago otro primero</Button> : null}
@@ -636,7 +676,7 @@ function ejercicio(ej: Fin, sem: number, sufijo = '', abierto = false, simple = 
 }
 
 // Biserie: los dos ejercicios en una tarjeta (A1 y A2), cada uno con su peso, y una ronda que anota los dos y arranca el descanso
-function biserie(a: Fin, b: Fin, sem: number, abierto = false, simple = false) {
+function biserie(a: Fin, b: Fin, sem: number, abierto = false, simple = cortoEn(sem)) {
   const { ultimoEj, actualId } = G.verDia(), ea = G.avanceEj(a, sem), eb = G.avanceEj(b, sem), fa = ea.fila, fb = eb.fila;
   const plan = Math.max(ea.plan, eb.plan), ronda = Math.min(ea.hechas, eb.hechas) + 1;
   const descanso = Math.max(...[fa, fb, a.filas[0], b.filas[0]].filter(Boolean).map((f: Fin) => f.descanso));
@@ -680,7 +720,7 @@ function biserie(a: Fin, b: Fin, sem: number, abierto = false, simple = false) {
       {fa || fb
         ? <Box data-ronda="" sx={{ mt: '12px', p: '10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2 }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>{campo(fa, a, 'A1')}{campo(fb, b, 'A2')}</Box>
-            <Button fullWidth data-accion="gym-ronda" data-a={a.id} data-b={b.id} data-t={simple ? 'listo-serie' : undefined} sx={{ mt: '6px', minHeight: simple ? 56 : undefined, fontSize: simple ? 17 : undefined, fontWeight: simple ? 800 : undefined }}>{simple ? 'Listo' : '＋ Ronda ' + Math.min(ronda, plan) + ' de ' + plan + ' y descanso'}</Button>
+            <Button fullWidth data-accion="gym-ronda" data-a={a.id} data-b={b.id} data-t={simple ? 'listo-serie' : undefined} sx={{ mt: '6px', minHeight: simple ? 56 : undefined, fontSize: simple ? 17 : undefined, fontWeight: simple ? 800 : undefined }}>{simple && esCuentaCliente() ? 'Listo' : '＋ Ronda ' + Math.min(ronda, plan) + ' de ' + plan + ' y descanso'}</Button>
           </Box>
         : <Nota sx={{ textAlign: 'center' }}>✓ {plan} rondas hechas</Nota>}
       {simple ? null : <Button variant="text" onClick={() => accion('gym-biserie-quitar', { ej: a.id })} sx={ENLACE}>Ya no es biserie (separar las tarjetas)</Button>}
@@ -961,7 +1001,7 @@ export function dia(d: Fin, sem: number) {
       {marca}
       <ElegirModo />
       <GymFoco d={d} sem={sem} modo={modo} grupos={grupos} p={{
-        tarjeta: (g, s) => (g.length === 2 ? biserie(g[0], g[1], s, true, cliente) : ejercicio(g[0], s, '', true, cliente)),
+        tarjeta: (g, s) => (g.length === 2 ? biserie(g[0], g[1], s, true) : ejercicio(g[0], s, '', true)),
         contador: <ContadorEntreno d={d} sem={sem} />,
         informe: cliente || !r.hechas ? null : <InformeSesion d={d} sem={sem} hechas={r.hechas} plan={r.plan} />,
         core: core(d, sem), cardio: cardio(d, sem), analisis: cliente || !r.hechas ? null : analisis(d, sem), copiar: r.hechas ? copiarDia(d, sem) : null,

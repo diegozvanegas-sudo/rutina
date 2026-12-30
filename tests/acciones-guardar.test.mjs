@@ -244,3 +244,72 @@ test('el peso planeado del calentamiento es el mismo de la tarjeta', () => {
   const s = sembrarGym();
   assert.equal(gym.piezasGym.pesoPlaneado(s.d, s.sem).peso, s.dec().peso);
 });
+
+// ---------- 👆 Modo Directo: anotar de un toque ----------
+const conReloj = (f) => { let t = Date.now(); const m = mock.method(Date, 'now', () => t); try { f((ms) => { t += ms; }); } finally { m.mock.restore(); } };
+const regDe = (s) => e().semanas[s.sem]['zz-1'];
+
+test('👆 un toque guarda reps, «Te quedaban» y el peso que muestra la tarjeta, y arranca el descanso', () => conReloj((pasa) => {
+  const s = sembrarGym(), peso = s.dec().peso;
+  pasa(5000);
+  hacer('gym-toque', { fila: 'zz-1', reps: '8', v: '2' });
+  assert.equal(regDe(s).reps, '8');
+  assert.deepEqual(regDe(s).rirs, [2]);
+  assert.equal(Number(regDe(s).peso.replace(',', '.')), peso);
+  assert.equal(e().activo.tipo, 'descanso');
+  assert.ok(hoyD().entreno.inicio);
+  // Dos toques seguidos son uno; pasado un momento, sí es otra serie
+  pasa(200); hacer('gym-toque', { fila: 'zz-1', reps: '8', v: '2' });
+  assert.equal(regDe(s).reps, '8');
+  pasa(2000); hacer('gym-toque', { fila: 'zz-1', reps: '7', v: '4' });
+  assert.equal(regDe(s).reps, '8 7');
+  assert.deepEqual(regDe(s).rirs, [2, 4]);
+}));
+
+test('👆 lo que no vale no se guarda', () => conReloj((pasa) => {
+  const s = sembrarGym();
+  for (const [reps, v] of [['', '2'], ['0', '2'], ['abc', '2'], ['999', '2'], ['8', ''], ['8', '7']]) { pasa(5000); hacer('gym-toque', { fila: 'zz-1', reps, v }); }
+  assert.equal(regDe(s), undefined);
+}));
+
+test('👆 Deshacer deja la fila, el entreno y el descanso como estaban', () => conReloj((pasa) => {
+  const s = sembrarGym();
+  pasa(5000);
+  hacer('gym-toque', { fila: 'zz-1', reps: '8', v: '2' });
+  hacer('toast-deshacer');
+  assert.equal(regDe(s), undefined);
+  assert.equal(hoyD().entreno, undefined);
+  assert.equal(e().activo, null);
+  // Con una serie antes, solo quita la última
+  pasa(5000); hacer('gym-toque', { fila: 'zz-1', reps: '9', v: '1' });
+  const antes = JSON.stringify(regDe(s));
+  pasa(5000); hacer('gym-toque', { fila: 'zz-1', reps: '8', v: '0' });
+  hacer('toast-deshacer');
+  assert.equal(JSON.stringify(regDe(s)), antes);
+}));
+
+test('👆 corregir y borrar una serie no tocan las demás, y se pueden deshacer', () => conReloj((pasa) => {
+  const s = sembrarGym();
+  for (const [reps, v] of [['10', '3'], ['9', '2'], ['8', '1']]) { pasa(5000); hacer('gym-toque', { fila: 'zz-1', reps, v }); }
+  hacer('gym-corregir', { fila: 'zz-1', serie: '0', reps: '11', v: '4' });
+  assert.equal(regDe(s).reps, '11 9 8');
+  assert.deepEqual(regDe(s).rirs, [4, 2, 1]);
+  const horas = [...regDe(s).horas];
+  hacer('gym-borrar-serie', { fila: 'zz-1', serie: '1' });
+  assert.equal(regDe(s).reps, '11 8');
+  assert.deepEqual(regDe(s).rirs, [4, 1]);
+  assert.deepEqual(regDe(s).horas, [horas[0], horas[2]]);
+  hacer('toast-deshacer');
+  assert.equal(regDe(s).reps, '11 9 8');
+  hacer('gym-borrar-serie', { fila: 'zz-1', serie: '9' });
+  assert.equal(regDe(s).reps, '11 9 8');
+}));
+
+test('👆 Deshacer respeta el peso que cambiaste después de guardar', () => conReloj((pasa) => {
+  const s = sembrarGym();
+  pasa(5000); hacer('gym-toque', { fila: 'zz-1', reps: '8', v: '2' });
+  hacer('peso', { fila: 'zz-1' }, '70');
+  hacer('toast-deshacer');
+  assert.equal(regDe(s).peso, '70');
+  assert.equal(regDe(s).reps, undefined);
+}));

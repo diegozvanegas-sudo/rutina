@@ -20,7 +20,7 @@ import { miRol, correoSesion } from '../permisos.js';
 import { listaMovilidad, marcarMovilidad, RUTINAS_MOVILIDAD } from '../movilidad.js';
 import { CARDIO } from '../datos_iniciales.js';
 import { tip, registrar, toast, copiarTexto } from '../ui.js';
-import { iniciar } from '../temporizador.js';
+import { iniciar, detener } from '../temporizador.js';
 import { compartirImagen } from '../imagen.js';
 import { compartirRutina } from '../imagen-rutina.js';
 import './plan12.js';
@@ -32,6 +32,7 @@ import { opcEj, esCorporal, pasoDe, ponerRir, recortarRirs, rirDeSerie } from '.
 import { interpretarGym, desdeFormulario, unidadParaHoja } from '../gym-rapido.js';
 import { momento, buscarFila as filaEn, livianoHoy as esLiviano, metaDe as metaDeFila, metaVista as metaVistaDe, pesoDeHoy as pesoDeFila, veredictoFila as veredictoDe, decisionFila as decisionDe, subidasDelDia as subidasDe, olvidarSubidas } from '../peso-hoy.js';
 import { pesoAlAnotar, textoPeso } from '../anotar-serie.js';
+import { rirValido, repsValidas, conSerie, quitarSerie } from '../gym-toque.js';
 import { topeConocido, topeDe, topePedido } from '../maquinas-tope.js';
 
 
@@ -332,7 +333,10 @@ export const estaSaltado = (id) => saltados.has(id);
 
 // ＋ Día extra de otra fecha: ya pasó, así que anotarlo no arranca el contador de hoy, ni el descanso, ni pone horas
 const extraAtrasado = (id, d) => { const x = id.includes('@') ? buscarDia(e(), id.split('@')[1]) : d, en = entrenoHoy(); return !!(x && x.extra && x.fecha !== iso() && !(en && en.dia === x.id)); };
-function cambiarReps(id, texto, silencio = false, sem = semanaVista) {
+// deshacer: con él, el aviso trae el botón Deshacer. Devuelve si ya avisó algo (récord, completo…)
+function cambiarReps(id, texto, silencio = false, sem = semanaVista, deshacer = null) {
+  let aviso = false;
+  const decir = (m) => { aviso = true; toast(m, deshacer); };
   marcarVariante(id, sem);
   const info = buscarFila(id, sem), reg = (registros(sem)[id] ??= {}), i = info.ej.filas.indexOf(info.f), filtro = filtroEn(info.ej, sem, sufijoDe(id));
   const esRecord = () => records(historial(e().semanas, rutinaConExtras(e()), info.ej, i, sem, filtro ? filtro.v : null)).some((p) => p.semana === sem);
@@ -391,30 +395,31 @@ function cambiarReps(id, texto, silencio = false, sem = semanaVista) {
     } catch { /* sigue el descanso de la fila */ }
   }
   if (!silencio && !extraAtrasado(id, info.d) && ahora > antes && ahora !== series && !enBiserie(info.d.ejercicios, info.ej)) iniciar('descanso', descanso, info.ej.nombre);
-  if (!silencio && ahora > antes && !eraRecord && esRecord()) toast('🏆 ¡Récord en ' + nombreConVariante(info.ej, filtro && filtro.v) + '! Tu mejor 1RM estimado');
-  else if (!silencio && ahora > series && ahora > antes) toast('＋ Serie de más: entra en el volumen y en la decisión');
-  else if (!silencio && ahora >= series && ahora > antes) toast(descarga ? '🔻 ' + info.ej.nombre + ' listo: en descarga, con esto basta' : enTopeMaquina ? '🏋️ Tope de la máquina: la próxima, el mismo peso y otra forma de avanzar' : estadoFila(info.f, reg).color === 'sube' && !info.ej.calentamiento ? '⬆ ¡Tope del rango! Sube peso la próxima semana' : '✓ ' + info.ej.nombre + ' completo');
+  if (!silencio && ahora > antes && !eraRecord && esRecord()) decir('🏆 ¡Récord en ' + nombreConVariante(info.ej, filtro && filtro.v) + '! Tu mejor 1RM estimado');
+  else if (!silencio && ahora > series && ahora > antes) decir('＋ Serie de más: entra en el volumen y en la decisión');
+  else if (!silencio && ahora >= series && ahora > antes) decir(descarga ? '🔻 ' + info.ej.nombre + ' listo: en descarga, con esto basta' : enTopeMaquina ? '🏋️ Tope de la máquina: la próxima, el mismo peso y otra forma de avanzar' : estadoFila(info.f, reg).color === 'sube' && !info.ej.calentamiento ? '⬆ ¡Tope del rango! Sube peso la próxima semana' : '✓ ' + info.ej.nombre + ' completo');
   guardar();
+  return aviso;
 }
 
 // ✍️ Anotar series, venga de donde venga (＋ Serie, la ronda de la biserie o la hoja 🏋️): pone el peso (src/anotar-serie.js),
 // suma las reps y guarda «Te quedaban». reps: las nuevas en texto («10 9»). rirs: uno por serie nueva (sin él, se elige después).
 // pedido y unidad: los de la casilla de la hoja. desdeCero: cambia lo que había en vez de sumar.
 // Devuelve cuántas había (antes) y si el peso bajó al máximo de la máquina (alTope)
-function anotarSeries(id, reps, { sem = semanaVista, pedido = null, unidad = '', rirs = null, silencio = false, desdeCero = false } = {}) {
+function anotarSeries(id, reps, { sem = semanaVista, pedido = null, unidad = '', rirs = null, silencio = false, desdeCero = false, deshacer = null } = {}) {
   marcarVariante(id, sem);
   const { ej, f } = buscarFila(id, sem), reg = (registros(sem)[id] ??= {}), filtro = filtroEn(ej, sem, sufijoDe(id)), antes = desdeCero ? 0 : repsDe(reg.reps).length;
   if (pedido != null && !reg.unidad) reg.unidad = unidadPedida(unidad) || 'kg';
   const sug = pesoDeHoy(f, ej, sem, filtro), u = unidadParaHoja(reg, ultimoRegistro(e().semanas, f, sem, filtro, rutinaConExtras(e())), sug);
   const { peso, alTope } = pesoAlAnotar({ reg, pedido, sugerido: sug && sug.peso, tope: topeDe(ej, (e().config && e().config.topesMaquina) || {}, u), propio: !!ej.calentamiento || esCorporal(ej) });
   if (peso != null) reg.peso = peso;
-  cambiarReps(id, ((antes ? String(reg.reps).trim() + ' ' : '') + reps).trim(), silencio, sem);
+  const aviso = cambiarReps(id, ((antes ? String(reg.reps).trim() + ' ' : '') + reps).trim(), silencio, sem, deshacer);
   if (rirs) {
     for (let i = antes; i < repsDe(reg.reps).length; i++) ponerRir(reg, rirs[i - antes], i);
     guardar();
   }
-  if (alTope) toast('🏋️ Quedó en ' + peso + ' ' + (reg.unidad || 'kg') + ': es el máximo de la máquina');
-  return { antes, alTope };
+  if (alTope) toast('🏋️ Quedó en ' + peso + ' ' + (reg.unidad || 'kg') + ': es el máximo de la máquina', deshacer);
+  return { antes, alTope, aviso: aviso || alTope };
 }
 
 // Si la serie nueva (escrita a mano o en una ronda) quedó sin reserva, se avisa. «＋ Serie» no llega aquí: la pide antes.
@@ -426,6 +431,29 @@ function avisarRirVacio(id, antes) {
   const n = repsDe(reg.reps).length;
   for (let i = antes; i < n; i++) if (rirDeSerie(reg, i) == null) { toast('Elige cuántas te quedaban'); return; }
 }
+
+// ↩ Foto de una fila (y del entreno) para poder deshacer lo último que se anotó, corrigió o borró en ella
+function fotoFila(id) {
+  const sem = semanaVista, regs = registros(sem), antes = regs[id] ? JSON.stringify(regs[id]) : null, info = buscarFila(id, sem), activo = e().activo;
+  const fecha = entrenoDeAyer() ? sumarDias(iso(), -1) : iso(), entreno = JSON.stringify((e().dias[fecha] || {}).entreno || null), foco = elegido;
+  // volver.peso: el peso que quedó al guardar. Si después lo cambiaste, ese cambio es tuyo y se respeta
+  const volver = () => {
+    const ahora = registros(sem), ya = ahora[id] || {}, suyo = volver.peso !== undefined && ya.peso !== volver.peso ? { peso: ya.peso, unidad: ya.unidad } : null;
+    if (antes) ahora[id] = JSON.parse(antes); else delete ahora[id];
+    if (suyo) Object.assign((ahora[id] ??= {}), suyo);
+    const x = JSON.parse(entreno);
+    if (x) diaDe(fecha).entreno = x; else if (e().dias[fecha]) delete e().dias[fecha].entreno;
+    // El descanso que arrancó esa serie sobra
+    if (e().activo && e().activo !== activo && e().activo.tipo === 'descanso') detener();
+    ultimoEj = info.ej.id; elegido = foco;
+    guardar();
+    toast('↩ Listo, quedó como antes');
+  };
+  return volver;
+}
+// Un segundo toque seguido (dedo nervioso) no anota otra serie
+let ultimoToque = 0;
+const TOQUE_DOBLE = 700;
 
 function elegirVariante(id, v, sufijo = '') {
   const ej = ejPorId(id);
@@ -771,6 +799,40 @@ registrar({
       const tarjeta = [...document.querySelectorAll('[data-ancla^="ej-"]')].find((t) => t.dataset.ancla === 'ej-' + ejId), sig = tarjeta && tarjeta.querySelector('[data-serie]');
       if (sig) { sig.focus({ preventScroll: true }); sig.scrollIntoView({ block: 'nearest' }); }
     }, 80);
+  },
+  // 👆 Modo Directo (pantallas/GymToque.tsx): tocar «Te quedaban» guarda la serie con las reps que se ven y arranca el descanso
+  'gym-toque'({ fila: id, reps, v }) {
+    const info = buscarFila(id), n = numero(reps);
+    if (!info || !rirValido(v)) return;
+    if (!repsValidas(n)) { toast('Revisa las reps de la serie'); return; }
+    if (Math.abs(Date.now() - ultimoToque) < TOQUE_DOBLE) return;
+    ultimoToque = Date.now();
+    const deshacer = fotoFila(id), { aviso } = anotarSeries(id, textoPeso(n), { rirs: [Number(v)], deshacer });
+    const reg = registros(semanaVista)[id], p = numero(reg.peso);
+    deshacer.peso = reg.peso ?? '';
+    if (aviso) return;
+    toast('✓ ' + (p != null ? formatoPeso(p) + ' ' + (reg.unidad || 'kg') + ' × ' : 'Sin peso × ') + textoPeso(n) + ', te quedaban ' + (Number(v) === 4 ? '4+' : v), deshacer);
+  },
+  'gym-corregir'({ fila: id, serie, reps, v }) {
+    const reg = registros(semanaVista)[id], k = Number(serie), n = numero(reps);
+    if (!reg || !rirValido(v) || !(k >= 0 && k < repsDe(reg.reps).length)) return;
+    if (!repsValidas(n)) { toast('Revisa las reps de la serie'); return; }
+    ultimoToque = Date.now();
+    const deshacer = fotoFila(id);
+    cambiarReps(id, conSerie(reg, k, n), true);
+    ponerRir(reg, v, k);
+    guardar();
+    toast('✓ Serie ' + (k + 1) + ' corregida', deshacer);
+  },
+  'gym-borrar-serie'({ fila: id, serie }) {
+    const reg = registros(semanaVista)[id], k = Number(serie);
+    if (!reg || !(k >= 0 && k < repsDe(reg.reps).length)) return;
+    const deshacer = fotoFila(id);
+    quitarSerie(reg, k);
+    cambiarReps(id, reg.reps, true);
+    ultimoEj = buscarFila(id).ej.id;
+    guardar();
+    toast('Serie ' + (k + 1) + ' borrada', deshacer);
   },
   // 🏋️ Botón Gym de hoy: varios ejercicios del día de una vez. No arranca el reloj ni el descanso (el entreno ya pasó).
   // filas: JSON [{ id, reps, peso }] de las casillas. texto: el renglón de antes, por si llega uno viejo.

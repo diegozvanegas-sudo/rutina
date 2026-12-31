@@ -43,6 +43,23 @@ export default async (p) => {
     falla(c && !c.inicio && c.acumulado >= 1, 'el cronómetro de lectura no contó: ' + JSON.stringify(c));
   }
 
+  // 🎯 Esta semana: los pasos de hoy (8.000) no llegan a 10.000; con 10.000 sí, y se cambia la meta de entrenos
+  const fila = (k) => p.ev(`(document.querySelector('[data-meta-semana="${k}"]') || {}).innerText || ''`);
+  const pasosAntes = parseInt((/(\d+) \/ 7/.exec(await fila('pasos')) || [])[1], 10);
+  await escribirCampo('Pasos de hoy', '10000');
+  await a.dormir(300);
+  falla((await fila('pasos')).includes((pasosAntes + 1) + ' / 7'), 'la semana no sumó los pasos de hoy: ' + (await fila('pasos')));
+  falla((await fila('entrenos')).includes('/ 5'), 'la meta de entrenos no es 5: ' + (await fila('entrenos')));
+  await tocarTexto('✏️ Cambiar mis metas');
+  await a.dormir(400);
+  await tocarTexto('Bajar 🏋️ Entrenos de fuerza (días)');
+  await escribirCampo('🍽️ Calorías por día', '2000');
+  await a.dormir(300);
+  const ms = (await p.estado()).config.metasSemana || {};
+  falla(ms.entrenos === 4 && ms.kcal === 2000, 'no guardó las metas de la semana: ' + JSON.stringify(ms));
+  falla((await fila('entrenos')).includes('/ 4'), 'la fila no cambió a 4');
+  await paso('metas de la semana');
+
   falla(await p.sinDesborde(), 'se sale de la pantalla en el computador');
   await p.foto('metas-pc');
   await p.celular();

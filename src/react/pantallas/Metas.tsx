@@ -14,6 +14,7 @@ import { Campo, DOS } from '../ui/Campo';
 import { TituloPantalla, Nota, Parrafo } from '../ui/Textos';
 import { Avance } from '../ui/Varios';
 import { Ajustar } from '../ui/Rapido';
+import { MetasSemana } from './MetasSemana';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -92,15 +93,17 @@ export default function Metas() {
   const letra = (f: string) => 'LMMJVSD'[(diaSemana(f) as number) - 1], ks = visibles(e.config, 'metas') as string[];
   if (!ks.length) return (
     <>
-      <TituloPantalla>Metas del día</TituloPantalla>
+      <TituloPantalla>Metas</TituloPantalla>
+      <MetasSemana />
       <Card component="section"><Parrafo>No tienes metas a la vista.</Parrafo><Button href="#editar/pantallas">Elegir metas →</Button></Card>
     </>
   );
   return (
     <>
-      <TituloPantalla>Metas del día</TituloPantalla>
+      <TituloPantalla>Metas</TituloPantalla>
+      <MetasSemana />
       <Card component="section" sx={{ mb: '14px' }}>
-        <Box sx={{ ...FILA, mb: '6px' }}><b>Hoy</b><Box component="span" sx={{ fontSize: TAMANO.cifraGrande, fontWeight: 800 }}>{pct(hoy.total)}</Box></Box>
+        <Box sx={{ ...FILA, mb: '6px' }}><b>Metas de hoy</b><Box component="span" sx={{ fontSize: TAMANO.cifraGrande, fontWeight: 800 }}>{pct(hoy.total)}</Box></Box>
         <Avance parte={hoy.total} />
       </Card>
       <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '16px' }}>{ks.map((k) => meta(e, k, hoy))}</Card>

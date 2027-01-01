@@ -76,7 +76,7 @@ registrar({
     const r = aplicarPlan(e(), a);
     guardar();
     if (r) compartirAvance(true);
-    if (r) toast('✓ Plan listo: ' + cuantos(r.dias, 'día', 'días') + ' en 🏋️ Gym y ' + cuantos(r.planes, 'plan', 'planes') + ' en 🥗 Dieta');
+    if (r) toast('✓ Plan listo: ' + cuantos(r.dias, 'día', 'días') + ' en 🏋️ Gym y ' + cuantos(r.planes, 'plan', 'planes') + ' en 🥗 Dieta' + (r.planes && e().dieta.corte && e().dieta.corte.tipo === 'mini' ? ' (las comidas, cuando termines el minicut)' : ''));
   },
   'ent-volver'() {
     if (!confirm('¿Volver a tu rutina y tus comidas de antes de usar el plan del entrenador?')) return;

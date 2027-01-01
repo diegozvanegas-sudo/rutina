@@ -4,6 +4,7 @@
 // Al terminarlo vuelven tus macros de antes y los planes se recalculan con tu peso de ese momento. Sin pantalla.
 import { objetivo, recalcular, totalPlan, kcalDeMacros, macrosPorKg } from './dieta.js';
 import { sumarDias, diasEntre } from './fechas.js';
+import { ALIMENTOS } from './datos_dieta.js';
 
 // kcal por kg de cada día (con 87 kg: pierna 2.150, torso 2.000, descanso 1.700, fútbol 2.400)
 export const CORTE = { kcalKg: { inferior: 24.7, superior: 23, descanso: 19.5, futbol: 27.6 }, protKg: 2.3, grasaKg: 0.65, carbMinKg: 0.7, semanas: 6 };
@@ -62,11 +63,19 @@ export function empezarCorte(dt, peso, hoy) {
 /** Termina el corte: vuelven tus macros de antes y los planes se recalculan con el peso de hoy */
 export function terminarCorte(dt, peso) {
   if (!dt.corte) return null;
-  const a = dt.corte.antes, c = { ...dt.config, protKg: a.protKg, carbKg: a.carbKg, grasaKg: a.grasaKg };
+  const mini = dt.corte.antes.planes, a = dt.corte.antes, c = { ...dt.config, protKg: a.protKg, carbKg: a.carbKg, grasaKg: a.grasaKg };
   if (a.protFija) c.protFija = a.protFija; else delete c.protFija;
   if (!c.carbKg) delete c.carbKg;
   if (!c.grasaKg) delete c.grasaKg;
   dt.anterior = null;
+  // El minicut cambió las comidas enteras: vuelven las tuyas tal cual, sin recalcular (lo que ajustaste a mano no se toca)
+  if (mini) {
+    const fue = dt.corte;
+    dt.planes = mini;
+    dt.config = { ...c, pesoBase: a.pesoBase };
+    delete dt.corte;
+    return { resultados: [], fue };
+  }
   const resultados = TIPOS_CORTE.filter((t) => dt.planes[t]).map((t) => [t, recalcular(dt.planes[t], dt.alimentos, objetivo(c, t, peso))]);
   for (const [t, x] of resultados) dt.planes[t] = x.plan;
   dt.config = { ...c, pesoBase: peso };
@@ -79,9 +88,9 @@ export function terminarCorte(dt, peso) {
 export function estadoCorte(dt, hoy, pesoHoy) {
   const k = dt.corte;
   if (!k) return null;
-  const dias = diasEntre(k.inicio, hoy), total = CORTE.semanas * 7;
+  const semanas = k.semanas || CORTE.semanas, dias = diasEntre(k.inicio, hoy), total = semanas * 7;
   return {
-    semana: Math.min(CORTE.semanas, Math.floor(dias / 7) + 1), semanas: CORTE.semanas, faltan: Math.max(0, diasEntre(hoy, k.fin)),
+    mini: k.tipo === 'mini', dia: dias + 1, semana: Math.min(semanas, Math.floor(dias / 7) + 1), semanas, faltan: Math.max(0, diasEntre(hoy, k.fin)),
     vencido: hoy >= k.fin, parte: Math.min(1, dias / total), bajado: pesoHoy ? Math.round((k.peso - pesoHoy) * 10) / 10 : null,
   };
 }
@@ -93,3 +102,82 @@ export function promedioSemana(planes, alimentos) {
   for (const [t, n] of Object.entries(cuantos)) if (planes[t]) { kcal += totalPlan(planes[t], alimentos).kcal * n; dias += n; }
   return dias ? Math.round(kcal / dias) : 0;
 }
+
+// ---------- ⚡ Minicut: 3 semanas con comidas fijas ----------
+// A diferencia del corte de 6 semanas, no escala tus planes: pone estas comidas (pensadas para 91 kg; con otro peso cambian las
+// cantidades) y guarda los planes tuyos enteros en dt.corte.antes.planes; quien cambie «tus planes» usa planesPropios. La recarga come como un descanso: son solo 3 semanas.
+// kcalMin: si el día de descanso queda por debajo, la app no lo ofrece (con menos de ~65 kg sería muy poca comida)
+export const MINI = { semanas: 3, pesoBase: 91, kcalMin: 1200, mantenimientoKg: 27.5 };
+const it = (alimento, cant) => ({ alimento, cant });
+const DESAYUNO = { nombre: 'Desayuno', items: [it('huevo', 5), it('avena', 50), it('cafe', 1)] };
+const PRE = { nombre: 'Pre-entreno', items: [it('proteina', 1), it('platano', 1)] };
+const DESCANSO = [
+  { nombre: 'Desayuno', items: [it('huevo', 6), it('almendras', 15), it('cafe', 1)] },
+  { nombre: 'Almuerzo', items: [it('carne', 180), it('arroz', 100), it('verdura', 200), it('ensalada', 1)] },
+  { nombre: 'Merienda', items: [it('proteina', 1), it('platano', 1)] },
+  { nombre: 'Cena', items: [it('pollo', 250), it('verdura', 200)] },
+];
+const torso = (arrozAlmuerzo, arrozCena) => [
+  DESAYUNO,
+  { nombre: 'Almuerzo', items: [it('carne', 180), it('arroz', arrozAlmuerzo), it('ensalada', 1)] },
+  PRE,
+  { nombre: 'Cena', items: [it('pollo', 250), it('arroz', arrozCena), it('verdura', 200)] },
+];
+const COMIDAS_MINI = {
+  inferior: torso(200, 200),
+  superior: torso(150, 150),
+  futbol: [
+    DESAYUNO,
+    { nombre: 'Almuerzo', items: [it('carne', 180), it('arroz', 250), it('ensalada', 1)] },
+    { nombre: 'Pre-partido (2-3 h antes)', items: [it('pollo', 120), it('arroz', 200)] },
+    { nombre: 'Antes de jugar (1 h)', items: [it('platano', 1)] },
+    { nombre: 'Cena post-partido', items: [it('pollo', 200), it('arroz', 200), it('verdura', 150)] },
+  ],
+  descanso: DESCANSO,
+  recarga: DESCANSO,
+};
+export const TIPOS_MINI = Object.keys(COMIDAS_MINI);
+const copia = (o) => JSON.parse(JSON.stringify(o));
+/** Tus planes de siempre: durante el minicut son los guardados, no las comidas de estas 3 semanas */
+export const planesPropios = (dt) => (dt.corte && dt.corte.antes.planes) || dt.planes;
+
+/** Cómo quedarían los planes en el minicut, sin cambiar nada: { config, alimentos, resultados, disponible }.
+ *  alimentos: los tuyos más los del minicut que hubieras borrado */
+export function planMini(dt, peso) {
+  const usados = new Set(Object.values(COMIDAS_MINI).flat().flatMap((c) => c.items.map((i) => i.alimento)));
+  const alimentos = [...dt.alimentos, ...copia(ALIMENTOS.filter((a) => usados.has(a.id) && !dt.alimentos.some((x) => x.id === a.id)))];
+  const base = dt.config.carbKg ? dt.config : { ...dt.config, ...macrosPorKg(dt.planes, dt.alimentos, dt.config.pesoBase || peso) };
+  const config = { ...base, protKg: { ...base.protKg }, carbKg: { ...base.carbKg }, grasaKg: { ...(base.grasaKg || {}) } };
+  delete config.protFija;
+  const r2 = (n) => Math.round((n / MINI.pesoBase) * 100) / 100;
+  const resultados = TIPOS_MINI.filter((t) => dt.planes[t]).map((t) => {
+    const plan = { ...copia(dt.planes[t]), comidas: copia(COMIDAS_MINI[t]) }, x = totalPlan(plan, alimentos);
+    config.protKg[t] = r2(x.p); config.carbKg[t] = r2(x.c); config.grasaKg[t] = r2(x.g);
+    const r = peso === MINI.pesoBase ? { plan, despues: x } : recalcular(plan, alimentos, objetivo(config, t, peso));
+    return [t, { plan: r.plan, antes: totalPlan(dt.planes[t], dt.alimentos), despues: r.despues }];
+  });
+  const menor = Math.min(...resultados.map(([, r]) => r.despues.kcal));
+  return { config, alimentos, resultados, disponible: resultados.length > 0 && menor >= MINI.kcalMin };
+}
+
+/** Empieza el minicut: guarda tus planes y macros, y pone las comidas de las 3 semanas. null si ya hay un corte o no se ofrece */
+export function empezarMini(dt, peso, hoy) {
+  if (dt.corte) return null;
+  const r = planMini(dt, peso), cfg = dt.config;
+  if (!r.disponible) return null;
+  dt.corte = {
+    tipo: 'mini', semanas: MINI.semanas, inicio: hoy, fin: sumarDias(hoy, MINI.semanas * 7), peso,
+    antes: { protKg: cfg.protKg, carbKg: cfg.carbKg, grasaKg: cfg.grasaKg, protFija: cfg.protFija ?? null, pesoBase: cfg.pesoBase, planes: copia(dt.planes) },
+  };
+  dt.anterior = null;
+  delete dt.carbAnterior;
+  dt.alimentos = r.alimentos;
+  dt.config = { ...r.config, pesoBase: peso };
+  for (const [t, x] of r.resultados) dt.planes[t] = x.plan;
+  return r;
+}
+
+/** Calorías para las 2 semanas de después, redondeadas a 50 */
+export const mantenimiento = (peso) => Math.round((peso * MINI.mantenimientoKg) / 50) * 50;
+/** Un tercio menos de series: 5 → 3, 4 → 3, 3 → 2; con 2 o menos quedan igual */
+export const seriesMini = (n) => (n >= 3 ? Math.round((n * 2) / 3) : n);

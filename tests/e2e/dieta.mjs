@@ -187,4 +187,38 @@ export default async (p) => {
   }
   await p.computador();
   console.log('✓ Dieta');
+
+  // ⚡ Minicut: ver las comidas, empezarlo (cambia los planes y guarda los tuyos), recargar y terminarlo (vuelven)
+  await p.computador();
+  await pestana('corte');
+  const planesAntes = (await dieta()).planes, nombres = (x) => JSON.stringify(Object.entries(x).sort().map(([t, pl]) => [t, pl.comidas.map((c) => [c.nombre, c.items.map((i) => [i.alimento, i.cant])])]));
+  falla(await p.cuantos('#vista [data-t=mini]') === 1 && await p.cuantos('#vista [data-t=mini-semana] li') === 7, 'no salió el minicut con la semana de entreno');
+  await tocarTexto('🔥 Agresivo · 6 sem');
+  falla(await p.cuantos('#vista [data-t=corte-empezar]') === 1, 'no salió el corte agresivo de 6 semanas');
+  await tocarTexto('⚡ Minicut · 3 sem');
+  await p.foto('dieta-minicut-pc');
+  await p.tocar('#vista [data-t=mini-empezar]');
+  await p.tocar('#vista [data-t=mini-si]');
+  await a.dormir(400);
+  let dm = await dieta();
+  falla(dm.corte && dm.corte.tipo === 'mini' && dm.corte.inicio === hoy && dm.planes.descanso.comidas[3].items.length === 2, 'no empezó el minicut: ' + JSON.stringify(dm.corte));
+  falla(nombres(dm.corte.antes.planes) === nombres(planesAntes), 'no guardó los planes de antes');
+  await p.recargar();
+  await p.ir('dieta');
+  await pestana('corte');
+  falla((await p.leer('#vista [data-t=corte-activo]') || '').includes('Minicut · semana 1 de 3'), 'al recargar no sigue el minicut');
+  await p.cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 800, deviceScaleFactor: 2, mobile: true });
+  await a.dormir(300);
+  falla(await p.sinDesborde(), 'el minicut se sale de la pantalla a 320 px');
+  await p.foto('dieta-minicut-320');
+  await p.ev(`document.querySelector('#vista [data-t=mini-semana]').scrollIntoView({block:'start'})`);
+  await a.dormir(300);
+  await p.foto('dieta-minicut-entreno-320');
+  await p.computador();
+  await p.tocar('#vista [data-t=corte-terminar]');
+  await p.tocar('#vista [data-t=corte-terminar-si]');
+  await a.dormir(400);
+  dm = await dieta();
+  falla(!dm.corte && nombres(dm.planes) === nombres(planesAntes), 'al terminar no volvieron tus comidas');
+  await paso('minicut');
 };

@@ -1,5 +1,6 @@
 // Editar hábitos, rutina, sesiones y pantallas: agregar, cambiar, duplicar, reordenar, mover y borrar.
 // Cada campo lleva data-ruta ("rutina.0.ejercicios.3.nombre") y se guarda al salir de él.
+import { planesPropios } from '../corte.js';
 import { trasMover, trasBorrar, trasInsertar } from '../item-abierto.js';
 import { e, guardar, repintar, semanaActual } from '../estado.js';
 import { congelarAntesDe, esDeRutina } from '../rutina-versiones.js';
@@ -302,7 +303,7 @@ registrar({
   'ed-borrar'({ lista: ruta, i, nombre }) {
     const arr = obtener(ruta), item = arr[Number(i)];
     if (ruta === 'sesiones' && e().habitos.some((h) => h.sesion === item.id)) { toast('Esa sesión la usa un hábito de la mañana: cámbialo primero'); return; }
-    if (ruta === 'dieta.alimentos' && Object.values(e().dieta.planes).some((p) => p.comidas.some((c) => c.items.some((x) => x.alimento === item.id)))) {
+    if (ruta === 'dieta.alimentos' && [...Object.values(e().dieta.planes), ...Object.values(planesPropios(e().dieta))].some((p) => p.comidas.some((c) => c.items.some((x) => x.alimento === item.id)))) {
       toast('Ese alimento está en un plan: quítalo de las comidas primero'); return;
     }
     if (ruta === 'finanzas.categorias.gasto' && e().finanzas.movimientos.some((m) => m.categoria === item.id)) {

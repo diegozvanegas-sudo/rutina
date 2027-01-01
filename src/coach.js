@@ -3,6 +3,7 @@
 //   · aplicarPlan: el cliente lo usa como su rutina y sus comidas (guarda antes lo que tenía, para volver)
 //   · resumenAvance: lo que el cliente le comparte (series por semana, peso, fuerza, sueño y check-ins). Nunca sus datos completos
 // En el cliente: estado.miEntrenador = { lista: [{ id, entrenador, plan, plan_version }], aplicado: { [id]: version }, antes, checkins: [], compartido }
+import { planesPropios } from './corte.js';
 import { resumenSemana, progresoMes } from './gym.js';
 import { rutinaDe } from './descarga.js';
 import { pesos } from './dieta.js';
@@ -54,13 +55,14 @@ export function aplicarPlan(estado, a) {
   const plan = a && a.plan;
   if (!plan || !Array.isArray(plan.rutina)) return null;
   const m = (estado.miEntrenador ??= {});
-  if (!m.antes) m.antes = { fecha: iso(), rutina: copia(estado.rutina), planes: copia((estado.dieta && estado.dieta.planes) || {}) };
+  if (!m.antes) m.antes = { fecha: iso(), rutina: copia(estado.rutina), planes: copia((estado.dieta && planesPropios(estado.dieta)) || {}) };
   const core = estado.rutina.find((d) => d.id === 'core');
   estado.rutina = copia(plan.rutina);
   if (core && !estado.rutina.some((d) => d.id === 'core')) estado.rutina.push(core);
   const tipos = Object.keys((plan.dieta && plan.dieta.planes) || {});
   if (estado.dieta) {
-    for (const t of tipos) estado.dieta.planes[t] = copia(plan.dieta.planes[t]);
+    // En un minicut van a los planes guardados: se ven al terminarlo
+    for (const t of tipos) planesPropios(estado.dieta)[t] = copia(plan.dieta.planes[t]);
     for (const al of plan.alimentos || []) if (!estado.dieta.alimentos.some((x) => x.id === al.id)) estado.dieta.alimentos.push(copia(al));
   }
   if (tipos.length) m.comidas = true;
@@ -73,7 +75,9 @@ export function volverAntes(estado) {
   const m = estado.miEntrenador;
   if (!m || !m.antes) return false;
   estado.rutina = copia(m.antes.rutina);
-  if (estado.dieta) estado.dieta.planes = copia(m.antes.planes);
+  const dt = estado.dieta;
+  if (dt && planesPropios(dt) !== dt.planes) dt.corte.antes.planes = copia(m.antes.planes);
+  else if (dt) dt.planes = copia(m.antes.planes);
   delete m.antes;
   delete m.comidas;
   m.aplicado = {};

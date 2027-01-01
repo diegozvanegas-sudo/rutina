@@ -1,5 +1,10 @@
 # Decisiones
 
+## 2027-01-01 · ⚡ Minicut de 3 semanas al lado del corte de 6
+- El corte agresivo escala tus planes; el minicut pone comidas fijas (`COMIDAS_MINI`, src/corte.js) y guarda tus planes enteros en `dieta.corte.antes.planes`: al terminar vuelven con las mismas cantidades, sin recalcular. Un plan del entrenador usado durante el minicut va a los guardados (`planesPropios`). Lo editado en los planes durante el minicut se pierde.
+- La recarga come como un descanso: son solo 3 semanas. No se ofrece si algún día queda por debajo de 1.200 kcal.
+- El entreno es una guía; el Gym no cambia las series solo.
+
 ## 2026-12-30 · 🏋️ El rol Cliente es la sesión «solo gym»
 - Diego eligió ampliar el rol Cliente en vez de crear otro: Gym, Dieta, Suplementos, Progreso, Sesiones, Mi entrenador y Ajustes (cambia lo del 2026-12-23 y 2026-12-29).
 - Progreso no le muestra plata, puntaje del día, retos ni cierre de la semana; Sesiones, solo calentamiento, estiramiento, fortalecimiento y el banco.

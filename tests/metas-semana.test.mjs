@@ -1,8 +1,9 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { e, empezarDePrueba } from '../src/estado.js';
+import { e, empezarDePrueba, tipoDieta } from '../src/estado.js';
 import { semanaDeMetas, configSemana, ponerMetaSemana, cumplidoEl } from '../src/metas-semana.js';
 import { lunesDe, sumarDias } from '../src/fechas.js';
+import { empezarMini, kcalMini } from '../src/corte.js';
 
 const lunes = lunesDe(40), f = (i) => sumarDias(lunes, i);
 const fila = (k, fecha) => semanaDeMetas(fecha).filas.find((x) => x.k === k);
@@ -53,4 +54,31 @@ test('cambiar: 0 la quita, se acota a 0-7 y rechaza lo que no sirve', () => {
   assert.equal(ponerMetaSemana(c, 'entrenos', NaN), false);
   assert.equal(ponerMetaSemana(c, 'otra', 3), false);
   assert.deepEqual([configSemana().kcal, configSemana().dias.entrenos], [2100, 5]);
+});
+
+test('🚶 inclinada: el cardio del Gym con 15 min e inclinación 5 o más, en el día en que se hizo', () => {
+  const s = e().rutina.find((d) => d.diaSemana === 1), pon = (c) => { e().semanas[40] = { ['cardio@' + s.id]: c }; };
+  assert.equal(configSemana().dias.inclinada, 3);
+  pon({ min: 30, incl: 15 });
+  assert.deepEqual(fila('inclinada', f(2)).marcas.slice(0, 3), [true, false, false]); // sin más datos, el día que toca
+  for (const c of [{ min: 14, incl: 15 }, { min: 30, incl: 4 }, { min: 30 }]) { pon(c); assert.equal(fila('inclinada', f(2)).llevas, 0, JSON.stringify(c)); }
+  pon({ min: '20', incl: '7,5' });
+  e().dias[f(1)] = { entreno: { dia: s.id, inicio: 1 } };
+  assert.deepEqual(fila('inclinada', f(2)).marcas.slice(0, 3), [false, true, false]); // la sesión se hizo el martes
+  // Anotado en la semana 41, abierta antes de tiempo: cuenta el día del cronómetro
+  e().semanas = { 41: { ['cardio@' + s.id]: { min: 20, incl: 10, inicio: new Date(f(2) + 'T10:00:00').getTime() } } };
+  assert.deepEqual(fila('inclinada', f(3)).marcas.slice(0, 4), [false, false, true, false]);
+  e().semanas = {};
+});
+
+test('calorías en un minicut: cada día contra lo que toca comer, no contra las 2.100', () => {
+  empezarMini(e().dieta, 91, f(0));
+  const toca = kcalMini(e().dieta, f(3), tipoDieta(f(3)));
+  e().dias[f(3)] = { metas: { calorias: toca } };
+  assert.equal(cumplidoEl(f(3)).calorias, true);
+  e().dias[f(3)] = { metas: { calorias: Math.round(toca * 1.12) } };
+  assert.equal(cumplidoEl(f(3)).calorias, false);
+  e().dias[f(-1)] = { metas: { calorias: 2100 } };
+  assert.equal(cumplidoEl(f(-1)).calorias, true, 'antes del minicut, la de siempre');
+  assert.equal(semanaDeMetas(f(3)).mini, true);
 });

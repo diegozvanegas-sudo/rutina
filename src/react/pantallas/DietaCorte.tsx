@@ -5,9 +5,10 @@
 import { useState, type ReactNode } from 'react';
 import { Box, Button, Card } from '@mui/material';
 import { e as estado, guardar, tipoDieta, sesionesDeFecha, hayFutbol } from '../../estado.js';
-import { iso, fechaCorta, sumarDias } from '../../fechas.js';
+import { iso, fechaCorta, sumarDias, diaSemana, lunesDeFecha, diasEntre } from '../../fechas.js';
 import { totalPlan, pesos } from '../../dieta.js';
-import { CORTE, MINI, planCorte, empezarCorte, terminarCorte, estadoCorte, promedioSemana, planMini, empezarMini, mantenimiento, seriesMini } from '../../corte.js';
+import { CORTE, MINI, planCorte, empezarCorte, terminarCorte, estadoCorte, promedioSemana, planMini, empezarMini, mantenimiento, seriesMini, semanaMini } from '../../corte.js';
+import { configSemana } from '../../metas-semana.js';
 import { ritmoReal } from '../../meta-peso.js';
 import { miles, toast } from '../../ui.js';
 import { pesoActual, TIPOS_PLAN } from '../../vistas/dieta.js';
@@ -15,6 +16,7 @@ import { tokens, TAMANO, ESQUINA } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Nota } from '../ui/Textos';
 import { Avance, Cifras, Opciones } from '../ui/Varios';
+import { Bienestar } from './DietaBienestar';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Fin = any;
@@ -53,6 +55,7 @@ function ritmoTexto(ritmo: number | null, peso: number) {
   return { texto: '⏸ El peso no baja (' + f1(-baja) + ' kg por semana). Casi siempre es comida que no se anota: 7 días anotando todo antes de tocar el plan.', rojo: true };
 }
 
+const DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const LISTA = { m: 0, pl: '20px', display: 'grid', gap: '6px', fontSize: TAMANO.media } as const;
 const cantidad = (i: Fin, alimentos: Fin[]) => {
   const a = alimentos.find((x) => x.id === i.alimento);
@@ -77,18 +80,27 @@ function ComidasMini({ planes, alimentos }: { planes: [string, Fin][]; alimentos
   );
 }
 
-// 🏋️ Los próximos 7 días (gym, partido y calorías) y cómo entrenar mientras dura
+// 🏋️ Los próximos 7 días (fuerza, inclinada, pasos, partido y calorías) y cómo entrenar mientras dura
 function EntrenoMini({ desde, planes, alimentos }: { desde: string; planes: Record<string, Fin>; alimentos: Fin[] }) {
-  const dias = Array.from({ length: 7 }, (_, n) => sumarDias(desde, n));
+  const fechas = Array.from({ length: 7 }, (_, n) => sumarDias(desde, n)), pasos = Number((estado() as Fin).config.metas.pasos) || 10000;
+  const sesiones = fechas.map((f) => sesionesDeFecha(f) as Fin[]), lunes = lunesDeFecha(desde), meta = Number(configSemana().dias.inclinada);
+  // Por semanas de lunes a domingo: así los días de inclinada no se corren al pasar los días
+  const semana = (l: string) => semanaMini(Array.from({ length: 7 }, (_, n) => sumarDias(l, n)).map((f) => ({ fuerza: (sesionesDeFecha(f) as Fin[]).length > 0, pierna: (sesionesDeFecha(f) as Fin[]).some((s) => s.calentamiento === 'pierna'), futbol: hayFutbol(f), futbolManana: hayFutbol(sumarDias(f, 1)), futbolAyer: hayFutbol(sumarDias(f, -1)) })), meta);
+  const extra = [...semana(lunes), ...semana(sumarDias(lunes, 7))].slice(diasEntre(lunes, desde));
   return (
-    <TarjetaPlegable vista={VISTA} clave="⚡ Entreno en el minicut" titulo="🏋️ Tu entreno en el minicut">
+    <TarjetaPlegable vista={VISTA} clave="⚡ Entreno en el minicut" titulo="🏋️ Tu semana en el minicut">
       <Box component="ul" data-t="mini-semana" sx={{ listStyle: 'none', m: '0 0 10px', p: 0, display: 'grid', gap: '6px' }}>
-        {dias.map((f) => {
-          const t = tipoDieta(f), hace = [...(sesionesDeFecha(f) as Fin[]).map((s) => s.nombre), hayFutbol(f) ? '⚽ Fútbol' : ''].filter(Boolean);
+        {fechas.map((f, n) => {
+          const t = tipoDieta(f) as string, juega = hayFutbol(f), x = extra[n];
+          const hace = [...sesiones[n].map((s) => '💪 ' + s.nombre), x.inclinada ? '🚶 Inclinada ' + x.inclinada : '', juega ? '⚽ Fútbol' : '', sesiones[n].length || juega ? '' : '😌 Descanso',
+            juega ? '' : '👟 ' + miles(pasos) + (x.pasosMas ? '-' + miles(pasos + 2000) : '') + ' pasos'].filter(Boolean);
           return (
-            <Box component="li" key={f} sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px', p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2 }}>
-              <Box component="span" sx={{ minWidth: 0 }}><b>{fechaCorta(f)}</b> · {hace.length ? hace.join(' + ') : 'Descanso y caminata'}</Box>
-              {planes[t] ? <Box component="span" sx={{ flexShrink: 0 }}>{miles(r0(totalPlan(planes[t], alimentos).kcal))} kcal</Box> : null}
+            <Box component="li" key={f} sx={{ p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2 }}>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+                <b>{DIAS[diaSemana(f) - 1]} {fechaCorta(f)}</b>
+                {planes[t] ? <span>{miles(r0(totalPlan(planes[t], alimentos).kcal))} kcal</span> : null}
+              </Box>
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: '2px 12px', fontSize: TAMANO.nota, color: 'text.secondary' }}>{hace.map((h) => <Box component="span" key={h} sx={{ minWidth: 0 }}>{h}</Box>)}</Box>
             </Box>
           );
         })}
@@ -97,8 +109,9 @@ function EntrenoMini({ desde, planes, alimentos }: { desde: string; planes: Reco
         <li><b>Mismo peso, menos series:</b> si hacías 4, haz {seriesMini(4)}; si hacías 3, haz {seriesMini(3)}. Así descansas sin perder fuerza.</li>
         <li><b>Deja 2-3 repeticiones en reserva</b> y no busques récords.</li>
         <li><b>Si hay pierna y partido el mismo día,</b> 2 series por ejercicio.</li>
-        <li><b>Si algo te duele,</b> 10-12 repeticiones, y baja la carga si el dolor pasa de 3/10.</li>
-        <li><b>Cardio:</b> 8.000-10.000 pasos al día, sin sumar intervalos fuertes.</li>
+        <li><b>Inclinada:</b> después de las pesas, a un ritmo en que puedas hablar y sin colgarte de las barandas. Suma a tus pasos: 30 minutos son unos 3.000.</li>
+        <li><b>Si algo te duele,</b> 10-12 repeticiones, y baja la carga si pasa de 3/10. Si es la rodilla, baja la inclinación a 6-8.</li>
+        <li><b>El día de partido,</b> ni inclinada ni pasos de más.</li>
       </Box>
       <Nota>Es una guía: el Gym sigue mostrando las series de tu rutina.</Nota>
     </TarjetaPlegable>
@@ -154,11 +167,12 @@ function MiniNuevo({ dt, peso, hoy }: { dt: Fin; peso: number; hoy: string }) {
 
 export function Corte({ e }: { e: Fin }) {
   const [cual, ponerCual] = useState<'mini' | 'agresivo'>('mini');
-  if (e.dieta.corte) return <CorteAgresivo e={e} />;
+  if (e.dieta.corte) return <><CorteAgresivo e={e} /><Bienestar /></>;
   return (
     <>
       <Opciones opciones={[['mini', '⚡ Minicut · 3 sem'], ['agresivo', '🔥 Agresivo · 6 sem']]} activa={cual} alElegir={ponerCual} nombre="Tipo de corte" sx={{ mb: '12px' }} />
       {cual === 'mini' ? <MiniNuevo dt={e.dieta} peso={pesoActual() as number} hoy={iso()} /> : <CorteAgresivo e={e} />}
+      <Bienestar />
     </>
   );
 }
@@ -175,7 +189,7 @@ function CorteAgresivo({ e }: { e: Fin }) {
     const r = mini && st.dia <= 14 ? { texto: '💧 Hasta el día 15 no se juzga el ritmo: parte de lo que bajas es agua. Pésate a diario y cumple el plan.', rojo: false } : ritmoTexto(ritmoReal(lista, hoy), peso);
     const actuales = Object.keys(mini ? k.antes.planes : CORTE.kcalKg).filter((t) => dt.planes[t]).map((t) => [t, { despues: totalPlan(dt.planes[t], dt.alimentos) }]);
     const terminar = () => {
-      const x = terminarCorte(estado().dieta, peso) as Fin;
+      const x = terminarCorte(estado().dieta, peso, hoy) as Fin;
       guardar(); ponerConfirmar(false);
       toast((mini ? 'Minicut terminado: volvieron tus comidas de antes' : 'Corte terminado: tus planes volvieron a tus macros, con ' + f1(peso) + ' kg'));
       return x;

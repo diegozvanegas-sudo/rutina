@@ -60,8 +60,9 @@ export function empezarCorte(dt, peso, hoy) {
   return r;
 }
 
-/** Termina el corte: vuelven tus macros de antes y los planes se recalculan con el peso de hoy */
-export function terminarCorte(dt, peso) {
+/** Termina el corte: vuelven tus macros de antes y los planes se recalculan con el peso de hoy
+ * @param {any} dt @param {number} peso @param {string | null} [hoy] */
+export function terminarCorte(dt, peso, hoy = null) {
   if (!dt.corte) return null;
   const mini = dt.corte.antes.planes, a = dt.corte.antes, c = { ...dt.config, protKg: a.protKg, carbKg: a.carbKg, grasaKg: a.grasaKg };
   if (a.protFija) c.protFija = a.protFija; else delete c.protFija;
@@ -71,6 +72,8 @@ export function terminarCorte(dt, peso) {
   // El minicut cambió las comidas enteras: vuelven las tuyas tal cual, sin recalcular (lo que ajustaste a mano no se toca)
   if (mini) {
     const fue = dt.corte;
+    // Las calorías de esos días quedan anotadas: 🎯 Esta semana los sigue midiendo con lo que tocaba comer
+    dt.ultimoMini = { inicio: fue.inicio, fin: hoy || fue.fin, kcal: Object.fromEntries(Object.entries(dt.planes).map(([t, p]) => [t, Math.round(totalPlan(p, dt.alimentos).kcal)])) };
     dt.planes = mini;
     dt.config = { ...c, pesoBase: a.pesoBase };
     delete dt.corte;
@@ -181,3 +184,23 @@ export function empezarMini(dt, peso, hoy) {
 export const mantenimiento = (peso) => Math.round((peso * MINI.mantenimientoKg) / 50) * 50;
 /** Un tercio menos de series: 5 → 3, 4 → 3, 3 → 2; con 2 o menos quedan igual */
 export const seriesMini = (n) => (n >= 3 ? Math.round((n * 2) / 3) : n);
+
+/** Calorías que tocaban ese día por el minicut (el de ahora o el último, `fin` no incluido); null si ese día no había */
+export function kcalMini(dt, fecha, tipo) {
+  const k = dt && dt.corte, u = dt && dt.ultimoMini;
+  if (k && k.tipo === 'mini' && fecha >= k.inicio) return dt.planes[tipo] ? Math.round(totalPlan(dt.planes[tipo], dt.alimentos).kcal) : null;
+  return u && fecha >= u.inicio && fecha < u.fin ? u.kcal[tipo] ?? null : null;
+}
+
+/** 🚶 Caminata inclinada y pasos de cada día. dias: [{ fuerza, pierna, futbol, futbolManana, futbolAyer }] seguidos.
+ *  La inclinada va después de la fuerza y nunca el día del partido; si sobran días, primero los que menos cansan para jugar.
+ *  pasosMas: días sin pierna ni partido cerca, en los que caben 2.000 pasos más */
+export function semanaMini(dias, metaInclinada = 3) {
+  const costo = (d) => (d.futbolManana ? 2 : d.pierna ? 1 : 0);
+  const elegidos = new Set(dias.map((d, i) => ({ d, i })).filter(({ d }) => d.fuerza && !d.futbol)
+    .sort((a, b) => costo(a.d) - costo(b.d) || a.i - b.i).slice(0, Math.max(0, metaInclinada)).map(({ i }) => i));
+  return dias.map((d, i) => ({
+    inclinada: !elegidos.has(i) ? null : d.futbolManana ? '15-20 min suave' : d.pierna ? '20-25 min' : '25-30 min',
+    pasosMas: !d.pierna && !d.futbol && !d.futbolManana && !d.futbolAyer,
+  }));
+}

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALIMENTOS, PLANES, CONFIG_DIETA } from '../src/datos_dieta.js';
 import { totalPlan, macrosPorKg } from '../src/dieta.js';
-import { CORTE, macrosCorte, planCorte, empezarCorte, terminarCorte, estadoCorte, promedioSemana, planMini, empezarMini, mantenimiento, seriesMini } from '../src/corte.js';
+import { CORTE, macrosCorte, planCorte, empezarCorte, terminarCorte, estadoCorte, promedioSemana, planMini, empezarMini, mantenimiento, seriesMini, kcalMini, semanaMini } from '../src/corte.js';
 import { aplicarPlan, volverAntes } from '../src/coach.js';
 
 const copia = (o) => JSON.parse(JSON.stringify(o));
@@ -155,4 +155,32 @@ test('minicut y plan del entrenador: en cualquier orden, tus comidas no se pierd
   assert.deepEqual(e.dieta.planes.descanso, suyo);
   volverAntes(e);
   assert.deepEqual(e.dieta.planes, mios);
+});
+
+test('kcalMini: durante el minicut lo del plan; al terminar, los días de ese minicut siguen igual y los demás no', () => {
+  const d = dieta();
+  assert.equal(kcalMini(d, '2027-01-05', 'descanso'), null);
+  empezarMini(d, 91, '2027-01-01');
+  assert.equal(kcalMini(d, '2026-12-31', 'descanso'), null);
+  assert.ok(Math.abs(kcalMini(d, '2027-01-05', 'descanso') - 1705) <= 5);
+  terminarCorte(d, 89, '2027-01-10');
+  assert.ok(Math.abs(kcalMini(d, '2027-01-09', 'futbol') - 2294) <= 5);
+  assert.equal(kcalMini(d, '2027-01-10', 'futbol'), null);
+  const t = dieta();
+  empezarMini(t, 91, '2027-01-01');
+  terminarCorte(t, 89, '2027-01-26');
+  assert.ok(kcalMini(t, '2027-01-25', 'descanso') < 1800, 'terminado tarde: esos días también eran de minicut');
+  const v = dieta();
+  empezarCorte(v, 91, '2027-01-01');
+  assert.equal(kcalMini(v, '2027-01-05', 'descanso'), null, 'el agresivo no cambia la meta de la semana');
+});
+
+test('semanaMini: inclinada 3 días después de la fuerza, nunca con partido, y más pasos solo lejos del fútbol y la pierna', () => {
+  // Lun empuje · Mar tirón · Mié pierna + fútbol · Jue descanso · Vie torso + fútbol · Sáb pierna · Dom descanso
+  const futbol = [0, 0, 1, 0, 1, 0, 0], fuerza = [1, 1, 1, 0, 1, 1, 0], pierna = [0, 0, 1, 0, 0, 1, 0];
+  const dias = futbol.map((f, i) => ({ fuerza: !!fuerza[i], pierna: !!pierna[i], futbol: !!f, futbolManana: !!futbol[(i + 1) % 7], futbolAyer: !!futbol[(i + 6) % 7] }));
+  assert.deepEqual(semanaMini(dias, 3).map((x) => x.inclinada), ['25-30 min', '15-20 min suave', null, null, null, '20-25 min', null]);
+  assert.deepEqual(semanaMini(dias, 3).map((x) => x.pasosMas), [true, false, false, false, false, false, true]);
+  assert.equal(semanaMini(dias, 0).filter((x) => x.inclinada).length, 0);
+  assert.equal(semanaMini(Array(7).fill({ fuerza: true }), 3).filter((x) => x.inclinada).length, 3, 'sin fútbol tampoco pasa de la meta');
 });

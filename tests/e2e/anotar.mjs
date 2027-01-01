@@ -173,11 +173,17 @@ export default async (p) => {
     falla((await p.cuantos(sel('Reps serie'))) === 1, '«＋ Otra» no abrió una casilla');
     await p.foto('gym-completa');
   }
+  // Espera a que 🏋️ se pueda tocar (hasta 6 s): en GitHub, más lento, la hoja o la casilla enfocada lo tapaban más de 300 ms
+  const libre = async () => {
+    for (let i = 0; i < 60; i++) {
+      if (await p.ev(`(()=>{const c=document.activeElement;if(c&&c!==document.body)c.blur();const b=document.querySelector('#boton-gym');if(!b)return false;const r=b.getBoundingClientRect();return r.width>0&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})()`)) return;
+      await a.dormir(100);
+    }
+  };
   // Abrir el día cierra la hoja (en #gym, ir-dia solo repintaba y la hoja tapaba el día)
   await p.ir('gym');
   await a.dormir(300);
-  // El día enfoca la casilla de reps y, con una casilla enfocada en el celular, los botones redondos se esconden
-  await p.ev(`document.activeElement && document.activeElement.blur()`);
+  await libre();
   await p.tocar('#boton-gym');
   await a.esperar('[data-t=anotar-gym]');
   await p.tocar('[data-t=anotar-gym-dia]');
@@ -186,7 +192,7 @@ export default async (p) => {
   await paso('abrir-dia');
   // ▶ Empezar el entreno desde la hoja arranca el contador
   // El día enfoca la casilla de reps y, con una casilla enfocada en el celular, los botones redondos se esconden
-  await p.ev(`document.activeElement && document.activeElement.blur()`);
+  await libre();
   await p.tocar('#boton-gym');
   await a.esperar('[data-t=anotar-gym]');
   if (await p.cuantos('[data-t=anotar-gym-empezar]')) {

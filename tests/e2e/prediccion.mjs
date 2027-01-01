@@ -3,6 +3,7 @@
 // revisión para la IA (copiar y ver el texto, sin nombre ni correo). Al final deja los datos como estaban.
 //   node .claude/skills/probar-rutina/scripts/probar.mjs tests/e2e/prediccion.mjs <carpeta de capturas>
 import { ayudas } from './ayudas.mjs';
+import { semanaDe } from '../../src/fechas.js';
 
 export default async (p) => {
   const a = ayudas(p, 'Predicciones'), { paso, falla, tocarTexto } = a;
@@ -23,6 +24,7 @@ export default async (p) => {
   falla((await tarjeta()).includes('Pésate al menos 8 veces'), 'sin pesos no pide pesarse: ' + (await tarjeta()).slice(0, 200));
   await paso('sin datos');
 
+  // Los entrenos van en las 6 semanas anteriores a la de hoy: con semanas fijas la prueba caducaba a los 42 días
   // 8 semanas de pesos bajando 0,5 kg por semana, meta 75 kg, y 3 semanas de comidas completas marcadas
   await conDatos(`
     const hoy=new Date(); const iso=(d)=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -30,7 +32,7 @@ export default async (p) => {
     for(let i=0;i<56;i++){const d=new Date(hoy);d.setDate(d.getDate()-55+i);const f=iso(d);(s.dias[f]??={}).peso=Math.round((80-0.5/7*i+r[i%7])*10)/10;}
     s.dieta.config.meta=75;
     const ej=s.rutina.find(d=>d.diaSemana&&d.id!=='core').ejercicios.find(x=>x.filas[0]&&x.filas[0].unidad!=='s'), fi=ej.filas[0].id;
-    for(let n=1;n<=6;n++){s.semanas[n]??={};s.semanas[n][fi]={peso:String(60+2.5*n),reps:'6',unidad:'kg'};}
+    for(let n=1;n<=6;n++){const k=${semanaDe()}-7+n;s.semanas[k]??={};s.semanas[k][fi]={peso:String(60+2.5*n),reps:'6',unidad:'kg'};}
     for(let i=1;i<=21;i++){const d=new Date(hoy);d.setDate(d.getDate()-i);const f=iso(d);(s.dias[f]??={}).comidas={'x:0':{ts:1,nombre:'Todo',kcal:4000,p:150,c:400,g:80}};}
   `);
   await p.recargar();

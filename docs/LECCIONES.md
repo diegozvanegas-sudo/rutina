@@ -49,3 +49,4 @@
 - 2026-12-25 · Al importar un nombre corto del tema en 80 pantallas, tres se rompieron: ya tenían su propia variable con ese nombre · buscar el nombre en todo `src` antes de elegirlo, y abrir cada pantalla después.
 - 2026-12-25 · «🛡️ Cuida tus articulaciones» no veía la molestia de hoy al abrir el día del lunes un viernes: las molestias se miran hasta la fecha del día de la rutina · para saber cómo estás ahora, usar `cuidadoDe(iso())`.
 - 2026-12-27 · «Quiénes suben hoy» se recordaba por el largo de los datos, no por su contenido: un cambio del mismo largo dejaba los pesos de antes · si se recuerda un cálculo, borrarlo con cada cambio (`alCambiar`), no comparar largos.
+- 2027-01-01 · La publicación falló porque el e2e de Predicciones ponía los entrenos en las semanas 1 a 6 fijas y la app mira 42 días atrás · en las pruebas, las fechas y semanas se calculan desde hoy (`semanaDe()`), nunca fijas.

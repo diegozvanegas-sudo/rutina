@@ -13,7 +13,7 @@ import { MAPAS } from '../../mapas/index.js';
 import { TIPOS_LUGAR } from '../../datos_lugares.js';
 import { proyectar, piezaDelLugar, lugaresDePieza, estadoPieza, resumenMapa, avanceGrupos, lineaTiempo, filtrar, ordenar, mapaHijo, migas, enlaceSeguro } from '../../lugares.js';
 import { piezasLugares } from '../../vistas/lugares.js';
-import { tokens, TAMANO, ESQUINA } from '../tema';
+import { tokens, TAMANO, ESQUINA, VIDRIO } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista, CampoSolo } from '../ui/Campo';
@@ -103,7 +103,7 @@ function numeros(ver: Fin) {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px', mb: '14px' }}>
       {kpis.map(([n, t], i) => (
-        <Box key={i} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '12px', display: 'grid', gap: '2px' }}>
+        <Box key={i} sx={{ bgcolor: tokens.surface, ...VIDRIO, border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '12px', display: 'grid', gap: '2px' }}>
           <Box component="b" sx={{ fontSize: TAMANO.pantalla, fontVariantNumeric: 'tabular-nums' }}>{n}</Box><Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{t}</Box>
         </Box>
       ))}

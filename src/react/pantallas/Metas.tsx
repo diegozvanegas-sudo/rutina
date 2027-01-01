@@ -7,8 +7,9 @@ import { avanceMetas, segundosCrono } from '../../estado.js';
 import { iso, sumarDias, fechaCorta, reloj, diaSemana } from '../../fechas.js';
 import { pct, miles } from '../../ui.js';
 import { METAS as NOMBRES, visibles } from '../../orden.js';
-import { tokens, TAMANO } from '../tema';
+import { tokens, TAMANO, noche } from '../tema';
 import { usarEstado } from '../usarEstado';
+import { Heroe } from '../ui/Heroe';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, DOS } from '../ui/Campo';
 import { TituloPantalla, Nota, Parrafo } from '../ui/Textos';
@@ -100,12 +101,14 @@ export default function Metas() {
   );
   return (
     <>
-      <TituloPantalla>Metas</TituloPantalla>
+      {noche ? <Heroe arriba={<TituloPantalla sx={{ m: 0 }}>Metas</TituloPantalla>} valor={pct(hoy.total)} de="Metas de hoy" parte={hoy.total} /> : <TituloPantalla>Metas</TituloPantalla>}
       <MetasSemana />
+      {noche ? null : (
       <Card component="section" sx={{ mb: '14px' }}>
         <Box sx={{ ...FILA, mb: '6px' }}><b>Metas de hoy</b><Box component="span" sx={{ fontSize: TAMANO.cifraGrande, fontWeight: 800 }}>{pct(hoy.total)}</Box></Box>
         <Avance parte={hoy.total} />
       </Card>
+      )}
       <Card component="section" sx={{ mb: '14px', display: 'grid', gap: '16px' }}>{ks.map((k) => meta(e, k, hoy))}</Card>
       <TarjetaPlegable vista={VISTA} clave="Últimos 7 días" titulo="Últimos 7 días">
         <Box sx={{ overflowX: 'auto' }}>

@@ -134,3 +134,9 @@
 - Ejercicios con ids propios: con los del plan, repetir Empuje la misma semana mezclaba las series y marcaba como hecho el día original.
 - Suma al volumen, al historial, a la carga, a la comida y a los días seguidos. No suma a los días del plan: uno de más no tapa uno que faltó.
 - Quitarlo deja las series guardadas sin mostrarlas, para poder deshacer. Uno por día. «Otra actividad» (correr, bici, nadar) queda para después.
+
+## 2026-12-31 · 🔥 Noche: el rediseño va como tema, no pantalla por pantalla
+- Dato grande arriba, espacios de 8 en 8, 4 tamaños de letra, foto de fondo, vidrio y luz cálida. Se aplica desde `tema.ts` y no en las pantallas: así 🌙 Clásico queda igual.
+- Es el diseño por defecto; Clásico se elige en Ajustes → Cómo se ve, en cada equipo. Sirve también si el celular va lento con el vidrio.
+- Tarjetas con 16 px de margen interno en el celular y 24 en PC: con 24 en el celular cabía muy poco.
+- La foto es de dominio público (CC0) y va dentro de la app, para que se vea sin internet.

@@ -1,6 +1,6 @@
 // Prueba de humo de las pantallas: abre cada sección en computador y en celular y falla si alguna queda vacía,
 // se sale de la pantalla hacia los lados o deja errores en la consola. No reemplaza probar a mano lo que se cambió.
-//   npm run humo
+//   npm run humo · en partes, a la vez: TAMANOS=computador npm run humo (o celular, o «celular chico»)
 const SECCIONES = ['hoy', 'calendario', 'progreso', 'energia', 'manana', 'metas', 'estudiar', 'libros', 'dieta', 'suplementos', 'finanzas', 'compras', 'recordatorios', 'adulto', 'lugares', 'gym', 'clientes', 'entrenador', 'sesiones', 'editar', 'ajustes', 'guia', 'hojas'];
 // Solo las ve el admin (📄 Hojas de vida): se revisan con ese rol y después se quita
 const DE_ADMIN = ['hojas'];
@@ -11,7 +11,8 @@ const PESTANAS = {
   editar: ['ed-pestana', ['rutina', 'habitos', 'sesiones', 'pantallas']],
 };
 // Además del celular normal (390), uno chico (320: iPhone SE y Android pequeños), donde se aplastan las filas con botones
-const PANTALLAS = (p) => [['computador', p.computador, null], ['celular', p.celular, 390], ['celular chico', () => p.pantalla(320, 640, true), 320]];
+const SOLO = (process.env.TAMANOS || '').split(',').filter(Boolean);
+const PANTALLAS = (p) => [['computador', p.computador, null], ['celular', p.celular, 390], ['celular chico', () => p.pantalla(320, 640, true), 320]].filter(([t]) => !SOLO.length || SOLO.includes(t));
 
 export default async (p) => {
   const fallas = [];

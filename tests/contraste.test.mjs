@@ -51,3 +51,15 @@ for (const [nombre, tema] of [['oscuro', OSCURO], ['claro', CLARO]]) {
     assert.deepEqual(malos, []);
   });
 }
+
+// 🔥 Noche: el texto va sobre la foto o sobre vidrio. Se mide contra lo más claro que queda de la foto ya con su sombra
+// (medido el 2026-12-31 en Hoy, celular): si se cambia public/fondo-gym.webp o su sombra en estilosArmazon.ts, volver a medir
+const NOCHE = { ...OSCURO, ...bloque('NOCHE') }, FOTO_CLARA = '#705436';
+test('🔥 Noche: los textos se leen sobre la foto, las tarjetas de vidrio y los menús', () => {
+  const tarjeta = encima(rgba('NOCHE', 'surface'), FOTO_CLARA), caja = encima(rgba('NOCHE', 'surface2'), tarjeta), menu = encima(rgba('NOCHE', 'vidrio'), FOTO_CLARA);
+  const pares = [['ink', FOTO_CLARA, 'foto'], ['muted', FOTO_CLARA, 'foto'], ...TEXTOS.flatMap((t) => [[t, tarjeta, 'tarjeta'], [t, NOCHE.papel, 'papel'], [t, NOCHE.bg, 'fondo']]),
+    ['ink', caja, 'caja'], ['muted', caja, 'caja'], ['ink', menu, 'menú'], ['brand', encima(rgba('NOCHE', 'lente'), menu), 'burbuja'],
+    ['brand', NOCHE.brandSoft, 'brandSoft'], ['brandInk', NOCHE.brand, 'brand'], ['brandInk', NOCHE.verde, 'verde'], ['azul', NOCHE.subeFondo, 'subeFondo'], ['ink', NOCHE.subeFondo, 'subeFondo']];
+  assert.deepEqual(pares.map(([t, f, d]) => [t + ' en ' + d, contraste(NOCHE[t], f)]).filter(([, c]) => !(c >= 4.5)).map(([n, c]) => n + ' ' + c.toFixed(2)), []);
+  assert.ok(contraste(NOCHE.brand, FOTO_CLARA) >= 3, 'el dato grande (48 px) necesita 3');
+});

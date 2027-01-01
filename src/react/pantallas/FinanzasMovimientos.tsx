@@ -11,7 +11,7 @@ import {
 import { piezasFinanzas } from '../../vistas/finanzas.js';
 import { NombreMetodo } from '../ui/IconoMetodo';
 import { accion } from '../acciones';
-import { tokens, TAMANO, ESQUINA } from '../tema';
+import { tokens, TAMANO, ESQUINA, noche } from '../tema';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoSolo, DOS } from '../ui/Campo';
 import { Nota } from '../ui/Textos';
@@ -217,7 +217,8 @@ function OrdenarCategorias({ f, tipo, cats, nombreDe, sugeridos }: { f: Fin; tip
   );
 }
 
-const BOTON_CAT = { display: 'grid', justifyItems: 'center', gap: '4px', p: '10px 6px', minHeight: 72, borderRadius: ESQUINA.boton, border: '1px solid', font: 'inherit', fontSize: TAMANO.chica, fontWeight: 600, textAlign: 'center' };
+// En 🔥 Noche la letra es más grande: sin margen a los lados, «Suscripciones» cabe sin partirse
+const BOTON_CAT = { display: 'grid', justifyItems: 'center', gap: '4px', p: noche ? '8px 0' : '10px 6px', minHeight: 72, borderRadius: ESQUINA.boton, border: '1px solid', font: 'inherit', fontSize: TAMANO.chica, fontWeight: 600, textAlign: 'center' };
 
 export function Registrar({ f }: { f: Fin }) {
   // El buscador de categorías muestra resultados mientras se escribe

@@ -21,9 +21,9 @@ Nunca Tailwind ni shadcn. No agregar otra librería de interfaz, de formularios,
 Camino de un cambio: botón → `accion('nombre', datos)` → acción registrada → regla → `guardar()` → `usarEstado()` vuelve a pintar.
 
 ## Diseño
-- Colores y medidas: `tokens` de `src/react/tema.ts` (tema oscuro `OSCURO` y claro `CLARO`). Contraste vigilado por `tests/contraste.test.mjs`.
+- Colores y medidas: `tokens` de `src/react/tema.ts` (🌙 Clásico `OSCURO`, 🔥 Noche `NOCHE` y claro `CLARO`; lo de Noche que no es color va en el CSS `NOCHE` de `estilosArmazon.ts`). Contraste vigilado por `tests/contraste.test.mjs`.
 - Letra y esquinas: `fontSize: TAMANO.nota`, `borderRadius: ESQUINA.campo` (de `tema.ts`), no el número: lo cuida `tests/estilos-texto.test.mjs`. Mínimo 12 px.
-- Espacios: 4, 6, 8, 10 y 14 px, los que ya usa la app.
+- Espacios: 4, 6, 8, 10 y 14 px, los que ya usa la app. En 🔥 Noche se ajustan solos a 8, 16, 24… (`src/cuadricula.js`); con `calc()` o `var()` no.
 - Barra pegada abajo en el celular: deja libres los botones redondos con `var(--redondos-der, 0px)` y `var(--redondos-izq, 0px)`.
 - Estilos globales: `src/react/armazon/estilosArmazon.ts`.
 - Piezas: `Campo`, `CampoSolo`, `CampoLargo`, `CampoLista` · `TarjetaPlegable` · `Desplegable` · `Textos` (TituloPantalla, Parrafo, Nota, Detalle) ·
@@ -43,7 +43,7 @@ Camino de un cambio: botón → `accion('nombre', datos)` → acción registrada
 |---|---|
 | Reglas | `npm test` |
 | Tipos (no revisa `src/vistas/*.js`) | `npm run tipos` |
-| Todas las pantallas en 3 tamaños | `npm run humo` |
+| Todas las pantallas en 3 tamaños | `npm run humo` (por partes a la vez: `TAMANOS=computador`, `celular` o `"celular chico"`) |
 | Un recorrido | `node .claude/skills/probar-rutina/scripts/probar.mjs tests/e2e/<x>.mjs <carpeta>` |
 | Medir y fotografiar pantallas | `PANTALLAS=hoy,finanzas/registrar node .claude/skills/probar-rutina/scripts/probar.mjs tools/medir-pantallas.mjs <carpeta>` |
 | Comparar antes y después | `node tools/comparar-pantallas.mjs <antes> <despues>` |

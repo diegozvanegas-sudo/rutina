@@ -536,7 +536,7 @@ function Editor({ n, est, alCerrar }: { n: Fin; est: Fin; alCerrar: () => void }
 
       {/* Barra de formato: arriba del texto; en el celular con el teclado abierto, pegada encima del teclado */}
       <Box role="toolbar" aria-label="Formato" data-t="barra"
-        sx={{ display: 'flex', gap: '2px', flexWrap: masFormato ? 'wrap' : 'nowrap', overflowX: 'auto', scrollbarWidth: 'none', p: '4px', bgcolor: tokens.surface, borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider', zIndex: 30,
+        sx={{ display: 'flex', gap: '2px', flexWrap: masFormato ? 'wrap' : 'nowrap', overflowX: 'auto', scrollbarWidth: 'none', p: '4px', bgcolor: 'background.paper', borderTop: '1px solid', borderBottom: '1px solid', borderColor: 'divider', zIndex: 30,
           ...(barraFija ? { position: 'fixed', left: 0, right: 0, bottom: abajo + 'px' } : { position: 'sticky', top: arriba + 'px', mx: '-4px', borderRadius: ESQUINA.campo, border: '1px solid', borderColor: 'divider' }) }}>
         {enlace != null ? (
           <Box sx={{ display: 'flex', gap: '6px', alignItems: 'center', width: '100%' }}>

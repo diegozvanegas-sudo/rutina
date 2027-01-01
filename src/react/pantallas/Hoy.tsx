@@ -19,7 +19,8 @@ import { diaDeHoy } from '../../vistas/gym.js';
 import { fechaPartidoPendiente } from '../../vistas/registro.js';
 import { pendienteSuplementos } from '../../vistas/suplementos.js';
 import { piezasHoy } from '../../vistas/hoy.js';
-import { tokens, TAMANO } from '../tema';
+import { tokens, TAMANO, VIDRIO, noche } from '../tema';
+import { Heroe } from '../ui/Heroe';
 import { usarEstado } from '../usarEstado';
 import { Flecha } from '../ui/Flecha';
 import { Nota } from '../ui/Textos';
@@ -52,7 +53,7 @@ function Pliegue({ titulo, compacta, children, k }: { titulo: string; compacta: 
   const [abierto, poner] = useState(false);
   if (!compacta) return <>{children}</>;
   return (
-    <Box data-pliegue={k} sx={{ mb: '14px', borderRadius: tokens.radio + 'px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', p: '4px 14px', '& > .MuiCollapse-root section, & > .MuiCollapse-root .MuiCard-root': { border: 0, p: 0, mb: 0, bgcolor: 'transparent' } }}>
+    <Box data-pliegue={k} sx={{ mb: '14px', borderRadius: tokens.radio + 'px', border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface, ...VIDRIO, p: '4px 14px', '& > .MuiCollapse-root section, & > .MuiCollapse-root .MuiCard-root': { border: 0, p: 0, mb: 0, bgcolor: 'transparent' } }}>
       <ButtonBase aria-expanded={abierto} onClick={() => poner(!abierto)} sx={{ width: '100%', justifyContent: 'flex-start', gap: '6px', minHeight: 44, font: 'inherit', fontWeight: 700, color: 'text.primary', textAlign: 'left' }}>
         <Flecha abierta={abierto} />{titulo}
       </ButtonBase>
@@ -175,7 +176,7 @@ function tarjetas(e: Fin, compacta: boolean): Record<string, () => ReactNode> {
 function Plegada({ k, children }: { k: string; children: ReactNode }) {
   const abierta = H.abierta(k) as boolean;
   return (
-    <Box data-plegar={k} sx={{ mb: '14px', borderRadius: tokens.radio + 'px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper', p: '10px 14px', '& > .MuiCollapse-root section, & > .MuiCollapse-root .MuiCard-root': { border: 0, p: 0, mb: 0, bgcolor: 'transparent' } }}>
+    <Box data-plegar={k} sx={{ mb: '14px', borderRadius: tokens.radio + 'px', border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface, ...VIDRIO, p: '10px 14px', '& > .MuiCollapse-root section, & > .MuiCollapse-root .MuiCard-root': { border: 0, p: 0, mb: 0, bgcolor: 'transparent' } }}>
       <ButtonBase data-accion="hoy-plegar" data-k={k} aria-expanded={abierta} sx={{ width: '100%', justifyContent: 'flex-start', gap: '6px', minHeight: 40, font: 'inherit', fontWeight: 700, fontSize: TAMANO.titulo, color: 'text.primary', textAlign: 'left' }}>
         <Flecha abierta={abierta} />{NOMBRES[k]}
       </ButtonBase>
@@ -312,15 +313,25 @@ export default function Hoy() {
   const hechas = todo ? [] : g.hecho.filter((k) => !abiertasAhora.includes(k)), escondidas = todo ? 0 : g.luego.filter((k) => !abiertasAhora.includes(k)).length;
   const anchas = seVe.filter((k) => (H.ANCHAS as string[]).includes(k)), resto = seVe.filter((k) => !(H.ANCHAS as string[]).includes(k));
   const bienvenida = e.bienvenida && !(configurada && !nube.ultima);
+  const puntaje = Math.max(0, Math.min(100, Math.round(p ? p.total : 0)));
+  const saludo = (
+    <div>
+      <Box component="h1" sx={{ m: '4px 0 4px', fontSize: TAMANO.pantalla, fontWeight: 700, lineHeight: 1.25 }}>{H.saludo()}</Box>
+      <Box component="p" sx={{ color: 'text.secondary', m: 0 }}>{fechaLarga(iso())} · semana {semanaActual()}</Box>
+    </div>
+  );
   return (
     <>
+      {noche ? (
+        <Box component="a" href="#progreso" title="Puntaje del día: mañana, metas, gym y dieta" aria-label={'Puntaje del día: ' + puntaje + ' de 100'} sx={{ display: 'block', color: 'inherit', textDecoration: 'none' }}>
+          <Heroe valor={puntaje} de="/100" parte={puntaje / 100} arriba={saludo} />
+        </Box>
+      ) : (
       <Box sx={{ ...FILA, alignItems: 'flex-start', mb: '10px' }}>
-        <div>
-          <Box component="h1" sx={{ m: '4px 0 4px', fontSize: TAMANO.pantalla, fontWeight: 700, lineHeight: 1.25 }}>{H.saludo()}</Box>
-          <Box component="p" sx={{ color: 'text.secondary', m: 0 }}>{fechaLarga(iso())} · semana {semanaActual()}</Box>
-        </div>
+        {saludo}
         <AnilloHoy n={p ? p.total : 0} />
       </Box>
+      )}
       {bienvenida ? (
         <Tarjeta titulo="👋 Bienvenido">
           <p>Tu cuenta empieza vacía: todo lo que ves aquí lo llenas tú. Por dónde empezar:</p>

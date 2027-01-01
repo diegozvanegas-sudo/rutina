@@ -20,7 +20,7 @@ import { predicciones, promptSemanal, textoPrueba } from '../../prediccion.js';
 import { esCuentaCliente, puedeAbrir } from '../../permisos.js';
 import { copiarTexto } from '../../ui.js';
 import { piezasGym } from '../../vistas/gym.js';
-import { tokens, TAMANO, ESQUINA } from '../tema';
+import { tokens, TAMANO, ESQUINA, VIDRIO } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo, CampoLista } from '../ui/Campo';
@@ -83,7 +83,7 @@ function indicadores(e: Fin) {
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px', mb: '14px' }}>
       {tiles.map(([t, v, s, href]) => (
-        <Box component="a" key={t} href={href} sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '12px', display: 'grid', gap: '2px', textDecoration: 'none', color: 'text.primary', '&:hover, &:focus-visible': { borderColor: 'primary.main' } }}>
+        <Box component="a" key={t} href={href} sx={{ bgcolor: tokens.surface, ...VIDRIO, border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '12px', display: 'grid', gap: '2px', textDecoration: 'none', color: 'text.primary', '&:hover, &:focus-visible': { borderColor: 'primary.main' } }}>
           <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{t} <Box component="span" aria-hidden="true" sx={{ color: 'primary.main' }}>›</Box></Box>
           <Box component="b" sx={{ fontSize: TAMANO.pantalla, fontVariantNumeric: 'tabular-nums' }}>{v}</Box>
           {s ? <Box component="span" sx={{ color: 'text.secondary', fontSize: TAMANO.chica }}>{s}</Box> : null}

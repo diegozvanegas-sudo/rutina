@@ -233,6 +233,7 @@ function ComoSeVe() {
       <Opciones>{TEMAS.map(([k, t]) => <Opcion key={k} activa={ap.tema === k} data-accion="apariencia-tema" data-v={k} data-t="tema">{t}</Opcion>)}</Opciones>
       <Subtitulo>Tamaño de la letra</Subtitulo>
       <Opciones>{LETRAS.map(([k, t]) => <Opcion key={k} activa={ap.letra === k} data-accion="apariencia-letra" data-v={String(k)} data-t="letra">{t}</Opcion>)}</Opciones>
+      <Nota>🔥 Noche lleva foto y vidrio; 🌙 Clásico es el diseño de antes, más compacto y liviano para el celular.</Nota>
       <Nota>Colores y letra son de este equipo: el celular y el computador pueden ir distinto.</Nota>
       {d ? <>
         <Subtitulo>📱 Barra de abajo (celular)</Subtitulo>

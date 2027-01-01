@@ -15,8 +15,9 @@ import { plan12, SEMANAS_PLAN, semanaPlan, faseDe, gastoEstimado, kcalPromedioPl
 import { miles } from '../../ui.js';
 import { piezasEditar } from '../../vistas/editar.js';
 import { piezasDieta, pesoActual, TIPOS_PLAN } from '../../vistas/dieta.js';
-import { tokens, TAMANO, ESQUINA } from '../tema';
+import { tokens, TAMANO, ESQUINA, noche } from '../tema';
 import { usarEstado } from '../usarEstado';
+import { Heroe } from '../ui/Heroe';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLista, CampoSolo, DOS } from '../ui/Campo';
 import { TituloPantalla, Nota } from '../ui/Textos';
@@ -74,8 +75,11 @@ export function comidasHoy(e: Fin, compacta = false) {
   const faltan = (plan.comidas as Fin[]).filter((_, i) => !hechas[tipo + ':' + i]).length;
   return (
     <>
+      {/* En 🔥 Noche, las calorías son el dato grande de arriba (HeroeDieta) */}
+      {noche && !compacta ? null : <>
       <Box sx={{ ...FILA, mb: '6px' }}><span>{TIPOS[tipo]}</span><span><b>{miles(comido.kcal)}</b> / {miles(total.kcal)} kcal</span></Box>
       <Barra parte={total.kcal ? comido.kcal / total.kcal : 0} />
+      </>}
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', m: '4px 0 6px', fontSize: TAMANO.chica, color: 'text.secondary', '& b': { color: 'text.primary', fontSize: TAMANO.media }, '& [role=progressbar]': { m: '4px 0 0', height: 6 } }}>
         {([['Proteína', 'p'], ['Carbos', 'c'], ['Grasa', 'g']] as [string, string][]).map(([t, k]) => (
           <div key={k}><Box component="small" sx={{ display: 'block' }}>{t}</Box><b>{r0(comido[k])}</b> / {r0(total[k])} g<Barra parte={total[k] ? comido[k] / total[k] : 0} /></div>
@@ -416,13 +420,18 @@ function alimentos(e: Fin) {
   );
 }
 
+function HeroeDieta({ e }: { e: Fin }) {
+  const comido = comidasDelDia() as Fin, total = totalPlan(planDelDia(), e.dieta.alimentos) as Fin;
+  return <Heroe arriba={<TituloPantalla sx={{ m: 0 }}>Dieta</TituloPantalla>} valor={miles(comido.kcal)} de={'/ ' + miles(total.kcal) + ' kcal'} abajo={TIPOS[tipoDieta() as string]} parte={total.kcal ? comido.kcal / total.kcal : 0} />;
+}
+
 export default function Dieta({ pestana }: { pestana?: string }) {
   // El enlace (#dieta/peso) elige la pestaña una sola vez, al abrir
   useState(() => { if (pestana) D.ponerPestana(pestana); return 0; });
   const e = usarEstado() as Fin, ver = D.ver();
   return (
     <>
-      <TituloPantalla>Dieta</TituloPantalla>
+      {noche && ver.pestana === 'hoy' ? <HeroeDieta e={e} /> : <TituloPantalla>Dieta</TituloPantalla>}
       <PideEntrenador e={e} que="comidas" />
       {!e.dieta.config.pesoInicio && !(pesos(e.dias) as Fin[]).length ? (
         <Card component="section" sx={{ mb: '14px', borderColor: 'primary.main', display: 'grid', gap: '8px' }}>

@@ -3,7 +3,30 @@
 // celular, el velo del menú), lo general (letra, títulos, enlaces, campos), el cronómetro flotante, el reproductor, el aviso
 // (toast), lo que pintan los HTML en texto (tablas del historial, la vista del PDF de Ventas, los puntos del plan) y la
 // impresión del PDF del plan. Los colores salen del tema; las variables --x se dejan para el HTML en texto que las lea.
-import { tokens as t, claro } from '../tema';
+import { tokens as t, claro, noche } from '../tema';
+
+// 🔥 Noche: la foto llena la pantalla y se queda quieta; encima, sombra y una luz cálida arriba. Va al final: gana a lo de arriba
+const NOCHE = noche ? `
+html { background: ${t.bg}; }
+body { background: none; }
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; background: radial-gradient(90% 50% at 75% 8%, rgba(255, 150, 60, .2), transparent 70%), linear-gradient(rgba(14, 10, 7, .62), rgba(14, 10, 7, .5) 40%, rgba(14, 10, 7, .66)), url(fondo-gym.webp) 11% center / cover no-repeat; }
+h1 { font-size: 20px; margin: 8px 0 16px; }
+h2 { font-size: 16px; margin: 0 0 8px; }
+h3 { font-size: 16px; }
+small, .nota-corta { font-size: 14px; }
+.marca { font-size: 16px; }
+input, select, textarea { background: ${t.campo}; border-radius: 16px; }
+#vista { padding-top: 16px; }
+.boton-notas { background: ${t.papel}; }
+.flotante { background: ${t.papel}; }
+/* Tarjeta dentro de tarjeta: un solo vidrio, el de afuera */
+.MuiCard-root .MuiCard-root, [data-plegar] .MuiCard-root, [data-pliegue] .MuiCard-root { -webkit-backdrop-filter: none; backdrop-filter: none; background-image: none; box-shadow: none; }
+@media (min-width: 900px) { #lateral { --vidrio: rgba(20, 14, 10, .88); } }
+/* Sin vidrio si el equipo pide menos transparencia o no sabe desenfocar: fondos sólidos, para que se lea */
+@media (prefers-reduced-transparency: reduce) { :root { --vidrio: ${t.papel}; } .MuiCard-root { background-color: ${t.papel}; -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --vidrio: ${t.papel}; } .MuiCard-root { background-color: ${t.papel}; } }
+@media print { body::before { display: none; } }
+` : '';
 
 export const ARMAZON = `:root {
   --bg: ${t.bg};
@@ -192,4 +215,5 @@ details > summary { min-height: 44px; padding-top: 10px; padding-bottom: 10px; b
 #imprimir { display: none; }
 @media print {
   body.imprimiendo > *:not(#imprimir) { display: none !important; }
-`;
+}
+${NOCHE}`;

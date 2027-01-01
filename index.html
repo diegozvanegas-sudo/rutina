@@ -11,8 +11,8 @@
     <!-- Mientras llegan los estilos (React, src/react/armazon/Estilos.tsx): el fondo de la app y nada a la vista. Estilos.tsx
          vuelve a mostrar la página (y deja html sin fondo, como siempre). El color es el fondo del tema (tokens.bg), igual que theme-color -->
     <style>html { background: #101418; color-scheme: dark; } body { visibility: hidden; }</style>
-    <!-- ☀️ Con el tema claro (Ajustes → 🎨 Cómo se ve, src/apariencia.js) el fondo de espera también es claro -->
-    <script>try { var a = JSON.parse(localStorage.getItem('rutina_apariencia')) || {}; if (a.tema === 'claro' || (a.tema === 'sistema' && matchMedia('(prefers-color-scheme: light)').matches)) { document.documentElement.style.background = '#f4f6f8'; document.documentElement.style.colorScheme = 'light'; var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = '#f4f6f8'; } } catch (err) {}</script>
+    <!-- El fondo de espera es el del diseño elegido (Ajustes → 🎨 Cómo se ve, src/apariencia.js): 🔥 Noche si no ha elegido -->
+    <script>try { var a = JSON.parse(localStorage.getItem('rutina_apariencia')) || {}, c = a.tema === 'claro' || (a.tema === 'sistema' && matchMedia('(prefers-color-scheme: light)').matches), f = c ? '#f4f6f8' : a.tema === 'clasico' ? '#101418' : '#0e0a07'; document.documentElement.style.background = f; if (c) document.documentElement.style.colorScheme = 'light'; var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = f; } catch (err) {}</script>
     <!-- Lo que se ve al compartir el enlace (WhatsApp, redes) -->
     <meta name="description" content="Tu entrenamiento, tu comida y tu progreso en un solo lugar. Para quien entrena y para el entrenador que lo acompaña. Funciona sin señal en el gym.">
     <meta property="og:title" content="Rutina: entrenamiento, comida y progreso">

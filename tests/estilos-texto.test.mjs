@@ -23,3 +23,13 @@ test('las pantallas usan los tamaños de letra y las esquinas con nombre del tem
   }
   assert.deepEqual(malos, []);
 });
+
+// Un @media sin cerrar se traga todo lo que venga después (2026-12-31: los estilos de 🔥 Noche quedaron solo para imprimir)
+test('los bloques de estilosArmazon.ts están cerrados', () => {
+  const css = readFileSync(new URL('../src/react/armazon/estilosArmazon.ts', import.meta.url), 'utf8').replaceAll('${', '{');
+  for (const [nombre, desde] of [['NOCHE', 'const NOCHE = noche ? `'], ['ARMAZON', 'export const ARMAZON = `']]) {
+    const i = css.indexOf(desde) + desde.length, bloque = css.slice(i, css.indexOf('`', i));
+    assert.ok(i > desde.length && bloque.length > 100, 'no encuentro ' + nombre);
+    assert.equal(bloque.split('{').length, bloque.split('}').length, 'llaves sin cerrar en ' + nombre);
+  }
+});

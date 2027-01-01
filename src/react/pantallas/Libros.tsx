@@ -10,7 +10,7 @@ import { delDia, lecturaQueToca, leidas, racha, afirmacionDelDia, buscar, result
 import { ve } from '../../permisos.js';
 import { librosVisibles } from '../../vistas/estudiar.js';
 import { piezasLibros } from '../../vistas/libros.js';
-import { tokens, TAMANO, ESQUINA } from '../tema';
+import { tokens, TAMANO, ESQUINA, VIDRIO } from '../tema';
 import { usarEstado } from '../usarEstado';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { Campo, CampoLargo } from '../ui/Campo';
@@ -32,7 +32,7 @@ const Enlace = ({ n, children }: { n: number; children: ReactNode }) => <Link hr
 // Algo que se abre y se cierra y lo recuerda al repintar (libro-desplegar). tarjeta: con el aspecto de una tarjeta
 function Abrible({ clave, titulo, abierto, tarjeta = false, children }: { clave: string; titulo: ReactNode; abierto: boolean; tarjeta?: boolean; children: ReactNode }) {
   return (
-    <Box component="section" sx={tarjeta ? { mb: '14px', p: '14px', borderRadius: tokens.radio + 'px', border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' } : { border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.boton, p: '8px 12px', mt: '10px' }}>
+    <Box component="section" sx={tarjeta ? { mb: '14px', p: '14px', borderRadius: tokens.radio + 'px', border: '1px solid', borderColor: 'divider', bgcolor: tokens.surface, ...VIDRIO } : { border: '1px solid', borderColor: 'divider', borderRadius: ESQUINA.boton, p: '8px 12px', mt: '10px' }}>
       <ButtonBase data-accion="libro-desplegar" data-clave={clave} aria-expanded={abierto}
         sx={{ width: '100%', justifyContent: 'flex-start', gap: '6px', font: 'inherit', color: 'text.primary', textAlign: 'left', minHeight: 32, borderRadius: ESQUINA.chico, '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main' } }}>
         <Flecha abierta={abierto} />{titulo}

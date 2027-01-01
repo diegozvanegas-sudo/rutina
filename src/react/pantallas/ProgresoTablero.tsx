@@ -5,7 +5,7 @@ import { tablero } from '../../tablero.js';
 import { puedeAbrir } from '../../permisos.js';
 import { faseDe } from '../../analisis.js';
 import { iso } from '../../fechas.js';
-import { tokens, TAMANO } from '../tema';
+import { tokens, TAMANO, VIDRIO } from '../tema';
 import { Sparkline, Anillo } from '../ui/Graficos';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -20,7 +20,7 @@ function Ficha({ x }: { x: Fin }) {
   const serie = (x.serie || []) as (number | null)[], conDatos = serie.filter((v) => v != null);
   return (
     <Box component="a" href={x.ir} data-t="tablero-ficha" data-id={x.id} data-estado={x.estado}
-      sx={{ bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '10px 12px', display: 'grid', gap: '2px', alignContent: 'start', minWidth: 0, color: 'text.primary', textDecoration: 'none', minHeight: 44 }}>
+      sx={{ bgcolor: tokens.surface, ...VIDRIO, border: '1px solid', borderColor: 'divider', borderRadius: tokens.radio + 'px', p: '10px 12px', display: 'grid', gap: '2px', alignContent: 'start', minWidth: 0, color: 'text.primary', textDecoration: 'none', minHeight: 44 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: '6px', fontSize: TAMANO.chica, color: 'text.secondary' }}>
         <Box component="span" sx={{ minWidth: 0, overflowWrap: 'break-word', hyphens: 'auto', '@media (max-width: 400px)': { fontSize: TAMANO.mini } }}>{x.titulo}</Box>
         <Box component="span" title={nombre} aria-label={'Estado: ' + nombre} sx={{ color, fontWeight: 700 }}>{ic}</Box>

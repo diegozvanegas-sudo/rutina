@@ -11,8 +11,9 @@ import { queTeHaceRendir, pesoCorporalEn } from '../../entrenador.js';
 import { planNuevo, faltaDelEntrenador } from '../../coach.js';
 import { piezasGym, diasEnOrden, diaDeHoy, entrenoHoy } from '../../vistas/gym.js';
 import { accion } from '../acciones';
-import { tokens, TAMANO, ESQUINA } from '../tema';
+import { tokens, TAMANO, ESQUINA, noche } from '../tema';
 import { usarEstado } from '../usarEstado';
+import { Heroe } from '../ui/Heroe';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
 import { CampoLista, CampoSolo } from '../ui/Campo';
 import { PideEntrenador } from '../ui/PideEntrenador';
@@ -71,6 +72,12 @@ const ESTADO: Record<string, { bgcolor: string; color: string }> = {
 const Estado = ({ estado }: { estado: string }) => (
   <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, ml: '6px', ...(ESTADO[estado.replace(' ', '-').toLowerCase()] || {}) }}>{estado}</Box>
 );
+
+// 🔥 Noche: las series de la semana, el dato grande de Gym (solo las del plan, como en «Resumen»)
+function HeroeGym({ estado, sem }: { estado: Fin; sem: number }) {
+  const r = resumenSemana(rutinaDe(estado.rutina, sem, estado), estado.semanas[sem] || {}, estado.config.objetivos) as Fin;
+  return r.plan ? <Heroe valor={r.hechas} de={'/ ' + r.plan + ' series'} parte={r.hechas / r.plan} /> : null;
+}
 
 // ---------- La semana: días y series por músculo ----------
 function semana(estado: Fin, sem: number, editando: boolean) {
@@ -451,6 +458,7 @@ export default function Gym() {
         </NativeSelect>}
       </Box>
       {foco ? null : <>
+      {noche ? <HeroeGym estado={estado} sem={sem} /> : null}
       <Box sx={{ ...FILA, flexWrap: 'wrap', gap: '8px', m: '2px 0 10px' }}>
         <Box component="p" sx={{ color: 'text.secondary', m: 0 }}>
           {fechaCorta(lunes)} – {fechaCorta(sumarDias(lunes, 6))}{sem < actual ? <> · <b>semana pasada</b></> : sem > semanaDe() ? <> · <b>abierta antes de tiempo</b></> : null}

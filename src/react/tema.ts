@@ -1,7 +1,8 @@
 // Tema de Material UI con los colores y las medidas de la app (los mismos de :root en armazon/estilosArmazon.ts):
 // oscuro, compacto y con botones cómodos para el dedo. Todas las pantallas de React salen de aquí
 import { createTheme } from '@mui/material/styles';
-import { temaClaro } from '../apariencia.js';
+import { temaActual } from '../apariencia.js';
+import { enCuadricula } from '../cuadricula.js';
 
 // Los valores de siempre (los de :root, ahora en armazon/estilosArmazon.ts)
 const OSCURO = {
@@ -57,6 +58,8 @@ const OSCURO = {
   prSombra: 'rgba(0, 0, 0, .35)', prSombraFuerte: 'rgba(0, 0, 0, .45)', prBrilloInterno: 'rgba(255, 255, 255, .04)',
   // El gris del botón secundario al pasar encima
   hover: '#2a3440',
+  // Fondo sólido de ventanas y menús, el de los campos y el de las fichas (en 🔥 Noche son distintos), y la luz del dato grande
+  papel: '#181e24', campo: '#101418', ficha: '#181e24', brilloCalido: 'rgba(0, 0, 0, 0)',
   radio: 14,
 };
 // ☀️ Tema claro (Ajustes → 🎨 Cómo se ve): los mismos nombres con colores para fondo blanco. Lo que no está aquí queda igual
@@ -78,23 +81,52 @@ const CLARO: Partial<typeof OSCURO> = {
   lente: 'rgba(220, 243, 230, .85)', lenteBorde: 'rgba(17, 119, 70, .3)',
   graficoBase: '#b8c3cc', graficoZona: 'rgba(0, 0, 0, .05)', graficoPista: '#e3e8ed',
   fgObjeto: '#9aa8b4', fgLejos: '#7d8a95', fgPierna: '#4f5b66', fgPiernaLejos: '#a9b4be',
-  hover: '#dde3e9',
+  hover: '#dde3e9', papel: '#ffffff', campo: '#f4f6f8', ficha: '#ffffff',
 };
-export const claro = temaClaro() as boolean;
-export const tokens = { ...OSCURO, ...(claro ? CLARO : {}) };
+// 🔥 Noche: la foto del gym de fondo, tarjetas de vidrio y luz cálida. Los mismos nombres; lo que no está aquí queda como en OSCURO.
+// surface es translúcido (vidrio): lo que tapa otra cosa (ventanas, barras pegadas) usa 'background.paper', que aquí es sólido
+const NOCHE: Partial<typeof OSCURO> = {
+  bg: '#0e0a07', surface: 'rgba(30, 22, 16, .58)', surface2: 'rgba(255, 232, 205, .1)', line: 'rgba(255, 224, 188, .14)',
+  ink: '#fbf3ea', muted: '#e4d8ca',
+  brand: '#ffb35c', brandInk: '#2b1500', brandSoft: '#4a2c10', brandClaro: '#ffd9a8',
+  verde: '#7fd6a0', amarillo: '#ffd166', rojo: '#ff8f8a', subeFondo: '#3a2410', flotanteFondo: '#2a1a0c', hover: 'rgba(255, 232, 205, .18)',
+  vidrio: 'rgba(24, 17, 12, .74)', vidrioBorde: 'rgba(255, 224, 188, .18)', vidrioBrillo: 'rgba(255, 226, 190, .28)',
+  lente: 'rgba(255, 158, 66, .2)', lenteBorde: 'rgba(255, 179, 92, .5)',
+  papel: '#1d1510', campo: 'rgba(0, 0, 0, .32)', ficha: 'rgba(24, 17, 12, .72)', brilloCalido: 'rgba(255, 150, 60, .55)',
+  graficoBase: '#6b5644', graficoZona: 'rgba(255, 232, 205, .08)', graficoPista: 'rgba(255, 232, 205, .16)',
+  radio: 24,
+};
+const diseno = temaActual() as string;
+export const claro = diseno === 'claro', noche = diseno === 'noche';
+export const tokens = { ...OSCURO, ...(claro ? CLARO : noche ? NOCHE : {}) };
+// 🧊 El vidrio de una tarjeta. Solo en 🔥 Noche: en los otros diseños no agrega nada
+export const VIDRIO = noche ? {
+  backgroundImage: 'linear-gradient(160deg, rgba(255, 214, 165, .1), transparent 45%)', backdropFilter: 'blur(24px) saturate(1.4)', WebkitBackdropFilter: 'blur(24px) saturate(1.4)',
+  boxShadow: 'inset 0 1px 0 rgba(255, 226, 190, .2), 0 16px 40px rgba(0, 0, 0, .4)',
+} : {};
 // 🔤 Tamaños de letra de la app, en px. En una pantalla se usa el nombre (fontSize: TAMANO.nota), no el número
 export const TAMANO = {
   mini: 12, chica: 13, nota: 14, media: 15, base: 16, titulo: 17, destacado: 18,
   cifra: 20, cifraGrande: 22, icono: 24, pantalla: 26, enorme: 34,
 };
+// 🔥 Noche usa solo 4: caption 14, cuerpo 16, subtítulo 20 y título grande 48
+if (noche) Object.assign(TAMANO, { mini: 14, chica: 14, nota: 14, media: 16, base: 16, titulo: 16, destacado: 20, cifra: 20, cifraGrande: 20, icono: 20, pantalla: 20, enorme: 48 });
 // ⬜ Esquinas redondeadas (borderRadius: ESQUINA.campo). pildora: chips y etiquetas
 export const ESQUINA = { mini: '6px', chico: '8px', campo: '10px', boton: '12px', tarjeta: '14px', pildora: '999px' };
 const FUENTE = '"Twemoji Country Flags", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
+// 📐 🔥 Noche: margin, padding y gap de cada sx pasan por la cuadrícula de 8 (src/cuadricula.js), sin tocar las pantallas
+type Regla = { style?: (p: Record<string, unknown>) => Record<string, unknown> | null };
+const ESPACIOS = /^(m|p)([trblxy]|t|b)?$|^(margin|padding)|^(gap|rowGap|columnGap)$/;
+const reglas = createTheme().unstable_sxConfig as Record<string, Regla>;
+const cuadricula = noche ? Object.fromEntries(Object.entries(reglas).filter(([k, r]) => ESPACIOS.test(k) && r.style)
+  .map(([k, r]) => [k, { ...r, style: (p: Record<string, unknown>) => enCuadricula(r.style!(p)) }])) : {};
+
 export const tema = createTheme({
+  unstable_sxConfig: cuadricula,
   palette: {
     mode: claro ? 'light' : 'dark',
-    background: { default: tokens.bg, paper: tokens.surface },
+    background: { default: tokens.bg, paper: tokens.papel },
     primary: { main: tokens.brand, contrastText: tokens.brandInk },
     secondary: { main: tokens.surface2, contrastText: tokens.ink },
     error: { main: tokens.rojo },
@@ -120,7 +152,7 @@ export const tema = createTheme({
     // Tarjetas con borde, sin sombra ni degradado (como .tarjeta)
     MuiCard: {
       defaultProps: { variant: 'outlined' },
-      styleOverrides: { root: { padding: 14, borderRadius: tokens.radio, borderColor: tokens.line, backgroundColor: tokens.surface, backgroundImage: 'none' } },
+      styleOverrides: { root: { padding: noche ? 16 : 14, borderRadius: tokens.radio, borderColor: tokens.line, backgroundColor: tokens.surface, backgroundImage: 'none', ...VIDRIO, ...(noche ? { '@media (min-width: 900px)': { padding: 24 } } : {}) } },
     },
     MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
     // Botones cómodos para el dedo: 48 px de alto (40 px los pequeños)
@@ -128,11 +160,11 @@ export const tema = createTheme({
       defaultProps: { disableElevation: true, variant: 'contained' },
       styleOverrides: {
         root: {
-          minHeight: 48, padding: '10px 16px', borderRadius: 12,
+          minHeight: 48, padding: noche ? '8px 16px' : '10px 16px', borderRadius: noche ? 16 : 12,
           variants: [
             // El botón "secundario" de la app: gris con borde
             { props: { variant: 'contained', color: 'secondary' }, style: { border: '1px solid ' + tokens.line, '&:hover': { backgroundColor: tokens.hover } } },
-            { props: { size: 'small' }, style: { minHeight: 40, padding: '4px 12px', fontSize: 13, borderRadius: 999 } },
+            { props: { size: 'small' }, style: { minHeight: 40, padding: noche ? '4px 16px' : '4px 12px', fontSize: TAMANO.chica, borderRadius: 999 } },
           ],
         },
       },
@@ -142,7 +174,7 @@ export const tema = createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          backgroundColor: tokens.bg, borderRadius: 10, minHeight: 48,
+          backgroundColor: tokens.campo, borderRadius: noche ? 16 : 10, minHeight: 48,
           // Texto largo: el alto lo dan los renglones
           '&.MuiInputBase-multiline': { padding: '10px 12px', '& textarea': { height: 'auto', minHeight: 0, padding: 0, border: 0, borderRadius: 0, resize: 'vertical' } },
           '& .MuiOutlinedInput-notchedOutline': { borderColor: tokens.line },
@@ -171,8 +203,8 @@ export const tema = createTheme({
         root: {
           height: 44, borderRadius: 999, fontSize: 14, fontWeight: 600, fontFamily: FUENTE,
           variants: [
-            { props: { size: 'small' }, style: { height: 40, fontSize: 13, '& .MuiChip-label': { paddingLeft: 10, paddingRight: 10 } } },
-            { props: { variant: 'outlined' }, style: { borderColor: tokens.line, backgroundColor: tokens.surface, color: tokens.ink } },
+            { props: { size: 'small' }, style: { height: 40, fontSize: TAMANO.chica, '& .MuiChip-label': { paddingLeft: 10, paddingRight: 10 } } },
+            { props: { variant: 'outlined' }, style: { borderColor: tokens.line, backgroundColor: tokens.ficha, color: tokens.ink } },
             // Elegido: verde suave. El verde lleno queda para el botón de la acción (Guardar, Empezar)
             { props: { variant: 'filled', color: 'primary' }, style: { backgroundColor: tokens.brandSoft, color: tokens.brand, border: '1px solid ' + tokens.brand, '&:hover': { backgroundColor: tokens.brandSoft } } },
           ],

@@ -1,7 +1,7 @@
 // Tema de Material UI con los colores y las medidas de la app (los mismos de :root en armazon/estilosArmazon.ts):
 // oscuro, compacto y con botones cómodos para el dedo. Todas las pantallas de React salen de aquí
 import { createTheme } from '@mui/material/styles';
-import { temaActual } from '../apariencia.js';
+import { temaActual, leerApariencia, COLORES } from '../apariencia.js';
 import { enCuadricula } from '../cuadricula.js';
 
 // Los valores de siempre (los de :root, ahora en armazon/estilosArmazon.ts)
@@ -98,10 +98,20 @@ const NOCHE: Partial<typeof OSCURO> = {
 };
 const diseno = temaActual() as string;
 export const claro = diseno === 'claro', noche = diseno === 'noche';
-export const tokens = { ...OSCURO, ...(claro ? CLARO : noche ? NOCHE : {}) };
+// 🎨 El color elegido para Noche (COLORES de apariencia.js) y los transparentes que salen de él. Con naranja, NOCHE queda tal cual
+const aspecto = leerApariencia();
+const alfa = (hex: string, a: number) => `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, ${a})`;
+const elegido = (COLORES.find(([k]) => k === aspecto.color)?.[2] || {}) as Partial<typeof OSCURO>;
+const ACENTO: Partial<typeof OSCURO> = elegido.brand
+  ? { ...elegido, lente: alfa(elegido.brand, .2), lenteBorde: alfa(elegido.brand, .5), brilloCalido: alfa(elegido.brand, .45) } : {};
+export const tokens = { ...OSCURO, ...(claro ? CLARO : noche ? { ...NOCHE, ...ACENTO } : {}) };
+// El fondo de Noche: con foto o solo oscuro, y la luz de arriba del color elegido
+export const FOTO = noche && aspecto.foto, LUZ = elegido.brand ? alfa(elegido.brand, .16) : 'rgba(255, 150, 60, .2)';
 // 🧊 El vidrio de una tarjeta. Solo en 🔥 Noche: en los otros diseños no agrega nada
 export const VIDRIO = noche ? {
-  backgroundImage: 'linear-gradient(160deg, rgba(255, 214, 165, .1), transparent 45%)', backdropFilter: 'blur(24px) saturate(1.4)', WebkitBackdropFilter: 'blur(24px) saturate(1.4)',
+  backgroundImage: 'linear-gradient(160deg, rgba(255, 214, 165, .1), transparent 45%)',
+  // Sin foto no hay nada que desenfocar detrás: se quita, y el celular trabaja menos
+  ...(FOTO ? { backdropFilter: 'blur(24px) saturate(1.4)', WebkitBackdropFilter: 'blur(24px) saturate(1.4)' } : {}),
   boxShadow: 'inset 0 1px 0 rgba(255, 226, 190, .2), 0 16px 40px rgba(0, 0, 0, .4)',
 } : {};
 // 🔤 Tamaños de letra de la app, en px. En una pantalla se usa el nombre (fontSize: TAMANO.nota), no el número

@@ -76,6 +76,20 @@ export default async (p) => {
   await p.foto('ajustes-cel-3');
   await p.computador();
 
+  // 🎨 Color y foto de Noche: cada cambio recarga la app y queda elegido; en Clásico no salen
+  const ver = () => p.ev(`JSON.stringify({ letra: getComputedStyle(document.documentElement).getPropertyValue('--brand').trim(), foto: getComputedStyle(document.body, '::before').backgroundImage.includes('fondo-gym') })`);
+  const quedo = async (que, bien) => { let v = ''; for (let i = 0; i < 40 && !bien(v); i++) { await a.dormir(250); v = await ver().catch(() => '') || ''; } falla(bien(v), que + ': ' + v); await a.esperar('#vista [data-accion=apariencia-tema]'); };
+  await p.tocar('#vista [data-accion=apariencia-color][data-v=verde]');
+  await quedo('no quedó en verde', (v) => v.includes('#6fe0a0') && v.includes('true'));
+  await p.tocar('#vista [data-cambio=apariencia-foto]');
+  await quedo('no quitó la foto', (v) => v.includes('#6fe0a0') && v.includes('false'));
+  await paso('color-sin-foto');
+  await p.tocar('#vista [data-accion=apariencia-tema][data-v=clasico]');
+  await quedo('no pasó a Clásico', (v) => v.includes('#3dd68c'));
+  falla(!(await p.cuantos('#vista [data-accion=apariencia-color]')), 'en Clásico sale el color de Noche');
+  await p.tocar('#vista [data-accion=apariencia-tema][data-v=noche]');
+  await quedo('al volver a Noche no conservó el verde', (v) => v.includes('#6fe0a0'));
+
   // Empezar de cero (los dos "¿Seguro?" se aceptan solos)
   await tocarTexto('Borrar todos los datos');
   await a.dormir(800);

@@ -3,13 +3,13 @@
 // celular, el velo del menú), lo general (letra, títulos, enlaces, campos), el cronómetro flotante, el reproductor, el aviso
 // (toast), lo que pintan los HTML en texto (tablas del historial, la vista del PDF de Ventas, los puntos del plan) y la
 // impresión del PDF del plan. Los colores salen del tema; las variables --x se dejan para el HTML en texto que las lea.
-import { tokens as t, claro, noche } from '../tema';
+import { tokens as t, claro, noche, FOTO, LUZ } from '../tema';
 
 // 🔥 Noche: la foto llena la pantalla y se queda quieta; encima, sombra y una luz cálida arriba. Va al final: gana a lo de arriba
 const NOCHE = noche ? `
 html { background: ${t.bg}; }
 body { background: none; }
-body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; background: radial-gradient(90% 50% at 75% 8%, rgba(255, 150, 60, .2), transparent 70%), linear-gradient(rgba(14, 10, 7, .62), rgba(14, 10, 7, .5) 40%, rgba(14, 10, 7, .66)), url(fondo-gym.webp) 11% center / cover no-repeat; }
+body::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100lvh; z-index: -1; background: radial-gradient(90% 50% at 75% 8%, ${LUZ}, transparent 70%)${FOTO ? ', linear-gradient(rgba(14, 10, 7, .62), rgba(14, 10, 7, .5) 40%, rgba(14, 10, 7, .66)), url(fondo-gym.webp) 11% center / cover no-repeat' : ''}; }
 h1 { font-size: 20px; margin: 8px 0 16px; }
 h2 { font-size: 16px; margin: 0 0 8px; }
 h3 { font-size: 16px; }

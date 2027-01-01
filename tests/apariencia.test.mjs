@@ -1,7 +1,7 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { leerApariencia, temaActual, ponerTema, ponerLetra } from '../src/apariencia.js';
+import { leerApariencia, temaActual, ponerTema, ponerLetra, ponerColor, alternarFoto } from '../src/apariencia.js';
 
 let caja, claro, recargas;
 beforeEach(() => {
@@ -32,4 +32,17 @@ test('cambiar recarga solo si cambia lo que se ve, y la letra no cambia el dise�
 test('index.html pinta el fondo de espera con el mismo color de cada diseño', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), tema = readFileSync(new URL('../src/react/tema.ts', import.meta.url), 'utf8');
   for (const n of ['OSCURO', 'CLARO', 'NOCHE']) assert.ok(html.includes("'" + tema.slice(tema.indexOf('const ' + n)).match(/bg: '(#\w+)'/)[1] + "'"), 'falta el fondo de ' + n);
+});
+test('color y foto: naranja con foto de inicio; un color raro no entra y lo guardado dañado no rompe', () => {
+  const ver = () => { const a = leerApariencia(); return [a.color, a.foto]; };
+  assert.deepEqual(ver(), ['naranja', true]);
+  ponerColor('fucsia'); assert.deepEqual([...ver(), recargas], ['naranja', true, 0]);
+  ponerColor('azul'); alternarFoto(); assert.deepEqual([...ver(), recargas], ['azul', false, 2]);
+  ponerColor('azul'); assert.equal(recargas, 2);
+  alternarFoto(); ponerLetra(1.12); assert.deepEqual(ver(), ['azul', true]);
+  caja.rutina_apariencia = '{"color":7,"foto":null}'; assert.deepEqual(ver(), ['naranja', true]);
+});
+test('fuera de Noche el color no recarga, pero al volver sigue elegido', () => {
+  ponerTema('clasico'); ponerColor('rosa'); assert.equal(recargas, 1);
+  ponerTema('noche'); assert.equal(leerApariencia().color, 'rosa');
 });

@@ -32,7 +32,7 @@ import { montarReact, desmontarReact, montarFijo } from './react/montar.js';
 import { ponerLateral, ponerSesion, ponerBuscar } from './react/armazon.js';
 import { idsAbajo, alternarAbajo } from './barra-abajo.js';
 import './teclado.js';
-import { aplicarLetra, ponerTema, ponerLetra } from './apariencia.js';
+import { aplicarLetra, ponerTema, ponerLetra, ponerColor, alternarFoto } from './apariencia.js';
 import { cargarContenidos, alCargarContenidos } from './contenidos.js';
 import { pedirQueNoSeBorre } from './almacen.js';
 import { iniciarCopias, espacio } from './copias-locales.js';
@@ -522,6 +522,8 @@ registrar({
   'barra-abajo-restablecer'() { delete ajustesBarra().abajo; guardar(); },
   // 🎨 Tema y letra de este equipo (src/apariencia.js)
   'apariencia-tema'({ v }) { ponerTema(v); refrescarReact(); },
+  'apariencia-color'({ v }) { ponerColor(v); refrescarReact(); },
+  'apariencia-foto'() { alternarFoto(); refrescarReact(); },
   'apariencia-letra'({ v }) { ponerLetra(v); refrescarReact(); },
   buscar() { abrirBuscar(); },
   anotar() { menu(false); window.dispatchEvent(new Event('rutina:anotar')); },

@@ -30,7 +30,7 @@ export const SECCION = {
   sesiones: { para: 'Sesiones guiadas y checklists.', puedes: ['Checklists del día', 'Sesiones por categoría con ▶ Iniciar', 'Banco de ejercicios de rehabilitación por zona'] },
   editar: { para: 'Cambiar cómo es tu app.', puedes: ['🏋️ Rutina: tus días, fútbol y ejercicios', '☀️ Hábitos de la mañana y 🧘 Sesiones', '🧩 Pantallas: el orden del menú y qué tarjetas ves en Hoy'] },
   guia: { para: 'Esta guía: todo lo que tiene la app y cómo se conecta.', puedes: ['El mapa de las áreas y sus secciones', 'Diagramas de cómo se conecta todo y un día con la app', 'Qué hace cada sección, tus datos y quién usa la app'] },
-  ajustes: { para: 'Tu cuenta y la app.', puedes: ['Perfil y desde cuándo cuentan tus semanas', 'Nube, copias de seguridad y volver a un día anterior', 'Avisos, sonido, tema claro u oscuro y tamaño de letra', 'Empezar de cero'] },
+  ajustes: { para: 'Tu cuenta y la app.', puedes: ['Perfil y desde cuándo cuentan tus semanas', 'Nube, copias de seguridad y volver a un día anterior', 'Avisos, sonido, diseño, color, foto de fondo y tamaño de letra', 'Empezar de cero'] },
 };
 
 // 🔗 Cómo se conecta todo: cada flujo es una fila de pasos [icono, título, detalle]

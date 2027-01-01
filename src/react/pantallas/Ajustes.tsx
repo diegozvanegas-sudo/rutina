@@ -16,7 +16,7 @@ import { bloqueo, huellaActiva } from '../../bloqueo.js';
 import { avisosDeSuplementos } from '../../vistas/suplementos.js';
 import { piezasAjustes } from '../../vistas/ajustes.js';
 import { tokens, TAMANO, ESQUINA } from '../tema';
-import { TEMAS, LETRAS, leerApariencia } from '../../apariencia.js';
+import { TEMAS, LETRAS, COLORES, leerApariencia, temaActual } from '../../apariencia.js';
 import { datosLateral } from '../armazon.js';
 import { MAX_ABAJO } from '../../barra-abajo.js';
 import { almacen } from '../../almacen.js';
@@ -229,12 +229,17 @@ function ComoSeVe() {
   const enBarra = new Set(((d && d.abajo) || []).map((x: Fin) => x.k));
   return (
     <TarjetaPlegable cerradaAlInicio vista={VISTA} clave="🎨 Cómo se ve" titulo="🎨 Cómo se ve">
-      <Subtitulo>Colores</Subtitulo>
+      <Subtitulo>Diseño</Subtitulo>
       <Opciones>{TEMAS.map(([k, t]) => <Opcion key={k} activa={ap.tema === k} data-accion="apariencia-tema" data-v={k} data-t="tema">{t}</Opcion>)}</Opciones>
+      {temaActual() === 'noche' ? <>
+        <Subtitulo>Color de Noche</Subtitulo>
+        <Opciones>{COLORES.map(([k, t]) => <Opcion key={k as string} activa={ap.color === k} data-accion="apariencia-color" data-v={k} data-t="color">{t as string}</Opcion>)}</Opciones>
+        <Interruptor marcado={ap.foto} datos={{ 'data-cambio': 'apariencia-foto' }}>Foto del gym de fondo (sin ella, la app trabaja menos)</Interruptor>
+      </> : null}
       <Subtitulo>Tamaño de la letra</Subtitulo>
       <Opciones>{LETRAS.map(([k, t]) => <Opcion key={k} activa={ap.letra === k} data-accion="apariencia-letra" data-v={String(k)} data-t="letra">{t}</Opcion>)}</Opciones>
       <Nota>🔥 Noche lleva foto y vidrio; 🌙 Clásico es el diseño de antes, más compacto y liviano para el celular.</Nota>
-      <Nota>Colores y letra son de este equipo: el celular y el computador pueden ir distinto.</Nota>
+      <Nota>Diseño, color y letra son de este equipo: el celular y el computador pueden ir distinto.</Nota>
       {d ? <>
         <Subtitulo>📱 Barra de abajo (celular)</Subtitulo>
         <Interruptor marcado={!d.sinAbajo} datos={{ 'data-cambio': 'barra-abajo' }}>Secciones abajo, al alcance del pulgar, con «☰ Más» para el resto</Interruptor>

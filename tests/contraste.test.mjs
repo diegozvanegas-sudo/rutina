@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { COLORES } from '../src/apariencia.js';
 
 const fuente = readFileSync(new URL('../src/react/tema.ts', import.meta.url), 'utf8');
 const bloque = (nombre) => {
@@ -54,12 +55,15 @@ for (const [nombre, tema] of [['oscuro', OSCURO], ['claro', CLARO]]) {
 
 // 🔥 Noche: el texto va sobre la foto o sobre vidrio. Se mide contra lo más claro que queda de la foto ya con su sombra
 // (medido el 2026-12-31 en Hoy, celular): si se cambia public/fondo-gym.webp o su sombra en estilosArmazon.ts, volver a medir
-const NOCHE = { ...OSCURO, ...bloque('NOCHE') }, FOTO_CLARA = '#705436';
-test('🔥 Noche: los textos se leen sobre la foto, las tarjetas de vidrio y los menús', () => {
+const FOTO_CLARA = '#705436';
+for (const [color, , acento] of COLORES) test('🔥 Noche ' + color + ': los textos se leen sobre la foto, las tarjetas de vidrio y los menús', () => {
+  const NOCHE = { ...OSCURO, ...bloque('NOCHE'), ...acento };
+  // La burbuja del menú es el mismo color al 20 % (tema.ts)
+  const lente = acento.brand ? [...[1, 3, 5].map((i) => parseInt(acento.brand.slice(i, i + 2), 16)), .2] : rgba('NOCHE', 'lente');
   const tarjeta = encima(rgba('NOCHE', 'surface'), FOTO_CLARA), caja = encima(rgba('NOCHE', 'surface2'), tarjeta), menu = encima(rgba('NOCHE', 'vidrio'), FOTO_CLARA);
   const pares = [['ink', FOTO_CLARA, 'foto'], ['muted', FOTO_CLARA, 'foto'], ...TEXTOS.flatMap((t) => [[t, tarjeta, 'tarjeta'], [t, NOCHE.papel, 'papel'], [t, NOCHE.bg, 'fondo']]),
-    ['ink', caja, 'caja'], ['muted', caja, 'caja'], ['ink', menu, 'menú'], ['brand', encima(rgba('NOCHE', 'lente'), menu), 'burbuja'],
-    ['brand', NOCHE.brandSoft, 'brandSoft'], ['brandInk', NOCHE.brand, 'brand'], ['brandInk', NOCHE.verde, 'verde'], ['azul', NOCHE.subeFondo, 'subeFondo'], ['ink', NOCHE.subeFondo, 'subeFondo']];
+    ['ink', caja, 'caja'], ['muted', caja, 'caja'], ['ink', menu, 'menú'], ['brand', encima(lente, menu), 'burbuja'],
+    ['brand', NOCHE.brandSoft, 'brandSoft'], ['ink', NOCHE.brandSoft, 'brandSoft'], ['brandInk', NOCHE.brand, 'brand'], ['brandInk', NOCHE.verde, 'verde'], ['azul', NOCHE.subeFondo, 'subeFondo'], ['ink', NOCHE.subeFondo, 'subeFondo']];
   assert.deepEqual(pares.map(([t, f, d]) => [t + ' en ' + d, contraste(NOCHE[t], f)]).filter(([, c]) => !(c >= 4.5)).map(([n, c]) => n + ' ' + c.toFixed(2)), []);
   assert.ok(contraste(NOCHE.brand, FOTO_CLARA) >= 3, 'el dato grande (48 px) necesita 3');
 });

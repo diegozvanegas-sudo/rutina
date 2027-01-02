@@ -1,9 +1,11 @@
 // Análisis al terminar el entreno: un resumen ejercicio por ejercicio para ver en la app y un prompt completo
 // (sesión, historial, recuperación, fútbol, dieta) para pegar en Claude como si fuera un entrenador experto.
 import { e, alCambiar } from './estado.js';
-import { iso, sumarDias, lunesDe, fechaCorta } from './fechas.js';
+import { iso, sumarDias, lunesDe, fechaCorta, diasEntre } from './fechas.js';
 import { historial, estancamiento, metaSesion, opcEj, registrosDeFila, repsDe, resumenSemana, formatoPeso, progresoMes, varianteEn, nombreConVariante } from './gym.js';
 import { rutinaConExtras, semanaConExtras, extrasDeSemana } from './dia-extra.js';
+import { rutinaDe, progresoSinPausas, filaDe } from './descarga.js';
+import { enMini, diaEnMini, metaMini, objetivosDe, semanaMiniGym, RIR_MINI } from './minicut-gym.js';
 import { disposicion, cargaFutbol, textoCarga, proteinaSemana, queTeHaceRendir } from './entrenador.js';
 import { pesos, tendencia } from './dieta.js';
 import { promedioSueno, partidos } from './registro.js';
@@ -38,19 +40,22 @@ export function cuidadoDe(fecha, est = e()) {
 // Cada ejercicio del día: récord, subió, igual, bajó o estancado, y la meta para la próxima vez
 export function resumenEjercicios(d, sem, est = e()) {
   const regs = est.semanas[sem] || {};
+  // ⚡ En el minicut la próxima vez repite el peso (si todavía dura): mismo criterio que src/peso-hoy.js
+  const enEste = diaEnMini(d, sem, est), sigueMini = enEste && enMini(est, sumarDias(fechaDelDia(d, sem), 7));
   return d.ejercicios.map((ej) => {
     const fila = ej.filas[0], reg = fila ? registrosDeFila(regs, fila).at(-1) : null, v = varianteEn(ej, regs);
     const hist = historial(est.semanas, rutinaConExtras(est), ej, 0, sem, v), hoy = hist.find((p) => p.semana === sem), antes = hist.filter((p) => p.semana !== sem);
-    const previo = antes.at(-1), mejorAntes = antes.length ? Math.max(...antes.map((p) => p.rm)) : null, parado = estancamiento(hist);
+    const previo = antes.at(-1), mejorAntes = antes.length ? Math.max(...antes.map((p) => p.rm)) : null, parado = enEste ? null : estancamiento(hist.filter((p) => !p.semana || !semanaMiniGym(p.semana, est)));
     const hechas = ej.filas.reduce((s, f) => s + registrosDeFila(regs, f).reduce((n, r) => n + repsDe(r.reps).length, 0), 0);
-    const plan = ej.filas.reduce((s, f) => s + f.series, 0);
+    const plan = ej.filas.reduce((s, f) => s + filaDe(f, sem, est).series, 0);
     let estado = 'sin-dato';
     if (hoy && mejorAntes == null) estado = 'primera';
     else if (hoy && hoy.rm > mejorAntes + 0.05) estado = 'record';
     else if (hoy && previo) estado = hoy.rm > previo.rm + 0.05 ? 'sube' : hoy.rm < previo.rm - 0.05 ? 'baja' : parado && parado.estancado ? 'estancado' : 'igual';
     // La meta de la próxima vez con el semáforo (molestias de hoy incluidas) y, si lleva 4 semanas o más sin récord, qué cambiar
     const ctx = cuidadoDe(fechaDelDia(d, sem), est), sem0 = ej.calentamiento ? null : semaforo(ej, ctx);
-    const meta = fila && reg ? cuidarMeta(metaSesion(fila, reg, opcEj(ej, reg)), fila, reg, sem0) : null, semanasParado = parado ? parado.semanas : 0;
+    const suave = sigueMini && !ej.calentamiento && (!sem0 || sem0.nivel === 'verde') ? metaMini(filaDe(fila, sem, est), reg) : null;
+    const meta = suave || (fila && reg ? cuidarMeta(metaSesion(fila, reg, opcEj(ej, reg)), fila, reg, sem0) : null), semanasParado = parado ? parado.semanas : 0;
     return { nombre: nombreConVariante(ej, v), musculo: ej.musculo, estado, hoy, previo, hechas, plan, rir: reg ? reg.rir : null, semanasParado,
       meta: meta ? meta.texto : '', cambio: hoy && previo ? (hoy.rm - previo.rm) / previo.rm : null, hist: hist.slice(-6),
       semaforo: sem0, cambiar: cambioEstancado(ej, semanasParado), avisoReps: avisoReps(ej, fila) };
@@ -87,11 +92,11 @@ export function contexto(fecha, est = e()) {
 }
 
 // Series por músculo de la semana contra el rango objetivo
-export const volumenSemana = (sem, est = e()) => Object.entries(resumenSemana([...est.rutina.filter((d) => d.id !== 'core'), ...extrasDeSemana(est, sem)], est.semanas[sem] || {}, est.config.objetivos).musculos)
+export const volumenSemana = (sem, est = e()) => Object.entries(resumenSemana(rutinaDe([...est.rutina.filter((d) => d.id !== 'core'), ...extrasDeSemana(est, sem)], sem, est), est.semanas[sem] || {}, objetivosDe(sem, est)).musculos)
   .map(([m, x]) => m + ' ' + x.hechas + '/' + x.plan + ' (objetivo ' + x.min + '-' + x.max + ', ' + x.estado.toLowerCase() + ')');
 
 export function promptEntreno(d, sem, textoDia, est = e()) {
-  const fecha = fechaDelDia(d, sem), ejercicios = resumenEjercicios(d, sem, est), mes = progresoMes(est.semanas, rutinaConExtras(est), sem);
+  const fecha = fechaDelDia(d, sem), ejercicios = resumenEjercicios(d, sem, est), mes = progresoSinPausas(est, rutinaConExtras(est), sem);
   const lineaEj = (x) => '- ' + x.nombre + ' (' + x.musculo + '): ' + TEXTO_ESTADO[x.estado] + (x.hoy ? ', mejor serie ' + serie(x.hoy) + ' (1RM estimado ' + f1(x.hoy.rm) + ')' : '') +
     (x.previo ? ', la vez anterior ' + serie(x.previo) : '') + ', series ' + x.hechas + '/' + x.plan + (x.rir != null ? ', reps en reserva al final: ' + (x.rir >= 4 ? '4 o más' : x.rir) : '') +
     (x.semanasParado >= 2 ? ', ' + x.semanasParado + ' entrenos sin superar su marca' : '') + (x.meta ? '. Meta que propone la app: ' + x.meta : '') +
@@ -150,10 +155,13 @@ export function faseDe(fecha, est = e()) {
   const fase = faseNutricional({ peso, meta, ritmo });
   let gkg = null;
   try { const p = est === e() ? proteinaSemana(fecha) : null, con = p ? p.dias.filter((d) => d && d.comido > 0) : []; if (peso && con.length >= 4) gkg = con.reduce((s, d) => s + d.comido, 0) / con.length / peso; } catch { gkg = null; }
-  return { fase, peso, meta, ritmo, gkg, ...topeSubidas(fase, gkg) };
+  // ⚡ mini: el día del minicut (1, 2…); ahí nadie sube de peso
+  const k = (est.dieta || {}).corte, mini = k && k.tipo === 'mini' && enMini(est, fecha) ? { mini: diasEntre(k.inicio, fecha) + 1, miniFin: sumarDias(k.fin, -1), tope: 0 } : null;
+  return { fase: mini ? 'corte' : fase, peso, meta, ritmo, gkg, ...topeSubidas(fase, gkg), ...mini };
 }
 export function lineaFase(fecha, est = e()) {
   const { fase, peso, meta, gkg, ...t } = faseDe(fecha, est);
-  return FASES[fase].nombre + (meta ? ' (meta ' + f1(meta) + ' kg' + (peso ? ', vas en ' + f1(peso) + ' kg' : '') + ')' : '') + ': suben máximo ' + t.tope + ' ejercicios por sesión y +5 % por vez' +
+  const comida = t.mini ? '⚡ Minicut de 3 semanas, día ' + t.mini + ', hasta el ' + fechaCorta(t.miniFin) : FASES[fase].nombre;
+  return comida + (meta ? ' (meta ' + f1(meta) + ' kg' + (peso ? ', vas en ' + f1(peso) + ' kg' : '') + ')' : '') + (t.mini ? ': un tercio menos de series, mismo peso, ' + RIR_MINI + ' reps en reserva y ningún ejercicio sube; mantener la fuerza es el objetivo' : ': suben máximo ' + t.tope + ' ejercicios por sesión y +5 % por vez') +
     (gkg != null ? '; proteína ' + f1(gkg) + ' g/kg (meta ' + f1(PROTEINA_MIN) + ')' : '; proteína sin datos suficientes') + '.';
 }

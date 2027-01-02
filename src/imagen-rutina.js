@@ -1,6 +1,7 @@
 // La rutina de la semana como imagen (PNG): cada día con sus ejercicios, series y meta de peso, fútbol, descanso, core y balance por músculo
 import { lunesDe, sumarDias, fechaCorta, semanaDe, iso } from './fechas.js';
 import { resumenSemana, varianteActual, nombreConVariante } from './gym.js';
+import { ejDe, rutinaDe } from './descarga.js';
 import { momento, metaVista } from './peso-hoy.js';
 import { entregarImagen } from './imagen.js';
 import { juegaEl } from './futbol.js';
@@ -14,7 +15,7 @@ export function resumenRutina(sem, estado, opciones = {}) {
   const lunes = lunesDe(sem), rutina = estado.rutina, sesiones = estado.sesiones || [], cfg = estado.config || {};
   const nombreSesion = (id) => (sesiones.find((s) => s.id === id) || {}).nombre;
   const nombres = (ids) => (ids || []).map(nombreSesion).filter(Boolean);
-  const serieDe = (ej) => ej.filas.reduce((s, f) => s + f.series, 0);
+  const serieDe = (ej) => ejDe(ej, sem, estado).filas.reduce((s, f) => s + f.series, 0);
   // El mismo peso que el día del gym (src/peso-hoy.js). fecha: el día en que se hace; solo el de hoy mira cómo llegas hoy
   const actual = Math.max(1, semanaDe(), estado.semanaAbierta || 0);
   const ejercicio = (ej, fecha = iso()) => {
@@ -41,7 +42,7 @@ export function resumenRutina(sem, estado, opciones = {}) {
       sesiones: futbol ? nombres(cfg.sesionesPartido) : entrenos.length ? [] : nombres(cfg.sesionesDescanso),
     });
   }
-  const r = resumenSemana(rutina.filter((d) => d.id !== 'core' || d.ejercicios.length), estado.semanas?.[sem] || {}, cfg.objetivos);
+  const r = resumenSemana(rutinaDe(rutina.filter((d) => d.id !== 'core' || d.ejercicios.length), sem, estado), estado.semanas?.[sem] || {}, cfg.objetivos);
   const core = rutina.find((d) => d.id === 'core');
   return {
     semana: opciones.subtitulo ?? 'Semana ' + sem + ' · ' + fechaCorta(lunes) + ' – ' + fechaCorta(sumarDias(lunes, 6)),

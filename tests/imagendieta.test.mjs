@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resumenDieta, textoDieta } from '../src/imagen-dieta.js';
+import { resumenDieta, textoDieta, resumenComidas } from '../src/imagen-dieta.js';
+import { sumarDias } from '../src/fechas.js';
 
 const alimentos = [
   { id: 'huevo', nombre: 'Huevos enteros', por: 'u', p: 6, c: 0.5, g: 5, kcal: 70 },
@@ -32,4 +33,23 @@ test('dieta para WhatsApp: sin nada comido no dice "Llevo"', () => {
   const t = textoDieta(resumenDieta({ plan, alimentos, tipo: 'inferior', titulo: 'X', fecha: '2026-11-18' }));
   assert.ok(!t.includes('Llevo'));
   assert.ok(!t.includes('✅'));
+});
+
+const menu = (tipo, titulo, cant) => ({ tipo, titulo, plan: { comidas: [{ nombre: 'Desayuno', items: [{ alimento: 'huevo', cant }] }, { nombre: 'Almuerzo', items: [{ alimento: 'avena', cant: 50 }] }] } });
+const desde = (n) => sumarDias('2027-01-01', n);
+test('comidas de la semana y del mes: cada día completo y los menús sin repetir', () => {
+  const dias = Array.from({ length: 30 }, (_, i) => ({ fecha: desde(i), ...(i >= 21 ? menu('superior', 'Torso', 8) : i % 2 ? menu('superior', 'Torso', 5) : menu('descanso', 'Descanso', 5)) }));
+  const r = resumenComidas({ dias, alimentos });
+  assert.deepEqual([r.dias.length, r.desde, r.hasta], [30, '2027-01-01', '2027-01-30']);
+  assert.deepEqual(r.menus.map((m) => [m.letra, m.titulo, m.veces]), [['A', 'Descanso', 11], ['B', 'Torso', 10], ['C', 'Torso · desde el 22 ene', 9]]);
+  assert.equal(r.menus.reduce((s, m) => s + m.veces, 0), 30);
+  assert.equal(r.dias[0].nombre, 'Viernes 1 ene');
+  assert.deepEqual(r.dias[0].comidas.map((c) => c.items), [['Huevos enteros 5 u'], ['Avena 50 g']]);
+  assert.equal(r.kcal, Math.round(r.dias.reduce((s, d) => s + d.kcal, 0) / 30));
+});
+test('comidas: los días sin plan no salen, y sin ninguno queda vacío', () => {
+  const r = resumenComidas({ alimentos, dias: [{ fecha: desde(0), tipo: 'x', titulo: 'X', plan: null }, { fecha: desde(1), tipo: 'x', titulo: 'X', plan: { comidas: [] } }, { fecha: desde(2), ...menu('superior', 'Torso', 5) }] });
+  assert.deepEqual([r.dias.length, r.desde], [1, desde(2)]);
+  const vacio = resumenComidas({ alimentos, dias: [] });
+  assert.deepEqual([vacio.dias.length, vacio.kcal, vacio.desde], [0, 0, null]);
 });

@@ -73,6 +73,9 @@ export function terminarCorte(dt, peso, hoy = null) {
   if (mini) {
     const fue = dt.corte;
     // Las calorías de esos días quedan anotadas: 🎯 Esta semana los sigue midiendo con lo que tocaba comer
+    // Para el Gym: qué días fueron de minicut (con sus series de menos), aunque después hagas otro
+    const fin = hoy && hoy < fue.fin ? hoy : fue.fin;
+    if (fin > fue.inicio) dt.minis = [...(dt.minis || []), { id: fue.inicio, inicio: fue.inicio, fin }];
     dt.ultimoMini = { inicio: fue.inicio, fin: hoy || fue.fin, kcal: Object.fromEntries(Object.entries(dt.planes).map(([t, p]) => [t, Math.round(totalPlan(p, dt.alimentos).kcal)])) };
     dt.planes = mini;
     dt.config = { ...c, pesoBase: a.pesoBase };
@@ -87,14 +90,21 @@ export function terminarCorte(dt, peso, hoy = null) {
   return { resultados, fue };
 }
 
-/** Cómo va: semana, días que faltan, kg bajados desde el inicio y si ya se pasó de las 6 semanas */
-export function estadoCorte(dt, hoy, pesoHoy) {
+/** El peso con que se mide lo bajado: el registrado el día que empezó (si ese día se corrige, cambia solo); si no se pesó, el
+ *  último de la semana anterior y, sin ninguno, el promedio guardado. dt.corte.peso es un promedio: sirve para las cantidades,
+ *  pero restarle el peso de un solo día daba kilos que no eran */
+export function pesoInicial(k, lista = []) {
+  const antes = lista.filter((x) => x.fecha <= k.inicio && diasEntre(x.fecha, k.inicio) <= 7);
+  return antes.length ? antes[antes.length - 1].peso : k.peso;
+}
+/** Cómo va: semana, días que faltan, kg bajados desde el inicio y si ya se pasó de las 6 semanas. lista: tus pesos anotados */
+export function estadoCorte(dt, hoy, pesoHoy, lista = []) {
   const k = dt.corte;
   if (!k) return null;
-  const semanas = k.semanas || CORTE.semanas, dias = diasEntre(k.inicio, hoy), total = semanas * 7;
+  const empezo = pesoInicial(k, lista), semanas = k.semanas || CORTE.semanas, dias = diasEntre(k.inicio, hoy), total = semanas * 7;
   return {
     mini: k.tipo === 'mini', dia: dias + 1, semana: Math.min(semanas, Math.floor(dias / 7) + 1), semanas, faltan: Math.max(0, diasEntre(hoy, k.fin)),
-    vencido: hoy >= k.fin, parte: Math.min(1, dias / total), bajado: pesoHoy ? Math.round((k.peso - pesoHoy) * 10) / 10 : null,
+    vencido: hoy >= k.fin, parte: Math.min(1, dias / total), empezo, bajado: pesoHoy ? Math.round((empezo - pesoHoy) * 10) / 10 : null,
   };
 }
 
@@ -180,6 +190,12 @@ export function empezarMini(dt, peso, hoy) {
   return r;
 }
 
+/** El plan con que se comerá un día que viene: desde que termina el minicut, tus comidas de siempre.
+ *  Si ya se pasó de fecha y no lo has cerrado, sigues comiendo lo del minicut */
+export function planPrevisto(dt, tipo, fecha, hoy) {
+  const k = dt.corte, vuelve = k && k.tipo === 'mini' && hoy < k.fin && fecha >= k.fin;
+  return (vuelve && k.antes.planes[tipo]) || dt.planes[tipo];
+}
 /** Calorías para las 2 semanas de después, redondeadas a 50 */
 export const mantenimiento = (peso) => Math.round((peso * MINI.mantenimientoKg) / 50) * 50;
 /** Un tercio menos de series: 5 → 3, 4 → 3, 3 → 2; con 2 o menos quedan igual */

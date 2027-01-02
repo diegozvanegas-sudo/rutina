@@ -3,7 +3,8 @@
 // La lógica está en src/resumen-semana-gym.js
 import { useState } from 'react';
 import { Box, Button, ButtonBase } from '@mui/material';
-import { esDescarga } from '../../descarga.js';
+import { esDescarga, filaDe } from '../../descarga.js';
+import { semanaMiniGym } from '../../minicut-gym.js';
 import { extrasDeSemana, rutinaConExtras } from '../../dia-extra.js';
 import { formatoPeso } from '../../gym.js';
 import { copiarTexto } from '../../ui.js';
@@ -44,12 +45,13 @@ function Fila({ x }: { x: Fin }) {
 }
 
 export function ResumenSemanaGym({ estado, sem }: { estado: Fin; sem: number }) {
-  const r = (resumenSemanaGym as Fin)({ rutina: [...estado.rutina, ...extrasDeSemana(estado, sem)], todas: rutinaConExtras(estado), semanas: estado.semanas || {}, sem, esDescarga: (n: number) => esDescarga(n, estado) }) as Fin;
+  const r = (resumenSemanaGym as Fin)({ rutina: [...estado.rutina, ...extrasDeSemana(estado, sem)], todas: rutinaConExtras(estado), semanas: estado.semanas || {}, sem, esDescarga: (n: number) => esDescarga(n, estado), filaEn: (f: Fin) => filaDe(f, sem, estado) }) as Fin;
   return (
     <TarjetaPlegable vista="gym" clave="📋 Resumen de la semana" titulo={'📋 Resumen de la semana ' + sem}>
       {!r.filas.length ? <Box component="small" sx={{ color: 'text.secondary', fontSize: TAMANO.nota }}>Esta semana todavía no tiene series anotadas.</Box> : (
         <Box data-t="resumen-semana" sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '10px' }}>
           {r.descarga ? <Box sx={{ fontSize: TAMANO.nota }}>🔻 Fue semana de descarga: menos series a propósito, no se compara con la anterior.</Box> : null}
+          {!r.descarga && semanaMiniGym(sem, estado) ? <Box data-t="resumen-mini" sx={{ fontSize: TAMANO.nota }}>⚡ Semana de minicut: menos series a propósito. Mantener el peso ya es ganar.</Box> : null}
           <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px' }}>
             <Ficha n={r.series} t="series" />
             <Ficha n={r.kg.toLocaleString('es-CO')} t="kg movidos" />

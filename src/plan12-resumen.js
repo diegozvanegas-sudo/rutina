@@ -5,6 +5,7 @@
 import { sumarDias, semanaDe, diaSemana } from './fechas.js';
 import { rutinaConExtras } from './dia-extra.js';
 import { resumenSemana, historial, lineasFuerza, registrosDeFila } from './gym.js';
+import { rutinaDe } from './descarga.js';
 import { rutinaDeSemana } from './rutina-versiones.js';
 import { pesos, tendencia, medidasDe } from './dieta.js';
 import { FASES, SEMANAS_PLAN, REVISIONES, faseDe, pesoEsperado, casaHecha, semanaPlan, pruebaDeSemana } from './plan12.js';
@@ -23,7 +24,7 @@ export const siguienteFase = (fase) => (fase ? FASES[FASES.findIndex((f) => f.id
 // Series de la rutina (sin core) en una semana del gym, días entrenados y el RIR anotado en sus series
 function entrenoDe(est, sem) {
   const rutina = rutinaDeSemana(est, sem).filter((d) => d.id !== 'core'), regs = (est.semanas || {})[sem] || {};
-  const r = resumenSemana(rutina, regs, (est.config || {}).objetivos);
+  const r = resumenSemana(rutinaDe(rutina, sem, est), regs, (est.config || {}).objetivos);
   const rirs = rutina.flatMap((d) => d.ejercicios.filter((ej) => !ej.calentamiento).flatMap((ej) => ej.filas.flatMap((f) => registrosDeFila(regs, f).map((x) => x.rir))))
     .filter((x) => x != null && x !== '' && !Number.isNaN(Number(x))).map(Number);
   return { hechas: r.hechas, plan: r.plan, diasHechos: r.dias.filter((d) => d.hechas > 0).length, diasPlan: r.dias.filter((d) => d.plan > 0).length, rirs };

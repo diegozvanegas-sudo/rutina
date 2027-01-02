@@ -1,9 +1,9 @@
 // 🎯 Metas de la semana (lunes a domingo): cuántos días cumpliste cada cosa. Sin pantalla; la tarjeta está arriba en
 // src/react/pantallas/Metas.tsx. No se anota nada aquí: se cuenta solo con lo del gym, las metas del día, la comida y el sueño.
 // Guardado: config.metasSemana = { entrenos: 5, pasos: 7, …, kcal: 2100 } (solo lo que la persona cambió; 0 días = no la usa).
-import { e, avanceMetas, sesionesDeFecha, tipoDieta } from './estado.js';
+import { e, avanceMetas, sesionesDeFecha, tipoDieta, hayFutbol } from './estado.js';
 import { iso, sumarDias, lunesDeFecha, diasEntre, semanaDe } from './fechas.js';
-import { kcalMini } from './corte.js';
+import { kcalMini, semanaMini } from './corte.js';
 import { horasSueno } from './registro.js';
 
 export const HORAS_SUENO = 7;
@@ -31,6 +31,14 @@ export function ponerMetaSemana(config, k, n) {
   if (!Number.isFinite(n) || (k === 'kcal' && n <= 0)) return false;
   (config.metasSemana ??= {})[k] = k === 'kcal' ? entre(n, 800, 6000) : entre(n, 0, 7);
   return true;
+}
+
+/** 🚶 Lo que toca ese día en el ⚡ minicut: { inclinada: '25-30 min' | null, pasosMas }. Se reparte por semanas de lunes a domingo,
+ *  así no se corre al pasar los días. Lo usan la tarjeta del minicut y el cardio del Gym */
+export function inclinadaDe(fecha) {
+  const lunes = lunesDeFecha(fecha), semana = Array.from({ length: 7 }, (_, n) => sumarDias(lunes, n));
+  const dias = semana.map((f) => { const s = sesionesDeFecha(f); return { fuerza: s.length > 0, pierna: s.some((x) => x.calentamiento === 'pierna'), futbol: hayFutbol(f), futbolManana: hayFutbol(sumarDias(f, 1)), futbolAyer: hayFutbol(sumarDias(f, -1)) }; });
+  return semanaMini(dias, configSemana().dias.inclinada)[diasEntre(lunes, fecha)];
 }
 
 // El día en que se hizo cada cardio de la semana: el del cronómetro, el del entreno de esa sesión o el que le toca

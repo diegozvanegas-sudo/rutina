@@ -9,6 +9,8 @@ import { avanceMetas, racha, semanaActual } from '../../estado.js';
 import { visibles, METAS } from '../../orden.js';
 import { iso, sumarDias, fechaCorta, diaSemana, lunesDe, semanaDe } from '../../fechas.js';
 import { resumenSemana } from '../../gym.js';
+import { rutinaDe } from '../../descarga.js';
+import { objetivosDe } from '../../minicut-gym.js';
 import { pesos as pesosCorporales, tendencia } from '../../dieta.js';
 import { resumenMes, mesDe, sumarMeses, pesos } from '../../finanzas.js';
 import { puntajeDia, rango, revisionSemanal } from '../../progreso.js';
@@ -72,7 +74,7 @@ const IrA = ({ href, children }: { href: string; children: ReactNode }) => <Link
 function indicadores(e: Fin) {
   const hoy = puntajeDia() as Fin, semana = (rango(7) as string[]).map(puntajeDia).filter(Boolean) as Fin[], prom = semana.length ? Math.round(semana.reduce((s, p) => s + p.total, 0) / semana.length) : null;
   const lista = e.dieta ? pesosCorporales(e.dias) as Fin[] : [], peso = tendencia(lista) as number | null, previo = tendencia(lista.filter((x) => x.fecha <= sumarDias(iso(), -7))) as number | null;
-  const gym = resumenSemana(e.rutina, e.semanas[semanaActual()] || {}) as Fin, mes = e.finanzas ? resumenMes(e.finanzas, mesDe(iso())) as Fin : null, r = racha() as number;
+  const gym = resumenSemana(rutinaDe(e.rutina, semanaActual(), e), e.semanas[semanaActual()] || {}) as Fin, mes = e.finanzas ? resumenMes(e.finanzas, mesDe(iso())) as Fin : null, r = racha() as number;
   const tiles: [string, ReactNode, string, string][] = [
     ['Puntaje de hoy', hoy ? hoy.total : '—', '/100', '#hoy'], ['Promedio 7 días', prom ?? '—', prom != null ? '/100' : '', '#hoy'],
     ['Racha mañana', r + ' 🔥', r === 1 ? 'día' : 'días', '#manana'],
@@ -321,7 +323,7 @@ function constancia() {
 }
 // 🗺️ Mapa muscular de la semana (src/mapa-musculos.js) y 📅 el año deportivo (src/calendario-deporte.js)
 function musculos(e: Fin, sem: number) {
-  const r = revisionGym({ rutina: semanaConExtras(e, sem), registros: e.semanas[sem] || {}, objetivos: e.config.objetivos }) as Fin;
+  const r = revisionGym({ rutina: rutinaDe(semanaConExtras(e, sem), sem, e), registros: e.semanas[sem] || {}, objetivos: objetivosDe(sem, e) }) as Fin;
   return (
     <Grafica titulo="🗺️ Tus músculos esta semana" ir="#gym/resumen" nota={'Semana ' + sem + ': cómo van las series de cada músculo contra su rango.'}>
       <MapaMuscular musculos={r.musculos} />
@@ -359,7 +361,7 @@ function peso(e: Fin, dias: number) {
 }
 function gymSeries(e: Fin) {
   const actual = semanaActual(), datos: Fin[] = [];
-  for (let s = Math.max(1, actual - 11); s <= actual; s++) { const r = resumenSemana(e.rutina, e.semanas[s] || {}) as Fin; datos.push({ etiqueta: 'S' + s, v: r.hechas, plan: r.plan, tip: 'Semana ' + s + ' (' + fechaCorta(lunesDe(s)) + '): ' + r.hechas + ' de ' + r.plan + ' series' }); }
+  for (let s = Math.max(1, actual - 11); s <= actual; s++) { const r = resumenSemana(rutinaDe(e.rutina, s, e), e.semanas[s] || {}) as Fin; datos.push({ etiqueta: 'S' + s, v: r.hechas, plan: r.plan, tip: 'Semana ' + s + ' (' + fechaCorta(lunesDe(s)) + '): ' + r.hechas + ' de ' + r.plan + ' series' }); }
   return <Grafica titulo="🏋️ Series por semana" ir="#gym/resumen"><G><Barras datos={datos} meta={{ v: datos[datos.length - 1].plan, texto: 'plan ' + datos[datos.length - 1].plan }} /><TablaDatos columnas={['Semana', 'Series', 'Plan']} filas={datos.map((d) => [d.etiqueta, d.v, d.plan])} /></G></Grafica>;
 }
 function cardio(e: Fin) {

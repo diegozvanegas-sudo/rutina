@@ -7,6 +7,7 @@ import { semanaActual } from '../../estado.js';
 import { iso, sumarDias, fechaCorta } from '../../fechas.js';
 import { pesos } from '../../finanzas.js';
 import { resumenSemana } from '../../gym.js';
+import { rutinaDe } from '../../descarga.js';
 import { horasSueno } from '../../registro.js';
 import { miles } from '../../ui.js';
 import {
@@ -55,7 +56,7 @@ function desempleo(estado: Fin) {
   const filaTabla = (t: string, v: string, color?: string) => <tr><Box component="th" scope="row" sx={{ textAlign: 'left', fontWeight: 400, py: '6px', borderBottom: '1px solid', borderColor: 'divider' }}>{t}</Box><Box component="td" sx={{ textAlign: 'right', fontWeight: 700, py: '6px', borderBottom: '1px solid', borderColor: 'divider', color }}>{v}</Box></tr>;
   const hechosRed = (RED as [string, string][]).filter(([k]) => p.red[k]).length;
   // Autocuidado: lo que la app ya sabe de ti
-  const g = resumenSemana(estado.rutina, estado.semanas[semanaActual()] || {}) as { hechas: number; plan: number };
+  const g = resumenSemana(rutinaDe(estado.rutina, semanaActual(), estado), estado.semanas[semanaActual()] || {}) as { hechas: number; plan: number };
   const hs = Array.from({ length: 7 }, (_, k) => horasSueno((estado.dias[sumarDias(iso(), -k)] || {}).sueno) as number | null).filter((h): h is number => h != null);
   const sueno = hs.length ? Math.round((hs.reduce((x, y) => x + y, 0) / hs.length) * 10) / 10 : null;
   const t0 = '🛟 Plan B: si te quedas sin empleo';

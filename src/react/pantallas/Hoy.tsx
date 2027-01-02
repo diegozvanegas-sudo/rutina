@@ -13,6 +13,7 @@ import { configurada, nube } from '../../nube.js';
 import { experimentoActivo, estadoExperimento } from '../../mejora.js';
 import { retoActivo, estadoRacha } from '../../retos.js';
 import { estadoFila } from '../../gym.js';
+import { filaDe } from '../../descarga.js';
 import { puntajeDia } from '../../progreso.js';
 import { alertas } from '../../vistas/recordatorios.js';
 import { diaDeHoy } from '../../vistas/gym.js';
@@ -92,7 +93,7 @@ function entrenamiento(e: Fin, compacta = false) {
   );
   const regs = e.semanas[semanaActual()] || {};
   const total = { hechas: 0, plan: 0 };
-  for (const ej of d.ejercicios as Fin[]) for (const f of ej.filas as Fin[]) { const c = estadoFila(f, regs[f.id]) as Fin; total.hechas += Math.min(c.hechas, c.plan); total.plan += c.plan; }
+  for (const ej of d.ejercicios as Fin[]) for (const f of ej.filas as Fin[]) { const c = estadoFila(filaDe(f, semanaActual(), e), regs[f.id]) as Fin; total.hechas += Math.min(c.hechas, c.plan); total.plan += c.plan; }
   const PUNTO: Record<string, string> = { falta: tokens.amarillo, completo: tokens.verde, sube: tokens.azul };
   return (
     <>
@@ -100,7 +101,7 @@ function entrenamiento(e: Fin, compacta = false) {
         <Pliegue k="gym-ejercicios" titulo={d.ejercicios.length + (d.ejercicios.length === 1 ? ' ejercicio' : ' ejercicios') + ' · ' + total.hechas + '/' + total.plan + ' series'} compacta={compacta}>
         <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: '6px' }}>
           {(d.ejercicios as Fin[]).map((ej) => {
-            const colores = (ej.filas as Fin[]).map((f) => estadoFila(f, regs[f.id]) as Fin);
+            const colores = (ej.filas as Fin[]).map((f) => estadoFila(filaDe(f, semanaActual(), e), regs[f.id]) as Fin);
             const hechas = colores.reduce((s, c) => s + Math.min(c.hechas, c.plan), 0), plan = colores.reduce((s, c) => s + c.plan, 0);
             const color = colores.some((c) => c.color === 'sube') ? 'sube' : hechas >= plan ? 'completo' : hechas ? 'falta' : 'vacio';
             return (

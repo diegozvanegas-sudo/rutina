@@ -37,7 +37,8 @@ export function seriesDelDia(d) {
 
 // rutina: los días de la semana (ya con descansos y descarga, src/descarga.js rutinaDe); registros: los de esa semana;
 // porVenir: ids de los días que todavía se pueden hacer esta semana (hoy incluido). Devuelve músculos, sesiones, caídas y consejos
-export function revisionSemana({ rutina = [], registros = {}, objetivos = OBJETIVOS, porVenir = [] } = {}) {
+// mini: semana de ⚡ minicut: lo que no se hizo no se recupera en otro día
+export function revisionSemana({ rutina = [], registros = {}, objetivos = OBJETIVOS, porVenir = [], mini = false } = {}) {
   const vienen = new Set(porVenir), m = {}, sesiones = [], caidas = [];
   for (const d of rutina) {
     let plan = 0, hechas = 0;
@@ -62,14 +63,14 @@ export function revisionSemana({ rutina = [], registros = {}, objetivos = OBJETI
     if (x.hechas > max) { estado = 'pasado'; consejo = x.quedan ? 'Ya pasaste el máximo: en lo que queda quita ' + Math.min(x.quedan, sobra) + ' serie' + (Math.min(x.quedan, sobra) > 1 ? 's' : '') + '.' : 'Te pasaste por ' + (x.hechas - max) + '. La próxima semana, menos series aquí.'; }
     else if (x.hechas >= min) { estado = 'listo'; consejo = sobra ? 'Ya está en rango. Si haces todo lo que queda llegas a ' + llega + ' (máx. ' + max + '): puedes quitar ' + sobra + '.' : 'Ya está en rango' + (x.quedan ? ': termina lo que queda sin agregar.' : '.'); }
     else if (llega >= min) { estado = 'va'; consejo = 'Te faltan ' + falta + ' para el mínimo y quedan ' + x.quedan + (proximo ? ' (' + proximo + ')' : '') + ': si las haces, llegas.'; }
-    else if (x.quedan) { estado = 'corto'; consejo = 'Aunque hagas todo llegas a ' + llega + ' de ' + min + ': suma ' + (min - llega) + ' serie' + (min - llega > 1 ? 's' : '') + ' en ' + proximo + '.'; }
+    else if (x.quedan) { estado = 'corto'; consejo = mini ? 'Haciendo lo que queda llegas a ' + llega + ' de ' + min + '. En el minicut no agregues más: con eso mantienes.' : 'Aunque hagas todo llegas a ' + llega + ' de ' + min + ': suma ' + (min - llega) + ' serie' + (min - llega > 1 ? 's' : '') + ' en ' + proximo + '.'; }
     else { estado = 'corto'; consejo = 'Esta semana se quedó en ' + x.hechas + ' de ' + min + (x.plan < min ? '. Tu rutina solo planea ' + x.plan + ': agrégale series en ✏️ Editar.' : '. No queda día para recuperarlo: la próxima, no te saltes ese día.'); }
     return { ...x, dias: x.dias.map((d) => d.id), min, max, llega, falta, sobra, estado, consejo, reparto: reparto(x.porDia) };
   });
   const ORDEN = { corto: 0, pasado: 1, va: 2, listo: 3 };
   musculos.sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || a.musculo.localeCompare(b.musculo));
   const hechas = musculos.reduce((s, x) => s + x.hechas, 0), plan = musculos.reduce((s, x) => s + x.plan, 0), quedan = musculos.reduce((s, x) => s + x.quedan, 0);
-  return { musculos, sesiones, caidas, hechas, plan, quedan, consejos: consejosSemana(musculos, sesiones, caidas, quedan) };
+  return { musculos, sesiones, caidas, hechas, plan, quedan, consejos: consejosSemana(musculos, sesiones, caidas, quedan, mini) };
 }
 
 // ---------- Reparto: series de un músculo en cada sesión ----------
@@ -122,10 +123,11 @@ export function subirOQuedarse(musculos = [], { sueno = [], energia = [] } = {},
 }
 
 // Lo más importante primero, máximo 3
-function consejosSemana(musculos, sesiones, caidas, quedan) {
+function consejosSemana(musculos, sesiones, caidas, quedan, mini) {
   const out = [];
   const cortos = musculos.filter((x) => x.estado === 'corto' && x.quedan), pasados = musculos.filter((x) => x.estado === 'pasado' || (x.sobra && x.quedan));
-  if (cortos.length) {
+  if (cortos.length && mini) out.push('⚡ ' + cortos.map((x) => x.musculo).join(', ') + ': van cortos, pero en el minicut no metas más series. Haz lo que queda y no te saltes días.');
+  else if (cortos.length) {
     // No mandar a meter todo en un día: si la sesión pasaría de 25 series, lo que no cabe se deja
     const extra = cortos.reduce((s, x) => s + x.min - x.llega, 0), ses = sesiones.find((s) => s.id === cortos[0].dias[0]), total = ses ? ses.plan + extra : 0;
     out.push('➕ ' + cortos.map((x) => x.musculo + ' +' + (x.min - x.llega)).join(', ') + ': aunque hagas todo no llegan al mínimo. ' + (total > 25

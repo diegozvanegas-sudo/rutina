@@ -11,6 +11,7 @@ import { ejecutar, registrar, pct, toast } from './ui.js';
 import { anotarUso, pocoUsadas, ordenaPorUso, fotoUso, ordenarPorUso, masUsadasDe, pestanasPorUso } from './uso.js';
 import { revisar, sumar, detener } from './temporizador.js';
 import { resumenSemana } from './gym.js';
+import { rutinaDe } from './descarga.js';
 import './vistas/hoy.js';
 import { textoEspera, revisarCronos } from './vistas/manana.js';
 import './vistas/metas.js';
@@ -181,7 +182,7 @@ function datosLateral() {
   // ⭐ Por uso (src/uso.js): con la foto del día, lo más abierto sube en cada grupo, en la barra de abajo y en las subsecciones
   const usa = ordenaPorUso(c), foto = usa ? fotoUso() : null, pts = foto ? foto.s : undefined;
   const abajo = idsAbajo(b, disponibles, pts).map(enlaceDe), abajoOpciones = disponibles.map(enlaceDe);
-  const total = habitosDe().length, m = avanceMetas(), r = resumenSemana(e().rutina, e().semanas[semanaActual()] || {});
+  const total = habitosDe().length, m = avanceMetas(), r = resumenSemana(rutinaDe(e().rutina, semanaActual(), e()), e().semanas[semanaActual()] || {});
   const enlaces = (usa ? ordenarPorUso(ids, pts) : ids).map((k) => ({ k, icono: VISTAS[k][0], nombre: VISTAS[k][1], actual: k === (DENTRO[v] || v), insignia: k === 'recordatorios' ? avisos : 0 }));
   const subs = usa ? Object.fromEntries(Object.entries(SUBSECCIONES).map(([k, l]) => { const ps = pestanasPorUso(k, l.map(([p]) => p), l.map(([p]) => p), foto.p); return [k, ps.map((p) => l.find(([x]) => x === p))]; })) : SUBSECCIONES;
   // 🎨 Cada lado ve su portal (src/marca.js): el cliente, lo suyo primero con la marca de su entrenador y lo demás en "Más";

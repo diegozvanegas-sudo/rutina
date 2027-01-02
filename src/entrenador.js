@@ -5,6 +5,7 @@ import { e, avanceMetas, hayFutbol, planDieta, comidasDelDia, hechosManana, sesi
 import { extraHecho } from './dia-extra.js';
 import { iso, sumarDias, semanaDe, lunesDe, diaSemana, diasEntre } from './fechas.js';
 import { mejorSerie, resumenSemana } from './gym.js';
+import { rutinaDe } from './descarga.js';
 import { horasSueno, partidos, hayPartido } from './registro.js';
 import { totalPlan, pesos, tendencia } from './dieta.js';
 import { puntajeDia } from './progreso.js';
@@ -167,7 +168,7 @@ export function unicoMejorar(fecha = iso()) {
       if (k && META[k]) op.push({ v: a.partes[k], icono: '🎯', ir: '#metas', texto: META[k](a.valores[k], a.meta[k]) });
     }
     if (partes.gym != null && diaPlan(ayer)) {
-      const r = resumenSemana([diaPlan(ayer)], e().semanas[semanaDe(ayer)] || {});
+      const r = resumenSemana(rutinaDe([diaPlan(ayer)], semanaDe(ayer), e()), e().semanas[semanaDe(ayer)] || {});
       op.push({ v: partes.gym, icono: '🏋️', ir: '#gym', texto: 'Ayer hiciste ' + r.hechas + ' de ' + r.plan + ' series. Hoy lo único: no te saltes el primer ejercicio; empezar ya es la mitad.' });
     }
     if (partes.dieta != null) {

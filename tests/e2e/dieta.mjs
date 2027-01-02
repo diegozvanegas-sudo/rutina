@@ -207,6 +207,13 @@ export default async (p) => {
   await p.ir('dieta');
   await pestana('corte');
   falla((await p.leer('#vista [data-t=corte-activo]') || '').includes('Minicut · semana 1 de 3'), 'al recargar no sigue el minicut');
+  // Corregir el peso de hoy (el día que empezó) cambia el inicio y lo bajado queda en 0
+  await pestana('peso');
+  await escribirCampo('Peso de hoy', '91,5');
+  await a.dormir(300);
+  await pestana('corte');
+  const tarjeta = (await p.leer('#vista [data-t=corte-activo]') || '').replace(/\s+/g, ' ');
+  falla(/Empezaste ?91,5 kg/.test(tarjeta) && /Bajado ?0 kg/.test(tarjeta) && tarjeta.includes('hoy 91,5 kg'), 'la tarjeta no usa el peso registrado hoy: ' + tarjeta.slice(0, 200));
   await p.cdp('Emulation.setDeviceMetricsOverride', { width: 320, height: 800, deviceScaleFactor: 2, mobile: true });
   await a.dormir(300);
   falla(await p.sinDesborde(), 'el minicut se sale de la pantalla a 320 px');

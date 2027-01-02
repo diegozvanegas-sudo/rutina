@@ -191,7 +191,7 @@ export function repsDe(texto) {
 export function estadoFila(fila, reg) {
   const reps = repsDe(reg && reg.reps), hechas = reps.length;
   let color = 'vacio';
-  if (hechas) color = hechas < fila.series ? 'falta' : reps.every((n) => n >= fila.max) ? 'sube' : 'completo';
+  if (hechas) color = hechas < fila.series ? 'falta' : !fila.mini && reps.every((n) => n >= fila.max) ? 'sube' : 'completo';
   return { hechas, plan: fila.series, color };
 }
 

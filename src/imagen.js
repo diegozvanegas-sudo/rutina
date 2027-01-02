@@ -1,6 +1,7 @@
 // Resumen del día del gym como imagen (PNG) para compartir por WhatsApp: los mismos datos que el texto, con los colores del registro
 import { lunesDe, sumarDias, fechaCorta } from './fechas.js';
 import { estadoFila, repsDe, resumenSemana, textoCardio, claveCardio, tiemposDia, lineaTiempos } from './gym.js';
+import { filaDe, rutinaDe } from './descarga.js';
 import { hayVistaPrevia, pedirVistaPrevia } from './vista-previa.js';
 
 const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -9,11 +10,11 @@ const T = { bg: '#101418', tarjeta: '#181e24', linea: '#2c3640', ink: '#e9eef2',
 
 // Lo que va en la imagen (sin pantalla, para poder probarlo)
 export function resumenDia(d, sem, estado) {
-  const regs = estado.semanas[sem] || {}, lunes = lunesDe(sem), r = resumenSemana([d], regs);
+  const regs = estado.semanas[sem] || {}, lunes = lunesDe(sem), r = resumenSemana(rutinaDe([d], sem, estado), regs);
   const ejercicio = (ej, sufijo = '') => ({
     nombre: ej.nombre, musculo: ej.musculo,
     filas: ej.filas.map((f) => {
-      const reg = regs[f.id + sufijo] || {}, est = estadoFila(f, reg), reps = repsDe(reg.reps), peso = String(reg.peso || '').trim();
+      const reg = regs[f.id + sufijo] || {}, est = estadoFila(filaDe(f, sem, estado), reg), reps = repsDe(reg.reps), peso = String(reg.peso || '').trim();
       return {
         esquema: (f.tipo === 'Series' ? '' : f.tipo + ' ') + f.esquema, color: est.color, hechas: est.hechas, plan: est.plan,
         datos: reps.length ? (peso ? peso.replace('.', ',') + ' ' + (reg.unidad || 'kg') + ' × ' : '') + reps.join(' · ') : '—',

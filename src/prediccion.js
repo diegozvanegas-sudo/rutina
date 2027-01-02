@@ -10,7 +10,7 @@ import { extrasDeSemana, rutinaConExtras } from './dia-extra.js';
 import { e, tipoDieta, comidasDelDia } from './estado.js';
 import { iso, sumarDias, diasEntre, lunesDe, semanaDe, fechaCorta } from './fechas.js';
 import { historial, lineasFuerza, resumenSemana, formatoPeso, progresoMes, estancamiento, registrosDeFila } from './gym.js';
-import { sinDescargas } from './descarga.js';
+import { sinDescargas, progresoSinPausas } from './descarga.js';
 import { RITMOS } from './meta-peso.js';
 import { totalPlan, pesos, tendencia } from './dieta.js';
 import { partidos } from './registro.js';
@@ -260,7 +260,7 @@ export function textoPrueba(p, unidad) {
 // ---------- 4. Revisión de la semana para pegar en una IA ----------
 // Sin nombre, correo ni nada que identifique a la persona: solo los números de la semana
 export function promptSemanal(hoy = iso(), est = e()) {
-  const P = predicciones(hoy, est), sem = semanaDe(hoy), mes = progresoMes(est.semanas, rutinaConExtras(est), sem), c = (est.dieta || {}).config || {};
+  const P = predicciones(hoy, est), sem = semanaDe(hoy), mes = progresoSinPausas(est, rutinaConExtras(est), sem), c = (est.dieta || {}).config || {};
   const foco = focoDe(est, sem), lista = pesos(est.dias).filter((x) => x.fecha <= hoy && diasEntre(x.fecha, hoy) < 14);
   const pe = P.peso, ga = P.gasto, ca = P.carga;
   const lineasPeso = pe.listo

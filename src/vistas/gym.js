@@ -7,6 +7,7 @@ export { semanaActual };
 import { tiemposDia, lineaTiempos, anotarEnEntreno, gruposDia, anotarHoras } from '../gym.js';
 import { planCorto, videoValido } from '../entreno-hoy.js';
 import { esDescarga, filaDe, ejDe, sinDescargas, rutinaDe, origenDescarga } from '../descarga.js';
+import { diaEnMini } from '../minicut-gym.js';
 import { claveCardio, hayCardio, textoCardio, estadoFila, repsDe, registrosDeFila, ultimoRegistro, sugerencia, resumenSemana, numero, formatoPeso, PIERNAS, historial, records, consejoEstancado, enBiserie, nombresBiserie, tieneVariantes, varianteDe, varianteActual, varianteEn, nombreConVariante, CAMINADA, textoCaminada, lineaDeEjercicio } from '../gym.js';
 import { filasDeEsquema, DESCANSOS } from '../datos_iniciales.js';
 import { partidos } from '../registro.js';
@@ -97,9 +98,11 @@ export const veredictoFila = (ej, f, i, sem, v, meta, ult) => veredictoDe(cuando
 export const decisionFila = (ej, f, i, sem, v, meta, ult) => decisionDe(cuando(sem), ej, f, i, v, meta, ult);
 const subidasDelDia = (d, sem) => subidasDe(cuando(sem), d);
 // 🔁 Qué hacer en la siguiente serie de hoy (src/decision-gym.js siguienteSerie)
+// ⚡ ¿La sesión de esa fila cae en el minicut? (en descarga manda la descarga)
+const enMiniDia = (f, sem) => { const x = buscarFila(f.id, sem); return !!x && !esDescarga(sem, e()) && diaEnMini(x.d, sem, e()); };
 export function siguienteDeFila(ej, f, reg, sem) {
   if (!ej || ej.calentamiento || sem !== semanaActual()) return null;
-  return siguienteSerie({ fila: f, reg, paso: pasoDe(ej, (reg && reg.unidad) || 'kg'), corporal: esCorporal(ej) });
+  return siguienteSerie({ fila: f, reg, paso: pasoDe(ej, (reg && reg.unidad) || 'kg'), corporal: esCorporal(ej), mini: enMiniDia(f, sem) });
 }
 
 const DIAS_CORTOS = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -238,14 +241,14 @@ export function textoDia(d, sem, estado = e()) {
   const lineaFila = (f, clave) => {
     const reg = regs[clave] || {}, est = estadoFila(filaDe(f, sem, estado), reg), reps = repsDe(reg.reps);
     const peso = String(reg.peso || '').trim(), unidad = reg.unidad || 'kg';
-    const marca = est.color === 'sube' && !esDescarga(sem, estado) ? ' ⬆ sube peso' : est.color === 'completo' ? ' ✅' : est.color === 'falta' ? ' ⏳ ' + est.hechas + '/' + est.plan : '';
+    const marca = est.color === 'sube' && !esDescarga(sem, estado) && !diaEnMini(d, sem, estado) ? ' ⬆ sube peso' : est.color === 'completo' ? ' ✅' : est.color === 'falta' ? ' ⏳ ' + est.hechas + '/' + est.plan : '';
     const datos = reps.length ? (peso ? peso + ' ' + unidad + ' × ' : '') + reps.join(' · ') : '—';
     return '  ' + (f.tipo === 'Series' ? '' : f.tipo + ' ') + f.esquema + ': ' + datos + marca;
   };
   const bloque = (ej, sufijo = '') => nombreConVariante(ej, varianteEn(ej, regs, sufijo)) + ' · ' + ej.musculo + '\n' + ej.filas.map((f) => lineaFila(f, f.id + sufijo)).join('\n');
   const r = resumenSemana(rutinaDe([d], sem, estado), regs), tiempos = lineaTiempos(tiemposDia(d, sem, estado)), lineas = [
     '🏋️ ' + (d.diaSemana ? DIAS_CORTOS[d.diaSemana] + ' · ' : '') + d.nombre + ' — Semana ' + sem + ' (' + fechaCorta(lunes) + ' – ' + fechaCorta(sumarDias(lunes, 6)) + ')',
-    'Series: ' + r.hechas + '/' + r.plan, ...(esDescarga(sem, estado) ? [origenDescarga(sem, estado) === 'descanso' ? '🛌 Semana de descanso (descarga sin ir al gym)' : '🔻 Semana de descarga: la mitad de las series, mismo peso'] : []), ...(tiempos ? [tiempos] : []), '', ...d.ejercicios.map((ej) => bloque(ej)),
+    'Series: ' + r.hechas + '/' + r.plan, ...(esDescarga(sem, estado) ? [origenDescarga(sem, estado) === 'descanso' ? '🛌 Semana de descanso (descarga sin ir al gym)' : '🔻 Semana de descarga: la mitad de las series, mismo peso'] : diaEnMini(d, sem, estado) ? ['⚡ Minicut: un tercio menos de series, mismo peso'] : []), ...(tiempos ? [tiempos] : []), '', ...d.ejercicios.map((ej) => bloque(ej)),
   ];
   // Core: solo lo anotado ese día
   const core = estado.rutina.find((x) => x.id === 'core'), sufijo = '@' + d.id;
@@ -397,7 +400,7 @@ function cambiarReps(id, texto, silencio = false, sem = semanaVista, deshacer = 
   if (!silencio && !extraAtrasado(id, info.d) && ahora > antes && ahora !== series && !enBiserie(info.d.ejercicios, info.ej)) iniciar('descanso', descanso, info.ej.nombre);
   if (!silencio && ahora > antes && !eraRecord && esRecord()) decir('🏆 ¡Récord en ' + nombreConVariante(info.ej, filtro && filtro.v) + '! Tu mejor 1RM estimado');
   else if (!silencio && ahora > series && ahora > antes) decir('＋ Serie de más: entra en el volumen y en la decisión');
-  else if (!silencio && ahora >= series && ahora > antes) decir(descarga ? '🔻 ' + info.ej.nombre + ' listo: en descarga, con esto basta' : enTopeMaquina ? '🏋️ Tope de la máquina: la próxima, el mismo peso y otra forma de avanzar' : estadoFila(info.f, reg).color === 'sube' && !info.ej.calentamiento ? '⬆ ¡Tope del rango! Sube peso la próxima semana' : '✓ ' + info.ej.nombre + ' completo');
+  else if (!silencio && ahora >= series && ahora > antes) decir(descarga ? '🔻 ' + info.ej.nombre + ' listo: en descarga, con esto basta' : enTopeMaquina ? '🏋️ Tope de la máquina: la próxima, el mismo peso y otra forma de avanzar' : enMiniDia(info.f, sem) && !info.ej.calentamiento ? '⚡ ' + info.ej.nombre + ' listo: en el minicut, con esto basta' : estadoFila(info.f, reg).color === 'sube' && !info.ej.calentamiento ? '⬆ ¡Tope del rango! Sube peso la próxima semana' : '✓ ' + info.ej.nombre + ' completo');
   guardar();
   return aviso;
 }

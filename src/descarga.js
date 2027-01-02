@@ -6,6 +6,7 @@ import { lunesDe, sumarDias, diasEntre } from './fechas.js';
 import { progresoMes, numero, formatoPeso, repsDe } from './gym.js';
 import { faseDe } from './plan12.js';
 import { rutinaConExtras } from './dia-extra.js';
+import { diaMini, ejMini, filaMini, semanaMiniGym, tocaSemana } from './minicut-gym.js';
 
 export const RIR_DESCARGA = '3-4';
 // Cada 4-8 semanas de entreno duro, una de descarga: desde 6 seguidas se sugiere; con 3 o más estancados, desde 4
@@ -35,9 +36,10 @@ export const esDescarga = (sem, est) => !!origenDescarga(sem, est);
 // La mitad de las series (redondeando hacia arriba, nunca menos de 1): 4 → 2, 3 → 2, 2 → 1
 export const seriesDescarga = (n) => (Number(n) >= 2 ? Math.ceil(Number(n) / 2) : n);
 export const filaDescarga = (f) => ({ ...f, series: seriesDescarga(f.series) });
-// La fila como toca esa semana (en descarga, con la mitad de las series)
-export const filaDe = (f, sem, est) => (f && esDescarga(sem, est) ? filaDescarga(f) : f);
-export const ejDe = (ej, sem, est) => (esDescarga(sem, est) ? { ...ej, filas: ej.filas.map(filaDescarga) } : ej);
+// La fila como toca esa semana: en descarga, con la mitad de las series; en el ⚡ minicut, con un tercio menos (src/minicut-gym.js).
+// Si coinciden manda la descarga: nunca se recorta dos veces
+export const filaDe = (f, sem, est) => (f && esDescarga(sem, est) ? filaDescarga(f) : filaMini(f, sem, est));
+export const ejDe = (ej, sem, est) => (esDescarga(sem, est) ? { ...ej, filas: ej.filas.map(filaDescarga) } : ejMini(ej, sem, est));
 // Los días como tocan esa semana (para contar series hechas / planeadas)
 // 🛌 Descanso total: no hay series por hacer esa semana (0 de 0, no "te faltan"); si igual vas, se anotan con la mitad
 export const esDescanso = (sem, est) => origenDescarga(sem, est) === 'descanso';
@@ -48,9 +50,10 @@ const descansaSinMover = (d, sem, est) => {
   const x = ((est.dias || {})[sumarDias(lunesDe(sem), d.diaSemana - 1)]) || {};
   return !!x.descanso && !x.movido;
 };
+const conMini = (rutina, sem, est) => (esDescarga(sem, est) || !rutina.some((d) => diaMini(d, sem, est) !== d) ? rutina : rutina.map((d) => diaMini(d, sem, est)));
 export const rutinaDe = (rutina, sem, est) => (esDescarga(sem, est) || rutina.some((d) => descansaSinMover(d, sem, est))
-  ? rutina.map((d) => ({ ...d, ejercicios: d.ejercicios.map((ej) => ({ ...ej, filas: ej.filas.map((f) => ((esDescanso(sem, est) && !d.extra) || descansaSinMover(d, sem, est) ? { ...f, series: 0 } : esDescarga(sem, est) ? filaDescarga(f) : f)) })) }))
-  : rutina);
+  ? conMini(rutina, sem, est).map((d) => ({ ...d, ejercicios: d.ejercicios.map((ej) => ({ ...ej, filas: ej.filas.map((f) => ((esDescanso(sem, est) && !d.extra) || descansaSinMover(d, sem, est) ? { ...f, series: 0 } : esDescarga(sem, est) ? filaDescarga(f) : f)) })) }))
+  : conMini(rutina, sem, est));
 
 // Las semanas sin las de descarga: así la meta de la semana siguiente sale de la última semana normal y el estancamiento
 // no cuenta la descarga como una semana sin mejorar
@@ -58,6 +61,19 @@ export function sinDescargas(semanas, est) {
   const out = {};
   for (const k of Object.keys(semanas || {})) if (!esDescarga(Number(k), est)) out[k] = semanas[k];
   return out;
+}
+
+// Para saber si algo está estancado: sin las descargas ni las semanas de ⚡ minicut (ahí mantener el peso es lo planeado)
+export function sinPausas(semanas, est) {
+  const out = sinDescargas(semanas, est);
+  for (const k of Object.keys(out)) if (semanaMiniGym(Number(k), est)) delete out[k];
+  return out;
+}
+
+/** progresoMes con el cambio de siempre, pero el estancamiento sin descargas ni minicut */
+export function progresoSinPausas(est, rutina, sem) {
+  const quieto = new Map(progresoMes(sinPausas(est.semanas, est), rutina, sem).map((x) => [x.nombre, x.est]));
+  return progresoMes(est.semanas, rutina, sem).map((x) => ({ ...x, est: quieto.get(x.nombre) || null }));
 }
 
 const conDatos = (regs) => Object.values(regs || {}).some((r) => r && String(r.reps || '').trim() !== '');
@@ -74,10 +90,11 @@ export function semanasSinDescarga(sem, est) {
 // ¿Conviene una descarga esta semana? null si no, o { semanas, estancados, texto }
 export function sugerirDescarga(sem, est) {
   if (origenDescarga(sem, est) || (est.descargas || {})[sem] === false) return null;
+  if (tocaSemana(sem, est)) return null; // el minicut ya trae menos series
   if (esDescarga(sem + 1, est)) return null; // el plan ya la pone la próxima
   const semanas = semanasSinDescarga(sem, est);
   if (semanas < SEMANAS_CON_ESTANCADOS) return null;
-  const estancados = progresoMes(sinDescargas(est.semanas, est), rutinaConExtras(est), sem - 1).filter((x) => x.est && x.est.estancado).length;
+  const estancados = progresoMes(sinPausas(est.semanas, est), rutinaConExtras(est), sem - 1).filter((x) => x.est && x.est.estancado).length;
   if (semanas >= SEMANAS_SUGERIR) return { semanas, estancados, texto: 'Llevas ' + semanas + ' semanas seguidas entrenando sin descarga' + (estancados ? ' y ' + estancados + ' ejercicio' + (estancados > 1 ? 's' : '') + ' estancado' + (estancados > 1 ? 's' : '') : '') + '.' };
   if (estancados >= ESTANCADOS_SUGERIR) return { semanas, estancados, texto: estancados + ' ejercicios llevan 3 entrenos o más sin superar su marca: es fatiga acumulada, no falta de ganas.' };
   return null;

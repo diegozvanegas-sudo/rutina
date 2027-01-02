@@ -7,7 +7,7 @@ import { useState, type ReactNode } from 'react';
 import { Box, Button, ButtonBase, Card, IconButton, Link, NativeSelect, OutlinedInput } from '@mui/material';
 import { tipoDieta, tipoDietaAuto, comidasDelDia, semanaActual, planDieta as planDelDia } from '../../estado.js';
 import { progresoMes } from '../../gym.js';
-import { iso, hora, fechaCorta, diaSemana } from '../../fechas.js';
+import { iso, hora, fechaCorta, diaSemana, diasEntre } from '../../fechas.js';
 import { proteinaSemana } from '../../entrenador.js';
 import { totalPlan, totalComida, valoresItem, objetivo, pesos, tendencia, revisionDieta, medidasDe } from '../../dieta.js';
 import { esDescarga, sinDescargas } from '../../descarga.js';
@@ -143,6 +143,8 @@ function hoyDieta(e: Fin) {
         <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', mt: '10px' }}>
           <Button color="secondary" data-accion="dieta-copiar" aria-label="Copiar el plan para WhatsApp">📋 Copiar texto</Button>
           <Button color="secondary" data-accion="dieta-imagen" aria-label="Imagen del plan para WhatsApp">🖼️ Imagen</Button>
+          <Button color="secondary" data-accion="dieta-imagen-dias" data-modo="semana" aria-label="Imagen con las comidas de los próximos 7 días">🖼️ Semana</Button>
+          <Button color="secondary" data-accion="dieta-imagen-dias" data-modo="mes" aria-label="Imagen con las comidas de los próximos 30 días">🖼️ Mes</Button>
         </Box>
       </Card>
       {proteina()}
@@ -273,8 +275,9 @@ function peso(e: Fin) {
   const d = e.dieta, c = d.config, lista = pesos(e.dias) as Fin[], hoyD = e.dias[iso()] || {}, hoy = hoyD.peso;
   const ultimo = lista.length ? lista[lista.length - 1].peso : null, prom = tendencia(lista) as number | null, ref = prom || ultimo || c.pesoBase;
   const inicio = c.pesoInicio || (lista.length ? lista[0].peso : null), avance = inicio && c.meta && inicio > c.meta ? (inicio - ref) / (inicio - c.meta) : 0;
+  const k = d.corte, diaMinicut = k && k.tipo === 'mini' && iso() < k.fin ? diasEntre(k.inicio, iso()) + 1 : null; // ⚡ el día del minicut
   const medidas = medidasDe(e.dias) as Fin[], conCintura = medidas.filter((m) => m.cintura > 0), cintura = conCintura.length ? conCintura[conCintura.length - 1].cintura : null;
-  const sug = (revisionDieta as Fin)({ lista, dias: e.dias, progreso: progresoMes(sinDescargas(e.semanas, e), e.rutina, semanaActual()), ultimoAjuste: d.ultimoAjuste }, iso()) as Fin, sen = sug.senales;
+  const sug = (revisionDieta as Fin)({ lista, dias: e.dias, progreso: progresoMes(sinDescargas(e.semanas, e), e.rutina, semanaActual()), ultimoAjuste: d.ultimoAjuste, mini: diaMinicut }, iso()) as Fin, sen = sug.senales;
   const conSigno = (n: number | null, u: string) => (n == null ? '—' : (n > 0 ? '+' : '') + f1(n) + u);
   return (
     <>
@@ -296,7 +299,7 @@ function peso(e: Fin) {
         ]} />
         <Barra parte={avance} />
         {grafico(c.meta || null, lista)}
-        {prom && Math.abs(prom - c.pesoBase) >= 1 ? (
+        {prom && !diaMinicut && Math.abs(prom - c.pesoBase) >= 1 ? (
           <Box component="p" sx={{ color: 'warning.main', bgcolor: tokens.amarilloFondo, borderRadius: ESQUINA.campo, p: '8px 10px', fontSize: TAMANO.nota, mb: 0 }}>
             Tu promedio cambió {f1(Math.abs(prom - c.pesoBase))} kg desde que se calcularon los planes ({f1(c.pesoBase)} kg). <Enlace href="#dieta" accion="dieta-ir-planes">Recalcular los planes con {f1(prom)} kg →</Enlace>
           </Box>) : null}

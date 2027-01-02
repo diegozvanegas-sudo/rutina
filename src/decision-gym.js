@@ -43,7 +43,7 @@ export function decisionEjercicio({ fila, ult = null, meta = null, ver = null, h
   // Prioridad fija: descarga > vuelta suave > plan de cuidado > semáforo > baja > sube > atención > reps > mantener
   const cuidado = meta.cuidado && meta.cuidado.nivel && meta.cuidado.nivel !== 'verde';
   let accion = meta.descarga || meta.liviano ? 'descarga' : meta.vuelta ? 'vuelta' : meta.plan || cuidado ? 'cuidado'
-    : ver && ver.tipo === 'baja' && !meta.sube ? 'baja' : meta.sube ? 'sube' : ver && ver.tipo === 'igual' ? 'atencion' : null;
+    : meta.mini ? 'mantener' : ver && ver.tipo === 'baja' && !meta.sube ? 'baja' : meta.sube ? 'sube' : ver && ver.tipo === 'igual' ? 'atencion' : null;
   if (!accion) {
     const antes = repsDe(ult.reps), metas = meta.series || [meta.reps];
     const sumaAntes = antes.reduce((a, b) => a + b, 0), sumaMeta = metas.reduce((a, b) => a + b, 0);
@@ -76,6 +76,7 @@ export function decisionEjercicio({ fila, ult = null, meta = null, ver = null, h
     : corporal ? 'Si ya sale fácil, baja en 3 segundos o haz 1 segundo de pausa abajo: el peso no cambia.'
     : meta.saltoGrande ? 'Con discos chicos o una placa de media, sube antes con un salto menor.'
     : accion === 'reps' || accion === 'mantener' ? 'Si hoy no llegas, repite lo de la última vez: también cuenta.' : '';
+  if (meta.mini) { planB = 'Si no llegas a las reps, para ahí: en el minicut no se busca el fallo.'; factores.push('⚡ Minicut: menos series, mismo peso'); }
   // 🏋️ La máquina no da más: el peso de hoy ya es el tope. El avance es menos descanso o bajar lento, y el plan B es el paso de después.
   const topeMaquina = meta.topeMaquina || null;
   if (topeMaquina) {
@@ -84,20 +85,21 @@ export function decisionEjercicio({ fila, ult = null, meta = null, ver = null, h
     factores.push('🏋️ La máquina no da más peso');
   }
   return { ...base, accion, ...ACCIONES[accion], peso, pesoAntes, unidad: u, texto, porque, factores, nivel: nivel ? nivel.nivel : null,
-    sinAvanzar: nivel ? nivel.semanas : 0, confianza, planB, topeMaquina, rir: rango(RIR[accion]), diferencia, pct, seriesMeta: meta.series || null, repsMeta: meta.reps || null };
+    sinAvanzar: nivel ? nivel.semanas : 0, confianza, planB, topeMaquina, rir: rango(meta.mini && accion === 'mantener' ? RIR.cuidado : RIR[accion]), diferencia, pct, seriesMeta: meta.series || null, repsMeta: meta.reps || null };
 }
 const rango = ([min, max]) => ({ min, max });
 
 // 🔁 Durante el entreno, tras cada serie: qué hacer en la siguiente. Solo opina con la reserva (RIR) de esa serie.
 // El registro guarda un solo peso por ejercicio: aquí no se cambia el peso a mitad del ejercicio (dañaría el historial);
 // se ajustan las reps o el descanso y el peso nuevo queda para la próxima vez. Una bajada normal entre series no alarma
-export function siguienteSerie({ fila, reg, paso = 2.5, corporal = false }) {
+// mini: en el ⚡ minicut se dejan 2-3 en reserva, así que no pide apretar más
+export function siguienteSerie({ fila, reg, paso = 2.5, corporal = false, mini = false }) {
   if (!fila || fila.unidad === 's' || !reg) return null;
   const reps = repsDe(reg.reps), n = reps.length;
   if (!n || n >= (fila.series || 1)) return null;
   const ult = reps[n - 1], r = rirDeSerie(reg, n - 1), p = numero(reg.peso), u = reg.unidad || 'kg', salto = u === 'discos' ? 0.5 : paso;
   if (r == null) return null;
-  if (ult >= fila.max + 2 && r >= 3 && !fila.fallo) {
+  if (!mini && ult >= fila.max + 2 && r >= 3 && !fila.fallo) {
     if (corporal) return { tipo: 'mas', icono: '💪', texto: 'Te sobraban reps: en la siguiente ve por ' + ult + ' o más, bajando en 3 segundos.' };
     return { tipo: 'mas', icono: '💪', texto: 'Te sobraban ' + (r >= 4 ? '4 o más' : r) + ' con ' + ult + ' reps: en la siguiente ve hasta dejar solo 1-2 en reserva.'
       + (p != null ? ' La próxima vez, ' + formatoPeso(Math.round((p + salto) * 100) / 100) + ' ' + u + '.' : '') };

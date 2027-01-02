@@ -11,10 +11,12 @@ import { pesos, medidasDe, cambioCintura, fuerzaDelMes } from './dieta.js';
 import { resumenSemana, progresoMes } from './gym.js';
 import { rutinaConExtras } from './dia-extra.js';
 import { rutinaDe, sinDescargas, esDescarga } from './descarga.js';
+import { semanaMiniGym } from './minicut-gym.js';
 import { horasSueno } from './registro.js';
 import { ritmoIdeal, comoVaRitmo } from './meta-peso.js';
 
 const prom = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const inicioMini = (est) => { const k = (est.dieta || {}).corte; return k && k.tipo === 'mini' ? k.inicio : ''; };
 const diaDe = (f, est) => ((est.dias || {})[f]) || {};
 
 // ---------- ✅ Control del día ----------
@@ -58,7 +60,7 @@ export function revisionSemana(sem = semanaActual(), est = e()) {
   const datos = {
     sem, lunes, domingo: fechas[6], pesajes: esta.length, peso: pEsta, cambio, bajar, ritmo: r, va, cintura, fuerza,
     comida: plan ? hechas / plan : null, comidas: { hechas, plan }, gym: { hechas: gym.hechas, plan: gym.plan, parte: gym.plan ? gym.hechas / gym.plan : null },
-    descarga: esDescarga(sem, est), pasos: prom(pasosL), sueno: prom(suenoL),
+    descarga: esDescarga(sem, est), mini: semanaMiniGym(sem, est), miniPrimera: inicioMini(est) >= lunes && inicioMini(est) <= fechas[6], pasos: prom(pasosL), sueno: prom(suenoL),
   };
   return { ...datos, recomendacion: recomendar(datos) };
 }
@@ -71,10 +73,12 @@ export function recomendar(x) {
     return { ic: '🔍', t: 'Busca lo que no se anota', d: 'Subiste ' + f1(x.cambio) + ' kg aunque marcaste el ' + (x.comida != null ? pct(x.comida) : '—') + ' del plan. Suele ser lo que no está en el plan: bebidas, salsas, picadas y el fin de semana. Si sigue igual, quita 150 kcal de carbos los días de descanso.' };
   }
   if (x.fuerza != null && x.fuerza < -0.03 && x.cambio != null && x.cambio < 0) return { ic: '📉', t: 'Estás perdiendo fuerza', d: 'Baja el déficit 150-200 kcal (carbos antes del gym) y duerme más. Bajar de peso no debería quitarte fuerza.' };
-  if (x.va === 'muy-rapido') return { ic: '🐇', t: 'Bajas demasiado rápido', d: 'Más del 1 % por semana se lleva músculo. Come unas 200 kcal más, en carbos alrededor del entreno.' };
+  // ⚡ La semana en que empieza el minicut parte de lo bajado es agua
+  if (x.va === 'muy-rapido' && !x.miniPrimera) return { ic: '🐇', t: 'Bajas demasiado rápido', d: 'Más del 1 % por semana se lleva músculo. Come unas 200 kcal más, en carbos alrededor del entreno.' };
   if (!x.descarga && x.gym.parte != null && x.gym.plan && x.gym.parte < 0.7) return { ic: '🏋️', t: 'Cumple los entrenos', d: 'Hiciste ' + x.gym.hechas + ' de ' + x.gym.plan + ' series. Si no te da el tiempo, usa la versión corta: mejor 45 minutos todos los días que 90 algunos.' };
   if (x.sueno != null && x.sueno < 6.5) return { ic: '😴', t: 'Duerme más', d: 'Promedio de ' + f1(x.sueno) + ' h. Con menos de 7 h da más hambre, rindes menos y se pierde más músculo al bajar.' };
   if (x.pasos != null && x.pasos < 7000) return { ic: '🚶', t: 'Camina más', d: 'Promedio de ' + Math.round(x.pasos).toLocaleString('es-CO') + ' pasos. Llegar a 8.000 suma unas 150-200 kcal al día sin cansar las piernas.' };
+  if (x.mini && (x.va === 'lento' || x.va === 'quieto')) return { ic: '🐢', t: 'Más pasos, no menos comida', d: 'Vas lento, pero en el minicut ya comes poco: suma 1.500 pasos al día y revisa porciones, salsas y aceite.' };
   if (x.va === 'lento' || x.va === 'quieto') return { ic: '🐢', t: 'Un empujón pequeño', d: 'Vas lento. Antes de recortar comida: 1.500 pasos más al día. Si en 2 semanas sigue igual, quita 150 kcal de carbos los días de descanso.' };
   if (x.va === 'ideal') return { ic: '✅', t: 'Sigue igual', d: 'Bajas a tu ritmo ideal y cumples el plan. No cambies nada: lo difícil es repetirlo.' };
   return { ic: '🎯', t: 'Mantén lo que funciona', d: 'Sigue pesándote, cumpliendo el plan y entrenando. Con una semana más de datos te digo qué ajustar.' };

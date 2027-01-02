@@ -2,11 +2,12 @@
 // La pantalla está en src/react/pantallas/Dieta.tsx; aquí quedan la pestaña y el plan que se ven, las acciones y las piezas
 // que usan Clientes y Hoy (TIPOS_PLAN, pesoActual)
 import { e, guardar, repintar, dia, tipoDieta, tipoDietaAuto, planDieta } from '../estado.js';
-import { iso } from '../fechas.js';
+import { iso, sumarDias } from '../fechas.js';
+import { planPrevisto } from '../corte.js';
 import { leerDecimal } from '../numeros.js';
-import { totalComida, objetivo, recalcular, pesos, tendencia, ajusteCarbos } from '../dieta.js';
+import { totalComida, objetivo, recalcular, pesos, tendencia, ajusteCarbos, conCambiosDelDia } from '../dieta.js';
 import { registrar, toast, miles, copiarTexto } from '../ui.js';
-import { resumenDieta, textoDieta, compartirDieta } from '../imagen-dieta.js';
+import { resumenDieta, textoDieta, compartirDieta, resumenComidas, compartirComidas } from '../imagen-dieta.js';
 
 let pestana = 'hoy', planVista = null;
 // 🔄 Equivalencias abierta desde una comida: { tipo, i (comida), j (alimento), origen: 'hoy' | 'planes' }
@@ -25,6 +26,15 @@ function marcaComida(c) {
 function resumenDeHoy() {
   const tipo = tipoDieta(), hoy = iso();
   return resumenDieta({ plan: planDieta(hoy), alimentos: d().alimentos, hechas: (e().dias[hoy] || {}).comidas || {}, tipo, titulo: TIPOS[tipo], fecha: hoy });
+}
+
+// 🗓️ Las comidas de los próximos días, desde hoy: 7 (semana) o 30 (mes). Cada día con lo que le toca por el gym y el fútbol
+function comidasDeDias(n) {
+  const hoy = iso(), dt = d();
+  return resumenComidas({ alimentos: dt.alimentos, dias: Array.from({ length: n }, (_, i) => {
+    const fecha = sumarDias(hoy, i), tipo = tipoDieta(fecha), cambios = (e().dias[fecha] || {}).cambios, plan = planPrevisto(dt, tipo, fecha, hoy);
+    return { fecha, tipo, titulo: TIPOS[tipo] || tipo, plan: plan && conCambiosDelDia(plan, tipo, cambios) };
+  }) });
 }
 
 // Peso para los cálculos: el promedio de los últimos 7 registros; si no hay, el de partida
@@ -64,6 +74,14 @@ registrar({
     try {
       const r = await compartirDieta(resumenDeHoy(), iso());
       if (r === 'descargada') toast('🖼️ Imagen descargada');
+    } catch (err) { toast('No se pudo crear la imagen'); }
+  },
+  // 🗓️ Las comidas completas de la semana o del mes, desde hoy
+  async 'dieta-imagen-dias'({ modo }) {
+    try {
+      const r = comidasDeDias(modo === 'mes' ? 30 : 7);
+      if (!r.dias.length) { toast('Aún no tienes comidas en tus planes'); return; }
+      if ((await compartirComidas(r, modo === 'mes' ? 'mes' : 'semana')) === 'descargada') toast('🖼️ Imagen descargada');
     } catch (err) { toast('No se pudo crear la imagen'); }
   },
   'dieta-comer'({ i }) {

@@ -5,10 +5,11 @@
 import { useState, type ReactNode } from 'react';
 import { Box, Button, Card } from '@mui/material';
 import { e as estado, guardar, tipoDieta, sesionesDeFecha, hayFutbol } from '../../estado.js';
-import { iso, fechaCorta, sumarDias, diaSemana, lunesDeFecha, diasEntre } from '../../fechas.js';
+import { iso, fechaCorta, sumarDias, diaSemana } from '../../fechas.js';
 import { totalPlan, pesos } from '../../dieta.js';
-import { CORTE, MINI, planCorte, empezarCorte, terminarCorte, estadoCorte, promedioSemana, planMini, empezarMini, mantenimiento, seriesMini, semanaMini } from '../../corte.js';
-import { configSemana } from '../../metas-semana.js';
+import { CORTE, MINI, planCorte, empezarCorte, terminarCorte, estadoCorte, promedioSemana, planMini, empezarMini, mantenimiento, seriesMini } from '../../corte.js';
+import { inclinadaDe } from '../../metas-semana.js';
+import { MAX_DOBLE, RIR_MINI } from '../../minicut-gym.js';
 import { ritmoReal } from '../../meta-peso.js';
 import { miles, toast } from '../../ui.js';
 import { pesoActual, TIPOS_PLAN } from '../../vistas/dieta.js';
@@ -83,10 +84,7 @@ function ComidasMini({ planes, alimentos }: { planes: [string, Fin][]; alimentos
 // 🏋️ Los próximos 7 días (fuerza, inclinada, pasos, partido y calorías) y cómo entrenar mientras dura
 function EntrenoMini({ desde, planes, alimentos }: { desde: string; planes: Record<string, Fin>; alimentos: Fin[] }) {
   const fechas = Array.from({ length: 7 }, (_, n) => sumarDias(desde, n)), pasos = Number((estado() as Fin).config.metas.pasos) || 10000;
-  const sesiones = fechas.map((f) => sesionesDeFecha(f) as Fin[]), lunes = lunesDeFecha(desde), meta = Number(configSemana().dias.inclinada);
-  // Por semanas de lunes a domingo: así los días de inclinada no se corren al pasar los días
-  const semana = (l: string) => semanaMini(Array.from({ length: 7 }, (_, n) => sumarDias(l, n)).map((f) => ({ fuerza: (sesionesDeFecha(f) as Fin[]).length > 0, pierna: (sesionesDeFecha(f) as Fin[]).some((s) => s.calentamiento === 'pierna'), futbol: hayFutbol(f), futbolManana: hayFutbol(sumarDias(f, 1)), futbolAyer: hayFutbol(sumarDias(f, -1)) })), meta);
-  const extra = [...semana(lunes), ...semana(sumarDias(lunes, 7))].slice(diasEntre(lunes, desde));
+  const sesiones = fechas.map((f) => sesionesDeFecha(f) as Fin[]), extra = fechas.map((f) => inclinadaDe(f) as Fin);
   return (
     <TarjetaPlegable vista={VISTA} clave="⚡ Entreno en el minicut" titulo="🏋️ Tu semana en el minicut">
       <Box component="ul" data-t="mini-semana" sx={{ listStyle: 'none', m: '0 0 10px', p: 0, display: 'grid', gap: '6px' }}>
@@ -106,14 +104,14 @@ function EntrenoMini({ desde, planes, alimentos }: { desde: string; planes: Reco
         })}
       </Box>
       <Box component="ul" sx={LISTA}>
-        <li><b>Mismo peso, menos series:</b> si hacías 4, haz {seriesMini(4)}; si hacías 3, haz {seriesMini(3)}. Así descansas sin perder fuerza.</li>
-        <li><b>Deja 2-3 repeticiones en reserva</b> y no busques récords.</li>
-        <li><b>Si hay pierna y partido el mismo día,</b> 2 series por ejercicio.</li>
+        <li><b>Mismo peso, menos series:</b> si hacías 4, haces {seriesMini(4)}; si hacías 3, haces {seriesMini(3)}. Así descansas sin perder fuerza.</li>
+        <li><b>Deja {RIR_MINI} repeticiones en reserva</b> y no busques récords.</li>
+        <li><b>Si hay pierna y partido el mismo día,</b> {MAX_DOBLE} series por ejercicio.</li>
         <li><b>Inclinada:</b> después de las pesas, a un ritmo en que puedas hablar y sin colgarte de las barandas. Suma a tus pasos: 30 minutos son unos 3.000.</li>
         <li><b>Si algo te duele,</b> 10-12 repeticiones, y baja la carga si pasa de 3/10. Si es la rodilla, baja la inclinación a 6-8.</li>
         <li><b>El día de partido,</b> ni inclinada ni pasos de más.</li>
       </Box>
-      <Nota>Es una guía: el Gym sigue mostrando las series de tu rutina.</Nota>
+      <Nota>El Gym ya trae estas series, sin subir de peso. Tu rutina no cambia: al terminar, vuelve sola. El core y el calentamiento quedan igual.</Nota>
     </TarjetaPlegable>
   );
 }
@@ -180,8 +178,8 @@ export function Corte({ e }: { e: Fin }) {
 // El corte en marcha (los dos tipos) o, sin corte, el agresivo de 6 semanas para empezarlo
 function CorteAgresivo({ e }: { e: Fin }) {
   const dt = e.dieta, hoy = iso(), peso = pesoActual() as number, [confirmar, ponerConfirmar] = useState(false);
-  const lista = pesos(e.dias) as Fin[], ultimo = lista.length ? lista[lista.length - 1].peso : null;
-  const st = estadoCorte(dt, hoy, ultimo) as Fin;
+  const lista = pesos(e.dias) as Fin[], ultimoReg = lista[lista.length - 1], ultimo = ultimoReg ? ultimoReg.peso : null;
+  const st = estadoCorte(dt, hoy, ultimo, lista) as Fin;
 
   if (st) {
     const k = dt.corte, mini = st.mini, nombre = mini ? 'minicut' : 'corte', ultimoDia = mini ? sumarDias(k.fin, -1) : k.fin;
@@ -200,8 +198,8 @@ function CorteAgresivo({ e }: { e: Fin }) {
           <Box component="h2" sx={{ m: '0 0 6px', fontSize: TAMANO.destacado }}>{mini ? '⚡ Minicut' : '🔥 Corte agresivo'} · semana {st.semana} de {st.semanas}</Box>
           <Avance parte={st.parte} rojo={st.vencido} />
           <Cifras datos={[
-            { titulo: 'Empezaste', valor: f1(k.peso) + ' kg', nota: fechaCorta(k.inicio) },
-            { titulo: 'Bajado', valor: st.bajado == null ? '—' : f1(st.bajado) + ' kg', nota: ultimo ? 'hoy ' + f1(ultimo) + ' kg' : 'anota tu peso' },
+            { titulo: 'Empezaste', valor: f1(st.empezo) + ' kg', nota: fechaCorta(k.inicio) },
+            { titulo: st.bajado < 0 ? 'Subido' : 'Bajado', valor: st.bajado == null ? '—' : f1(Math.abs(st.bajado)) + ' kg', nota: ultimo ? (ultimoReg.fecha === hoy ? 'hoy ' : 'el ' + fechaCorta(ultimoReg.fecha) + ': ') + f1(ultimo) + ' kg' : 'anota tu peso' },
             { titulo: st.vencido ? 'Terminó' : 'Faltan', valor: st.vencido ? fechaCorta(ultimoDia) : st.faltan + (st.faltan === 1 ? ' día' : ' días'), nota: (mini ? 'último día: ' : 'hasta el ') + fechaCorta(ultimoDia) },
           ]} />
           {st.vencido && mini ? <Rojo>Ya cumpliste las {st.semanas} semanas: termínalo hoy. Sigue 2 semanas en mantenimiento, cerca de <b>{miles(mantenimiento(peso))} kcal</b> al día. Es normal que el peso suba 0,5-1 kg de agua.</Rojo> : st.vencido ? <Rojo>Ya van {CORTE.semanas} semanas. Más tiempo en corte agresivo baja la fuerza, el rendimiento en el fútbol y el músculo: termínalo, come 1-2 semanas en mantenimiento y, si quieres, empieza otro.</Rojo> : null}

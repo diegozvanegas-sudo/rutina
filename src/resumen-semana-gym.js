@@ -15,18 +15,20 @@ export const CAMBIOS = {
 };
 
 // ¿Cómo le fue esta semana contra la anterior? Primero el peso; con el mismo peso, las reps en total (doble progresión)
-export function comparar(ahora, antes) {
+// mini: en el ⚡ minicut hay menos series a propósito: se compara la mejor serie, no el total
+export function comparar(ahora, antes, mini = false) {
   if (!ahora) return null;
   if (!antes) return 'nuevo';
   if (ahora.peso > antes.peso) return 'sube';
   if (ahora.peso < antes.peso) return 'baja';
-  const a = ahora.total ?? ahora.reps, b = antes.total ?? antes.reps;
+  const a = mini ? ahora.reps : ahora.total ?? ahora.reps, b = mini ? antes.reps : antes.total ?? antes.reps;
   return a > b ? 'reps' : a < b ? 'menos' : 'igual';
 }
 
 // Qué hacer la próxima vez: ⬆️ un salto si todas las series llegaron al tope; si no, el veredicto (baja / cambia / mantén)
 export function proxima({ fila, reps = [], hist = [], paso = 2.5, corporal = false, unidad = 'kg', peso = null }) {
   if (!fila || !reps.length) return null;
+  if (fila.mini) return { tipo: 'mantener', icono: '⚡', texto: 'Minicut: mismo peso' + (peso != null && !corporal ? ' (' + formatoPeso(peso) + ' ' + unidad + ')' : '') + ', sin subir y con 2-3 en reserva.' };
   const tope = Number(fila.max) || Number(fila.min) || 0, completas = reps.length >= Number(fila.series || 1);
   if (tope && completas && reps.every((r) => r >= tope)) {
     return corporal
@@ -46,8 +48,8 @@ function mejorDeSemana(regs) {
   return mejor;
 }
 
-// rutina: la de esa semana; todas: la misma con los ＋ días extra de cualquier semana (para comparar con lo de antes); semanas: e().semanas; esDescarga(n): si esa semana fue de descarga
-export function resumenSemanaGym({ rutina = [], todas = rutina, semanas = {}, sem, esDescarga = () => false }) {
+// rutina: la de esa semana; todas: la misma con los ＋ días extra de cualquier semana (para comparar con lo de antes); semanas: e().semanas; esDescarga(n): si esa semana fue de descarga; filaEn(f): la fila con las series de esa semana (src/descarga.js filaDe)
+export function resumenSemanaGym({ rutina = [], todas = rutina, semanas = {}, sem, esDescarga = () => false, filaEn = (f) => f }) {
   const regsSem = semanas[sem] || {}, descarga = esDescarga(sem);
   // Para comparar: las semanas de descarga no cuentan (menos series a propósito), salvo la que se mira
   const base = {};
@@ -73,7 +75,7 @@ export function resumenSemanaGym({ rutina = [], todas = rutina, semanas = {}, se
         const hist = historial(base, todas, ej, i, sem), ahora = hist.length && hist[hist.length - 1].semana === sem ? hist[hist.length - 1] : null;
         const previos = ahora ? hist.slice(0, -1) : hist, antes = previos.length ? previos[previos.length - 1] : null;
         const corporal = esCorporal(ej), unidad = mejor.m.unidad, reps = repsValidas(mejor.r);
-        const cambio = descarga ? 'descarga' : comparar(mejor.m, antes);
+        const cambio = descarga ? 'descarga' : comparar(mejor.m, antes, !!filaEn(f).mini);
         const record = !descarga && records(hist).some((x) => x.semana === sem);
         const mp = mismoPeso(hist);
         filas.push({
@@ -81,7 +83,7 @@ export function resumenSemanaGym({ rutina = [], todas = rutina, semanas = {}, se
           peso: mejor.m.peso, unidad, reps, antes: antes ? { peso: antes.peso, reps: antes.reps, total: antes.total, semana: antes.semana } : null,
           cambio, record, entrenosIgual: mp && mp.peso === mejor.m.peso ? mp.entrenos : 1,
           proxima: descarga ? { tipo: 'descarga', icono: '🔻', texto: 'Fue descarga: la próxima vuelve a tu peso de antes, sin subir todavía.' }
-            : proxima({ fila: f, reps, hist, paso: pasoDe(ej, unidad), corporal, unidad, peso: mejor.m.peso }),
+            : proxima({ fila: filaEn(f), reps, hist, paso: pasoDe(ej, unidad), corporal, unidad, peso: mejor.m.peso }),
         });
       });
     }

@@ -65,7 +65,7 @@ export function contextoUsuario(est, hoy, { tipo = 'sesion', fase = null } = {})
     molestias: dato(molestias.map((m) => ({ que: m.nombre, zona: m.zona, nivel: m.nivel, hace: m.dias })), 'registrado'),
     hoy: Object.keys(listo).length ? dato(Object.fromEntries(['sueno', 'energia', 'estres', 'dolor', 'motivacion', 'trago', 'min'].filter((k) => listo[k] != null).map((k) => [k, listo[k]])), 'registrado', 0) : falta(),
   };
-  const plan = { semana: dato(sem, 'calculado'), tope: fase && fase.tope ? dato(fase.tope, 'calculado') : falta() };
+  const plan = { semana: dato(sem, 'calculado'), tope: fase && fase.tope != null ? dato(fase.tope, 'calculado') : falta(), ...(fase && fase.mini ? { minicut: dato({ dia: fase.mini, hasta: fase.miniFin, series: 'un tercio menos', subirPeso: false }, 'registrado') } : {}) };
   const ctx = { hoy, tipo, perfil, estado, nutricion, actividad, recuperacion, plan };
   return { ...ctx, calidad: calidadDe(ctx) };
 }

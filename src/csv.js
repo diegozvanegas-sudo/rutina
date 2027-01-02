@@ -1,6 +1,7 @@
 // Exportar a CSV (separado por ";" para que Excel en español lo abra en columnas; Google Sheets también lo detecta).
 // Las reps van con "·" como en la hoja: así nunca se convierten en fecha.
 import { estadoFila, repsDe, textoCardio } from './gym.js';
+import { filaDe } from './descarga.js';
 import { lunesDe } from './fechas.js';
 import { rutinaConExtras } from './dia-extra.js';
 import { celdaHabito } from './estado.js';
@@ -27,7 +28,7 @@ export function csvGym(estado) {
     const claves = Object.keys(regs).filter((k) => porId[k.split('@')[0]])
       .sort((a, b) => Object.keys(porId).indexOf(a.split('@')[0]) - Object.keys(porId).indexOf(b.split('@')[0]) || a.localeCompare(b));
     for (const k of claves) {
-      const r = regs[k], { d, ej, f } = porId[k.split('@')[0]], est = estadoFila(f, r);
+      const r = regs[k], { d, ej, f } = porId[k.split('@')[0]], est = estadoFila(filaDe(f, sem, estado), r);
       if (!est.hechas && !String(r.peso || '').trim()) continue;
       const dia = k.includes('@') ? nombreDia[k.split('@')[1]] + ' (core)' : nombreDia[d.id];
       filas.push([sem, lunesDe(sem), dia, ej.nombre, ej.musculo, f.tipo, f.esquema, r.peso || '', r.unidad || 'kg', repsTexto(r.reps), est.hechas, est.plan, ESTADO[est.color]]);

@@ -21,7 +21,9 @@ import { TituloPantalla, Nota } from '../ui/Textos';
 import { Opciones, Avance } from '../ui/Varios';
 import { TablaDatos } from '../ui/Graficos';
 import { plan12, casa } from './GymPlan12';
-import { origenDescarga, sugerirDescarga, rutinaDe, seriesDescarga, RIR_DESCARGA } from '../../descarga.js';
+import { origenDescarga, sugerirDescarga, rutinaDe, progresoSinPausas, seriesDescarga, RIR_DESCARGA } from '../../descarga.js';
+import { enMini, objetivosDe, MAX_DOBLE, RIR_MINI } from '../../minicut-gym.js';
+import { seriesMini } from '../../corte.js';
 import { dia, modoDia, HistorialEjercicio, ChequeoMensual } from './GymDia';
 import { VolumenPlan } from './GymExtras';
 import { RevisionSemana } from './GymRevision';
@@ -82,7 +84,7 @@ function HeroeGym({ estado, sem }: { estado: Fin; sem: number }) {
 // ---------- La semana: días y series por músculo ----------
 function semana(estado: Fin, sem: number, editando: boolean) {
   // ＋ Día extra: suma al volumen por músculo y sale en la lista, pero no en las series del plan
-  const extras = extrasDeSemana(estado, sem) as Fin[], todos = [...estado.rutina, ...extras] as Fin[], cuenta = (l: Fin[]) => resumenSemana(rutinaDe(l, sem, estado), estado.semanas[sem] || {}, estado.config.objetivos) as Fin;
+  const extras = extrasDeSemana(estado, sem) as Fin[], todos = [...estado.rutina, ...extras] as Fin[], cuenta = (l: Fin[]) => resumenSemana(rutinaDe(l, sem, estado), estado.semanas[sem] || {}, editando ? estado.config.objetivos : objetivosDe(sem, estado)) as Fin;
   const delPlan = cuenta(estado.rutina), r = extras.length ? { ...cuenta(todos), hechas: delPlan.hechas, plan: delPlan.plan } : delPlan, deExtra = extras.length ? cuenta(extras).hechas : 0;
   const pos = (id: string) => { const d = todos.find((x: Fin) => x.id === id); return id === 'core' ? 100 : (d && d.diaSemana) || 99; };
   r.dias.sort((a: Fin, b: Fin) => pos(a.id) - pos(b.id));
@@ -244,7 +246,7 @@ function graficoEjercicio(estado: Fin, hasta: number, elegido: string | null) {
 }
 
 export function fuerza(estado: Fin, hasta: number, semActual: number, elegido: string | null) {
-  const lista = progresoMes(estado.semanas, rutinaConExtras(estado), hasta) as Fin[];
+  const lista = progresoSinPausas(estado, rutinaConExtras(estado), hasta) as Fin[];
   const suben = lista.filter((x) => x.cambio > 0.005), quietos = lista.filter((x) => x.est && x.est.estancado);
   const recs: Fin[] = [];
   for (const { ej, v, nombre } of lineasFuerza(rutinaConExtras(estado)) as Fin[]) {
@@ -384,6 +386,32 @@ function Descarga({ estado, sem, actual }: { estado: Fin; sem: number; actual: n
   );
   return null;
 }
+// ⚡ Semana con días de minicut: una fila que se abre para ver qué cambia. Las reglas están en src/minicut-gym.js
+function Minicut({ estado, sem }: { estado: Fin; sem: number }) {
+  const [abierta, ponerAbierta] = useState(false), dias = Array.from({ length: 7 }, (_, n) => sumarDias(lunesDe(sem), n) as string).filter((f) => enMini(estado, f));
+  if (!dias.length || origenDescarga(sem, estado)) return null;
+  const k = (estado.dieta || {}).corte, viva = !!k && k.tipo === 'mini' && dias[0] >= k.inicio, completa = dias.length === 7;
+  return (
+    <Card component="section" data-t="gym-mini" sx={{ mb: '12px', p: 0, borderLeft: '5px solid', borderLeftColor: 'warning.main' }}>
+      <ButtonBase aria-expanded={abierta} onClick={() => ponerAbierta(!abierta)}
+        sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', minHeight: 48, p: '8px 14px', font: 'inherit', textAlign: 'left', gap: '10px', '&.Mui-focusVisible': { outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '-2px' } }}>
+        <Box component="span" sx={{ minWidth: 0 }}><b>⚡ Minicut{completa ? '' : dias.length === 1 ? ' el ' + fechaCorta(dias[0]) : ' del ' + fechaCorta(dias[0]) + ' al ' + fechaCorta(dias[dias.length - 1])}:</b> menos series, mismo peso</Box><Box component="span" aria-hidden="true">{abierta ? '▾' : '▸'}</Box>
+      </ButtonBase>
+      {abierta ? (
+        <Box sx={{ display: 'grid', gap: '8px', p: '0 14px 12px', fontSize: TAMANO.nota }}>
+          <Box component="ul" sx={{ m: 0, pl: '20px', display: 'grid', gap: '4px' }}>
+            <li><b>Un tercio menos de series:</b> de 4 a {seriesMini(4)} y de 3 a {seriesMini(3)}. Ya vienen así en cada día.</li>
+            <li><b>El mismo peso</b>, sin subir, con <b>{RIR_MINI} repeticiones en reserva</b>.</li>
+            <li>Con pierna y partido el mismo día, máximo {MAX_DOBLE} series por ejercicio.</li>
+            <li>Mantener el peso no cuenta como estancamiento. El core y el calentamiento quedan igual.</li>
+          </Box>
+          {viva ? <Box component="small" sx={{ color: 'text.secondary' }}>Tu rutina no cambia: desde el {fechaCorta(k.fin)} vuelven tus series de siempre.</Box> : null}
+          {viva ? <Button color="secondary" href="#dieta/corte" sx={{ minHeight: 44, justifySelf: 'start' }}>🔥 Ver el minicut</Button> : null}
+        </Box>
+      ) : null}
+    </Card>
+  );
+}
 // 🗂️ En una semana pasada con otra rutina: qué cambió desde entonces (lo de esa semana se ve como lo hiciste)
 function RutinaDeEsaSemana({ estado, sem }: { estado: Fin; sem: number }) {
   const c = cambiosDesde(estado, sem) as Fin;
@@ -480,6 +508,7 @@ export default function Gym() {
       )}
       <RutinaDeEsaSemana estado={estado} sem={sem} />
       <Descarga estado={estado} sem={sem} actual={actual} />
+      <Minicut estado={estado} sem={sem} />
       <DescansosSemana sem={sem} />
       {sem === actual ? <DiaExtra estado={estado} /> : null}
       </>}

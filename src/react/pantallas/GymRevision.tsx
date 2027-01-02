@@ -7,6 +7,7 @@ import { Box, Button } from '@mui/material';
 import { iso } from '../../fechas.js';
 import { semanaActual, sesionesDeFecha } from '../../estado.js';
 import { rutinaDe } from '../../descarga.js';
+import { objetivosDe, tocaSemana } from '../../minicut-gym.js';
 import { progresoMes } from '../../gym.js';
 import { revisionSemana, porVenir, subirOQuedarse, recuperacionSemana, nivelDe, baseDe, NIVELES } from '../../revision-gym.js';
 import { TarjetaPlegable } from '../ui/TarjetaPlegable';
@@ -28,8 +29,8 @@ const NOMBRE_NIVEL = Object.fromEntries(NIVELES as [string, string][]);
 // Todo lo de la semana `sem`: la revisión, la recuperación y si subir
 function datos(estado: Fin, sem: number) {
   const rutina = rutinaDe([...estado.rutina, ...extrasDeSemana(estado, sem)], sem, estado) as Fin[], hoy = iso(), vienen = porVenir(rutina, sem, semanaActual(), hoy, sesionesDeFecha) as string[];
-  const r = (revisionSemana as Fin)({ rutina, registros: estado.semanas[sem] || {}, objetivos: estado.config.objetivos, porVenir: vienen }) as Fin;
-  const subir = (subirOQuedarse as Fin)(r.musculos, recuperacionSemana(estado.dias, sem, hoy), progresoMes(estado.semanas, rutinaConExtras(estado), sem)) as Fin;
+  const r = (revisionSemana as Fin)({ rutina, registros: estado.semanas[sem] || {}, objetivos: objetivosDe(sem, estado), mini: tocaSemana(sem, estado), porVenir: vienen }) as Fin;
+  const subir = tocaSemana(sem, estado) ? { estado: 'quedarse', texto: '⚡ Minicut: no sumes series. Con menos comida no las recuperas; al terminar vuelven las tuyas.' } : (subirOQuedarse as Fin)(r.musculos, recuperacionSemana(estado.dias, sem, hoy), progresoMes(estado.semanas, rutinaConExtras(estado), sem)) as Fin;
   return { r, subir, vienen };
 }
 const Subir = ({ s }: { s: Fin }) => (

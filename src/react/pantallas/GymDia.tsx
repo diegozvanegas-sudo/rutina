@@ -10,6 +10,8 @@ import { reloj, fechaCorta, iso, sumarDias } from '../../fechas.js';
 import { comoLlegas, planCorto, seriesCortas, chequeoMensual, videoValido, buscarVideo } from '../../entreno-hoy.js';
 import { horasSueno, hayPartido } from '../../registro.js';
 import { esDescarga, esDescanso, filaDe, sinDescargas, rutinaDe } from '../../descarga.js';
+import { diaEnMini, fechaDeSesion, semanaMiniGym } from '../../minicut-gym.js';
+import { inclinadaDe } from '../../metas-semana.js';
 import { AvisoPesos, FutbolHoy, Esencial, Ocupadas, AproxEjercicio, HoyVsUltima, ComoTeFue, CuidaArticulaciones } from './GymExtras';
 import { DolorYPlan, EscalaDolor } from './GymDolor';
 import { zonaPlanDe } from '../../dolor.js';
@@ -31,7 +33,7 @@ import { Nota } from '../ui/Textos';
 import { Avance, Cifras, Opciones } from '../ui/Varios';
 import { Linea, TablaDatos } from '../ui/Graficos';
 import { diaDelEjercicio } from '../../rutina-versiones.js';
-import { rutinaConExtras } from '../../dia-extra.js';
+import { rutinaConExtras, semanaConExtras } from '../../dia-extra.js';
 import { EditarExtra } from './GymDiaExtra';
 import { EditorEjercicios } from './Editar';
 import { esquemaDe } from '../../vistas/editar.js';
@@ -264,18 +266,20 @@ function textoRegistro(r: Fin) {
 
 // ---------- Una fila de series (Top, Back-off, Series) ----------
 const cuando = (s: number, sem: number) => (s === 0 ? 'antes de la app' : s === sem ? 'esta semana' : 'semana ' + s + ' (hace ' + (sem - s) + ' sem)');
+// ⚡ ¿El ejercicio se hace en un día de minicut? Ahí no se pide subir ni se dice que está estancado
+const enMiniEj = (ej: Fin, sem: number) => !esDescarga(sem, e()) && diaEnMini(((semanaConExtras as Fin)(e(), sem) as Fin[]).find((d) => d.ejercicios.some((x: Fin) => x.id === ej.id)), sem, e());
 function lineaFuerza(ej: Fin, i: number, sem: number, v: Fin, conMeta: boolean) {
   const est0 = e() as Fin, hist = historial(sinDescargas(est0.semanas, est0), rutinaConExtras(est0, sem), ej, i, sem, v) as Fin[];
   if (!hist.length) return null;
   const u = hist[0].unidad, rec = (records(hist) as Fin[]).find((p) => p.semana === sem && sem > 0);
-  const sub = ultimaSubida(hist) as Fin, est = estancamiento(hist.filter((p) => p.semana < sem)) as Fin, gris = { fontSize: TAMANO.nota, color: 'text.secondary', mt: '2px', '& b': { color: 'text.primary' } };
+  const sub = ultimaSubida(hist) as Fin, est = estancamiento(hist.filter((p) => p.semana < sem && !(p.semana && semanaMiniGym(p.semana, est0)))) as Fin, gris = { fontSize: TAMANO.nota, color: 'text.secondary', mt: '2px', '& b': { color: 'text.primary' } };
   if (rec) return <Box sx={{ fontSize: TAMANO.nota, fontWeight: 700, color: 'warning.main', mt: '2px' }}>🏆 Récord: 1RM estimado <b>{G.rm(rec.rm)} {u}</b> (antes {G.rm(rec.antes)})</Box>;
   // Logro apenas se anota: más peso que nunca o superaste la marca que te tenía quieto
   const logro = sem > 0 ? logroSemana(hist, sem) as Fin : null, verde = { fontSize: TAMANO.nota, fontWeight: 700, color: 'success.main', mt: '2px' };
   if (logro && logro.tipo === 'peso') return <Box data-t="logro" sx={verde}>⬆ Subiste a <b>{formatoPeso(logro.a)} {u}</b>: tu peso más alto (antes {formatoPeso(logro.de)})</Box>;
   if (logro) return <Box data-t="logro" sx={verde}>💪 Superaste tu marca: <b>{formatoPeso(logro.ahora.peso)} {u} × {logro.ahora.reps}</b> (antes {formatoPeso(logro.antes.peso)} × {logro.antes.reps})</Box>;
   // En la semana de descarga no se repite "haz una descarga": ya se está haciendo
-  if (est && est.estancado && !esDescarga(sem, est0)) return (
+  if (est && est.estancado && !esDescarga(sem, est0) && !enMiniEj(ej, sem)) return (
     <Box sx={{ ...gris, color: 'warning.main' }}>⏸ {est.semanas} entrenos sin superar <b>{formatoPeso(est.mejor.peso)} {u} × {est.mejor.reps}</b>
       <Box component="small" sx={{ display: 'block', color: 'text.secondary' }}>{consejoRir(G.rirReciente(ej, i, sem, v), true) || G.consejo(ej, est.semanas)}</Box></Box>
   );
@@ -361,7 +365,7 @@ function pesoDelCampo(reg: Fin, meta: Fin) {
 // sinRapida: en una biserie las series se anotan por ronda. En un ejercicio el botón va en la fila que sigue, o en la última si el plan ya se cumplió («＋ Otra serie»).
 function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida: boolean, simple = false, toque = false) {
   // 🔻 En descarga: la mitad de las series, el peso de la última semana normal y sin "sube" (src/descarga.js)
-  const todo = e() as Fin, descarga = esDescarga(sem, todo), fd = filaDe(f, sem, todo) as Fin;
+  const todo = e() as Fin, descarga = esDescarga(sem, todo), mini = !!ej && enMiniEj(ej, sem), fd = filaDe(f, sem, todo) as Fin;
   const reg = regs(sem)[clave] || {}, est = estadoFila(fd, reg) as Fin, filtro = ej && G.filtroEn(ej, sem, G.sufijoDe(clave));
   const ult = (ultimoRegistro as Fin)(sinDescargas(todo.semanas, todo), f, sem, filtro, rutinaConExtras(todo, sem)), meta = G.metaDe(f, ult, sem) as Fin;
   // El mismo peso que se guarda al anotar con el campo vacío
@@ -383,6 +387,7 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
           {ej.filas.length > 1 ? <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '3px 8px', borderRadius: ESQUINA.mini, textTransform: 'uppercase', ...(TIPO[tipo] || { bgcolor: tokens.surface2 }) }}>{f.tipo}</Box> : null}
           <Box component="b" data-t="toque-va" sx={{ fontSize: TAMANO.base }}>{lista ? '✓ ' + est.hechas + ' de ' + est.plan : 'Serie ' + (est.hechas + 1) + ' de ' + est.plan}</Box>
           <Box component="span" sx={{ color: 'text.secondary' }}>{f.esquema}</Box>
+          {mini && fd.series < f.series ? <Box component="span" data-t="series-mini" sx={{ color: 'warning.main' }}>⚡ {fd.series} de {f.series}</Box> : null}
           {descarga && fd.series < f.series ? <Box component="span" data-t="series-descarga" sx={{ color: tokens.moradoInk }}>🔻 {fd.series} de {f.series}</Box> : null}
           {corta < fd.series ? <Box component="span" data-t="series-hoy" sx={{ color: 'warning.main' }}>⏱ hoy {corta}</Box> : null}
           <Box component="span" title="Descanso" sx={{ color: 'text.secondary', ml: 'auto' }}>⏱ {reloj(descansoNuevo || f.descanso)}</Box>
@@ -402,12 +407,13 @@ function fila(f: Fin, sem: number, clave: string, ej: Fin, i: number, sinRapida:
       <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: TAMANO.nota }}>
         <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '3px 8px', borderRadius: ESQUINA.mini, textTransform: 'uppercase', ...(TIPO[tipo] || { bgcolor: tokens.surface2 }) }}>{f.tipo}</Box>
         <Box component="span" sx={{ fontWeight: 700 }}>{f.esquema}{f.unidad === 's' ? ' (seg)' : ''}</Box>
+        {mini && fd.series < f.series ? <Box component="span" data-t="series-mini" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, bgcolor: tokens.amarilloFondo, color: 'warning.main' }}>⚡ {fd.series} de {f.series}</Box> : null}
         {descarga && fd.series < f.series ? <Box component="span" data-t="series-descarga" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, bgcolor: tokens.moradoFondo, color: tokens.moradoInk }}>🔻 {fd.series} de {f.series}</Box> : null}
         {(() => { const c = ej && sem === semanaActual() ? menosHoy(ej, sem) : 0, n = seriesCortas(fd.series, c); return c && n < fd.series ? <Box component="span" data-t="series-hoy" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, bgcolor: tokens.amarilloFondo, color: 'warning.main' }}>⏱ hoy {n}</Box> : null; })()}
         <Box component="span" title="Descanso" sx={{ color: 'text.secondary' }}>⏱ {reloj(descansoNuevo || f.descanso)}{descansoNuevo ? ' (antes ' + reloj(f.descanso) + ')' : ''}</Box>
         <Contador color={est.color} sx={{ ml: 'auto' }}>{est.hechas} / {est.plan}</Contador>
       </Box>
-      {!directo && subeProxima && !descarga && !sinMasPeso && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') && !(meta && meta.plan) ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: TAMANO.nota }}>⬆ SUBE PESO la próxima semana <span>(+{formatoPeso(pasoDe(ej, unidad))} {unidad === 'discos' ? 'disco' : 'kg'})</span></Box> : null}
+      {!directo && subeProxima && !descarga && !mini && !sinMasPeso && !(meta && meta.cuidado && meta.cuidado.nivel !== 'verde') && !(meta && meta.plan) ? <Box sx={{ fontWeight: 800, color: 'info.main', fontSize: TAMANO.nota }}>⬆ SUBE PESO la próxima semana <span>(+{formatoPeso(pasoDe(ej, unidad))} {unidad === 'discos' ? 'disco' : 'kg'})</span></Box> : null}
       {(() => {
         // 🎯 Semana actual: una sola tarjeta con la decisión (src/decision-gym.js); antes y en el calentamiento, lo de siempre
         const dec = G.decisionFila(ej, f, i, sem, filtro ? filtro.v : null, meta, ult) as Fin;
@@ -732,7 +738,7 @@ function biserie(a: Fin, b: Fin, sem: number, abierto = false, simple = cortoEn(
 function core(d: Fin, sem: number) {
   const c = (e() as Fin).rutina.find((x: Fin) => x.id === 'core');
   if (!c) return null;
-  const sufijo = '@' + d.id, r = regs(sem), hoyAlgo = Object.keys(r).some((k) => k.endsWith(sufijo) && (repsDe(r[k].reps) as Fin[]).length), semana = resumenSemana([c], r) as Fin;
+  const sufijo = '@' + d.id, r = regs(sem), hoyAlgo = Object.keys(r).some((k) => k.endsWith(sufijo) && (repsDe(r[k].reps) as Fin[]).length), semana = resumenSemana(rutinaDe([c], sem, e()), r) as Fin;
   return (
     <Desplegable abiertoAlInicio={hoyAlgo} titulo={<><b>💪 Core</b> · al final del día · {semana.hechas} / {semana.plan} series esta semana</>} sx={{ mb: '14px' }}>
       {(c.ejercicios as Fin[]).map((ej) => ejercicio(ej, sem, sufijo))}
@@ -769,14 +775,17 @@ function CronoCardio({ d, sem, c }: { d: Fin; sem: number; c: Fin }) {
 }
 
 function cardio(d: Fin, sem: number) {
-  if (!d.cardio) return null;
-  const est = e() as Fin, c = regs(sem)[claveCardio(d)] || {}, ult = G.ultimoCardio(d, sem), i = est.rutina.indexOf(d), hecho = hayCardio(c), titulo = '🏃 ' + d.cardio;
+  // ⚡ En el minicut: si hoy toca inclinada y cuántos minutos (el mismo reparto de Dieta → 🔥 Corte)
+  const fecha = sem === semanaActual() && diaEnMini(d, sem, e()) ? fechaDeSesion(d, sem, e()) as string : null, inclinada = fecha ? (inclinadaDe(fecha) as Fin).inclinada as string | null : null;
+  if (!d.cardio && !inclinada) return null;
+  const est = e() as Fin, c = regs(sem)[claveCardio(d)] || {}, ult = G.ultimoCardio(d, sem), i = est.rutina.indexOf(d), hecho = hayCardio(c), titulo = '🏃 ' + (d.cardio || 'Caminata inclinada');
   return (
     <TarjetaPlegable vista={VISTA} clave={titulo} titulo={titulo} sx={hecho ? { borderColor: 'primary.main' } : undefined}
       lado={hecho ? <Box component="span" sx={{ fontSize: TAMANO.mini, fontWeight: 800, p: '2px 8px', borderRadius: 999, bgcolor: tokens.brandSoft, color: tokens.brand, whiteSpace: 'nowrap' }}>✓ Hecho</Box> : null}>
       <Box sx={{ display: 'grid', gap: '8px' }}>
         <CronoCardio d={d} sem={sem} c={c} />
-        <Nota sx={{ m: 0 }}>Plan: {G.planCardio()}</Nota>
+        {fecha ? <Box data-t="cardio-mini" sx={{ fontSize: TAMANO.nota, p: '8px 10px', borderRadius: ESQUINA.campo, bgcolor: tokens.surface2 }}>{inclinada ? <><b>⚡ Hoy toca inclinada: {inclinada}</b>, después de las pesas.</> : <><b>⚡ Hoy no toca inclinada:</b> con tus pasos basta.</>}</Box> : null}
+        {fecha && !inclinada ? null : <Nota sx={{ m: 0 }}>Plan: {G.planCardio()}</Nota>}
         {ult ? <Box component="p" sx={{ ...GRIS, m: 0 }}>Último (semana {ult.semana}): <b>{textoCardio(ult)}</b></Box> : null}
         {/* Los 7 datos y la nota, cerrados hasta que hay cardio anotado (el cronómetro pone los minutos solo) */}
         <Desplegable key={String(hecho)} abiertoAlInicio={hecho} titulo={hecho ? '📝 Datos del cardio' : '📝 Anotar minutos, velocidad, FC…'}>

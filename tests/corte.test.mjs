@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ALIMENTOS, PLANES, CONFIG_DIETA } from '../src/datos_dieta.js';
 import { totalPlan, macrosPorKg } from '../src/dieta.js';
-import { CORTE, macrosCorte, planCorte, empezarCorte, terminarCorte, estadoCorte, promedioSemana, planMini, empezarMini, mantenimiento, seriesMini, kcalMini, semanaMini } from '../src/corte.js';
+import { CORTE, macrosCorte, planCorte, empezarCorte, terminarCorte, estadoCorte, promedioSemana, planMini, empezarMini, mantenimiento, seriesMini, kcalMini, semanaMini, planPrevisto } from '../src/corte.js';
 import { aplicarPlan, volverAntes } from '../src/coach.js';
 
 const copia = (o) => JSON.parse(JSON.stringify(o));
@@ -183,4 +183,26 @@ test('semanaMini: inclinada 3 días después de la fuerza, nunca con partido, y 
   assert.deepEqual(semanaMini(dias, 3).map((x) => x.pasosMas), [true, false, false, false, false, false, true]);
   assert.equal(semanaMini(dias, 0).filter((x) => x.inclinada).length, 0);
   assert.equal(semanaMini(Array(7).fill({ fuerza: true }), 3).filter((x) => x.inclinada).length, 3, 'sin fútbol tampoco pasa de la meta');
+});
+
+test('lo bajado se mide con el peso registrado el día que empezó, no con el promedio, y cambia si ese día se corrige', () => {
+  const d = dieta(), L = (...x) => x.map(([fecha, peso]) => ({ fecha, peso }));
+  empezarMini(d, 90.4, '2027-01-01'); // 90,4 = promedio de 7 registros
+  let s = estadoCorte(d, '2027-01-01', 91.5, L(['2026-12-31', 91.2], ['2027-01-01', 91.5]));
+  assert.deepEqual([s.empezo, s.bajado], [91.5, 0]);
+  s = estadoCorte(d, '2027-01-08', 90.3, L(['2027-01-01', 91.5], ['2027-01-08', 90.3]));
+  assert.deepEqual([s.empezo, s.bajado], [91.5, 1.2]);
+  assert.equal(estadoCorte(d, '2027-01-02', 91, L(['2026-12-31', 91.2], ['2027-01-02', 91])).empezo, 91.2, 'sin pesarse ese día, el último de la semana');
+  assert.equal(estadoCorte(d, '2027-01-02', 91, L(['2026-12-01', 95], ['2027-01-02', 91])).empezo, 90.4, 'uno viejo no cuenta');
+  assert.equal(d.corte.peso, 90.4, 'las cantidades siguen con el promedio');
+});
+
+test('planPrevisto: durante el minicut lo del minicut; desde que termina, tus comidas; si se pasó de fecha sin cerrarlo, sigue', () => {
+  const d = dieta(), mias = copia(d.planes);
+  empezarMini(d, 91, '2027-01-01');
+  assert.equal(planPrevisto(d, 'superior', '2027-01-21', '2027-01-05'), d.planes.superior);
+  assert.deepEqual(planPrevisto(d, 'superior', '2027-01-22', '2027-01-05'), mias.superior);
+  assert.equal(planPrevisto(d, 'superior', '2027-01-30', '2027-01-25'), d.planes.superior);
+  terminarCorte(d, 88, '2027-01-22');
+  assert.deepEqual(planPrevisto(d, 'superior', '2027-01-22', '2027-01-22'), mias.superior);
 });

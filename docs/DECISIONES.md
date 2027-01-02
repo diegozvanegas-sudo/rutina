@@ -3,7 +3,8 @@
 ## 2027-01-01 · ⚡ Minicut de 3 semanas al lado del corte de 6
 - El corte agresivo escala tus planes; el minicut pone comidas fijas (`COMIDAS_MINI`, src/corte.js) y guarda tus planes enteros en `dieta.corte.antes.planes`: al terminar vuelven con las mismas cantidades, sin recalcular. Un plan del entrenador usado durante el minicut va a los guardados (`planesPropios`). Lo editado en los planes durante el minicut se pierde.
 - La recarga come como un descanso: son solo 3 semanas. No se ofrece si algún día queda por debajo de 1.200 kcal.
-- El entreno es una guía; el Gym no cambia las series solo.
+- El Gym recorta solo un tercio de las series por ejercicio, desde la última fila (`src/minicut-gym.js`), y nadie sube de peso. Es un cálculo al mostrar: la rutina guardada no cambia, así que al terminar vuelve sola. Manda la descarga (no se recorta dos veces); core y calentamiento quedan igual. Los días de cada minicut quedan en `dieta.minis` para que las semanas pasadas no cambien.
+- Imagen del mes: calendario con letras y cada menú una vez. 30 días completos seguidos no se leen y pasan el límite de imagen del iPhone.
 - 🎯 Esta semana mide las calorías de esos días contra el plan del minicut, no contra la meta fija; al terminar quedan en `dieta.ultimoMini`.
 - 🚶 Inclinada: 3 días por semana, después de la fuerza y nunca el día del partido (Diego lo eligió, en vez de los 5 días). Cuenta con el cardio del Gym.
 

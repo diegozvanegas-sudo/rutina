@@ -17,6 +17,7 @@ import { disposicion, unicoMejorar, textoCarga } from '../../entrenador.js';
 import { resumenSemana, varianteActual, nombreConVariante } from '../../gym.js';
 import { momento, metaVista } from '../../peso-hoy.js';
 import { rutinaDe } from '../../descarga.js';
+import { objetivosDe } from '../../minicut-gym.js';
 import { deseosDelMes, pesos } from '../../finanzas.js';
 import { cupoDeHoy } from '../../gasto-hoy.js';
 import { cumplimientoEstandares, IDEAS_POR_TEMA } from '../../vida.js';
@@ -380,7 +381,7 @@ export function CierreHoy({ e, ahora = new Date() }: { e: Fin; ahora?: Date }) {
 
 // ---------- 📅 La semana del gym (los días con su avance; tocar uno abre ese día) ----------
 export function SemanaGym({ e, sem = semanaActual() }: { e: Fin; sem?: number }) {
-  const extras = extrasDeSemana(e, sem) as Fin[], cuenta = (l: Fin[]) => resumenSemana(rutinaDe(l, sem, e), e.semanas[sem] || {}, e.config.objetivos) as Fin;
+  const extras = extrasDeSemana(e, sem) as Fin[], cuenta = (l: Fin[]) => resumenSemana(rutinaDe(l, sem, e), e.semanas[sem] || {}, objetivosDe(sem, e)) as Fin;
   const r = cuenta(e.rutina), deExtra = extras.length ? cuenta(extras) : null, todos = [...e.rutina, ...extras] as Fin[]; // ＋ día extra: sale aparte de las series del plan
   if (deExtra) r.dias.push(...deExtra.dias.map((d: Fin) => ({ ...d, nombre: d.nombre + ' (extra)' })));
   const pos = (id: string) => { const d = todos.find((x) => x.id === id); return id === 'core' ? 100 : (d && d.diaSemana) || 99; };

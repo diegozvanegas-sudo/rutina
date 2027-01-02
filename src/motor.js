@@ -6,7 +6,7 @@
 import { semanaDe, sumarDias, lunesDeFecha } from './fechas.js';
 import { promedioSueno } from './registro.js';
 import { progresoMes, historial, lineasFuerza } from './gym.js';
-import { sinDescargas, sugerirDescarga } from './descarga.js';
+import { sinDescargas, sinPausas, sugerirDescarga } from './descarga.js';
 import { FASES, PROTEINA_MIN, cargaArticulaciones, cuidadoSemana, CUIDADO_SEMANA } from './progresion.js';
 import { molestiasRecientes, ARTICULACIONES, BANCO_DE } from './articulaciones.js';
 import { rutinaConExtras, semanaConExtras } from './dia-extra.js';
@@ -41,7 +41,7 @@ export function perfilDe(est, hoy, { sem = semanaDe(hoy), completo = false, fase
     ritmoFuerza: fuerza.mediana, ejerciciosConRitmo: fuerza.ejercicios.length,
     sensibles: Object.entries(porZona).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).map(([zona, veces]) => ({ zona, veces })),
     sueno: suenos && suenos.noches >= 3 ? suenos.horas : null,
-    estancados: progresoMes(sinDescargas(est.semanas, est), rutinaConExtras(est), sem).filter((x) => x.est && x.est.estancado).map((x) => x.nombre),
+    estancados: progresoMes(sinPausas(est.semanas, est), rutinaConExtras(est), sem).filter((x) => x.est && x.est.estancado).map((x) => x.nombre),
     fase: fase && fase.fase, gkg: fase && fase.gkg != null ? Math.round(fase.gkg * 100) / 100 : null, tope: fase && fase.tope,
     ventanaDias: completo ? 90 : 28,
   };
@@ -59,7 +59,8 @@ export function decisionesDe(est, hoy, perfil, { sem = semanaDe(hoy), fase = nul
   // ⚖️ Peso: bajar más de 1 % por semana se come el músculo; en corte sin bajar, no hay corte
   if (fase && fase.peso && fase.ritmo != null) {
     const porSemana = fase.ritmo / fase.peso;
-    if (porSemana < -0.01) poner('peso-rapido', 3, '🐢 Estás bajando muy rápido', 'Vas en ' + f1(fase.ritmo) + ' kg por semana (más de 1 % de tu peso): así se pierde músculo. Come ~200 kcal más al día.', '#dieta/peso');
+    // ⚡ La primera semana del minicut baja más porque parte es agua: todavía no se cambia la comida
+    if (porSemana < -0.01 && !(fase.mini && fase.mini <= 7)) poner('peso-rapido', 3, '🐢 Estás bajando muy rápido', 'Vas en ' + f1(fase.ritmo) + ' kg por semana (más de 1 % de tu peso): así se pierde músculo. Come ~200 kcal más al día.', '#dieta/peso');
     else if (fase.fase === 'corte' && fase.ritmo > 0.1) poner('peso-sube', 2, '⚖️ Tu meta es bajar, pero el peso sube', 'Vas en +' + f1(fase.ritmo) + ' kg por semana. Revisa porciones y lo que comes fuera del plan.', '#dieta');
   }
   // 🍗 Proteína
@@ -78,7 +79,8 @@ export function decisionesDe(est, hoy, perfil, { sem = semanaDe(hoy), fase = nul
   // 🔁 Estancados
   if (perfil.estancados.length) poner('estancados', perfil.estancados.length >= 3 ? 2 : 1, '🔁 ' + (perfil.estancados.length === 1 ? perfil.estancados[0] + ' no avanza' : perfil.estancados.length + ' ejercicios no avanzan'), perfil.estancados.slice(0, 3).join(', ') + ': cambia el rango de reps o la variante 3 semanas (insistir igual no sirve).', '#gym/resumen');
   // 🎚️ La fase (informativo)
-  if (fase && FASES[fase.fase]) poner('fase', 1, FASES[fase.fase].nombre + ': suben máximo ' + fase.tope + ' por sesión', FASES[fase.fase].texto + (perfil.ritmoFuerza == null ? '' : Math.abs(perfil.ritmoFuerza) < 0.0005 ? ' Tu fuerza está estable.' : ' Tu fuerza va en ' + pct(perfil.ritmoFuerza) + ' por semana.'), '#gym');
+  if (fase && fase.mini) poner('fase', 1, '⚡ Minicut: un tercio menos de series', 'El Gym ya trae las series recortadas. Mismo peso, sin subir y 2-3 reps en reserva: mantener la fuerza ya es ganar.', '#gym');
+  else if (fase && FASES[fase.fase]) poner('fase', 1, FASES[fase.fase].nombre + ': suben máximo ' + fase.tope + ' por sesión', FASES[fase.fase].texto + (perfil.ritmoFuerza == null ? '' : Math.abs(perfil.ritmoFuerza) < 0.0005 ? ' Tu fuerza está estable.' : ' Tu fuerza va en ' + pct(perfil.ritmoFuerza) + ' por semana.'), '#gym');
   const peso = (d) => pesos[base(d.id)] ?? 0.5;
   return out.sort((a, b) => b.impacto - a.impacto || peso(b) - peso(a)).slice(0, 6);
 }

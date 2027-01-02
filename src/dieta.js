@@ -155,11 +155,13 @@ export function fuerzaDelMes(progreso) {
 // Revisión de la semana: junta peso, cintura, fuerza, energía y hambre, y dice si conviene mover los carbos (gramos al día).
 // Primero se protege el músculo y la energía; bajar comida es lo último, y nunca si la cintura ya va bajando o hay mucha hambre.
 const DIAS_ENTRE_AJUSTES = 14, GRAMOS_AJUSTE = 40;
-export function revisionDieta({ lista, dias, progreso = [], ultimoAjuste = null }, hoy) {
+// mini: el día del ⚡ minicut (1, 2…) o null. Ahí la comida ya es poca: nunca se quita más, y la primera semana no se toca nada
+export function revisionDieta({ lista, dias, progreso = [], ultimoAjuste = null, mini = null }, hoy) {
   const peso = sugerenciaPeso(lista, hoy), cintura = cambioCintura(medidasDe(dias)), fuerza = fuerzaDelMes(progreso);
   const energia = promedioSenal(dias, 'energia', hoy), hambre = promedioSenal(dias, 'hambre', hoy);
   const senales = { peso: peso.cambio, cintura, fuerza, energia, hambre };
   const fin = (tipo, texto, gramos = 0) => ({ tipo, texto, gramos, senales });
+  if (mini && mini <= 7) return fin('mini', 'Primera semana del minicut: parte de lo que bajas es agua. No cambies la comida todavía; pésate a diario.');
   if (peso.tipo === 'faltan') return fin('faltan', peso.texto);
   if (ultimoAjuste && diasEntre(ultimoAjuste.fecha, hoy) < DIAS_ENTRE_AJUSTES) {
     return fin('espera', 'Ajustaste los carbos hace ' + diasEntre(ultimoAjuste.fecha, hoy) + ' días. Espera a cumplir ' + DIAS_ENTRE_AJUSTES + ' para ver el efecto: cambiar antes confunde los datos.');
@@ -173,6 +175,7 @@ export function revisionDieta({ lista, dias, progreso = [], ultimoAjuste = null 
   if (cintura != null && cintura <= -0.5) return fin('recomposicion', 'El peso casi no cambia, pero la cintura bajó: estás perdiendo grasa y conservando músculo. No cambies nada.');
   if (cintura == null) return fin('medir', 'El peso casi no cambió. Antes de comer menos, mide tu cintura durante 2 semanas: puede estar bajando aunque el peso no.');
   if (hambre != null && hambre >= 4) return fin('hambre', 'El peso y la cintura no bajan, pero tienes mucha hambre: no quites comida todavía. Sube la verdura y camina más.');
+  if (mini) return fin('mini', 'El peso y la cintura no bajan, pero en el minicut ya comes poco: no quites más. Revisa porciones, salsas y aceite, y suma 2.000 pasos al día.');
   return fin('bajar', 'El peso y la cintura no bajan. Quita ' + GRAMOS_AJUSTE + ' g de carbos al día en los días de gym y de descanso; los días de partido y la recarga no se tocan.', -GRAMOS_AJUSTE);
 }
 

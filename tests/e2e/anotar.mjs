@@ -180,21 +180,26 @@ export default async (p) => {
       await a.dormir(100);
     }
   };
+  // Abre la hoja: el día pone el cursor en la casilla de reps al terminar de pintarse y eso esconde 🏋️. En un equipo lento llega
+  // después de mirar que estaba libre, así que se libera y se toca otra vez (hasta 5); si nunca se puede tocar, falla igual
+  const abrirHoja = async () => {
+    for (let i = 1; ; i++) {
+      await libre();
+      try { await p.tocar('#boton-gym'); break; } catch (err) { if (i >= 5 || !String(err.message).includes('Está tapado')) throw err; }
+    }
+    await a.esperar('[data-t=anotar-gym]');
+  };
   // Abrir el día cierra la hoja (en #gym, ir-dia solo repintaba y la hoja tapaba el día)
   await p.ir('gym');
   await a.dormir(300);
-  await libre();
-  await p.tocar('#boton-gym');
-  await a.esperar('[data-t=anotar-gym]');
+  await abrirHoja();
   await p.tocar('[data-t=anotar-gym-dia]');
   await a.dormir(500);
   falla((await p.cuantos('[data-t=anotar-gym]')) === 0, '«Abrir el día» no cerró la hoja');
   await paso('abrir-dia');
   // ▶ Empezar el entreno desde la hoja arranca el contador
   // El día enfoca la casilla de reps y, con una casilla enfocada en el celular, los botones redondos se esconden
-  await libre();
-  await p.tocar('#boton-gym');
-  await a.esperar('[data-t=anotar-gym]');
+  await abrirHoja();
   if (await p.cuantos('[data-t=anotar-gym-empezar]')) {
     await p.tocar('[data-t=anotar-gym-empezar]');
     await a.dormir(300);

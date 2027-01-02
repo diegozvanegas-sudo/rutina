@@ -1,5 +1,6 @@
 # Lecciones
 
+- 2027-01-01 · `anotar` frenó otra vez la publicación: el día pone el cursor en las reps después de pintarse y eso esconde 🏋️; mirar una vez que está libre no basta · liberar y tocar en el mismo intento, repitiendo; probar con `Emulation.setCPUThrottlingRate` en 6, no volver a lanzar GitHub a ver si pasa.
 - 2026-12-23 · Solo abrir la app dejaba guardado un día vacío: Hoy lo creaba al pintar con `dia()` y el motor lo guardaba a los 4 s (GitHub no publicó por eso) · para pintar o calcular usar `verDia()`; `dia()` solo para anotar.
 - 2026-12-23 · Los e2e que «fallan una vez y pasan al repetir» (semana actual es 1, Aún no tienes rutina): probar.mjs esperaba 2 s fijos y, si la app no había cargado, seguía sin los datos de ejemplo · ahora espera a `rutinaPrueba` y, si no carga en 30 s, lo dice.
 - 2026-12-23 · En Directo se escondió «Hoy vas suave: no subas» y con energía baja el ejercicio seguía mandando subir · al esconder texto, revisar si era solo explicación o si cambiaba la orden.
